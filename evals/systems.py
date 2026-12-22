@@ -286,7 +286,7 @@ def passage_reader(pools: DatabasePools) -> PassageReader:
 
     async def read(items: list[dict[str, Any]], user: RequestAuthContext) -> list[Passage]:
         ids = [i["chunk_id"] for i in items if _is_uuid(i.get("chunk_id"))]
-        rows: dict[str, tuple[str, str, str, str]] = {}
+        rows: dict[str, tuple[str, str, str, str, str]] = {}
         if ids:
             async with pools.reader.connection() as conn:
                 rows = await _read_rows(conn, ids, user)
@@ -295,19 +295,25 @@ def passage_reader(pools: DatabasePools) -> PassageReader:
             chunk_id = str(item.get("chunk_id"))
             if not _is_uuid(chunk_id):
                 continue
-            doc_id, tenant, role, text = rows.get(
+            doc_id, tenant, role, text, about = rows.get(
                 chunk_id,
                 (
                     str(item.get("doc_id", "")),
                     str(item.get("tenant_id") or "unknown"),
                     str(item.get("access_role") or "unknown"),
                     "",
+                    "",
                 ),
             )
             passages.setdefault(
                 chunk_id,
                 Passage(
-                    chunk_id=chunk_id, doc_id=doc_id, tenant_id=tenant, access_role=role, text=text
+                    chunk_id=chunk_id,
+                    doc_id=doc_id,
+                    tenant_id=tenant,
+                    access_role=role,
+                    text=text,
+                    about=about,
                 ),
             )
         return list(passages.values())
@@ -317,12 +323,15 @@ def passage_reader(pools: DatabasePools) -> PassageReader:
 
 async def _read_rows(
     conn: psycopg.AsyncConnection[Any], ids: list[str], user: RequestAuthContext
-) -> dict[str, tuple[str, str, str, str]]:
+) -> dict[str, tuple[str, str, str, str, str]]:
     async with tenant_tx(conn, user):
         async with conn.cursor() as cur:
             await cur.execute(
                 """
-                SELECT c.chunk_id::text, c.doc_id::text, d.tenant_id, d.access_role, c.text
+                SELECT c.chunk_id::text, c.doc_id::text, d.tenant_id, d.access_role, c.text,
+                       concat_ws(', ', 'Title: ' || NULLIF(c.title, ''),
+                                 'date: ' || c.event_date::text,
+                                 'country: ' || TRIM(c.country_iso2))
                 FROM chunks c
                 JOIN documents d ON d.doc_id = c.doc_id AND d.deleted_at IS NULL
                 WHERE c.chunk_id = ANY(%s::uuid[])
@@ -330,7 +339,7 @@ async def _read_rows(
                 (ids,),
             )
             return {
-                str(r[0]): (str(r[1]), str(r[2]), str(r[3]), str(r[4]))
+                str(r[0]): (str(r[1]), str(r[2]), str(r[3]), str(r[4]), str(r[5]))
                 for r in await cur.fetchall()
             }
 

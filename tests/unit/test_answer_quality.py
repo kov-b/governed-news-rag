@@ -417,3 +417,29 @@ async def test_cache_hit_makes_zero_llm_calls(tmp_path: Path) -> None:
     assert captured_intents[0]["date_from"] == "2026-12-08"
     assert captured_intents[0]["countries"] == ["DE"]
     assert "hamburg" in captured_intents[0]["entities"]
+
+
+async def test_a_question_about_one_named_event_is_never_a_list(tmp_path: Path) -> None:
+    """Claude sometimes calls such a question a timeline. It names one event: look that up."""
+
+    class _SaysTimeline:
+        model_name = "fake"
+
+        async def generate_structured(self, *, schema: Any, **_: Any) -> Any:
+            return schema(task="timeline"), LLMUsage(model="fake")
+
+    deps = AgentDeps(
+        auth_ctx=RequestAuthContext(tenant_id="acme_corp", role="analyst", user_id="u"),
+        mcp_client=object(),
+        settings=Settings(_env_file=None, fastembed_cache_dir=tmp_path / "no_tok"),
+        llm_client=_SaysTimeline(),
+        clock=FixedClock(dt.date(2026, 12, 9)),
+    )
+    for question, task in (
+        ("In the US, how many sources supported cluster [cls_33cc1ca5b5ab2b4d]?", "lookup"),
+        ("What happened in Canada that week?", "timeline"),
+    ):
+        out = await parse_intent_node(
+            {"question": question, "budgets": {}, "flags": {}}, {"configurable": {"deps": deps}}
+        )
+        assert out["intent"]["task"] == task

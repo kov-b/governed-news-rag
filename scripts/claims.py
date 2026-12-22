@@ -40,7 +40,7 @@ EXEMPT_LINT_RE = re.compile(
     re.IGNORECASE,
 )
 
-PATH_TOKEN_RE = re.compile(r"([A-Za-z0-9_-]+)|\[(\d+)\]")
+PATH_TOKEN_RE = re.compile(r"([A-Za-z0-9_+-]+)|\[(\d+)\]")
 REL_EXPR_RE = re.compile(r"^rel\(\s*(?P<a>[^,]+?)\s*,\s*(?P<b>[^)]+?)\s*\)$")
 
 

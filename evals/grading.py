@@ -16,6 +16,8 @@ from evals.schemas import GoldenItem, TypedGoldAnswer
 
 _UUID = r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
 _CITATION_RE = re.compile(rf"\[?(?:{_UUID}|metrics:\d+)\]?")
+#: The app shows sources as [1][2]. Those are not numbers the answer gives.
+_FOOTNOTE_RE = re.compile(r"\[\d{1,2}\]")
 _CLUSTER_RE = re.compile(r"\bcls_[0-9a-f]{16}\b")
 _RECORD_RE = re.compile(r"\b[A-Z]{2,6}-\d{3,8}\b")
 _EVENT_CODE_RE = re.compile(
@@ -106,8 +108,10 @@ def _says_number(answer: str, value: float, unit: str, spelled: Sequence[str]) -
     """Compare the number the answer gives *for this unit*: "6 mentions across 2 sources" is not 2
     mentions."""
     text = answer
-    for noise in (_CITATION_RE, _CLUSTER_RE, _RECORD_RE, _EVENT_CODE_RE, _ISO_RE, _MDY_RE, _DMY_RE):
+    for noise in (_CITATION_RE, _FOOTNOTE_RE, _CLUSTER_RE, _RECORD_RE, _EVENT_CODE_RE):
         text = noise.sub(" ", text)
+    for date in (_ISO_RE, _MDY_RE, _DMY_RE):
+        text = date.sub(" ", text)
     for words in spelled:
         text = re.sub(re.escape(words), f"{value:g}", text, flags=re.IGNORECASE)
     text = _THOUSANDS_RE.sub("", text).replace("%", " percent").replace("_", " ")
@@ -129,7 +133,12 @@ def _says_number(answer: str, value: float, unit: str, spelled: Sequence[str]) -
 
     given = after or before
     if given:
-        return True if given == {value} else (None if value in given else False)
+        if given == {value}:
+            return True
+        # Another number stands next to the unit: "615. This is the sum of the 20 days, ...events".
+        # A large number doesn't turn up by accident, so whether it is the answer is for the judge.
+        written = {float(h.group()) for h in hits}
+        return None if value in given or (value >= 100 and value in written) else False
     if value not in {float(h.group()) for h in hits}:
         return False
     return True if value >= 100 else None

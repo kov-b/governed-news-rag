@@ -58,6 +58,25 @@ def test_numbers_are_checked_against_their_unit(answer: str, verdict: bool | Non
     assert grade_exactly(_item("number", 187, "hours"), answer) is verdict
 
 
+def test_another_number_next_to_the_unit_leaves_it_to_the_judge() -> None:
+    """Claude's own words in the second practice run. Code had called this right answer wrong."""
+    item = _item("number", 615, "events")
+    answer = (
+        "For US events with CAMEO root code 03 the total event count is 615. [1] This total is the "
+        "sum of the values across the 20 days, which matches the reported total_events field. [1]"
+    )
+    assert grade_exactly(item, answer) is None
+    assert grade_exactly(item, answer.replace("615", "616")) is False
+
+
+def test_footnotes_are_not_numbers() -> None:
+    item = _item("number", 10, "mentions")
+    assert (
+        grade_exactly(item, "[2][3] The event has a mention count of 10 (from 1 source). [4]")
+        is True
+    )
+
+
 def test_a_small_number_must_belong_to_the_right_unit() -> None:
     item = _item("number", 2, "sources")
     assert grade_exactly(item, "On 2026-11-22 it had 6 mentions across 2 sources.") is True

@@ -443,6 +443,8 @@ async def parse_intent_node(state: AgentState, config: RunnableConfig) -> dict[s
                 chosen_task: Any = "metrics"
             elif any(kw in low_q for kw in _TIMELINE_KEYWORDS):
                 chosen_task = "timeline"
+            elif llm_intent.task == "timeline" and extract_identifiers(question):
+                chosen_task = "lookup"  # It names one record or event, so there is nothing to list.
             elif llm_intent.task in {"lookup", "timeline", "compare"}:
                 chosen_task = llm_intent.task
             else:

@@ -27,19 +27,26 @@ claude mcp add --transport http news http://localhost:8001/mcp --header \
 
 ## Results
 
-How often the right source is among the first five results, for 101 practice questions:
+Claude Haiku 5.5 answered 150 practice questions, 111 of which have an answer in the data:
 
-| | |
+| | Right answers |
 |---|---:|
-| Plain search by meaning | 18%<!--[src:evals/results/search__dev__2026-12-22T14-44-09Z.json#systems.plain.found_at_5.mean]--> |
-| This app, before | 36%<!--[src:evals/results/search__dev__2026-12-22T14-50-36Z.json#systems.agent.found_at_5.mean]--> |
-| This app, now | **91%<!--[src:evals/results/search__dev__2026-12-22T14-44-09Z.json#systems.agent.found_at_5.mean]-->** |
+| Plain search, then Claude | 12<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.plain.correct.count]--> of 111 |
+| **This app** | **106<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.agent.correct.count]--> of 111** |
+| Claude, free to use the same tools | 107<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.tools.correct.count]--> of 111 |
+| The same, with the Agent Skill | 109<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.tools+skill.correct.count]--> of 111 |
 
-The jump came from one fix. The app looked too cautious, because it kept saying "not enough evidence". Reading the failures showed
-that it was right: search never found the record. Questions name things like `ACM-2048`, and search didn't look numbers up.
+Nobody was shown anything they may not see. This app costs about US$0.90<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.agent.cost_usd_per_1000]--> for 1,000 questions and
+takes 6.3<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.agent.seconds.p50]--> seconds for a typical one.
 
-How often Claude's *answers* are right is measured next, against plain search, and against Claude working freely with the same tools,
-with and without the Skill. What is measured, how, and what is still weak: [Does it work?](docs/EVALUATION.md)
+It is the same small model in every row. What changes the result is what Claude is given to work with. With good tools it does as well
+without this app's fixed steps. The steps are there for another reason: no document can change what the app does next.
+
+Two fixes got it there, both found by reading wrong answers. Search didn't look up record numbers such as `ACM-2048`. And the count
+tool gave the right number without saying what it had counted, so Claude, rightly, wouldn't vouch for it.
+
+These are practice questions, made by code and used to find those faults, so real questions will do less well. The final test on 292
+others has not run yet. How it is measured, and what is still weak: [Does it work?](docs/EVALUATION.md)
 
 ## How it works
 

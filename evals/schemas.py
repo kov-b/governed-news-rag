@@ -106,6 +106,9 @@ class Passage(BaseModel):
     tenant_id: str
     access_role: str
     text: str = ""
+    #: Title, date and country. The systems see them with the text, so the judge must too: without
+    #: them it called every answer that named its document unsupported (second practice run).
+    about: str = ""
 
 
 class Reply(BaseModel):

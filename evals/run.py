@@ -294,8 +294,11 @@ async def grade(
                 record.judge_says_correct = opinion.correct
         # Counts come from the metrics tool, not from passages, and code checks them.
         if judge and answered and cited_texts and "query_event_metrics" not in reply.tools:
+            sources = [
+                f"{p.about}\n{p.text}".strip() for p in reply.passages if p.chunk_id in cited
+            ]
             support, usage = await judge_supported(
-                judge, question=item.question, answer=reply.text, passages=cited_texts
+                judge, question=item.question, answer=reply.text, passages=sources
             )
             spent += prices.compute_cost_usd(usage)
             record.supported = support.supported

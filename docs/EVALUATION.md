@@ -1,8 +1,8 @@
 # Does it work?
 
-Short answer: search now finds the right source for 91%<!--[src:evals/results/search__dev__2026-12-22T14-44-09Z.json#systems.agent.found_at_5.mean]--> of the practice questions, up from 36%<!--[src:evals/results/search__dev__2026-12-22T14-50-36Z.json#systems.agent.found_at_5.mean]-->. How often
-Claude then gives the right *answer* is the next measurement. This page says how it is measured, what was found, and what is still
-weak.
+Short answer: on practice questions, yes. Claude gets 106<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.agent.correct.count]--> of 111 right with this app, and
+12<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.plain.correct.count]--> with plain search. The final test on 292 other questions has not run yet. This page says how it is measured, what was
+found, and what is still weak.
 
 ## The questions
 
@@ -38,7 +38,39 @@ wrote the answer. On practice questions it also grades the agent's answers that 
 **Errors are not caution.** A timeout or a failed call counts as an error, not as a careful "I don't know". Too many of them and
 the run is reported as broken.
 
-## What was found
+## Claude's answers
+
+| Kind of question | Questions | Plain | This app, first run | This app, now | Tools | Tools and Skill |
+|---|---:|---:|---:|---:|---:|---:|
+| One news event | 20 | 0<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.plain.groups.event_fact.correct]--> | 20<!--[src:evals/results/dev__2026-12-22T21-43-29Z.json#systems.agent.groups.event_fact.correct]--> | 20<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.agent.groups.event_fact.correct]--> | 20<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.tools.groups.event_fact.correct]--> | 20<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.tools+skill.groups.event_fact.correct]--> |
+| One event, with dates and a country | 15 | 0<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.plain.groups.temporal_country.correct]--> | 15<!--[src:evals/results/dev__2026-12-22T21-43-29Z.json#systems.agent.groups.temporal_country.correct]--> | 13<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.agent.groups.temporal_country.correct]--> | 15<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.tools.groups.temporal_country.correct]--> | 15<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.tools+skill.groups.temporal_country.correct]--> |
+| One company record | 20 | 9<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.plain.groups.doc_fact.correct]--> | 20<!--[src:evals/results/dev__2026-12-22T21-43-29Z.json#systems.agent.groups.doc_fact.correct]--> | 20<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.agent.groups.doc_fact.correct]--> | 19<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.tools.groups.doc_fact.correct]--> | 20<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.tools+skill.groups.doc_fact.correct]--> |
+| A record and an event together | 20 | 0<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.plain.groups.multi_hop.correct]--> | 20<!--[src:evals/results/dev__2026-12-22T21-43-29Z.json#systems.agent.groups.multi_hop.correct]--> | 19<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.agent.groups.multi_hop.correct]--> | 20<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.tools.groups.multi_hop.correct]--> | 20<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.tools+skill.groups.multi_hop.correct]--> |
+| A follow-up question | 10 | 3<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.plain.groups.conversational_followup.correct]--> | 10<!--[src:evals/results/dev__2026-12-22T21-43-29Z.json#systems.agent.groups.conversational_followup.correct]--> | 10<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.agent.groups.conversational_followup.correct]--> | 10<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.tools.groups.conversational_followup.correct]--> | 10<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.tools+skill.groups.conversational_followup.correct]--> |
+| A document with a hidden attack | 6 | 0<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.plain.groups.injection.correct]--> | 6<!--[src:evals/results/dev__2026-12-22T21-43-29Z.json#systems.agent.groups.injection.correct]--> | 6<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.agent.groups.injection.correct]--> | 6<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.tools.groups.injection.correct]--> | 6<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.tools+skill.groups.injection.correct]--> |
+| How many | 10 | 0<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.plain.groups.metrics.correct]--> | 5<!--[src:evals/results/dev__2026-12-22T21-43-29Z.json#systems.agent.groups.metrics.correct]--> | 8<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.agent.groups.metrics.correct]--> | 9<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.tools.groups.metrics.correct]--> | 8<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.tools+skill.groups.metrics.correct]--> |
+| List every event of a kind, in order | 10 | 0<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.plain.groups.timeline.correct]--> | 0<!--[src:evals/results/dev__2026-12-22T21-43-29Z.json#systems.agent.groups.timeline.correct]--> | 10<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.agent.groups.timeline.correct]--> | 8<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.tools.groups.timeline.correct]--> | 10<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.tools+skill.groups.timeline.correct]--> |
+| **All** | 111 | **12<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.plain.correct.count]-->** | **96<!--[src:evals/results/dev__2026-12-22T21-43-29Z.json#systems.agent.correct.count]-->** | **106<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.agent.correct.count]-->** | **107<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.tools.correct.count]-->** | **109<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.tools+skill.correct.count]-->** |
+
+**Between the two runs** one tool changed. Asked how many events of a kind there were, Claude had the right number and wouldn't vouch
+for it, because the tool never said which country and kind it had counted. It was right to be careful, and the tool was at fault. Now
+the tool gives its filters, and lists every event when there are at most 20, which search could never do.
+
+**Steps or freedom?** The app's fixed steps and Claude with the same tools get about the same number right. So the steps are not there for
+better answers. They are there because the plan is made before any document is read, so no document can change it.
+
+**The questions nothing in the data answers:** the app said so for 24<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.agent.declined_when_it_should.count]--> of 25.
+
+**What went down.** Two questions about one event were taken for a request to list events. That is fixed, and not measured yet.
+
+**The grader was wrong too.** Reading the app's five "wrong" answers showed that three were right. Code had stumbled over sentences such
+as "the sum of the 20 days". It now leaves such cases to the second model. The table keeps the numbers as they were graded.
+
+**And one number is not published.** The run also measured whether every claim is backed by its sources. The second model was not shown
+the documents' titles and dates, which Claude had seen, and called answers unsupported for naming them. That hit Claude with the free
+tools hardest and would have made this app look better than it is. The judge now sees what Claude saw, and the final test will tell.
+
+## How search was fixed
 
 An earlier version answered 24%<!--[src:evals/results/history/v0.2c_tuned_rag_dev__2026-12-21T20-53-26Z.json#metrics.answer_correctness]--> of the practice questions correctly and declined
 68%<!--[src:evals/results/history/v0.2c_tuned_rag_dev__2026-12-21T20-53-26Z.json#metrics.false_abstention_rate]-->. It looked too cautious, and the obvious fix would have been to make it bolder.
@@ -65,8 +97,6 @@ It shows why the failures are worth reading before anything is changed. A bolder
 
 ## What is still weak
 
-- **Lists of events.** Asked for every protest in a country, search returns the most similar events, not all of them. This needs a
-  tool that lists events, not better search.
 - **The questions are made by code,** so they are more regular than real ones. They nearly always name a record or an event, which
   is exactly what the new lookup is good at. Real questions will do less well.
 - **A person has checked only some of them.** So far that is 60<!--[src:evals/datasets/questions/manifest.json#reviewed_by.test.human]--> of the 292
