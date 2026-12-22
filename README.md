@@ -65,4 +65,5 @@ All of it is written down in [The audit](docs/AUDIT.md), with what was changed a
   [About the data](data/README.md)
 - It has never been used by real customers or tested by outside attackers.
 - It was built with AI coding agents: Google Antigravity, Cursor and Claude Code.
+- The code is free to use under the [MIT License](LICENSE). The data keeps the licences listed in [About the data](data/README.md).
 - `make check` runs every test. [CLAUDE.md](CLAUDE.md) has the rules for working on it.
