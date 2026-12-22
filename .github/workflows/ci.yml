@@ -22,8 +22,10 @@ jobs:
           python-version: "3.12"
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: .cache/fastembed
-          key: search-models-1
+          path: |
+            .cache/fastembed
+            .cache/embeddings
+          key: sample-${{ hashFiles('data/sample/**') }}
 
       - name: Start PostgreSQL and Redis, as a new user would
         run: make up

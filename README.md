@@ -11,7 +11,7 @@ You need Docker, [uv](https://docs.astral.sh/uv/) and a Claude API key.
 
 ```bash
 export ANTHROPIC_API_KEY=...
-make demo        # then open http://localhost:8000/ui
+make demo        # a few minutes the first time, then open http://localhost:8000/ui
 ```
 
 Press **"A secret, asked by both companies"**. Acme Corp gets its answer. Beta Bank gets "not enough evidence".

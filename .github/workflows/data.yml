@@ -1,0 +1,33 @@
+name: Prepare the data
+
+# Rebuilds the evaluation data from public files and keeps it for "Eval on Claude". It takes about 45
+# minutes and costs nothing. It runs again only when something that shapes the data changes.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - data/tenant_docs_v2/**
+      - scripts/build_data.py
+      - src/gdelt_intel/ingestion/**
+      - .github/workflows/data.yml
+
+permissions:
+  contents: read
+
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .cache
+          key: data-${{ hashFiles('data/tenant_docs_v2/**', 'scripts/build_data.py', 'src/gdelt_intel/ingestion/**') }}
+      - name: Build it, and check the row counts against the manifest
+        run: make data

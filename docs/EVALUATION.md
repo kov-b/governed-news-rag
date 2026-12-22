@@ -76,7 +76,7 @@ It shows why the failures are worth reading before anything is changed. A bolder
 ## Run it yourself
 
 ```bash
-make data          # rebuilds the data from public files, once, about 25 minutes
+make data          # rebuilds the data from public files, once, about 45 minutes
 make eval-search   # does search find the source? No key, no cost, about 5 minutes
 make access        # can anyone reach a document they may not see?
 make eval          # all four setups on Claude. Costs money and stops at $6

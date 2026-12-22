@@ -1,7 +1,7 @@
 """Load the news events and the company documents into PostgreSQL.
 
-    uv run python -m scripts.build_data --sample    # a small slice for the demo, under a minute
-    uv run python -m scripts.build_data             # all the evaluation data, about 25 minutes
+    uv run python -m scripts.build_data --sample    # a small slice for the demo, a few minutes
+    uv run python -m scripts.build_data             # all the evaluation data, about 45 minutes
 
 The full data is rebuilt from public files: 30 days of GDELT events, plus the documents in
 data/tenant_docs_v2. Downloads and embeddings are kept in .cache, so an interrupted run carries on
