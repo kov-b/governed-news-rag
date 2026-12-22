@@ -1,4 +1,4 @@
-"""Transaction-local PostgreSQL Row-Level Security context helper (§S3.2, Invariant S3)."""
+"""Transaction-local PostgreSQL Row-Level Security context helper (Invariant S3)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 
 import psycopg
 
-from gdelt_intel.auth.context import RequestAuthContext, allowed_roles
+from gdelt_intel.auth.context import RequestAuthContext, allowed_roles, compute_owner_user_hash
 
 
 @asynccontextmanager
@@ -20,11 +20,13 @@ async def tenant_tx(
     Never uses session-level SET so pooled connections return clean across tenants.
     """
     roles_csv = ",".join(allowed_roles(ctx.role))
+    owner_hash = compute_owner_user_hash(ctx)
     async with conn.transaction():
         async with conn.cursor() as cur:
             await cur.execute(
                 "SELECT set_config('app.tenant_id', %s, true), "
-                "set_config('app.allowed_roles', %s, true)",
-                (ctx.tenant_id, roles_csv),
+                "set_config('app.allowed_roles', %s, true), "
+                "set_config('app.user_hash', %s, true)",
+                (ctx.tenant_id, roles_csv, owner_hash),
             )
         yield conn

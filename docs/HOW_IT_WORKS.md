@@ -1,0 +1,71 @@
+# How it works
+
+One question, followed from start to finish.
+
+> An analyst at Acme Corp asks: "What ceiling does control record ACM-2048 set, and what happened in Belgium that week?"
+
+```mermaid
+flowchart LR
+    A[Person, signed in] --> B[API]
+    B --> C[Agent]
+    C -- "short-lived token,<br/>only this person's rights" --> D[MCP server]
+    D --> E[(PostgreSQL<br/>news events and<br/>company documents)]
+    C --> F[Claude]
+    G[Claude Code or any<br/>other MCP client] --> D
+```
+
+1. **Sign in.** The token says who is asking: company, role, user. Nothing later can change that, not the question and not the
+   model. ([`auth/`](../src/gdelt_intel/auth))
+2. **Plan.** The agent works out what is being asked and fixes its tool calls. It hasn't read any document yet, so no document
+   can influence the plan. ([`agent/nodes.py`](../src/gdelt_intel/agent/nodes.py))
+3. **Search.** Three searches run together: by meaning, by words, and by exact record number. The access rule is part of each
+   SQL statement, so a forbidden passage is never fetched. ([`retrieval/`](../src/gdelt_intel/retrieval))
+4. **Rank.** A small model on the CPU puts the best passages first. A passage with the exact record number stays on top.
+5. **Write.** Claude gets the passages, marked as untrusted text, and returns a typed answer: sentences, each with the IDs of its
+   sources, or a statement that the evidence is missing. ([`llm/claude.py`](../src/gdelt_intel/llm/claude.py))
+6. **Check.** Plain code compares every cited ID with what was really found and allowed. A sentence without a valid source is
+   removed. Only now does text reach the person. ([`agent/guardrails.py`](../src/gdelt_intel/agent/guardrails.py))
+
+## The two tools
+
+| Tool | For | Example |
+|---|---|---|
+| `hybrid_search` | what happened, what a document says | "What does ACM-2048 say?" |
+| `query_event_metrics` | how many, how much, trends | "How many protests were there in France last week?" |
+
+They live in an [MCP server](../src/gdelt_intel/mcp_server) that keeps no session. The list of tools is pinned by a hash, so a
+changed description is noticed before it is used. The server also hands out a
+[Skill](../skills/gdelt-event-research/SKILL.md), a page that teaches Claude when to use which tool.
+
+## Decisions worth explaining
+
+**A fixed agent, not a free one.** The agent follows the same steps every time. That makes it predictable and easy to defend,
+but it can't try a second idea. The evaluation therefore also runs Claude with the same tools and no fixed steps, to see what that
+safety costs. ([results](EVALUATION.md))
+
+**PostgreSQL for everything.** Vectors, text search, access rules and the audit log share one database. A separate vector
+database might search faster, but then the access rule would have to be right in two places.
+
+**Claude behind a small interface.** `LLMClient` has two methods. Claude is the default. Gemini and a local model also fit, which
+made it possible to compare them and lets the tests run without any model.
+
+**Haiku writes, Sonnet grades.** Questions like these need care more than depth, so the smallest model gets the first try. A
+larger one checks it, because a model shouldn't grade its own work.
+
+**Saying no is a feature.** The agent declines when the search finds nothing close, when the model says the evidence is missing,
+and when no cited source holds up. The reason is recorded each time, so a cautious system can be told apart from a broken one.
+
+## Working with customers
+
+[`onboarding/`](../onboarding) is what you'd use on the first day with a new customer: read their files (Markdown, HTML, Word,
+PDF), take out personal data, load them, then try the customer's own questions.
+
+```bash
+uv run python -m onboarding.cli demo-folder --out-dir /tmp/fintech
+uv run python -m onboarding.cli ingest --tenant-id fintech --display-name Fintech --source-dir /tmp/fintech
+uv run python -m onboarding.cli check --tenant-id fintech --questions /tmp/fintech/questions.csv
+```
+
+The last command reports which questions found the right document and whether anyone was shown something they shouldn't see. When a
+user marks an answer as wrong, it can be turned into a test
+([`feedback_triage.py`](../onboarding/feedback_triage.py)).

@@ -1,4 +1,4 @@
-"""Tenant-bound artifact offloading (>4 KB) and RLS-enforced retrieval (§P4.6)."""
+"""Tenant-bound artifact offloading (>4 KB) and RLS-enforced retrieval."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from typing import Any
 
 import psycopg
 
-from gdelt_intel.auth.context import RequestAuthContext
+from gdelt_intel.auth.context import RequestAuthContext, compute_owner_user_hash
 from gdelt_intel.db.rls import tenant_tx
 
 _PREVIEW_MAX_BYTES = 1024
@@ -70,11 +70,13 @@ async def maybe_offload_payload(
     *,
     payload: dict[str, Any],
     auth_ctx: RequestAuthContext,
-    user_hash: str,
+    user_hash: str | None = None,
     max_bytes: int = 4096,
     ttl_seconds: int = _DEFAULT_TTL_SECONDS,
+    shared: bool = False,
 ) -> tuple[dict[str, Any], int, bool]:
     """Persist full payload into `artifacts` when serialized size exceeds `max_bytes`."""
+    del user_hash  # Always bind owner_user_hash to canonical (tenant_id, user_id) for RLS.
     raw_bytes = json.dumps(
         payload, separators=(",", ":"), sort_keys=True, ensure_ascii=False
     ).encode("utf-8")
@@ -85,6 +87,7 @@ async def maybe_offload_payload(
     artifact_id = uuid.uuid4()
     digest = hashlib.sha256(raw_bytes).hexdigest()
     expires_at = dt.datetime.now(dt.UTC) + dt.timedelta(seconds=ttl_seconds)
+    owner_hash = compute_owner_user_hash(auth_ctx)
 
     async with writer_conn.transaction():
         async with writer_conn.cursor() as cur:
@@ -95,18 +98,20 @@ async def maybe_offload_payload(
                     tenant_id,
                     access_role,
                     owner_user_hash,
+                    shared,
                     payload,
                     sha256,
                     size_bytes,
                     expires_at
                 )
-                VALUES (%s, %s, %s, %s, %s::jsonb, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s)
                 """,
                 (
                     artifact_id,
                     auth_ctx.tenant_id,
                     auth_ctx.role,
-                    user_hash,
+                    owner_hash,
+                    shared,
                     raw_bytes.decode("utf-8"),
                     digest,
                     size_bytes,
@@ -128,7 +133,8 @@ async def read_artifact(
     artifact_id: uuid.UUID,
     auth_ctx: RequestAuthContext,
 ) -> dict[str, Any] | None:
-    """Read unexpired artifact under `tenant_tx` RLS; returns None identically on deny/missing."""
+    """Read owner-bound/shared unexpired artifact under `tenant_tx`; identical None on deny."""
+    owner_hash = compute_owner_user_hash(auth_ctx)
     async with tenant_tx(reader_conn, auth_ctx):
         async with reader_conn.cursor() as cur:
             await cur.execute(
@@ -137,8 +143,9 @@ async def read_artifact(
                 FROM artifacts
                 WHERE artifact_id = %s
                   AND expires_at > now()
+                  AND (shared = true OR owner_user_hash = %s)
                 """,
-                (artifact_id,),
+                (artifact_id, owner_hash),
             )
             row = await cur.fetchone()
 

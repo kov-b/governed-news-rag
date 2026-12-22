@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import json
 import uuid
 from typing import Annotated, Any, Literal
 
@@ -63,7 +64,32 @@ class AdminDeleteDocumentResponse(BaseModel):
     cache_epoch: int
     artifacts_purged: int
     redis_keys_deleted: int
+    checkpoint_turns_purged: int = 0
     delete_to_invisible_ms: float
+
+
+def _default_role_map() -> dict[str, Role]:
+    return {"public": "public", "analyst": "analyst", "restricted": "restricted"}
+
+
+class AdminTenantUpsertRequest(BaseModel):
+    """Payload accepted by `POST /admin/tenants`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    tenant_id: str = Field(min_length=2, max_length=64, pattern=r"^[a-z0-9_]+$")
+    display_name: str = Field(min_length=1, max_length=160)
+    role_map: dict[str, Role] = Field(default_factory=_default_role_map)
+
+
+class AdminTenantResponse(BaseModel):
+    """Tenant configuration and onboarding summary returned by admin tenant routes."""
+
+    tenant_id: str
+    display_name: str
+    role_map: dict[str, str]
+    documents_by_role: dict[str, int] = Field(default_factory=dict)
+    total_chunks: int = 0
 
 
 def require_admin_claims(
@@ -172,6 +198,8 @@ async def admin_delete_document(
             auth_ctx=claims.auth_ctx,
             user_hash=user_hash,
             redis_client=redis_client,
+            checkpoint_settings=request.app.state.settings,
+            checkpointer=getattr(request.app.state, "checkpointer", None),
         )
 
     if not res["found"]:
@@ -186,5 +214,90 @@ async def admin_delete_document(
         cache_epoch=int(res["cache_epoch"]),
         artifacts_purged=int(res["artifacts_purged"]),
         redis_keys_deleted=int(res["redis_keys_deleted"]),
+        checkpoint_turns_purged=int(res.get("checkpoint_turns_purged", 0)),
         delete_to_invisible_ms=float(res["delete_to_invisible_ms"]),
+    )
+
+
+@router.post("/tenants", response_model=AdminTenantResponse)
+async def admin_upsert_tenant(
+    request: Request,
+    body: AdminTenantUpsertRequest,
+    claims: Annotated[VerifiedTokenClaims, Depends(require_admin_claims)],
+) -> AdminTenantResponse:
+    """Create or update onboarding metadata and role map for the caller's tenant."""
+    if body.tenant_id != claims.auth_ctx.tenant_id:
+        record_rbac_denial("admin_tenant_scope")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin token tenant mismatch",
+        )
+    pools = request.app.state.db_pools
+    role_map_json = json.dumps(body.role_map)
+    async with pools.writer.connection() as wconn:
+        async with wconn.transaction():
+            async with wconn.cursor() as cur:
+                await cur.execute(
+                    """
+                    INSERT INTO tenants (tenant_id, display_name, cache_epoch, role_map)
+                    VALUES (%s, %s, 1, %s::jsonb)
+                    ON CONFLICT (tenant_id) DO UPDATE
+                    SET display_name = EXCLUDED.display_name,
+                        role_map = EXCLUDED.role_map
+                    """,
+                    (body.tenant_id, body.display_name.strip(), role_map_json),
+                )
+    return AdminTenantResponse(
+        tenant_id=body.tenant_id,
+        display_name=body.display_name.strip(),
+        role_map=dict(body.role_map),
+    )
+
+
+@router.get("/tenants/{tenant_id}/onboarding-summary", response_model=AdminTenantResponse)
+async def admin_tenant_onboarding_summary(
+    request: Request,
+    tenant_id: str,
+    claims: Annotated[VerifiedTokenClaims, Depends(require_admin_claims)],
+) -> AdminTenantResponse:
+    """Return active document and chunk counts grouped by access role for `tenant_id`."""
+    if tenant_id != claims.auth_ctx.tenant_id:
+        record_rbac_denial("admin_tenant_scope")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin token tenant mismatch",
+        )
+    pools = request.app.state.db_pools
+    async with pools.reader.connection() as rconn:
+        async with rconn.cursor() as cur:
+            await cur.execute(
+                "SELECT display_name, role_map FROM tenants WHERE tenant_id = %s",
+                (tenant_id,),
+            )
+            t_row = await cur.fetchone()
+            if not t_row:
+                raise HTTPException(status_code=404, detail="Tenant not found")
+            await cur.execute(
+                """
+                SELECT d.access_role, COUNT(DISTINCT d.doc_id), COUNT(c.chunk_id)
+                FROM documents d
+                LEFT JOIN chunks c ON c.doc_id = d.doc_id AND c.deleted_at IS NULL
+                WHERE d.tenant_id = %s AND d.deleted_at IS NULL
+                GROUP BY d.access_role
+                """,
+                (tenant_id,),
+            )
+            role_rows = await cur.fetchall()
+
+    docs_by_role: dict[str, int] = {}
+    total_chunks = 0
+    for r_name, d_cnt, c_cnt in role_rows:
+        docs_by_role[str(r_name)] = int(d_cnt)
+        total_chunks += int(c_cnt)
+    return AdminTenantResponse(
+        tenant_id=tenant_id,
+        display_name=str(t_row[0]),
+        role_map=dict(t_row[1] or {}),
+        documents_by_role=docs_by_role,
+        total_chunks=total_chunks,
     )

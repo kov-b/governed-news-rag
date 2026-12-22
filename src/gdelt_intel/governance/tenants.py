@@ -1,4 +1,4 @@
-"""Tenant provisioning and full multi-store offboarding helpers (§P7.7)."""
+"""Tenant provisioning and full multi-store offboarding helpers."""
 
 from __future__ import annotations
 
@@ -105,28 +105,52 @@ async def offboard_tenant(
     if not clean_id or clean_id in {"global_public", "system"}:
         raise ValueError(f"Refusing to offboard protected tenant: {tenant_id!r}")
 
-    thread_prefix = f"{clean_id}:%"
+    escaped_tenant = clean_id.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    thread_prefix = f"{escaped_tenant}:%"
     async with maint_conn.transaction():
         async with maint_conn.cursor() as cur:
+            await cur.execute(
+                "SELECT thread_id::text FROM threads WHERE tenant_id = %s",
+                (clean_id,),
+            )
+            owned_thread_ids = [str(r[0]) for r in await cur.fetchall()]
+
             await cur.execute("DELETE FROM chunks WHERE tenant_id = %s", (clean_id,))
             chunks_deleted = cur.rowcount or 0
             await cur.execute("DELETE FROM documents WHERE tenant_id = %s", (clean_id,))
             docs_deleted = cur.rowcount or 0
             await cur.execute("DELETE FROM artifacts WHERE tenant_id = %s", (clean_id,))
             artifacts_deleted = cur.rowcount or 0
+
             await cur.execute(
-                "DELETE FROM checkpoint_writes WHERE thread_id LIKE %s",
+                "DELETE FROM checkpoint_writes WHERE thread_id LIKE %s ESCAPE '\\'",
                 (thread_prefix,),
             )
             await cur.execute(
-                "DELETE FROM checkpoint_blobs WHERE thread_id LIKE %s",
+                "DELETE FROM checkpoint_blobs WHERE thread_id LIKE %s ESCAPE '\\'",
                 (thread_prefix,),
             )
             await cur.execute(
-                "DELETE FROM checkpoints WHERE thread_id LIKE %s",
+                "DELETE FROM checkpoints WHERE thread_id LIKE %s ESCAPE '\\'",
                 (thread_prefix,),
             )
             ckpts_deleted = cur.rowcount or 0
+
+            if owned_thread_ids:
+                await cur.execute(
+                    "DELETE FROM checkpoint_writes WHERE thread_id = ANY(%s)",
+                    (owned_thread_ids,),
+                )
+                await cur.execute(
+                    "DELETE FROM checkpoint_blobs WHERE thread_id = ANY(%s)",
+                    (owned_thread_ids,),
+                )
+                await cur.execute(
+                    "DELETE FROM checkpoints WHERE thread_id = ANY(%s)",
+                    (owned_thread_ids,),
+                )
+                ckpts_deleted += cur.rowcount or 0
+            await cur.execute("DELETE FROM threads WHERE tenant_id = %s", (clean_id,))
 
             tenant_deleted = False
             if delete_tenant_row:
@@ -144,9 +168,10 @@ async def offboard_tenant(
                     (SELECT COUNT(*) FROM documents WHERE tenant_id = %s),
                     (SELECT COUNT(*) FROM chunks WHERE tenant_id = %s),
                     (SELECT COUNT(*) FROM artifacts WHERE tenant_id = %s),
-                    (SELECT COUNT(*) FROM checkpoints WHERE thread_id LIKE %s)
+                    (SELECT COUNT(*) FROM threads WHERE tenant_id = %s),
+                    (SELECT COUNT(*) FROM checkpoints WHERE thread_id LIKE %s ESCAPE '\\')
                 """,
-                (clean_id, clean_id, clean_id, thread_prefix),
+                (clean_id, clean_id, clean_id, clean_id, thread_prefix),
             )
             rem = await cur.fetchone()
             remaining_rows = sum(int(x) for x in rem) if rem else 0

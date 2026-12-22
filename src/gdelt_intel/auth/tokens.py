@@ -6,6 +6,8 @@ import base64
 import datetime as dt
 import hashlib
 import json
+import threading
+import time
 from pathlib import Path
 from typing import Any, cast
 
@@ -137,11 +139,16 @@ class TokenVerifier:
         expected_issuer: str,
         expected_audience: str,
         leeway_sec: int = 30,
+        reload_cooldown_sec: float = 30.0,
     ) -> None:
         self._jwks_path = jwks_path
         self._expected_issuer = expected_issuer
         self._expected_audience = expected_audience
         self._leeway_sec = leeway_sec
+        self._reload_cooldown_sec = max(0.0, float(reload_cooldown_sec))
+        self._reload_lock = threading.Lock()
+        # Allow an immediate reload on the first key rotation after startup, then rate-limit.
+        self._last_reload_monotonic = time.monotonic() - self._reload_cooldown_sec
         self._keys_by_kid: dict[str, ec.EllipticCurvePublicKey] = {}
         self.reload_jwks()
 
@@ -160,6 +167,24 @@ class TokenVerifier:
         if not loaded:
             raise ValueError("JWKS contains no valid EC signing keys")
         self._keys_by_kid = loaded
+
+    def _lookup_key_with_reload(self, kid: str) -> ec.EllipticCurvePublicKey | None:
+        """Return public key for `kid`, reloading JWKS once per cooldown if missing."""
+        public_key = self._keys_by_kid.get(kid)
+        if public_key is not None:
+            return public_key
+        with self._reload_lock:
+            public_key = self._keys_by_kid.get(kid)
+            if public_key is not None:
+                return public_key
+            now_mono = time.monotonic()
+            if (now_mono - self._last_reload_monotonic) >= self._reload_cooldown_sec:
+                self._last_reload_monotonic = now_mono
+                try:
+                    self.reload_jwks()
+                except Exception:
+                    return None
+        return self._keys_by_kid.get(kid)
 
     def verify(self, token: str) -> RequestAuthContext:
         """Validate signature, algorithm, kid, iss, aud, exp, nbf, and identity claims."""
@@ -188,7 +213,7 @@ class TokenVerifier:
         if not isinstance(kid, str) or not kid:
             raise AuthError("Missing JWT kid header")
 
-        public_key = self._keys_by_kid.get(kid)
+        public_key = self._lookup_key_with_reload(kid)
         if public_key is None:
             raise AuthError("Unknown JWT kid")
 

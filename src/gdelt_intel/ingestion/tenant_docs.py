@@ -1,4 +1,4 @@
-"""Frozen synthetic tenant-document loader (`data/tenant_docs/**/*.md`)."""
+"""Loader for the company documents (`data/tenant_docs_v2/**/*.md`)."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def load_tenant_document_records(
     tenant_dir: Path,
     chunker: TokenChunker,
 ) -> list[DocumentRecord]:
-    """Read and token-chunk all `.md` fixtures under `data/tenant_docs/`."""
+    """Read every document under a folder and split it into passages."""
     records: list[DocumentRecord] = []
     for md_path in sorted(tenant_dir.rglob("*.md")):
         meta, body = parse_tenant_markdown(md_path)
@@ -64,7 +64,7 @@ def load_tenant_document_records(
                 tenant_id=tenant_id,
                 access_role=access_role,
                 source_type="tenant_doc",
-                source_uri=md_path.as_posix(),
+                source_uri=str(meta.get("source_uri") or md_path.as_posix()),
                 title=title,
                 event_date=event_date,
                 country_iso2=country_iso2,
@@ -72,6 +72,9 @@ def load_tenant_document_records(
                 untrusted_text=untrusted,
                 is_adversarial=is_adv,
                 chunks=chunks,
+                source_licence=str(meta.get("licence", "")),
+                writer_model=str(meta.get("writer_model", "")),
+                training_eligible=bool(meta.get("training_eligible", True)),
             )
         )
     return records

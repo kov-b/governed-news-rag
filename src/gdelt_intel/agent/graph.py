@@ -1,4 +1,4 @@
-"""LangGraph `StateGraph` wiring all 13 `§S5` nodes + refusal branch."""
+"""LangGraph `StateGraph` wiring all 13 nodes + refusal branch."""
 
 from __future__ import annotations
 
@@ -52,16 +52,16 @@ def build_agent_graph(
     builder.add_node("finalize", finalize_node)
 
     builder.add_edge(START, "input_guard")
-    builder.add_edge("input_guard", "parse_intent")
-    builder.add_conditional_edges(
-        "parse_intent",
-        route_after_intent,
-        {"refuse": "refuse", "plan_tools": "cache_lookup"},
-    )
+    builder.add_edge("input_guard", "cache_lookup")
     builder.add_conditional_edges(
         "cache_lookup",
         route_after_cache,
-        {"cache_hit": "finalize", "cache_miss": "plan_tools"},
+        {"refuse": "refuse", "cache_hit": "finalize", "cache_miss": "parse_intent"},
+    )
+    builder.add_conditional_edges(
+        "parse_intent",
+        route_after_intent,
+        {"refuse": "refuse", "plan_tools": "plan_tools"},
     )
     builder.add_edge("refuse", "finalize")
     builder.add_edge("plan_tools", "call_mcp_tools")

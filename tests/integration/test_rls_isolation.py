@@ -105,7 +105,7 @@ async def ensure_rls_fixture_rows() -> AsyncIterator[dict[str, str]]:
 async def test_rls_backstop_no_where_clause_all_contexts(
     ensure_rls_fixture_rows: dict[str, str],
 ) -> None:
-    """Verify every (tenant, role) sees strictly §S3.2-permitted rows even without a WHERE."""
+    """Verify every (tenant, role) sees strictly-permitted rows even without a WHERE."""
     canaries = ensure_rls_fixture_rows
     cfg = Settings()
 

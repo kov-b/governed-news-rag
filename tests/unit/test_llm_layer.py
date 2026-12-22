@@ -249,3 +249,78 @@ async def test_ollama_client_mock_transport_and_factory(tmp_path: Path) -> None:
     with pytest.raises(genai_errors.APIError):
         await fail_fast_cli.generate_text(prompt="hello")
     assert per_day_calls == 1
+
+
+@pytest.mark.unit
+async def test_vertex_provider_factory_adc_and_pricing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured_kwargs: list[dict[str, object]] = []
+
+    class _DummyVertexClient:
+        def __init__(self, **kwargs: object) -> None:
+            captured_kwargs.append(dict(kwargs))
+
+    monkeypatch.setattr("gdelt_intel.llm.gemini.genai.Client", _DummyVertexClient)
+
+    settings_vtx = Settings(
+        _env_file=None,
+        llm_provider="vertex",
+        vertex_project="proj-gdelt-v2",
+        vertex_location="us-central1",
+        llm_model="gemini-3.5-flash-lite",
+        judge_model="gemini-3.1-flash-lite",
+    )
+    gen_cli = build_llm_client(settings_vtx)
+    judge_cli = build_llm_client(settings_vtx, model_override="gemini-3.1-flash-lite")
+    assert isinstance(gen_cli, GeminiLLMClient)
+    assert isinstance(judge_cli, GeminiLLMClient)
+    assert gen_cli.model_name == "gemini-3.5-flash-lite"
+    assert judge_cli.model_name == "gemini-3.1-flash-lite"
+    assert len(captured_kwargs) == 2
+    assert captured_kwargs[0]["vertexai"] is True
+    assert captured_kwargs[0]["project"] == "proj-gdelt-v2"
+    assert captured_kwargs[0]["location"] == "us-central1"
+    assert "api_key" not in captured_kwargs[0]
+
+    bad_settings = Settings(
+        _env_file=None,
+        llm_provider="vertex",
+        vertex_project=None,
+        gcp_project_id=None,
+        llm_model="gemini-3.5-flash-lite",
+    )
+    with pytest.raises(ValueError, match="VERTEX_PROJECT"):
+        build_llm_client(bad_settings)
+
+    class _VertexModels:
+        async def generate_content(
+            self, *, model: str, contents: str, config: object
+        ) -> SimpleNamespace:
+            del model, contents, config
+            return SimpleNamespace(
+                text=json.dumps({"answer": "vertex ok", "score": 9}),
+                usage_metadata=SimpleNamespace(
+                    prompt_token_count=100,
+                    candidates_token_count=15,
+                    thoughts_token_count=0,
+                ),
+            )
+
+    fake_vtx = GeminiLLMClient(
+        model="gemini-3.5-flash-lite",
+        vertexai=True,
+        project="proj-gdelt-v2",
+        location="us-central1",
+        client=SimpleNamespace(aio=SimpleNamespace(models=_VertexModels())),
+    )
+    out, usage = await fake_vtx.generate_structured(prompt="ping", schema=_SampleOut)
+    assert out == _SampleOut(answer="vertex ok", score=9)
+    assert usage.input_tokens == 100
+
+    catalog = PricingCatalog.load(Path("config/pricing.yaml"))
+    vtx_cost = catalog.compute_cost_usd(
+        LLMUsage(model="gemini-3.5-flash-lite", input_tokens=1_000_000, output_tokens=1_000_000),
+        provider="vertex",
+    )
+    assert vtx_cost == pytest.approx(0.25 + 1.50)

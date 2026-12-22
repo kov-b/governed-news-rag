@@ -1,4 +1,4 @@
-"""Zero-downtime embedding-model migration helpers (`v1` 384-d -> `v2` 768-d, §P7.6)."""
+"""Zero-downtime embedding-model migration helpers (`v1` 384-d -> `v2` 768-d)."""
 
 from __future__ import annotations
 

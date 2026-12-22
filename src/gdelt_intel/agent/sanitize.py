@@ -1,4 +1,4 @@
-"""Deterministic output sanitizer stripping images, HTML, URLs, and canaries (§P5.2, S13)."""
+"""Deterministic output sanitizer stripping images, HTML, URLs, and canaries (S13)."""
 
 from __future__ import annotations
 

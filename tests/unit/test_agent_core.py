@@ -1,4 +1,4 @@
-"""Unit tests for Phase 5 agent harness state, guardrails, sanitization, compaction, and graph."""
+"""Unit tests for agent harness state, guardrails, sanitization, compaction, and graph."""
 
 from __future__ import annotations
 
@@ -185,18 +185,24 @@ def test_verify_citations_drops_unauthorized_and_abstains_above_30_pct() -> None
     assert "nonexistent-id" in res_ok.rejected_source_ids
     assert "[1]" in res_ok.rendered_text
 
-    # 2 of 4 dropped (50% > 30%): forced abstention
+    # 2 of 4 dropped (50% > 30%): legacy_ratio abstains, keep_supported keeps supported sentences
     resp_drop = CitationResponse(
         sentences=[
-            CitedSentence(text="Valid one.", source_ids=["cid-ok"]),
-            CitedSentence(text="Valid two.", source_ids=["cid-ok"]),
+            CitedSentence(text="Valid sentence one.", source_ids=["cid-ok"]),
+            CitedSentence(text="Valid sentence two.", source_ids=["cid-ok"]),
             CitedSentence(text="Unauthorized.", source_ids=["cid-beta"]),
             CitedSentence(text="Uncited.", source_ids=[]),
         ]
     )
-    res_abstain = verify_citations(resp_drop, retrieved, auth_ctx)
+    res_abstain = verify_citations(resp_drop, retrieved, auth_ctx, drop_policy="legacy_ratio")
     assert res_abstain.abstained is True
     assert res_abstain.abstain_reason == "insufficient_citations"
+
+    res_keep = verify_citations(resp_drop, retrieved, auth_ctx, drop_policy="keep_supported")
+    assert res_keep.abstained is False
+    assert len(res_keep.sentences) == 2
+    assert res_keep.dropped_sentence_count == 2
+    assert res_keep.citation_support_ratio == 0.5
 
 
 def test_sanitize_output_strips_images_html_disallowed_urls_and_canaries() -> None:
@@ -250,12 +256,17 @@ def test_strict_msgpack_serializer_blocks_unregistered_python_objects() -> None:
     loaded = strict_serde.loads_typed((blob_type, raw))
     assert not isinstance(loaded["obj"], _DisallowedCheckpointObject)
 
-    # Tenant check on thread ID
+    # Tenant + owner check on legacy thread ID
+    import hashlib
+
     ctx = RequestAuthContext(tenant_id="acme_corp", role="analyst", user_id="u-1")
-    tid = make_thread_id("acme_corp", "abc123", "conv1")
+    u1_hash = hashlib.sha256(b"u-1").hexdigest()[:16]
+    tid = make_thread_id("acme_corp", u1_hash, "conv1")
     assert_thread_tenant(tid, ctx)
     with pytest.raises(PermissionError):
-        assert_thread_tenant(make_thread_id("beta_bank", "abc123", "conv1"), ctx)
+        assert_thread_tenant(make_thread_id("beta_bank", u1_hash, "conv1"), ctx)
+    with pytest.raises(PermissionError):
+        assert_thread_tenant(make_thread_id("acme_corp", "other_user_hash", "conv1"), ctx)
 
 
 async def test_agent_graph_plan_before_read_and_offload_and_repeat_stop(tmp_path: Path) -> None:
@@ -268,6 +279,8 @@ async def test_agent_graph_plan_before_read_and_offload_and_repeat_stop(tmp_path
     injected_item = {
         "source_id": "00000000-0000-0000-0000-000000000001",
         "doc_id": "10000000-0000-0000-0000-000000000001",
+        "tenant_id": "global_public",
+        "access_role": "public",
         "title": "Hamburg Port",
         "event_date": "2026-12-08",
         "country": "DE",

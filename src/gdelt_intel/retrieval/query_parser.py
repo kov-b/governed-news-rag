@@ -1,4 +1,4 @@
-"""Deterministic date-window and ISO2 country filter parser for retrieval queries (§P3.1)."""
+"""Deterministic date-window and ISO2 country filter parser for retrieval queries."""
 
 from __future__ import annotations
 
@@ -10,9 +10,10 @@ from functools import lru_cache
 
 from pydantic import BaseModel, Field
 
+from gdelt_intel.clock import Clock, SystemClock
 from gdelt_intel.ingestion.reference import load_reference_tables
 
-_DEFAULT_REF_DATE = dt.date(2026, 12, 9)
+_SYSTEM_CLOCK = SystemClock()
 
 _MONTHS: dict[str, int] = {
     "jan": 1,
@@ -216,6 +217,7 @@ class QueryFilters(BaseModel):
     date_from: dt.date | None = None
     date_to: dt.date | None = None
     countries: list[str] = Field(default_factory=list)
+    root_code: str | None = None
     notes: list[str] = Field(default_factory=list)
 
     @property
@@ -386,7 +388,7 @@ def _parse_countries(query: str) -> tuple[list[str], list[str]]:
         elif code in valid_iso2 and code not in _ISO2_STOPWORDS:
             found.add(code)
 
-    # 3. Ambiguity guards (§P3.1 explicit examples)
+    # 3. Names that could mean two places
     low = query.lower()
     if re.search(r"\bgeorgia\b", low) and not re.search(
         r"\b(?:republic of georgia|tbilisi|caucasus)\b", low
@@ -410,17 +412,49 @@ def _parse_countries(query: str) -> tuple[list[str], list[str]]:
     return sorted(found), notes
 
 
+#: Plain words whose meaning is exactly one CAMEO root event type (13, 14, 18, 19).
+_ROOT_CODE_WORDS = {
+    "threat": "13",
+    "threats": "13",
+    "protest": "14",
+    "protests": "14",
+    "demonstrations": "14",
+    "assaults": "18",
+    "fights": "19",
+    "clashes": "19",
+}
+_ROOT_CODE_RE = re.compile(r"\broot[ -]code\s+(\d{2})\b", re.IGNORECASE)
+
+
+def _parse_root_code(query: str) -> str | None:
+    """Return the CAMEO root event type a question names, as a code or in plain words."""
+    explicit = _ROOT_CODE_RE.search(query)
+    if explicit:
+        return explicit.group(1)
+    named = {
+        _ROOT_CODE_WORDS[w] for w in re.findall(r"[a-z]+", query.lower()) if w in _ROOT_CODE_WORDS
+    }
+    return named.pop() if len(named) == 1 else None
+
+
 def parse_query_filters(
     query: str,
     *,
-    reference_date: dt.date = _DEFAULT_REF_DATE,
+    reference_date: dt.date | None = None,
+    clock: Clock | None = None,
 ) -> QueryFilters:
-    """Deterministically extract temporal windows and ISO2 country codes from analyst queries."""
-    date_from, date_to = _parse_dates(query, reference_date=reference_date)
+    """Read dates, countries and the event type out of a question, without a model."""
+    resolved_ref = (
+        reference_date
+        if reference_date is not None
+        else (clock.today() if clock is not None else _SYSTEM_CLOCK.today())
+    )
+    date_from, date_to = _parse_dates(query, reference_date=resolved_ref)
     countries, notes = _parse_countries(query)
     return QueryFilters(
         date_from=date_from,
         date_to=date_to,
         countries=countries,
+        root_code=_parse_root_code(query),
         notes=notes,
     )

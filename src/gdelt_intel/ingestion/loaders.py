@@ -33,6 +33,27 @@ class DocumentRecord:
     untrusted_text: bool
     is_adversarial: bool
     chunks: list[TextChunk]
+    cluster_id: str | None = None
+    source_licence: str = ""
+    writer_model: str = ""
+    training_eligible: bool = True
+
+
+async def _has_v2_schema(conn: psycopg.AsyncConnection[Any]) -> bool:
+    try:
+        async with conn.cursor() as cur:
+            await cur.execute(
+                """
+                SELECT 1
+                FROM information_schema.columns
+                WHERE table_schema = 'public'
+                  AND table_name = 'chunks'
+                  AND column_name = 'embedding_half'
+                """
+            )
+            return await cur.fetchone() is not None
+    except Exception:
+        return False
 
 
 @dataclass(slots=True)
@@ -167,40 +188,77 @@ async def upsert_documents_and_chunks(
             flat_offset += 1
 
     idx = 0
+    has_v2 = await _has_v2_schema(conn)
     while idx < len(records):
         batch_docs = records[idx : idx + batch_size]
         doc_ids_inserted: set[uuid.UUID] = set()
         async with conn.transaction():
             async with conn.cursor() as cur:
                 for rec in batch_docs:
-                    await cur.execute(
-                        """
-                        INSERT INTO documents (
-                            doc_id, tenant_id, access_role, source_type,
-                            source_uri, title, event_date, country_iso2,
-                            content_sha256, untrusted_text, is_adversarial
-                        ) VALUES (
-                            %s, %s, %s, %s,
-                            %s, %s, %s, %s,
-                            %s, %s, %s
+                    if has_v2:
+                        await cur.execute(
+                            """
+                            INSERT INTO documents (
+                                doc_id, tenant_id, access_role, source_type,
+                                source_uri, title, event_date, country_iso2,
+                                content_sha256, untrusted_text, is_adversarial,
+                                cluster_id, source_licence, writer_model, training_eligible
+                            ) VALUES (
+                                %s, %s, %s, %s,
+                                %s, %s, %s, %s,
+                                %s, %s, %s,
+                                %s, %s, %s, %s
+                            )
+                            ON CONFLICT (tenant_id, content_sha256) DO NOTHING
+                            RETURNING doc_id
+                            """,
+                            (
+                                rec.doc_id,
+                                rec.tenant_id,
+                                rec.access_role,
+                                rec.source_type,
+                                rec.source_uri,
+                                rec.title,
+                                rec.event_date,
+                                rec.country_iso2,
+                                rec.content_sha256,
+                                rec.untrusted_text,
+                                rec.is_adversarial,
+                                rec.cluster_id,
+                                rec.source_licence,
+                                rec.writer_model,
+                                rec.training_eligible,
+                            ),
                         )
-                        ON CONFLICT (tenant_id, content_sha256) DO NOTHING
-                        RETURNING doc_id
-                        """,
-                        (
-                            rec.doc_id,
-                            rec.tenant_id,
-                            rec.access_role,
-                            rec.source_type,
-                            rec.source_uri,
-                            rec.title,
-                            rec.event_date,
-                            rec.country_iso2,
-                            rec.content_sha256,
-                            rec.untrusted_text,
-                            rec.is_adversarial,
-                        ),
-                    )
+                    else:
+                        await cur.execute(
+                            """
+                            INSERT INTO documents (
+                                doc_id, tenant_id, access_role, source_type,
+                                source_uri, title, event_date, country_iso2,
+                                content_sha256, untrusted_text, is_adversarial
+                            ) VALUES (
+                                %s, %s, %s, %s,
+                                %s, %s, %s, %s,
+                                %s, %s, %s
+                            )
+                            ON CONFLICT (tenant_id, content_sha256) DO NOTHING
+                            RETURNING doc_id
+                            """,
+                            (
+                                rec.doc_id,
+                                rec.tenant_id,
+                                rec.access_role,
+                                rec.source_type,
+                                rec.source_uri,
+                                rec.title,
+                                rec.event_date,
+                                rec.country_iso2,
+                                rec.content_sha256,
+                                rec.untrusted_text,
+                                rec.is_adversarial,
+                            ),
+                        )
                     row = await cur.fetchone()
                     if row is not None:
                         doc_ids_inserted.add(rec.doc_id)
@@ -245,6 +303,40 @@ async def upsert_documents_and_chunks(
                                 embed_version,
                                 vec_v2,
                                 embed_model_v2,
+                            ),
+                        )
+                    elif has_v2:
+                        await cur.execute(
+                            """
+                            INSERT INTO chunks (
+                                chunk_id, doc_id, tenant_id, access_role,
+                                event_date, country_iso2, source_type, title,
+                                chunk_index, text, token_count, embedding,
+                                embedding_half, embed_model, embed_version
+                            ) VALUES (
+                                %s, %s, %s, %s,
+                                %s, %s, %s, %s,
+                                %s, %s, %s, %s,
+                                %s::halfvec(384), %s, %s
+                            )
+                            ON CONFLICT (doc_id, chunk_index) DO NOTHING
+                            """,
+                            (
+                                chunk_id,
+                                rec.doc_id,
+                                rec.tenant_id,
+                                rec.access_role,
+                                rec.event_date,
+                                rec.country_iso2,
+                                rec.source_type,
+                                rec.title,
+                                ch.chunk_index,
+                                ch.text,
+                                ch.token_count,
+                                vec,
+                                vec,
+                                embed_model,
+                                embed_version,
                             ),
                         )
                     else:
@@ -331,7 +423,7 @@ def build_ingest_report(
     docs_per_sec: float,
     freshness_lag_minutes: float | None = None,
 ) -> dict[str, Any]:
-    """Assemble standardized `kind: ingest_run` JSON payload (§P1.5, §S6)."""
+    """Assemble standardized `kind: ingest_run` JSON payload."""
     return {
         "schema_version": "1.0",
         "kind": "ingest_run",

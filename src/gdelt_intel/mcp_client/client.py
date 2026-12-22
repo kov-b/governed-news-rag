@@ -1,4 +1,4 @@
-"""Hand-written async httpx client for MCP 2026-07-28 (§P4.8)."""
+"""Hand-written async httpx client for MCP 2026-07-28."""
 
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from gdelt_intel.mcp_server.protocol import (
     JSONRPC_RATE_LIMITED,
     JSONRPC_TIMEOUT,
     JSONRPC_UNAUTHORIZED,
+    OFFLOAD_KEY,
 )
 from gdelt_intel.mcp_server.tools import MCP_PROTOCOL_VERSION
 from gdelt_intel.observability.metrics import record_mcp_client_duration
@@ -78,10 +79,12 @@ class MCPClient:
         base_url: str = "http://localhost:8001",
         tools_lock_path: Path = Path("config/tools.lock.json"),
         clients: Sequence[httpx.AsyncClient] | None = None,
+        client: httpx.AsyncClient | None = None,
         client_name: str = "gdelt-intel-mcp-client",
         client_version: str = "0.3.0",
         timeout_sec: float = 10.0,
         max_retries: int = 1,
+        manifest_ttl_sec: float = 300.0,
         use_google_id_token: bool = False,
         id_token_fetcher: Callable[[str], Awaitable[str]] | None = None,
     ) -> None:
@@ -92,12 +95,17 @@ class MCPClient:
         self._client_version = client_version
         self._timeout_sec = timeout_sec
         self._max_retries = max(0, max_retries)
+        self._manifest_ttl_sec = max(0.0, float(manifest_ttl_sec))
         self._use_google_id_token = use_google_id_token
         self._id_token_fetcher = id_token_fetcher
         self._cached_id_token: str | None = None
         self._id_token_expires_at: float = 0.0
+        self._cached_manifest: dict[str, Any] | None = None
+        self._manifest_expires_at: float = 0.0
         self._round_robin_idx = 0
 
+        if clients is None and client is not None:
+            clients = [client]
         if clients is not None:
             if not clients:
                 raise ValueError("clients sequence must not be empty")
@@ -318,16 +326,40 @@ class MCPClient:
                 f"recomputed={recomputed_hash[:12]})"
             )
 
-    async def list_tools(self, *, verify_lock: bool = True) -> dict[str, Any]:
-        """Fetch `tools/list` and verify canonical hash against `config/tools.lock.json`."""
+    def invalidate_manifest_cache(self) -> None:
+        """Invalidate any cached `tools/list` manifest so the next call re-verifies."""
+        self._cached_manifest = None
+        self._manifest_expires_at = 0.0
+
+    async def list_tools(
+        self,
+        *,
+        verify_lock: bool = True,
+        force_refresh: bool = False,
+    ) -> dict[str, Any]:
+        """Fetch `tools/list`, verify canonical hash, and cache within `manifest_ttl_sec`."""
+        now = time.monotonic()
+        if (
+            not force_refresh
+            and self._cached_manifest is not None
+            and now < self._manifest_expires_at
+        ):
+            return self._cached_manifest
         manifest = await self._rpc(method="tools/list")
         if verify_lock:
             self._verify_manifest_against_lock(manifest)
+        if self._manifest_ttl_sec > 0.0:
+            self._cached_manifest = manifest
+            self._manifest_expires_at = time.monotonic() + self._manifest_ttl_sec
         return manifest
 
     async def read_resource(self, uri: str) -> dict[str, Any]:
-        """Fetch an offloaded artifact payload via `resources/read`."""
-        return await self._rpc(method="resources/read", params={"uri": uri})
+        """Read a resource. A stored tool result comes back parsed, under `payload`."""
+        result = await self._rpc(method="resources/read", params={"uri": uri})
+        if uri.startswith("artifact://"):
+            details = result.get("_meta", {}).get(OFFLOAD_KEY, {})
+            return {**details, "payload": json.loads(result["contents"][0]["text"])}
+        return result
 
     async def list_skills(self) -> list[dict[str, Any]]:
         """List the server's Agent Skills (`skills/list`, SEP-2640 Skills extension, Beta)."""
@@ -365,12 +397,17 @@ class MCPClient:
         if verify_lock:
             await self.list_tools(verify_lock=True)
 
-        result = await self._rpc(
-            method="tools/call",
-            params={"name": name, "arguments": arguments},
-            tool_name=name,
-            traceparent=traceparent,
-        )
+        try:
+            result = await self._rpc(
+                method="tools/call",
+                params={"name": name, "arguments": arguments},
+                tool_name=name,
+                traceparent=traceparent,
+            )
+        except Exception:
+            self.invalidate_manifest_cache()
+            raise
+        result = dict(result.get("_meta", {}).get(OFFLOAD_KEY) or result["structuredContent"])
         if resolve_offload and result.get("truncated") and isinstance(result.get("handle"), str):
             resource = await self.read_resource(result["handle"])
             payload = resource.get("payload")

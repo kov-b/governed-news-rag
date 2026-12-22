@@ -1,6 +1,8 @@
 schema_version: "1.0"
 source_url: "https://ai.google.dev/gemini-api/docs/pricing"
 retrieved_at: "2026-12-09"
+vertex_source_url: "https://cloud.google.com/vertex-ai/generative-ai/pricing"
+vertex_retrieved_at: "2026-12-14"
 currency: "USD"
 models:
   # Claude rates: Anthropic first-party API list prices per 1M tokens (https://platform.claude.com/docs/en/about-claude/pricing),
@@ -89,3 +91,27 @@ models:
     input_per_1m_usd: 0.0
     output_per_1m_usd: 0.0
     notes: "Deterministic test fake"
+  vertex/gemini-3.5-flash-lite:
+    input_per_1m_usd: 0.25
+    output_per_1m_usd: 1.50
+    notes: "Vertex AI generative-ai/pricing checked 2026-12-14 (covered by GCP Free Trial credit after verification)"
+  vertex/gemini-3.1-flash-lite:
+    input_per_1m_usd: 0.25
+    output_per_1m_usd: 1.50
+    notes: "Vertex AI generative-ai/pricing checked 2026-12-14"
+  vertex/gemini-3.8-flash:
+    input_per_1m_usd: 0.75
+    output_per_1m_usd: 3.75
+    notes: "Vertex AI generative-ai/pricing checked 2026-12-14"
+  vertex/gemini-2.5-flash:
+    input_per_1m_usd: 0.30
+    output_per_1m_usd: 2.50
+    notes: "Vertex AI generative-ai/pricing checked 2026-12-14 (thinking tokens billed as output)"
+  vertex/gemini-2.5-flash-lite:
+    input_per_1m_usd: 0.10
+    output_per_1m_usd: 0.40
+    notes: "Vertex AI generative-ai/pricing checked 2026-12-14"
+  vertex/gemini-2.5-pro:
+    input_per_1m_usd: 1.25
+    output_per_1m_usd: 10.00
+    notes: "Vertex AI generative-ai/pricing <=200k context checked 2026-12-14"

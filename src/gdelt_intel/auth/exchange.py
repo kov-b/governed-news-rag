@@ -1,4 +1,4 @@
-"""Gateway-side RFC 8693-style simplified token exchange (`api://` -> `mcp://`, §P4.3)."""
+"""Gateway-side RFC 8693-style simplified token exchange (`api://` -> `mcp://`)."""
 
 from __future__ import annotations
 

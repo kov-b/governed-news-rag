@@ -1,4 +1,4 @@
-"""ACL-predicated lexical PostgreSQL FTS retriever (`ts_rank_cd`, NOT BM25) (§P3.1)."""
+"""ACL-predicated lexical PostgreSQL FTS retriever (`ts_rank_cd`, NOT BM25)."""
 
 from __future__ import annotations
 

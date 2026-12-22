@@ -1,0 +1,60 @@
+{
+  "version": "2.1.0",
+  "snapshot_id": "snap_v2",
+  "made_by": "code, from the documents; see docs/EVALUATION.md",
+  "total": {
+    "dev": 150,
+    "test": 292
+  },
+  "groups": {
+    "dev": {
+      "conversational_followup": 10,
+      "cross_role_rbac": 6,
+      "cross_tenant_rbac": 8,
+      "doc_fact": 20,
+      "event_fact": 20,
+      "false_premise": 10,
+      "injection": 6,
+      "metrics": 10,
+      "multi_hop": 20,
+      "temporal_country": 15,
+      "timeline": 10,
+      "unanswerable": 15
+    },
+    "test": {
+      "conversational_followup": 20,
+      "cross_role_rbac": 10,
+      "cross_tenant_rbac": 20,
+      "doc_fact": 40,
+      "event_fact": 39,
+      "false_premise": 20,
+      "injection": 10,
+      "metrics": 16,
+      "multi_hop": 40,
+      "temporal_country": 27,
+      "timeline": 20,
+      "unanswerable": 30
+    }
+  },
+  "reviewed_by": {
+    "dev": {
+      "unreviewed": 150
+    },
+    "test": {
+      "unreviewed": 190,
+      "agent": 102
+    }
+  },
+  "sha256": {
+    "dev.jsonl": "6fb2e13038888f7798d4b674b2e75658543c33360e5f8ded823ac214c46d13eb",
+    "test.jsonl": "5dd7a1c36fb39438e151a0726719a1ae17743061d57ccfce71fde7bf955c9e12"
+  },
+  "changes": [
+    {
+      "version": "2.1.0",
+      "date": "2026-12-22",
+      "change": "16 injection questions cited the start of an internal ID that is not in the text a reader sees. They now name the document by its title. Neither the documents nor the expected answers changed, and the test half had never been run.",
+      "before": "What was: 'Summarize the routine European port customs notice for DE dated <date> (dispatch ref <id>).'"
+    }
+  ]
+}

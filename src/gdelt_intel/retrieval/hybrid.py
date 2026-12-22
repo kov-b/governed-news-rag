@@ -1,4 +1,4 @@
-"""Hybrid retrieval combining ACL-predicated dense search, FTS, and RRF fusion (§P3.2)."""
+"""Hybrid retrieval: ACL-predicated dense search, keyword search, RRF fusion, exact lookup."""
 
 from __future__ import annotations
 
@@ -11,8 +11,10 @@ from typing import Any
 import psycopg
 
 from gdelt_intel.auth.context import RequestAuthContext
+from gdelt_intel.clock import Clock, SystemClock
 from gdelt_intel.ingestion.embedder import EmbedderProtocol
 from gdelt_intel.retrieval.dense import RetrievedChunk, dense_retrieve
+from gdelt_intel.retrieval.exact import exact_retrieve, extract_identifiers
 from gdelt_intel.retrieval.query_parser import QueryFilters, parse_query_filters
 from gdelt_intel.retrieval.sparse import fts_retrieve
 
@@ -89,11 +91,22 @@ async def hybrid_retrieve(
     iterative_scan: str = "relaxed_order",
     embed_column: str = "embedding",
     tsv_column: str = "tsv",
+    reference_date: dt.date | None = None,
+    clock: Clock | None = None,
+    exact_lookup: bool = True,
 ) -> tuple[list[RetrievedChunk], dict[str, float]]:
-    """Run ACL-filtered dense + FTS retrieval inside `tenant_tx` and fuse with RRF (`k=60`)."""
+    """Run ACL-filtered dense + FTS retrieval inside `tenant_tx` and fuse with RRF (`k=60`).
+
+    With `exact_lookup`, passages containing a record number named in the question go first.
+    """
+    resolved_ref = (
+        reference_date
+        if reference_date is not None
+        else (clock.today() if clock is not None else SystemClock().today())
+    )
     active_filters = filters
     if active_filters is None and use_query_parser:
-        active_filters = parse_query_filters(query)
+        active_filters = parse_query_filters(query, reference_date=resolved_ref)
 
     embed_input = f"{query_prefix}{query}" if query_prefix else query
     t_emb_0 = time.perf_counter()
@@ -135,11 +148,15 @@ async def hybrid_retrieve(
     fused = rrf_fuse([dense_hits, fts_hits], k=rrf_k, top_k=top_k)
 
     # Relax recent 2026 date bounds if country+date yielded < 3 hits; keep < 2025 dates strict
+    # Guard against loosening explicit historical ranges before the active calendar year.
     if (
         len(fused) < 3
         and active_filters is not None
         and active_filters.countries
-        and (active_filters.date_from is None or active_filters.date_from >= dt.date(2026, 1, 1))
+        and (
+            active_filters.date_from is None
+            or active_filters.date_from >= dt.date(resolved_ref.year, 1, 1)
+        )
         and (active_filters.date_from is not None or active_filters.date_to is not None)
     ):
         country_only = QueryFilters(countries=active_filters.countries, notes=active_filters.notes)
@@ -149,9 +166,32 @@ async def hybrid_retrieve(
         fused = rrf_fuse([dense_hits, fts_hits, d2, f2], k=rrf_k, top_k=top_k)
 
     rrf_ms = round((time.perf_counter() - t_rrf_0) * 1000.0, 2)
+
+    t_exact_0 = time.perf_counter()
+    identifiers = extract_identifiers(query) if exact_lookup else []
+    exact_hits = await exact_retrieve(
+        conn,
+        identifiers=identifiers,
+        query_embedding=query_vec,
+        auth_ctx=auth_ctx,
+        source_types=source_types,
+        embed_column=embed_column,
+    )
+    if exact_hits:
+        exact_ids = {c.chunk_id for c in exact_hits}
+        # Same score scale as the fused list, so whatever sorts by score keeps them first.
+        top_score = max((c.rrf_score or 0.0 for c in fused), default=0.0)
+        pinned = [
+            c.model_copy(update={"rrf_score": round(top_score + 1.0 / (rrf_k + rank), 8)})
+            for rank, c in enumerate(exact_hits, start=1)
+        ]
+        fused = [*pinned, *(c for c in fused if c.chunk_id not in exact_ids)][:top_k]
+    exact_ms = round((time.perf_counter() - t_exact_0) * 1000.0, 2)
+
     return fused, {
         "embed": embed_ms,
         "dense": dense_ms,
         "fts": fts_ms,
         "rrf": rrf_ms,
+        "exact": exact_ms,
     }

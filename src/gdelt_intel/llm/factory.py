@@ -17,20 +17,21 @@ def build_llm_client(
 ) -> LLMClient:
     """Instantiate configured `LLMClient` using env-driven `Settings`."""
     provider = settings.llm_provider.strip().lower()
-    model = model_override or settings.llm_model
-    if not model:
-        raise ValueError("LLM_MODEL (or JUDGE_MODEL) must be configured in .env")
-
     cache = EvalDiskCache(
         enabled=settings.eval_llm_cache,
         cache_dir=settings.eval_llm_cache_dir,
     )
+
+    model = model_override or settings.llm_model
+    if not model:
+        raise ValueError("LLM_MODEL (or JUDGE_MODEL) must be configured in .env")
+
     if provider in ("anthropic", "claude"):
-        api_key = (
+        anthropic_key = (
             settings.anthropic_api_key.get_secret_value() if settings.anthropic_api_key else None
         )
         return AnthropicLLMClient(
-            api_key=api_key,
+            api_key=anthropic_key,
             model=model,
             timeout_sec=settings.llm_timeout_sec,
             max_retries=settings.llm_max_retries,
@@ -50,6 +51,19 @@ def build_llm_client(
             timeout_sec=settings.llm_timeout_sec,
             max_retries=settings.llm_max_retries,
             cache=cache,
+        )
+    if provider == "vertex":
+        project = (settings.vertex_project or settings.gcp_project_id or "").strip()
+        location = (settings.vertex_location or settings.gcp_region or "us-central1").strip()
+        return GeminiLLMClient(
+            model=model,
+            temperature=settings.llm_temperature,
+            timeout_sec=settings.llm_timeout_sec,
+            max_retries=settings.llm_max_retries,
+            cache=cache,
+            vertexai=True,
+            project=project,
+            location=location,
         )
     if provider == "ollama":
         return OllamaLLMClient(

@@ -1,4 +1,4 @@
-"""ES256 signing key rotation with overlap grace period in JWKS (§P7.5)."""
+"""ES256 signing key rotation with overlap grace period in JWKS."""
 
 from __future__ import annotations
 

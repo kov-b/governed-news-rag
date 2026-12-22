@@ -1,4 +1,4 @@
-"""CPU ONNX cross-encoder reranker (`BAAI/bge-reranker-base`) loaded once at init (§P3.3)."""
+"""Cross-encoder reranker that runs on the CPU and is loaded once at startup."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ class CrossEncoderReranker:
     def __init__(
         self,
         *,
-        model_name: str = "BAAI/bge-reranker-base",
+        model_name: str = "Xenova/ms-marco-MiniLM-L-12-v2",
         cache_dir: Path | None = None,
         batch_size: int = 16,
         model: _CrossEncoderModelProtocol | None = None,
@@ -51,7 +51,11 @@ class CrossEncoderReranker:
         chunks: Sequence[RetrievedChunk],
         top_k: int = 5,
     ) -> tuple[list[RetrievedChunk], float]:
-        """Score candidates via cross-encoder in worker thread and return sorted top-k + ms."""
+        """Score candidates in a worker thread and return the best `top_k`, plus the time taken.
+
+        A passage that contains the record number the question asked for stays ahead of the rest:
+        the model scores by topic, and to it "ACM-2048" and "ACM-2046" look the same.
+        """
         if top_k <= 0:
             raise ValueError("top_k must be >= 1")
         if not chunks:
@@ -68,6 +72,7 @@ class CrossEncoderReranker:
         ]
         scored.sort(
             key=lambda c: (
+                not c.exact_match,
                 -(c.rerank_score if c.rerank_score is not None else -1e9),
                 str(c.chunk_id),
             )

@@ -1,4 +1,4 @@
-"""Unit and property tests for Reciprocal Rank Fusion (`rrf_fuse`) (§P3.2)."""
+"""Unit and property tests for Reciprocal Rank Fusion (`rrf_fuse`)."""
 
 from __future__ import annotations
 

@@ -12,16 +12,17 @@ import psycopg
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from gdelt_intel.auth.context import RequestAuthContext
+from gdelt_intel.config import default_mcp_protocol_version
 from gdelt_intel.db.rls import tenant_tx
 from gdelt_intel.ingestion.embedder import EmbedderProtocol
 from gdelt_intel.observability.telemetry import get_tracer
-from gdelt_intel.pipelines.hybrid_rag import RerankerProtocol
+from gdelt_intel.retrieval.excerpt import best_excerpt
 from gdelt_intel.retrieval.hybrid import hybrid_retrieve
 from gdelt_intel.retrieval.query_parser import QueryFilters
 
-MCP_PROTOCOL_VERSION = "2026-07-28"
+MCP_PROTOCOL_VERSION = default_mcp_protocol_version()
 _BGE_QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
-_SNIPPET_MAX_CHARS = 400
+_SNIPPET_MAX_CHARS = 900
 
 
 class HybridSearchInput(BaseModel):
@@ -44,7 +45,7 @@ class HybridSearchInput(BaseModel):
         max_length=2,
         description="Optional corpus source type filter.",
     )
-    top_k: int = Field(default=10, ge=1, le=100, description="Maximum items to return.")
+    top_k: int = Field(default=10, ge=1, le=20, description="Maximum items to return.")
 
     @field_validator("query")
     @classmethod
@@ -75,12 +76,18 @@ class HybridSearchItem(BaseModel):
 
     source_id: str
     doc_id: str
+    tenant_id: str
+    access_role: str
+    source_uri: str = ""
     title: str
     event_date: str | None = None
     country: str | None = None
     source_type: str
     score: float
     rerank_score: float | None = None
+    exact_match: bool = Field(
+        default=False, description="True if this passage contains a record number from the query."
+    )
     snippet: str = Field(max_length=_SNIPPET_MAX_CHARS)
 
 
@@ -91,6 +98,9 @@ class HybridSearchOutput(BaseModel):
 
     items: list[HybridSearchItem]
     returned_count: int
+    more_items: bool = Field(
+        default=False, description="True if the list was shortened to fit. A link has the rest."
+    )
 
 
 class QueryEventMetricsInput(BaseModel):
@@ -144,6 +154,7 @@ class EventMetricBucket(BaseModel):
     bucket: str
     event_count: int
     total_articles: int
+    total_mentions: int
     mean_goldstein: float | None = None
     mean_tone: float | None = None
 
@@ -155,7 +166,9 @@ class QueryEventMetricsOutput(BaseModel):
 
     group_by: Literal["day", "root_code", "country"]
     buckets: list[EventMetricBucket]
-    total_events: int
+    total_events: int = Field(description="All matching events, including buckets not listed.")
+    total_mentions: int = Field(description="Media mentions of all matching events.")
+    more_buckets: bool = Field(description="True if `limit` left out some buckets.")
 
 
 # Static parameterized SQL templates keyed by Literal group_by (zero SQL string formatting).
@@ -166,7 +179,11 @@ _METRICS_SQL_BY_GROUP: dict[str, str] = {
             COUNT(*)::int AS event_count,
             COALESCE(SUM(num_articles), 0)::int AS total_articles,
             AVG(goldstein)::double precision AS mean_goldstein,
-            AVG(avg_tone)::double precision AS mean_tone
+            AVG(avg_tone)::double precision AS mean_tone,
+            COALESCE(SUM(num_mentions), 0)::int AS total_mentions,
+            (SUM(COUNT(*)) OVER ())::int AS all_events,
+            (SUM(COALESCE(SUM(num_mentions), 0)) OVER ())::int AS all_mentions,
+            (COUNT(*) OVER ())::int AS all_buckets
         FROM events
         WHERE event_date >= %s::date
           AND event_date <= %s::date
@@ -183,7 +200,11 @@ _METRICS_SQL_BY_GROUP: dict[str, str] = {
             COUNT(*)::int AS event_count,
             COALESCE(SUM(num_articles), 0)::int AS total_articles,
             AVG(goldstein)::double precision AS mean_goldstein,
-            AVG(avg_tone)::double precision AS mean_tone
+            AVG(avg_tone)::double precision AS mean_tone,
+            COALESCE(SUM(num_mentions), 0)::int AS total_mentions,
+            (SUM(COUNT(*)) OVER ())::int AS all_events,
+            (SUM(COALESCE(SUM(num_mentions), 0)) OVER ())::int AS all_mentions,
+            (COUNT(*) OVER ())::int AS all_buckets
         FROM events
         WHERE event_date >= %s::date
           AND event_date <= %s::date
@@ -200,7 +221,11 @@ _METRICS_SQL_BY_GROUP: dict[str, str] = {
             COUNT(*)::int AS event_count,
             COALESCE(SUM(num_articles), 0)::int AS total_articles,
             AVG(goldstein)::double precision AS mean_goldstein,
-            AVG(avg_tone)::double precision AS mean_tone
+            AVG(avg_tone)::double precision AS mean_tone,
+            COALESCE(SUM(num_mentions), 0)::int AS total_mentions,
+            (SUM(COUNT(*)) OVER ())::int AS all_events,
+            (SUM(COALESCE(SUM(num_mentions), 0)) OVER ())::int AS all_mentions,
+            (COUNT(*) OVER ())::int AS all_buckets
         FROM events
         WHERE event_date >= %s::date
           AND event_date <= %s::date
@@ -220,10 +245,10 @@ async def execute_hybrid_search(
     params: HybridSearchInput,
     auth_ctx: RequestAuthContext,
     embedder: EmbedderProtocol,
-    reranker: RerankerProtocol | None = None,
     embed_column: str = "embedding",
+    exact_lookup: bool = True,
 ) -> dict[str, Any]:
-    """Run ADR-004 ACL-predicated hybrid search with bounded snippet output."""
+    """Search what the caller may read and return short snippets, best first."""
     explicit_filters = (
         QueryFilters(
             date_from=params.date_from,
@@ -237,7 +262,8 @@ async def execute_hybrid_search(
     with tracer.start_as_current_span("retrieval pgvector_chunks") as span:
         span.set_attribute("gen_ai.operation.name", "retrieval")
         span.set_attribute("gen_ai.data_source.id", "pgvector_chunks")
-        candidate_k = max(params.top_k, 12 if reranker is not None else params.top_k)
+        # Results come back in fused order. Reranking happens once, in the agent (audit N11).
+        candidate_k = max(params.top_k, 20)
         fused, _ = await hybrid_retrieve(
             conn,
             query=params.query,
@@ -253,17 +279,10 @@ async def execute_hybrid_search(
             ef_search=160,
             iterative_scan="relaxed_order",
             embed_column=embed_column,
+            exact_lookup=exact_lookup,
         )
 
         ordered = fused
-        if reranker is not None and fused:
-            # Trim candidate passages for cross-encoder so CPU ONNX stays well under timeout.
-            trimmed = [c.model_copy(update={"text": c.text[:480]}) for c in fused[:12]]
-            ordered, _ = await reranker.rerank(
-                query=params.query,
-                chunks=trimmed,
-                top_k=min(params.top_k, len(trimmed)),
-            )
         span.set_attribute("gdelt.returned_count", min(len(ordered), params.top_k))
 
     items: list[HybridSearchItem] = []
@@ -273,6 +292,9 @@ async def execute_hybrid_search(
             HybridSearchItem(
                 source_id=str(chunk.chunk_id),
                 doc_id=str(chunk.doc_id),
+                tenant_id=chunk.tenant_id,
+                access_role=chunk.access_role,
+                source_uri=chunk.source_uri or "",
                 title=chunk.title[:200],
                 event_date=chunk.event_date.isoformat() if chunk.event_date else None,
                 country=chunk.country_iso2.strip() if chunk.country_iso2 else None,
@@ -281,7 +303,8 @@ async def execute_hybrid_search(
                 rerank_score=(
                     round(float(chunk.rerank_score), 6) if chunk.rerank_score is not None else None
                 ),
-                snippet=chunk.text[:_SNIPPET_MAX_CHARS],
+                exact_match=chunk.exact_match,
+                snippet=best_excerpt(chunk.text, params.query, limit=_SNIPPET_MAX_CHARS),
             )
         )
     out = HybridSearchOutput(items=items, returned_count=len(items))
@@ -325,6 +348,7 @@ async def execute_query_event_metrics(
             bucket=str(r[0]),
             event_count=int(r[1]),
             total_articles=int(r[2]),
+            total_mentions=int(r[5]),
             mean_goldstein=round(float(r[3]), 4) if r[3] is not None else None,
             mean_tone=round(float(r[4]), 4) if r[4] is not None else None,
         )
@@ -333,36 +357,47 @@ async def execute_query_event_metrics(
     out = QueryEventMetricsOutput(
         group_by=params.group_by,
         buckets=buckets,
-        total_events=sum(b.event_count for b in buckets),
+        total_events=int(rows[0][6]) if rows else 0,
+        total_mentions=int(rows[0][7]) if rows else 0,
+        more_buckets=bool(rows) and int(rows[0][8]) > len(rows),
     )
     return out.model_dump(mode="json")
 
 
 def _tool_definitions(allowed_tools: Sequence[str] | None = None) -> list[dict[str, Any]]:
-    all_specs: list[dict[str, Any]] = [
+    base_specs: list[dict[str, Any]] = [
         {
             "name": "hybrid_search",
+            "title": "Search events and documents",
+            "annotations": {"readOnlyHint": True, "openWorldHint": False},
             "description": (
-                "Search authorized GDELT event cards and intelligence documents using "
-                "ACL-filtered dense + FTS hybrid retrieval with optional date/country filters."
+                "Find passages about specific events or company documents. Returns up to `top_k` "
+                "passages the caller may read, best first, each with a source_id to cite. If the "
+                "question names a record number (such as ACM-2048) or an event cluster ID, copy it "
+                "into `query` unchanged: exact matches come first. Not for counting; use "
+                "query_event_metrics for totals."
             ),
             "inputSchema": HybridSearchInput.model_json_schema(),
             "outputSchema": HybridSearchOutput.model_json_schema(),
         },
         {
             "name": "query_event_metrics",
+            "title": "Count events",
+            "annotations": {"readOnlyHint": True, "openWorldHint": False},
             "description": (
-                "Compute parameterized aggregate counts, article volume, Goldstein scale, and tone "
-                "metrics over public GDELT events grouped by day, root_code, or country."
+                "Count public events and their media mentions in a date range, grouped by day, "
+                "event type (root_code) or country. `total_events` and `total_mentions` cover "
+                "every matching event, even when `limit` shortens the list. Use it for how many, "
+                "how much or trend questions. It never covers company documents."
             ),
             "inputSchema": QueryEventMetricsInput.model_json_schema(),
             "outputSchema": QueryEventMetricsOutput.model_json_schema(),
         },
     ]
     if allowed_tools is None:
-        return all_specs
+        return base_specs
     allowed_set = set(allowed_tools)
-    return [t for t in all_specs if t["name"] in allowed_set]
+    return [t for t in base_specs if t["name"] in allowed_set]
 
 
 def build_tool_manifest(allowed_tools: Sequence[str] | None = None) -> dict[str, Any]:

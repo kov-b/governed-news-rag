@@ -1,6 +1,5 @@
-"""End-to-end RAG pipelines (v0.1 dense baseline and v0.2x hybrid pipelines)."""
+"""The plain-search baseline the agent has to beat."""
 
-from gdelt_intel.pipelines.hybrid_rag import HybridRAGPipeline
 from gdelt_intel.pipelines.naive import (
     NaivePipelineOutput,
     NaiveRAGPipeline,
@@ -10,7 +9,6 @@ from gdelt_intel.pipelines.naive import (
 )
 
 __all__ = [
-    "HybridRAGPipeline",
     "NaivePipelineOutput",
     "NaiveRAGPipeline",
     "detect_abstention",

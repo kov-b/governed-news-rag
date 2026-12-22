@@ -1,4 +1,4 @@
-"""Conversation thread compaction preserving explicit filters and last turns (§P5.4)."""
+"""Conversation thread compaction preserving explicit filters and last turns."""
 
 from __future__ import annotations
 
@@ -6,6 +6,8 @@ import datetime as dt
 import re
 from typing import Any
 
+from gdelt_intel.agent.checkpoint import highest_evidence_role
+from gdelt_intel.clock import Clock, SystemClock
 from gdelt_intel.llm.base import LLMClient
 from gdelt_intel.retrieval.query_parser import parse_query_filters
 
@@ -53,22 +55,28 @@ def _extract_entities(text: str) -> list[str]:
 
 
 async def maybe_compact_thread(
-    turns: list[dict[str, str]],
+    turns: list[dict[str, Any]],
     *,
     max_tokens: int = 1500,
     keep_recent: int = 2,
     llm_client: LLMClient | None = None,
-    reference_date: dt.date = dt.date(2026, 12, 9),
-) -> tuple[dict[str, Any], list[dict[str, str]], bool]:
+    reference_date: dt.date | None = None,
+    clock: Clock | None = None,
+) -> tuple[dict[str, Any], list[dict[str, Any]], bool]:
     """Compact older turns above `max_tokens` into structured memory while preserving filters.
 
     Returns `(history_summary, recent_turns, compacted)`. Keeps the last `keep_recent` turns
     verbatim and preserves resolved `countries`, `date_window`, `entities`, and `open_questions`.
     """
-    total_tokens = sum(estimate_tokens(t.get("content", "")) for t in turns)
+    total_tokens = sum(estimate_tokens(str(t.get("content", ""))) for t in turns)
     if total_tokens <= max_tokens or len(turns) <= keep_recent:
         return {}, list(turns), False
 
+    resolved_ref = (
+        reference_date
+        if reference_date is not None
+        else (clock.today() if clock is not None else SystemClock().today())
+    )
     older = turns[:-keep_recent]
     recent = list(turns[-keep_recent:])
 
@@ -78,13 +86,21 @@ async def maybe_compact_thread(
     date_froms: list[dt.date] = []
     date_tos: list[dt.date] = []
     bullet_lines: list[str] = []
+    compacted_roles: list[str] = []
+    compacted_cids: list[str] = []
 
     for turn in older:
-        content = turn.get("content", "").strip()
-        role = turn.get("role", "user")
+        content = str(turn.get("content", "")).strip()
+        role = str(turn.get("role", "user"))
+        ev_role = str(turn.get("max_evidence_role") or turn.get("role_at_time") or "public")
+        compacted_roles.append(ev_role)
+        for raw_cid in turn.get("cited_chunk_ids") or []:
+            cid_s = str(raw_cid)
+            if cid_s and cid_s not in compacted_cids:
+                compacted_cids.append(cid_s)
         if not content:
             continue
-        parsed = parse_query_filters(content, reference_date=reference_date)
+        parsed = parse_query_filters(content, reference_date=resolved_ref)
         for cc in parsed.countries:
             if cc not in countries:
                 countries.append(cc)
@@ -129,5 +145,7 @@ async def maybe_compact_thread(
         "open_questions": open_questions[-5:],
         "summary": summary_text,
         "compacted_turns": len(older),
+        "max_evidence_role": highest_evidence_role(compacted_roles),
+        "cited_chunk_ids": compacted_cids,
     }
     return summary_payload, recent, True

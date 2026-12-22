@@ -1,2 +1,0 @@
-bucket = "replace-with-your-tfstate-bucket-name"
-prefix = "gdelt-intel-rag/prod"

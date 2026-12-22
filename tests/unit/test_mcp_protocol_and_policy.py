@@ -151,9 +151,17 @@ def test_tool_manifest_matches_committed_lock_and_forbids_identity_fields() -> N
     lock_path = Path("config/tools.lock.json")
     pinned = json.loads(lock_path.read_text(encoding="utf-8"))
     assert generated["manifest_sha256"] == pinned["manifest_sha256"]
-    raw_lock = lock_path.read_text(encoding="utf-8").lower()
-    for forbidden in ("tenant_id", "auth_ctx", "access_role"):
-        assert forbidden not in raw_lock
+
+    # S4: Tool input schemas must never carry caller identity fields.
+    for tool in pinned.get("tools", []):
+        input_schema_raw = json.dumps(tool.get("inputSchema", {})).lower()
+        for forbidden in ("tenant_id", "auth_ctx", "access_role", "user_id"):
+            assert forbidden not in input_schema_raw
+
+    # S15 / hybrid_search output items expose non-secret ACL metadata for verifier checks.
+    hs_tool = next(t for t in pinned.get("tools", []) if t.get("name") == "hybrid_search")
+    item_props = hs_tool["outputSchema"]["$defs"]["HybridSearchItem"]["properties"]
+    assert {"tenant_id", "access_role", "source_uri"}.issubset(set(item_props))
 
 
 @pytest.mark.unit

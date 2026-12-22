@@ -15,7 +15,7 @@ import httpx
 import psycopg
 
 from gdelt_intel.config import Settings
-from gdelt_intel.ingestion.bigquery_loader import load_events_to_bigquery
+from gdelt_intel.governance.retention import enforce_storage_budget
 from gdelt_intel.ingestion.cards import render_event_card, select_events
 from gdelt_intel.ingestion.chunker import TokenChunker
 from gdelt_intel.ingestion.embedder import FastEmbedder
@@ -86,7 +86,7 @@ async def _run_gdelt_ingest(
                     existing = await ledger.get(slot_ts)
                     if existing is not None and existing.status == "ok":
                         # Still fetch once if events haven't been loaded or skip re-download?
-                        # Re-fetch slot zip to prove idempotent upsert on backfill re-run (§P1.8)
+                        # Re-fetch slot zip to prove idempotent upsert on backfill re-run
                         pass
                     await fetcher.fetch_slot_export(
                         slot_ts=slot_ts,
@@ -171,8 +171,6 @@ async def _run_gdelt_ingest(
         load_counts.docs_skipped_existing += pre_skipped
         load_dur = round(time.perf_counter() - t_load_0, 3)
 
-        load_events_to_bigquery(final_events, settings=settings)
-
         # Freshness lag: finished_at - max(date_added) in events
         async with conn.cursor() as cur:
             await cur.execute("SELECT max(date_added) FROM events")
@@ -240,7 +238,7 @@ async def _run_seed_tenants(*, settings: Settings, report_path: Path | None) -> 
         dim=settings.embedding_dim,
     )
     chunker = TokenChunker(embedder.get_tokenizer())
-    records = load_tenant_document_records(Path("data/tenant_docs"), chunker)
+    records = load_tenant_document_records(Path("data/tenant_docs_v2"), chunker)
 
     async with await psycopg.AsyncConnection.connect(
         settings.database_url_writer.get_secret_value()
@@ -378,6 +376,14 @@ def main(argv: list[str] | None = None) -> int:
     p_tenants = sub.add_parser("seed-tenants", help="Load frozen synthetic tenant docs")
     p_tenants.add_argument("--report", type=Path, default=None)
 
+    p_demo = sub.add_parser(
+        "seed-demo", help="Load tenant docs + bounded GDELT slice for free-tier demo"
+    )
+    p_demo.add_argument("--max-events", type=int, default=1500)
+    p_demo.add_argument("--hours", type=int, default=24)
+    p_demo.add_argument("--tenants-only", action="store_true")
+    p_demo.add_argument("--report", type=Path, default=None)
+
     p_stats = sub.add_parser("storage-stats", help="Measure table/index sizes and HNSW build time")
     p_stats.add_argument(
         "--report", type=Path, default=Path("reports/ingest/phase1_storage_stats.json")
@@ -396,8 +402,56 @@ def main(argv: list[str] | None = None) -> int:
         res = asyncio.run(
             _run_gdelt_ingest(settings=settings, mode="live", hours=1, report_path=args.report)
         )
+        if settings.db_storage_limit_mb > 0:
+
+            async def _enforce() -> dict[str, Any]:
+                async with await psycopg.AsyncConnection.connect(
+                    settings.database_url_maint.get_secret_value()
+                ) as maint_conn:
+                    return await enforce_storage_budget(
+                        maint_conn,
+                        limit_mb=settings.db_storage_limit_mb,
+                        alarm_pct=settings.db_storage_alarm_pct,
+                        retention_days=settings.retention_days,
+                    )
+
+            res["storage_budget"] = asyncio.run(_enforce())
     elif args.cmd == "seed-tenants":
         res = asyncio.run(_run_seed_tenants(settings=settings, report_path=args.report))
+    elif args.cmd == "seed-demo":
+        demo_cfg = settings.model_copy(update={"ingest_max_events_total": max(1, args.max_events)})
+        tenant_res = asyncio.run(_run_seed_tenants(settings=demo_cfg, report_path=None))
+        gdelt_res: dict[str, Any] | None = None
+        if not args.tenants_only:
+            gdelt_res = asyncio.run(
+                _run_gdelt_ingest(
+                    settings=demo_cfg, mode="backfill", hours=args.hours, report_path=None
+                )
+            )
+        budget_res: dict[str, Any] | None = None
+        if demo_cfg.db_storage_limit_mb > 0:
+
+            async def _enforce_demo() -> dict[str, Any]:
+                async with await psycopg.AsyncConnection.connect(
+                    demo_cfg.database_url_maint.get_secret_value()
+                ) as maint_conn:
+                    return await enforce_storage_budget(
+                        maint_conn,
+                        limit_mb=demo_cfg.db_storage_limit_mb,
+                        alarm_pct=demo_cfg.db_storage_alarm_pct,
+                        retention_days=demo_cfg.retention_days,
+                    )
+
+            budget_res = asyncio.run(_enforce_demo())
+        res = {
+            "kind": "seed_demo",
+            "tenants": tenant_res,
+            "gdelt": gdelt_res,
+            "storage_budget": budget_res,
+        }
+        if args.report is not None:
+            args.report.parent.mkdir(parents=True, exist_ok=True)
+            args.report.write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")
     else:
         res = asyncio.run(_run_storage_stats(settings=settings, report_path=args.report))
 

@@ -114,13 +114,25 @@ class TokenChunker:
         if len(ids) <= self._max_tokens:
             return [TextChunk(chunk_index=0, text=cleaned, token_count=len(ids))]
 
+        raw_offsets = getattr(encoded, "offsets", None)
+        offsets: list[tuple[int, int]] | None = (
+            list(raw_offsets) if raw_offsets is not None and len(raw_offsets) == len(ids) else None
+        )
+
         step = self._max_tokens - self._overlap
         chunks: list[TextChunk] = []
         idx = 0
         pos = 0
         while pos < len(ids):
-            window = ids[pos : pos + self._max_tokens]
-            chunk_text = self._tokenizer.decode(window, skip_special_tokens=True).strip()
+            end_pos = min(pos + self._max_tokens, len(ids))
+            window = ids[pos:end_pos]
+            chunk_text = ""
+            if offsets is not None:
+                win_offsets = [pair for pair in offsets[pos:end_pos] if pair[1] > pair[0]]
+                if win_offsets:
+                    chunk_text = cleaned[win_offsets[0][0] : win_offsets[-1][1]].strip()
+            if not chunk_text:
+                chunk_text = self._tokenizer.decode(window, skip_special_tokens=True).strip()
             if chunk_text:
                 chunks.append(
                     TextChunk(
@@ -130,7 +142,7 @@ class TokenChunker:
                     )
                 )
                 idx += 1
-            if pos + self._max_tokens >= len(ids):
+            if end_pos >= len(ids):
                 break
             pos += step
         return chunks

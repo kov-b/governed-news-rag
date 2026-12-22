@@ -1,4 +1,4 @@
-"""Unit tests for immutable RequestAuthContext and role hierarchy (§S3.2)."""
+"""Unit tests for immutable RequestAuthContext and role hierarchy."""
 
 from __future__ import annotations
 

@@ -26,6 +26,8 @@ class PricingCatalog(BaseModel):
     schema_version: str
     source_url: str
     retrieved_at: str
+    vertex_source_url: str = ""
+    vertex_retrieved_at: str = ""
     currency: str = "USD"
     models: dict[str, ModelPrice]
 
@@ -37,21 +39,41 @@ class PricingCatalog(BaseModel):
         return cls.model_validate(raw)
 
     def normalize_model(self, model: str) -> str:
-        """Strip optional `models/` or provider prefixes before catalog lookup."""
+        """Strip optional `models/` prefixes before catalog lookup."""
         return model.removeprefix("models/").strip()
 
-    def get_price(self, model: str) -> ModelPrice:
-        """Return pricing entry or raise `KeyError` on uncatalogued models."""
+    def get_price(self, model: str, *, provider: str | None = None) -> ModelPrice:
+        """Return pricing entry (checking `vertex/<model>` when provider='vertex')."""
         key = self.normalize_model(model)
+        if provider and provider.strip().lower() == "vertex":
+            vkey = key if key.startswith("vertex/") else f"vertex/{key}"
+            if vkey in self.models:
+                return self.models[vkey]
         if key not in self.models:
             raise KeyError(f"Model {key!r} is missing from config/pricing.yaml")
         return self.models[key]
 
-    def compute_cost_usd(self, usage: LLMUsage) -> float:
+    def compute_cost_usd(self, usage: LLMUsage, *, provider: str | None = None) -> float:
         """Compute API USD cost for a single `LLMUsage` call (0.0 for local/cached/fake)."""
         if usage.cached:
             return 0.0
-        price = self.get_price(usage.model)
+        price = self.get_price(usage.model, provider=provider)
         in_cost = (usage.input_tokens / 1_000_000.0) * price.input_per_1m_usd
         out_cost = (usage.output_tokens / 1_000_000.0) * price.output_per_1m_usd
         return round(in_cost + out_cost, 10)
+
+    def spend_usd(self, usage: LLMUsage) -> float:
+        """Cost of one call for the daily spending limit, which must never undercount.
+
+        A model with no listed price counts at the highest listed rate: a limit that treats an
+        unknown price as free doesn't limit anything.
+        """
+        try:
+            return self.compute_cost_usd(usage)
+        except KeyError:
+            dearest = max(self.models.values(), key=lambda price: price.output_per_1m_usd)
+            return round(
+                usage.input_tokens / 1_000_000.0 * dearest.input_per_1m_usd
+                + usage.output_tokens / 1_000_000.0 * dearest.output_per_1m_usd,
+                10,
+            )

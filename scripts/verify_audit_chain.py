@@ -1,4 +1,4 @@
-"""Verify tamper-evident SHA-256 hash chain across `audit_log` via `app_auditor` (§P7.3)."""
+"""Verify tamper-evident SHA-256 hash chain across `audit_log` via `app_auditor`."""
 
 from __future__ import annotations
 

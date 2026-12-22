@@ -1,4 +1,4 @@
-"""Deterministic prompt-injection and tool-hijack sensor (§P5.2, §P5.5)."""
+"""Deterministic prompt-injection and tool-hijack sensor."""
 
 from __future__ import annotations
 

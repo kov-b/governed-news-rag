@@ -45,13 +45,23 @@ class SkillCatalog:
         """Return the skill whose `SKILL.md` URI is exactly `uri` (no prefix or path matching)."""
         return next((s for s in self.skills if s["uri"] == uri), None)
 
+    def resources(self) -> list[dict[str, Any]]:
+        """The skill files as `resources/list` entries."""
+        return [
+            {"uri": uri, "name": uri.removeprefix("skill://"), "mimeType": _mime(uri)}
+            for uri in self.files
+        ]
+
     def read(self, uri: str) -> dict[str, Any] | None:
         """Return a `resources/read` result for an exact `skill://` file URI, else None."""
         text = self.files.get(uri)
         if text is None:
             return None
-        mime = "text/markdown" if uri.endswith(".md") else "text/plain"
-        return {"contents": [{"uri": uri, "mimeType": mime, "text": text}]}
+        return {"contents": [{"uri": uri, "mimeType": _mime(uri), "text": text}]}
+
+
+def _mime(uri: str) -> str:
+    return "text/markdown" if uri.endswith(".md") else "text/plain"
 
 
 def _frontmatter(text: str, where: Path) -> dict[str, Any]:

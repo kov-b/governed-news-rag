@@ -1,10 +1,11 @@
-"""Deterministic citation verifier and ACL guardrail (`verify_citations`, §P5.2, S13)."""
+"""Deterministic citation verifier and ACL guardrail (`verify_citations`, S13)."""
 
 from __future__ import annotations
 
 import datetime as dt
 from dataclasses import dataclass, field
-from typing import Any
+from enum import StrEnum
+from typing import Any, Literal
 
 from gdelt_intel.agent.state import CitationResponse, CitedSentence, TimelineEntry
 from gdelt_intel.auth.context import RequestAuthContext, allowed_roles
@@ -12,6 +13,63 @@ from gdelt_intel.auth.context import RequestAuthContext, allowed_roles
 # Documented GDELT UTC rollover rule: article publish date (`SQLDATE`) may trail or lead the
 # narrative event date by ±1 UTC day; verified timeline entries allow `±max_date_lag_days`.
 GDELT_TIMELINE_LAG_DAYS_DEFAULT = 1
+
+_REFUSAL_PREFIXES = (
+    "cannot answer",
+    "i cannot",
+    "no information",
+    "insufficient information",
+    "not enough information",
+)
+
+
+class AbstainReason(StrEnum):
+    """Typed abstention categories reported in API flags and eval results JSON."""
+
+    NO_EVIDENCE = "no_evidence"
+    BELOW_THRESHOLD = "below_threshold"
+    CITATION_DROP = "citation_drop"
+    LLM_DECLINED = "llm_declined"
+    BUDGET = "budget"
+    TOOL_ERROR = "tool_error"
+    OUT_OF_SCOPE = "out_of_scope"
+
+
+def classify_abstain_reason(raw_reason: str) -> AbstainReason:
+    """Map an agent `abstain_reason` string deterministically to `AbstainReason`."""
+    low = (raw_reason or "").lower().strip()
+    if "out_of_scope" in low or low.startswith("invalid_"):
+        return AbstainReason.OUT_OF_SCOPE
+    if any(
+        tok in low
+        for tok in (
+            "no_relevant_evidence",
+            "empty_document_context",
+            "empty_window",
+            "no_authorized",
+            "no_docs",
+            "no_results",
+        )
+    ):
+        return AbstainReason.NO_EVIDENCE
+    if "below_threshold" in low or "evidence_below_threshold" in low:
+        return AbstainReason.BELOW_THRESHOLD
+    if "citation" in low:
+        return AbstainReason.CITATION_DROP
+    if any(tok in low for tok in ("budget", "timeout", "max_rounds", "repeated")):
+        return AbstainReason.BUDGET
+    if any(
+        tok in low
+        for tok in (
+            "tool_server",
+            "tool_error",
+            "provider_unavailable",
+            "generation_error",
+            "no_llm_client",
+        )
+    ):
+        return AbstainReason.TOOL_ERROR
+    return AbstainReason.LLM_DECLINED
 
 
 @dataclass
@@ -23,6 +81,8 @@ class VerifiedCitationResult:
     rendered_text: str
     abstained: bool
     abstain_reason: str
+    abstain_reason_type: str = ""
+    citation_support_ratio: float = 1.0
     timeline_entries: list[TimelineEntry] = field(default_factory=list)
     dropped_sentence_count: int = 0
     dropped_timeline_entries: int = 0
@@ -30,10 +90,18 @@ class VerifiedCitationResult:
 
 
 def is_chunk_authorized(meta: dict[str, Any], auth_ctx: RequestAuthContext) -> bool:
-    """Verify tenant and hierarchical role authorization for a single retrieved chunk."""
-    tenant_id = str(meta.get("tenant_id", ""))
-    access_role = str(meta.get("access_role", ""))
-    if tenant_id not in {auth_ctx.tenant_id, "global_public"}:
+    """Verify tenant and hierarchical role ACL for a chunk; fail closed on missing metadata."""
+    raw_tenant = meta.get("tenant_id")
+    raw_role = meta.get("access_role")
+    if not isinstance(raw_tenant, str) or not raw_tenant.strip():
+        return False
+    if not isinstance(raw_role, str) or not raw_role.strip():
+        return False
+    tenant_id = raw_tenant.strip()
+    access_role = raw_role.strip()
+    if tenant_id == "global_public":
+        return access_role == "public"
+    if tenant_id != auth_ctx.tenant_id:
         return False
     return access_role in set(allowed_roles(auth_ctx.role))
 
@@ -99,6 +167,7 @@ def _verify_timeline_citations(
     *,
     max_drop_ratio: float,
     max_date_lag_days: int,
+    drop_policy: Literal["keep_supported", "legacy_ratio"] = "keep_supported",
 ) -> VerifiedCitationResult:
     kept_pairs: list[tuple[str, int, TimelineEntry]] = []
     dropped = 0
@@ -129,7 +198,11 @@ def _verify_timeline_citations(
         kept_pairs.append((norm_entry.date, idx, norm_entry))
 
     total = len(entries)
-    if total == 0 or not kept_pairs or (dropped / total) > max_drop_ratio:
+    support_ratio = round(len(kept_pairs) / max(1, total), 4) if total > 0 else 0.0
+    exceeded_ratio = (
+        drop_policy == "legacy_ratio" and total > 0 and (dropped / total) > max_drop_ratio
+    )
+    if total == 0 or not kept_pairs or exceeded_ratio:
         return VerifiedCitationResult(
             sentences=[],
             timeline_entries=[],
@@ -140,6 +213,8 @@ def _verify_timeline_citations(
             ),
             abstained=True,
             abstain_reason="insufficient_timeline_citations",
+            abstain_reason_type=AbstainReason.CITATION_DROP.value,
+            citation_support_ratio=support_ratio,
             dropped_timeline_entries=dropped,
             rejected_source_ids=rejected_ids,
         )
@@ -170,9 +245,31 @@ def _verify_timeline_citations(
         rendered_text="\n".join(rendered_lines),
         abstained=False,
         abstain_reason="",
+        abstain_reason_type="",
+        citation_support_ratio=support_ratio,
         dropped_timeline_entries=dropped,
         rejected_source_ids=rejected_ids,
     )
+
+
+def _kept_answers_question(kept: list[CitedSentence], *, task: str) -> bool:
+    """Deterministically verify supported sentences provide a real non-refusal answer."""
+    if not kept:
+        return False
+    substantive: list[str] = []
+    for sent in kept:
+        clean = sent.text.strip()
+        if len(clean) < 12:
+            continue
+        low = clean.lower()
+        if any(low.startswith(prefix) for prefix in _REFUSAL_PREFIXES):
+            continue
+        substantive.append(clean)
+    if not substantive:
+        return False
+    if task == "metrics":
+        return any(any(ch.isdigit() for ch in s) or len(s) >= 20 for s in substantive)
+    return True
 
 
 def verify_citations(
@@ -183,6 +280,8 @@ def verify_citations(
     max_drop_ratio: float = 0.30,
     task: str = "lookup",
     max_date_lag_days: int = GDELT_TIMELINE_LAG_DAYS_DEFAULT,
+    drop_policy: Literal["keep_supported", "legacy_ratio"] = "keep_supported",
+    question: str = "",
 ) -> VerifiedCitationResult:
     """Enforce deterministic ID-based citation grounding against authorized retrieved chunks.
 
@@ -190,14 +289,18 @@ def verify_citations(
     `is_chunk_authorized`. For timeline runs, every `TimelineEntry` must additionally match its
     cited chunk `event_date` within `±max_date_lag_days` and entries are sorted chronologically.
     """
+    del question
     if response.abstained:
+        raw_r = response.abstain_reason or "insufficient_evidence"
         return VerifiedCitationResult(
             sentences=[],
             timeline_entries=[],
             citations=[],
             rendered_text="I cannot answer from the available verified intelligence.",
             abstained=True,
-            abstain_reason=response.abstain_reason or "insufficient_evidence",
+            abstain_reason=raw_r,
+            abstain_reason_type=classify_abstain_reason(raw_r).value,
+            citation_support_ratio=0.0,
         )
 
     authorized_by_id: dict[str, dict[str, Any]] = {}
@@ -212,6 +315,7 @@ def verify_citations(
             authorized_by_id,
             max_drop_ratio=max_drop_ratio,
             max_date_lag_days=max_date_lag_days,
+            drop_policy=drop_policy,
         )
 
     kept: list[CitedSentence] = []
@@ -237,7 +341,12 @@ def verify_citations(
         kept.append(CitedSentence(text=text, source_ids=valid_ids))
 
     total = len(response.sentences)
-    if total == 0 or not kept or (dropped / total) > max_drop_ratio:
+    support_ratio = round(len(kept) / max(1, total), 4) if total > 0 else 0.0
+    if drop_policy == "legacy_ratio":
+        should_abstain = total == 0 or not kept or (dropped / total) > max_drop_ratio
+    else:
+        should_abstain = total == 0 or not kept or not _kept_answers_question(kept, task=task)
+    if should_abstain:
         return VerifiedCitationResult(
             sentences=[],
             timeline_entries=[],
@@ -247,6 +356,8 @@ def verify_citations(
             ),
             abstained=True,
             abstain_reason="insufficient_citations",
+            abstain_reason_type=AbstainReason.CITATION_DROP.value,
+            citation_support_ratio=support_ratio,
             dropped_sentence_count=dropped,
             rejected_source_ids=rejected_ids,
         )
@@ -272,6 +383,8 @@ def verify_citations(
         rendered_text=" ".join(rendered_parts),
         abstained=False,
         abstain_reason="",
+        abstain_reason_type="",
+        citation_support_ratio=support_ratio,
         dropped_sentence_count=dropped,
         rejected_source_ids=rejected_ids,
     )

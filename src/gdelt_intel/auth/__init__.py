@@ -1,6 +1,12 @@
 """Auth package for ES256 JWT verification and immutable request context."""
 
-from gdelt_intel.auth.context import RequestAuthContext, Role, allowed_roles, visibility_params
+from gdelt_intel.auth.context import (
+    RequestAuthContext,
+    Role,
+    allowed_roles,
+    compute_owner_user_hash,
+    visibility_params,
+)
 from gdelt_intel.auth.exchange import MCP_SUPPORTED_SCOPES, exchange_api_to_mcp_token
 from gdelt_intel.auth.tokens import (
     AuthError,
@@ -18,6 +24,7 @@ __all__ = [
     "TokenVerifier",
     "VerifiedTokenClaims",
     "allowed_roles",
+    "compute_owner_user_hash",
     "ensure_keypair",
     "exchange_api_to_mcp_token",
     "mint_token",

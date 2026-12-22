@@ -7,13 +7,17 @@ from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from typing import Any
 
+from opentelemetry import metrics as otel_metrics
 from opentelemetry import propagate, trace
 from opentelemetry.context import Context
+from opentelemetry.exporter.otlp.proto.http.metric_exporter import OTLPMetricExporter
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
 from opentelemetry.instrumentation.psycopg import PsycopgInstrumentor
 from opentelemetry.instrumentation.redis import RedisInstrumentor
+from opentelemetry.sdk.metrics import MeterProvider
+from opentelemetry.sdk.metrics.export import MetricReader, PeriodicExportingMetricReader
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
 from opentelemetry.sdk.trace.export import (
@@ -23,9 +27,12 @@ from opentelemetry.sdk.trace.export import (
 )
 
 from gdelt_intel.config import Settings
+from gdelt_intel.observability.metrics import rebind_otel_instruments
 
 _PROVIDER: TracerProvider | None = None
+_METER_PROVIDER: MeterProvider | None = None
 _OTLP_ATTACHED = False
+_METRICS_OTLP_ATTACHED = False
 _AUTO_INSTRUMENTED = False
 
 
@@ -49,22 +56,34 @@ def configure_telemetry(
     *,
     service_name: str | None = None,
     auto_instrument_libs: bool = True,
+    metric_readers: Sequence[MetricReader] | None = None,
 ) -> TracerProvider:
-    """Configure global OTel TracerProvider once and wire library auto-instrumentation."""
-    global _PROVIDER, _OTLP_ATTACHED, _AUTO_INSTRUMENTED
+    """Configure global OTel TracerProvider & MeterProvider once and auto-instrument libs."""
+    global _PROVIDER, _METER_PROVIDER, _OTLP_ATTACHED, _METRICS_OTLP_ATTACHED, _AUTO_INSTRUMENTED
 
     enforce_content_capture_off(settings)
 
+    resource = Resource.create(
+        {
+            "service.name": service_name or settings.otel_service_name,
+            "service.version": "0.4.0",
+            "deployment.environment": settings.app_env,
+        }
+    )
+
     if _PROVIDER is None:
-        resource = Resource.create(
-            {
-                "service.name": service_name or settings.otel_service_name,
-                "service.version": "0.4.0",
-                "deployment.environment": settings.app_env,
-            }
-        )
         _PROVIDER = TracerProvider(resource=resource)
         trace.set_tracer_provider(_PROVIDER)
+
+    if _METER_PROVIDER is None:
+        readers: list[MetricReader] = list(metric_readers or [])
+        if settings.otel_exporter_otlp_enabled and not _METRICS_OTLP_ATTACHED:
+            metrics_ep = str(settings.otel_exporter_otlp_endpoint).rstrip("/") + "/v1/metrics"
+            readers.append(PeriodicExportingMetricReader(OTLPMetricExporter(endpoint=metrics_ep)))
+            _METRICS_OTLP_ATTACHED = True
+        _METER_PROVIDER = MeterProvider(resource=resource, metric_readers=readers)
+        otel_metrics.set_meter_provider(_METER_PROVIDER)
+        rebind_otel_instruments(_METER_PROVIDER)
 
     if settings.otel_exporter_otlp_enabled and not _OTLP_ATTACHED:
         endpoint = str(settings.otel_exporter_otlp_endpoint).rstrip("/") + "/v1/traces"

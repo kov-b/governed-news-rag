@@ -1,27 +1,25 @@
 SHELL := /bin/bash
-export PATH := /Applications/Docker.app/Contents/Resources/bin:$(PATH)
+SPLIT ?= dev
 
-P ?= 0
+.PHONY: setup up down demo test check data eval-search access eval
 
-.PHONY: up down fmt test check gate demo
+setup:
+	uv sync --frozen
+	@[ -f .env ] || cp .env.example .env
 
-up:
+up: setup
 	docker compose up -d --wait
+	uv run python -m gdelt_intel.db.migrate --target both
 
 down:
 	docker compose down
 
-demo:
-	uv run python -m gdelt_intel.db.migrate --target live
-	uv run python scripts/load_ci_fixture.py --database-name gdelt_rag_live
-	@echo "==> Starting MCP :8001 and API :8000 (Demo UI: http://localhost:8000/ui)"
-	@APP_ENV=local uv run uvicorn gdelt_intel.mcp_server.app:create_default_mcp_app --factory --host 127.0.0.1 --port 8001 & MCP_PID=$$!; \
+demo: up
+	uv run python -m scripts.build_data --sample
+	@echo "==> http://localhost:8000/ui"
+	@uv run uvicorn gdelt_intel.mcp_server.app:create_default_mcp_app --factory --host 127.0.0.1 --port 8001 & MCP_PID=$$!; \
 	trap "kill $$MCP_PID 2>/dev/null || true" EXIT INT TERM; \
-	APP_ENV=local uv run uvicorn gdelt_intel.api.main:app --host 127.0.0.1 --port 8000
-
-fmt:
-	uv run ruff format .
-	uv run ruff check --fix .
+	uv run uvicorn gdelt_intel.api.main:app --host 127.0.0.1 --port 8000
 
 test:
 	uv run pytest -q
@@ -30,8 +28,20 @@ check:
 	uv run python scripts/privacy_check.py
 	uv run ruff check .
 	uv run ruff format --check .
-	uv run mypy --strict src evals
+	uv run mypy --strict src evals onboarding scripts
+	uv run python scripts/claims.py verify README.md SECURITY.md docs/*.md
 	uv run pytest --cov=gdelt_intel --cov-fail-under=85 -q
 
-gate:
-	bash scripts/gates/phase_$(P).sh
+# The evaluation. These three need no key and cost nothing.
+data: up
+	uv run python -m scripts.build_data
+
+eval-search:
+	uv run python -m evals.run --split $(SPLIT) --search-only
+
+access:
+	uv run python -m evals.access
+
+# This one calls Claude and costs money. It stops at five dollars.
+eval:
+	uv run python -m evals.run --split $(SPLIT)

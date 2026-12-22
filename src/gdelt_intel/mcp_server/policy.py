@@ -6,13 +6,71 @@ import datetime as dt
 import time
 from collections import deque
 from dataclasses import dataclass
-from typing import Any
+from enum import StrEnum
+from typing import Any, Literal
 
 import redis.asyncio as aioredis
 from redis.exceptions import RedisError
 
 from gdelt_intel.auth.tokens import VerifiedTokenClaims
 from gdelt_intel.config import Settings
+
+
+class DenyReason(StrEnum):
+    """Canonical MCP denial reasons mapped cleanly to telemetry counters."""
+
+    FORBIDDEN = "forbidden"
+    SCOPE_DENIED = "scope_denied"
+    TOOL_NOT_ALLOWED = "tool_not_allowed"
+    TOOL_NOT_ALLOWLISTED = "tool_not_allowlisted"
+    INSUFFICIENT_SCOPE = "insufficient_scope"
+    UNAUTHORIZED = "unauthorized"
+    UNKNOWN_TOOL = "unknown_tool"
+    PROTOCOL_VERSION_MISMATCH = "protocol_version_mismatch"
+    HEADER_BODY_MISMATCH = "header_body_mismatch"
+    METHOD_NOT_FOUND = "method_not_found"
+    RATE_LIMIT_EXCEEDED = "rate_limit_exceeded"
+    RATE_LIMIT_FALLBACK_EXCEEDED = "rate_limit_fallback_exceeded"
+    ARTIFACT_UNAVAILABLE = "artifact_unavailable"
+    INVALID_JSONRPC = "invalid_jsonrpc"
+    INVALID_PARAMS = "invalid_params"
+    INVALID_DATE_WINDOW = "invalid_date_window"
+    WINDOW_EXCEEDS_MAX = "window_exceeds_max"
+    TOP_K_EXCEEDS_MAX = "top_k_exceeds_max"
+
+
+DENY_REASON_TO_METRIC_CATEGORY: dict[DenyReason, Literal["rbac", "rate_limit", "none"]] = {
+    DenyReason.FORBIDDEN: "rbac",
+    DenyReason.SCOPE_DENIED: "rbac",
+    DenyReason.TOOL_NOT_ALLOWED: "rbac",
+    DenyReason.TOOL_NOT_ALLOWLISTED: "rbac",
+    DenyReason.INSUFFICIENT_SCOPE: "rbac",
+    DenyReason.UNAUTHORIZED: "rbac",
+    DenyReason.RATE_LIMIT_EXCEEDED: "rate_limit",
+    DenyReason.RATE_LIMIT_FALLBACK_EXCEEDED: "rate_limit",
+    DenyReason.UNKNOWN_TOOL: "none",
+    DenyReason.PROTOCOL_VERSION_MISMATCH: "none",
+    DenyReason.HEADER_BODY_MISMATCH: "none",
+    DenyReason.METHOD_NOT_FOUND: "none",
+    DenyReason.ARTIFACT_UNAVAILABLE: "none",
+    DenyReason.INVALID_JSONRPC: "none",
+    DenyReason.INVALID_PARAMS: "none",
+    DenyReason.INVALID_DATE_WINDOW: "none",
+    DenyReason.WINDOW_EXCEEDS_MAX: "none",
+    DenyReason.TOP_K_EXCEEDS_MAX: "none",
+}
+
+
+def metric_category_for_deny_reason(reason: str) -> Literal["rbac", "rate_limit", "none"]:
+    """Map an MCP denial reason string to its metric counter category."""
+    try:
+        enum_reason = DenyReason(reason)
+        return DENY_REASON_TO_METRIC_CATEGORY[enum_reason]
+    except ValueError:
+        if reason.startswith("rate_limit"):
+            return "rate_limit"
+        return "none"
+
 
 TOOL_REQUIRED_SCOPES: dict[str, str] = {
     "hybrid_search": "tools:hybrid_search",
@@ -67,7 +125,7 @@ class TenantRateLimiter:
 
     async def check_and_consume(self, tenant_id: str) -> tuple[bool, bool]:
         """Consume 1 request slot for `tenant_id`. Returns `(allowed, used_fallback)`."""
-        if self._redis is None:
+        if self._redis is None or not hasattr(self._redis, "pipeline"):
             return self._check_local_fallback(tenant_id)
 
         bucket_id = int(time.time() // self._window_sec)
@@ -92,14 +150,14 @@ def enforce_tool_policy(
     """Enforce allowlist and required OAuth 2.1 scope for `tools/call`."""
     if tool_name not in TOOL_REQUIRED_SCOPES:
         raise PolicyViolation(
-            reason="unknown_tool",
+            reason=DenyReason.UNKNOWN_TOOL,
             message=f"Unknown MCP tool: {tool_name}",
             code=-32601,
             http_status=200,
         )
     if tool_name not in settings.allowed_mcp_tools:
         raise PolicyViolation(
-            reason="tool_not_allowlisted",
+            reason=DenyReason.TOOL_NOT_ALLOWLISTED,
             message="Requested tool is disabled by server policy",
             code=-32003,
             http_status=403,
@@ -107,7 +165,7 @@ def enforce_tool_policy(
     required_scope = TOOL_REQUIRED_SCOPES[tool_name]
     if required_scope not in claims.scopes:
         raise PolicyViolation(
-            reason="insufficient_scope",
+            reason=DenyReason.INSUFFICIENT_SCOPE,
             message=f"Missing required scope: {required_scope}",
             code=-32003,
             http_status=403,
@@ -118,7 +176,7 @@ def enforce_resource_policy(*, claims: VerifiedTokenClaims) -> None:
     """Enforce caller carries `resources:read` or a valid tool scope."""
     if not (claims.scopes & RESOURCE_READ_ALLOWED_SCOPES):
         raise PolicyViolation(
-            reason="insufficient_scope",
+            reason=DenyReason.INSUFFICIENT_SCOPE,
             message="Missing required scope for resources/read",
             code=-32003,
             http_status=403,
@@ -137,7 +195,7 @@ def enforce_argument_bounds(
     if date_from is not None and date_to is not None:
         if date_to < date_from:
             raise PolicyViolation(
-                reason="invalid_date_window",
+                reason=DenyReason.INVALID_DATE_WINDOW,
                 message="date_to must be on or after date_from",
                 code=-32602,
                 http_status=200,
@@ -145,7 +203,7 @@ def enforce_argument_bounds(
         span_days = (date_to - date_from).days
         if span_days > settings.mcp_max_window_days:
             raise PolicyViolation(
-                reason="window_exceeds_max",
+                reason=DenyReason.WINDOW_EXCEEDS_MAX,
                 message=(
                     f"Date window ({span_days} days) exceeds limit of "
                     f"{settings.mcp_max_window_days} days"
@@ -158,7 +216,7 @@ def enforce_argument_bounds(
         top_k = int(getattr(parsed_args, "top_k", 10))
         if top_k > settings.mcp_max_top_k:
             raise PolicyViolation(
-                reason="top_k_exceeds_max",
+                reason=DenyReason.TOP_K_EXCEEDS_MAX,
                 message=f"top_k ({top_k}) exceeds limit of {settings.mcp_max_top_k}",
                 code=-32602,
                 http_status=200,

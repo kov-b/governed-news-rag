@@ -66,10 +66,10 @@ async def test_fastembedder_normalization_tokenizer_and_timing(
 @pytest.mark.unit
 def test_tenant_docs_loader_and_front_matter_validation(tmp_path: Path) -> None:
     chunker = TokenChunker(WhitespaceFallbackTokenizer(), max_tokens=512, overlap_tokens=64)
-    records = load_tenant_document_records(Path("data/tenant_docs"), chunker)
-    assert len(records) == 315
+    records = load_tenant_document_records(Path("data/tenant_docs_v2"), chunker)
+    assert len(records) == 860
     restricted = [r for r in records if r.access_role == "restricted"]
-    assert len(restricted) == 30
+    assert len(restricted) == 60
 
     bad_start = tmp_path / "bad_start.md"
     bad_start.write_text("no front matter\n", encoding="utf-8")

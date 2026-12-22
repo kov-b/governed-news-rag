@@ -110,7 +110,7 @@ def _superuser_live_dsn(settings: Settings) -> str:
 async def test_unified_trace_genai_attributes_metrics_and_no_content_captured(
     tmp_path: Any,
 ) -> None:
-    """Verify §P6.3 / S10: single trace_id across API->MCP->DB, metrics, and zero PII/prompts."""
+    """Verify S10: a single trace_id across API->MCP->DB, metrics, and zero PII/prompts."""
     settings = Settings(
         auth_private_key_path=tmp_path / "signing.pem",
         auth_jwks_path=tmp_path / "jwks.json",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 from typing import Literal
 
@@ -32,14 +33,19 @@ class RequestAuthContext:
 
 
 def allowed_roles(role: Role) -> tuple[Role, ...]:
-    """Return all access roles visible to a caller holding `role` (§S3.2)."""
+    """Return all access roles visible to a caller holding `role`."""
     if role not in _ROLE_HIERARCHY:
         raise ValueError(f"Unsupported role: {role!r}")
     return _ROLE_HIERARCHY[role]
 
 
+def compute_owner_user_hash(ctx: RequestAuthContext) -> str:
+    """Return deterministic 64-hex owner hash bound to `(tenant_id, user_id)` (S14)."""
+    return hashlib.sha256(f"{ctx.tenant_id}:{ctx.user_id}".encode()).hexdigest()
+
+
 def visibility_params(ctx: RequestAuthContext) -> dict[str, object]:
-    """Return SQL bind parameters for the §S3.2 ACL predicate and RLS transaction context."""
+    """Return SQL bind parameters for the ACL predicate and RLS transaction context."""
     return {
         "tenant_id": ctx.tenant_id,
         "allowed_roles": list(allowed_roles(ctx.role)),

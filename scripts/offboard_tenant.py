@@ -1,4 +1,4 @@
-"""CLI to offboard a tenant across Postgres, checkpoints, artifacts, and Redis (§P7.7)."""
+"""CLI to offboard a tenant across Postgres, checkpoints, artifacts, and Redis."""
 
 from __future__ import annotations
 

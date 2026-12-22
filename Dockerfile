@@ -21,7 +21,7 @@ RUN uv sync --frozen --no-dev --no-cache --no-editable \
 from fastembed import TextEmbedding; \
 from fastembed.rerank.cross_encoder import TextCrossEncoder; \
 TextEmbedding(model_name='BAAI/bge-small-en-v1.5', cache_dir='/opt/fastembed_cache'); \
-TextCrossEncoder(model_name='BAAI/bge-reranker-base', cache_dir='/opt/fastembed_cache')" \
+TextCrossEncoder(model_name='Xenova/ms-marco-MiniLM-L-12-v2', cache_dir='/opt/fastembed_cache')" \
     && find /app/.venv -type d -name '__pycache__' -prune -exec rm -rf {} + \
     && rm -rf /root/.cache /opt/fastembed_cache/.locks /tmp/*
 

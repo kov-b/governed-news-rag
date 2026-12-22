@@ -1,41 +1,29 @@
-# Environment & secrets
-.privacy-terms
+# Secrets
 .env
 .env.*
 !.env.example
 .secrets/
+.privacy-terms
 
-# Caches & virtual environments
+# Caches and environments
 .cache/
 .venv/
 __pycache__/
 *.py[cod]
-*$py.class
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 
-# Coverage & test artifacts
+# Test output
 htmlcov/
 .coverage
 .coverage.*
 coverage.xml
 
-# Data & model binaries
-data/raw/
-data/snapshots/*.dump
+# Data and model files
+*.dump
 *.onnx
 
-# OS / IDE
+# Editors
 .DS_Store
 *.swp
-*.swo
-
-# Terraform state & local config
-**/.terraform/
-.terraform.lock.hcl
-*.tfstate
-*.tfstate.*
-*.tfplan
-infra/terraform/terraform.tfvars
-infra/terraform/backend.hcl

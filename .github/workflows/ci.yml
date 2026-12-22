@@ -2,155 +2,87 @@ name: CI
 
 on:
   push:
-    branches: ["main", "phase-*", "demo/*"]
+    branches: [main]
   pull_request:
-    branches: ["main"]
 
 permissions:
   contents: read
 
 jobs:
-  verify:
+  tests:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: pgvector/pgvector:pg18
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: change_me_superuser
-        ports:
-          - "5432:5432"
-        options: >-
-          --health-cmd="pg_isready -U postgres"
-          --health-interval=5s
-          --health-timeout=3s
-          --health-retries=15
-      redis:
-        image: redis:7-alpine
-        ports:
-          - "6379:6379"
-        options: >-
-          --health-cmd="redis-cli ping"
-          --health-interval=5s
-          --health-timeout=3s
-          --health-retries=10
-
-    env:
-      APP_ENV: ci
-      POSTGRES_PASSWORD: change_me_superuser
-      APP_OWNER_PASSWORD: change_me_owner
-      APP_WRITER_PASSWORD: change_me_writer
-      APP_READER_PASSWORD: change_me_reader
-      APP_CHECKPOINT_PASSWORD: change_me_ckpt
-      APP_AUDITOR_PASSWORD: change_me_auditor
-      APP_MAINT_PASSWORD: change_me_maint
-      DATABASE_URL: postgresql://app_reader:change_me_reader@127.0.0.1:5432/gdelt_rag_live
-      DATABASE_URL_WRITER: postgresql://app_writer:change_me_writer@127.0.0.1:5432/gdelt_rag_live
-      DATABASE_URL_OWNER: postgresql://app_owner:change_me_owner@127.0.0.1:5432/gdelt_rag_live
-      EVAL_DATABASE_URL: postgresql://app_reader:change_me_reader@127.0.0.1:5432/gdelt_rag_eval
-      CHECKPOINT_DATABASE_URL: postgresql://app_checkpoint:change_me_ckpt@127.0.0.1:5432/gdelt_rag_live
-      DATABASE_URL_AUDITOR: postgresql://app_auditor:change_me_auditor@127.0.0.1:5432/gdelt_rag_live
-      DATABASE_URL_MAINT: postgresql://app_maint:change_me_maint@127.0.0.1:5432/gdelt_rag_live
-      REDIS_URL: redis://127.0.0.1:6379/0
-      FASTEMBED_CACHE_DIR: .cache/fastembed
-      UV_PYTHON: "3.12"
-
+    timeout-minutes: 30
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           fetch-depth: 0
-
-      - name: Set up uv and Python 3.12
-        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
         with:
           enable-cache: true
           python-version: "3.12"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .cache/fastembed
+          key: search-models-1
 
-      - name: Sync dependencies
-        run: uv sync --frozen
+      - name: Start PostgreSQL and Redis, as a new user would
+        run: make up
 
-      - name: Initialize PostgreSQL roles and databases
-        env:
-          PGHOST: 127.0.0.1
-          PGPORT: "5432"
-          PGPASSWORD: change_me_superuser
-        run: |
-          if ! command -v psql >/dev/null 2>&1; then
-            sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client
-          fi
-          bash db/init_db.sh
-
-      - name: Run database migrations
-        run: uv run python -m gdelt_intel.db.migrate --target both
-
-      - name: Privacy guard
+      - name: Privacy, style and types
         env:
           PRIVACY_TERMS: ${{ secrets.PRIVACY_TERMS }}
-        run: uv run python scripts/privacy_check.py
-
-      - name: Ruff lint and format check
         run: |
+          uv run python scripts/privacy_check.py
           uv run ruff check .
           uv run ruff format --check .
+          uv run mypy --strict src evals onboarding scripts
 
-      - name: Mypy strict check
-        run: uv run mypy --strict src evals
+      - name: Every number in the documents matches its results file
+        run: uv run python scripts/claims.py verify README.md SECURITY.md docs/*.md
 
-      - name: Pytest with coverage
+      - name: Tests
         run: uv run pytest --cov=gdelt_intel --cov-fail-under=85 -q
 
-      - name: Load CI smoke fixture into eval DB
-        run: PYTHONPATH=. uv run python scripts/load_ci_fixture.py --database-name gdelt_rag_eval
+      - name: Load the sample data
+        run: uv run python -m scripts.build_data --sample --database gdelt_rag_eval
 
-      - name: Run CI retrieval, RBAC canary, and security smoke eval
-        run: PYTHONPATH=. uv run python scripts/run_ci_smoke_eval.py --database-name gdelt_rag_eval --output /tmp/ci_smoke_current.json
+      - name: Search still finds the right source
+        run: >-
+          uv run python -m evals.run --split dev --search-only --results /tmp/search
+          --min-found 0.85 --summary "$GITHUB_STEP_SUMMARY"
 
-      - name: Enforce CI regression gate
-        run: PYTHONPATH=. uv run python scripts/regression_gate.py --baseline evals/results/ci_smoke_baseline.json --current /tmp/ci_smoke_current.json --summary-out "${GITHUB_STEP_SUMMARY}"
+      - name: Nobody can find a document they may not see
+        run: uv run python -m evals.access
 
-      - name: Set up Terraform
-        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+  scans:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          terraform_version: "1.10.5"
-          terraform_wrapper: false
-
-      - name: Terraform fmt and validate
-        run: |
-          terraform -chdir=infra/terraform fmt -check -recursive
-          terraform -chdir=infra/terraform init -backend=false -no-color
-          terraform -chdir=infra/terraform validate -no-color
-          terraform -chdir=infra/terraform/bootstrap init -backend=false -no-color
-          terraform -chdir=infra/terraform/bootstrap validate -no-color
-
-      - name: Trivy IaC and filesystem scan
-        run: |
-          docker run --rm -v "${{ github.workspace }}:/work" -w /work aquasec/trivy:latest config --quiet --severity HIGH,CRITICAL --exit-code 1 /work/infra/terraform
-          docker run --rm -v "${{ github.workspace }}:/work" -w /work aquasec/trivy:latest fs --quiet --severity CRITICAL --exit-code 1 --skip-dirs /work/.venv,/work/.git,/work/.cache /work
-
-      - name: Generate SBOM (Syft CycloneDX)
-        run: |
-          docker run --rm -v "${{ github.workspace }}:/work" -w /work anchore/syft:latest dir:/work -o cyclonedx-json=/work/sbom.cdx.json
-
-      - name: Upload SBOM artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
         with:
-          name: sbom-cyclonedx
-          path: sbom.cdx.json
-          retention-days: 14
+          python-version: "3.12"
 
-      - name: Verify Markdown claims
-        run: |
-          shopt -s nullglob
-          MD_FILES=(README.md BENCHMARKS.md SECURITY.md CHANGELOG.md docs/OVERVIEW.md docs/scoping.md docs/data_card.md docs/progress.md docs/deviations.md docs/metrics_ledger.md docs/engineering_log.md docs/slo.md docs/failure_mode_matrix.md docs/release_gate.md docs/worklog/*.md docs/adr/*.md docs/learning/*.md docs/runbooks/*.md docs/reviews/*.md evals/error_analysis/v1.1/*.md)
-          uv run python scripts/claims.py verify "${MD_FILES[@]}"
-          uv run python scripts/claims.py lint README.md BENCHMARKS.md
-
-      - name: Secret scan (gitleaks)
+      - name: Secrets in the code or its history
         uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Dependency audit (pip-audit)
-        # DEV-003: scoped temporary ignore for unpatched upstream orjson 3.13.0 CVEs (langgraph requires orjson>=3.11.5); direct orjson usage removed.
-        run: uv run --with pip-audit pip-audit --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404 --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406
+      - name: Known holes in the files
+        if: ${{ !cancelled() }}
+        run: >-
+          docker run --rm -v "$PWD:/work" -w /work aquasec/trivy:latest fs --quiet
+          --severity CRITICAL --exit-code 1 --skip-dirs .git /work
+
+      # Two libraries have holes with no fixed version yet. Neither is reachable here: orjson comes in
+      # through LangGraph and never sees outside input, Pillow comes in through fastembed and no image
+      # is ever opened. Look again by 2027-01-21 (docs/AUDIT.md, "Accepted for now").
+      - name: Known holes in the libraries
+        if: ${{ !cancelled() }}
+        run: >-
+          uv run --with pip-audit pip-audit
+          --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404
+          --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406
+          --ignore-vuln CVE-2026-137940

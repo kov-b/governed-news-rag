@@ -1,4 +1,4 @@
-"""Integration & security tests for partition-isolated semantic cache (§P6.1, S7)."""
+"""Integration & security tests for partition-isolated semantic cache (S7)."""
 
 from __future__ import annotations
 
@@ -238,7 +238,7 @@ async def _cache_fixture() -> AsyncIterator[
 @pytest.mark.integration
 @pytest.mark.security
 async def test_semantic_cache_isolation_rls_epoch_ttl_and_fail_open() -> None:
-    """Verify §P6.1/S7 invariants: tenant, role, window, filters, epoch, delete, TTL, fail-open."""
+    """Verify S7 invariants: tenant, role, window, filters, epoch, delete, TTL, fail-open."""
     async with _cache_fixture() as (settings, pools, redis_client, doc_id, chunk_id):
         embedder = _CacheTestEmbedder()
         cache = SemanticCache(

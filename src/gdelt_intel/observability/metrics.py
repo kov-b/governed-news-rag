@@ -1,4 +1,4 @@
-"""Prometheus and OpenTelemetry metrics with strict low-cardinality labels (§P6.3)."""
+"""Prometheus and OpenTelemetry metrics with strict low-cardinality labels."""
 
 from __future__ import annotations
 
@@ -87,8 +87,17 @@ PROM_RATE_LIMIT_REJECTIONS = Counter(
     registry=METRICS_REGISTRY,
 )
 
+PROM_FEEDBACK_EVENTS = Counter(
+    "gdelt_feedback_events_total",
+    "Tenant user feedback submissions grouped by rating and reason category.",
+    ["rating", "reason_category"],
+    registry=METRICS_REGISTRY,
+)
 
-def _meter() -> otel_metrics.Meter:
+
+def _meter(meter_provider: otel_metrics.MeterProvider | None = None) -> otel_metrics.Meter:
+    if meter_provider is not None:
+        return meter_provider.get_meter("gdelt_intel.observability", version="0.4.0")
     return otel_metrics.get_meter("gdelt_intel.observability", version="0.4.0")
 
 
@@ -139,23 +148,110 @@ _OTEL_RATELIMIT_COUNTER = _meter().create_counter(
 )
 
 
+def rebind_otel_instruments(meter_provider: otel_metrics.MeterProvider | None = None) -> None:
+    """Bind OTel counters/histograms to the active or supplied `MeterProvider`."""
+    global _OTEL_TOKEN_HIST
+    global _OTEL_GENAI_DURATION_HIST
+    global _OTEL_MCP_CLIENT_DURATION_HIST
+    global _OTEL_MCP_SERVER_DURATION_HIST
+    global _OTEL_CACHE_COUNTER
+    global _OTEL_ABSTAIN_COUNTER
+    global _OTEL_RBAC_COUNTER
+    global _OTEL_OFFLOAD_COUNTER
+    global _OTEL_RATELIMIT_COUNTER
+
+    m = _meter(meter_provider)
+    _OTEL_TOKEN_HIST = m.create_histogram(
+        name="gen_ai.client.token.usage",
+        unit="{token}",
+        description="Measures number of input and output tokens used",
+    )
+    _OTEL_GENAI_DURATION_HIST = m.create_histogram(
+        name="gen_ai.client.operation.duration",
+        unit="s",
+        description="GenAI operation duration",
+    )
+    _OTEL_MCP_CLIENT_DURATION_HIST = m.create_histogram(
+        name="mcp.client.operation.duration",
+        unit="s",
+        description="MCP client operation duration",
+    )
+    _OTEL_MCP_SERVER_DURATION_HIST = m.create_histogram(
+        name="mcp.server.operation.duration",
+        unit="s",
+        description="MCP server operation duration",
+    )
+    _OTEL_CACHE_COUNTER = m.create_counter(
+        name="gdelt.cache.requests",
+        unit="{request}",
+        description="Semantic cache outcomes",
+    )
+    _OTEL_ABSTAIN_COUNTER = m.create_counter(
+        name="gdelt.abstentions",
+        unit="{request}",
+        description="Agent abstentions by reason category",
+    )
+    _OTEL_RBAC_COUNTER = m.create_counter(
+        name="gdelt.rbac.denials",
+        unit="{request}",
+        description="RBAC and policy denials",
+    )
+    _OTEL_OFFLOAD_COUNTER = m.create_counter(
+        name="gdelt.offloads",
+        unit="{payload}",
+        description="MCP payload offloads",
+    )
+    _OTEL_RATELIMIT_COUNTER = m.create_counter(
+        name="gdelt.rate_limit.rejections",
+        unit="{request}",
+        description="Rate-limit and concurrency rejections",
+    )
+
+
 def _normalize_abstain_category(reason: str) -> str:
     low = reason.lower().strip()
-    if "out_of_scope" in low:
+    if low in {
+        "no_evidence",
+        "below_threshold",
+        "citation_drop",
+        "llm_declined",
+        "budget",
+        "tool_error",
+        "out_of_scope",
+    }:
+        return low
+    if "out_of_scope" in low or low.startswith("invalid_"):
         return "out_of_scope"
-    if "below_threshold" in low or "insufficient_evidence" in low or "no_results" in low:
-        return "insufficient_evidence"
-    if "citation" in low or "verify" in low:
-        return "citation_verification"
-    if "tool_server_unavailable" in low:
-        return "tool_server_unavailable"
-    if "provider_unavailable" in low or "generation_error" in low:
-        return "provider_unavailable"
-    if "budget" in low or "timeout" in low or "max_rounds" in low or "repeated" in low:
-        return "budget_or_timeout"
-    if "model_abstained" in low:
-        return "model_abstained"
-    return "other"
+    if any(
+        tok in low
+        for tok in (
+            "no_relevant_evidence",
+            "empty_document_context",
+            "empty_window",
+            "no_authorized",
+            "no_docs",
+            "no_results",
+        )
+    ):
+        return "no_evidence"
+    if "below_threshold" in low:
+        return "below_threshold"
+    if "citation" in low:
+        return "citation_drop"
+    if any(tok in low for tok in ("budget", "timeout", "max_rounds", "repeated")):
+        return "budget"
+    if any(
+        tok in low
+        for tok in (
+            "tool_server",
+            "tool_error",
+            "provider_unavailable",
+            "generation_error",
+            "no_llm_client",
+        )
+    ):
+        return "tool_error"
+    return "llm_declined"
 
 
 def record_cache_outcome(outcome: str) -> None:
@@ -262,6 +358,11 @@ def record_mcp_server_duration(
         max(0.0, duration_sec),
         {"mcp.method.name": method, "gen_ai.tool.name": tname, "decision": decision},
     )
+
+
+def record_feedback_event(rating: str, reason_category: str) -> None:
+    """Record a low-cardinality Prometheus counter for submitted user feedback."""
+    PROM_FEEDBACK_EVENTS.labels(rating, reason_category).inc()
 
 
 def render_prometheus_metrics() -> bytes:

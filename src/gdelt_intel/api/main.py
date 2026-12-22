@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import datetime as dt
-import hashlib
+import html
 import json
 import re
 import uuid
@@ -21,17 +21,35 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from gdelt_intel.agent.checkpoint import assert_thread_tenant, make_thread_id, open_checkpointer
+from gdelt_intel.agent.checkpoint import (
+    create_thread,
+    filter_history_summary_for_role,
+    filter_turns_for_role,
+    open_pooled_checkpointer,
+    verify_and_touch_thread,
+)
 from gdelt_intel.agent.graph import build_agent_graph
 from gdelt_intel.agent.state import AgentDeps, AgentState
 from gdelt_intel.api.admin import router as admin_router
 from gdelt_intel.api.agui_stream import stream_agent_run
-from gdelt_intel.api.rate_limit import ConcurrencyGate, TenantTokenBucket
+from gdelt_intel.api.dependencies import extract_raw_bearer as _extract_raw_bearer
+from gdelt_intel.api.dependencies import get_auth_context
+from gdelt_intel.api.feedback import router as feedback_router
+from gdelt_intel.api.rate_limit import (
+    ConcurrencyGate,
+    DailyRequestCap,
+    DailySpendKillSwitch,
+    ScopedTokenBucket,
+    TenantTokenBucket,
+    extract_client_ip,
+)
 from gdelt_intel.auth.context import RequestAuthContext, Role
 from gdelt_intel.auth.exchange import exchange_api_to_mcp_token
-from gdelt_intel.auth.tokens import AuthError, TokenVerifier, ensure_keypair, mint_token
+from gdelt_intel.auth.tokens import TokenVerifier, ensure_keypair, mint_token
 from gdelt_intel.cache.semantic_cache import SemanticCache
+from gdelt_intel.clock import FixedClock, SystemClock
 from gdelt_intel.config import Settings
+from gdelt_intel.config_hash import build_canonical_config, compute_config_hash, get_git_sha
 from gdelt_intel.db.pool import DatabasePools
 from gdelt_intel.ingestion.embedder import EmbedderProtocol, FastEmbedder
 from gdelt_intel.llm import build_llm_client
@@ -44,6 +62,8 @@ from gdelt_intel.observability.telemetry import (
     get_tracer,
     instrument_fastapi_app,
 )
+from gdelt_intel.retrieval.budget import ContextBudgetPacker
+from gdelt_intel.retrieval.reranker import CrossEncoderReranker
 
 _DEMO_IDENTITIES: dict[str, tuple[str, Role, str]] = {
     "global_public:public": ("global_public", "public", "demo-public"),
@@ -72,6 +92,27 @@ class WhoAmIResponse(BaseModel):
     user_id: str
 
 
+class VersionResponse(BaseModel):
+    """Public build and canonical config parity metadata returned by GET /version."""
+
+    version: str
+    git_sha: str
+    config_hash: str
+    config_summary: dict[str, Any]
+
+
+class StatusResponse(BaseModel):
+    """Operational uptime, spend kill-switch state, and user notices returned by GET /status."""
+
+    status: str
+    version: str
+    config_hash: str
+    dependencies: dict[str, str]
+    demo_identities_only: bool
+    spend_kill_switch: dict[str, Any]
+    notices: dict[str, str]
+
+
 class QueryRequest(BaseModel):
     """Request body accepted by `/query` and `/stream`."""
 
@@ -91,6 +132,7 @@ class QueryResponse(BaseModel):
     answer: dict[str, Any]
     abstained: bool
     abstain_reason: str
+    abstain_reason_type: str = ""
     data_as_of: str
     stale_warning: bool = False
     stale_reason: str | None = None
@@ -129,31 +171,7 @@ async def _check_redis(redis_client: aioredis.Redis) -> str:
         return "unavailable"
 
 
-def _extract_raw_bearer(authorization: str | None) -> str:
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Missing or invalid Bearer token",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    return authorization.removeprefix("Bearer ").strip()
-
-
-def get_auth_context(
-    request: Request,
-    authorization: Annotated[str | None, Header()] = None,
-) -> RequestAuthContext:
-    """Extract and verify the Bearer JWT exclusively from the Authorization header (S1)."""
-    token = _extract_raw_bearer(authorization)
-    verifier: TokenVerifier = request.app.state.token_verifier
-    try:
-        return verifier.verify(token)
-    except AuthError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Unauthorized",
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from exc
+# `_extract_raw_bearer` and `get_auth_context` are imported from `gdelt_intel.api.dependencies`.
 
 
 def _write_trace_line(trace_path: Path, payload: dict[str, Any]) -> None:
@@ -228,6 +246,9 @@ def create_app(
     max_queue_depth: int | None = None,
     queue_timeout_sec: float | None = None,
     tenant_rate_limit_per_min: int | None = None,
+    ip_rate_limit_per_min: int | None = None,
+    identity_rate_limit_per_min: int | None = None,
+    daily_spend_limit_usd: float | None = None,
     keepalive_interval_sec: float = 15.0,
     ui_path: Path | None = None,
 ) -> FastAPI:
@@ -262,8 +283,26 @@ def create_app(
         application.state.redis = redis_client
         application.state.llm_client = llm_client
         application.state.mcp_client_factory = mcp_client_factory
-        application.state.reranker = reranker
+        if reranker is not None:
+            active_reranker: Any = reranker
+        elif cfg.reranker_enabled:
+            active_reranker = CrossEncoderReranker(
+                model_name=cfg.reranker_model,
+                cache_dir=cfg.fastembed_cache_dir,
+            )
+        else:
+            active_reranker = None
+        application.state.reranker = active_reranker
         application.state.checkpointer = checkpointer
+        ContextBudgetPacker.preload_tokenizer(cfg.fastembed_cache_dir)
+        ckpt_stack = contextlib.AsyncExitStack()
+        active_saver = (
+            checkpointer
+            if checkpointer is not None
+            else await ckpt_stack.enter_async_context(open_pooled_checkpointer(cfg))
+        )
+        application.state.active_checkpointer = active_saver
+        application.state.compiled_graph = build_agent_graph(checkpointer=active_saver)
         active_embedder: EmbedderProtocol = embedder or FastEmbedder(
             model_name=cfg.embedding_model,
             cache_dir=cfg.fastembed_cache_dir,
@@ -284,7 +323,11 @@ def create_app(
             )
         else:
             application.state.semantic_cache = None
-        application.state.reference_date = reference_date
+        effective_ref = reference_date if reference_date is not None else cfg.eval_reference_date
+        application.state.reference_date = effective_ref
+        application.state.clock = (
+            FixedClock(effective_ref) if effective_ref is not None else SystemClock()
+        )
         resolved_concurrent = (
             max_concurrent_runs if max_concurrent_runs is not None else cfg.api_max_concurrent_runs
         )
@@ -302,6 +345,21 @@ def create_app(
             if tenant_rate_limit_per_min is not None
             else cfg.api_tenant_rate_limit_per_min
         )
+        resolved_ip_rpm = (
+            ip_rate_limit_per_min
+            if ip_rate_limit_per_min is not None
+            else cfg.api_ip_rate_limit_per_min
+        )
+        resolved_identity_rpm = (
+            identity_rate_limit_per_min
+            if identity_rate_limit_per_min is not None
+            else cfg.api_identity_rate_limit_per_min
+        )
+        resolved_daily_spend_usd = (
+            daily_spend_limit_usd
+            if daily_spend_limit_usd is not None
+            else cfg.api_daily_spend_limit_usd
+        )
         application.state.active_runs = 0
         application.state.max_concurrent_runs = resolved_concurrent
         application.state.concurrency_gate = ConcurrencyGate(
@@ -313,22 +371,60 @@ def create_app(
             redis_client=redis_client,
             limit_per_min=resolved_tenant_rpm,
         )
+        application.state.ip_bucket = ScopedTokenBucket(
+            redis_client=redis_client,
+            scope="api_ip",
+            key_prefix="tb_ip:v1",
+            detail="IP request rate limit exceeded.",
+            limit_per_min=resolved_ip_rpm,
+        )
+        application.state.identity_bucket = ScopedTokenBucket(
+            redis_client=redis_client,
+            scope="api_identity",
+            key_prefix="tb_id:v1",
+            detail="Identity request rate limit exceeded.",
+            limit_per_min=resolved_identity_rpm,
+        )
+        application.state.daily_cap = DailyRequestCap(
+            redis_client=redis_client,
+            limit_per_day=cfg.api_daily_request_cap,
+        )
+        application.state.spend_kill_switch = DailySpendKillSwitch(
+            redis_client=redis_client,
+            limit_usd=resolved_daily_spend_usd,
+        )
         application.state.keepalive_interval_sec = keepalive_interval_sec
         logger.info("api_started", app_env=cfg.app_env)
         try:
             yield
         finally:
+            await ckpt_stack.aclose()
             await redis_client.aclose()
             await pools.close()
             logger.info("api_stopped")
 
     app = FastAPI(
-        title="gdelt-intel-rag",
-        version="1.1.0",
+        title="Governed News RAG",
+        version="2.0.0",
         lifespan=lifespan,
     )
+    app.state.settings = cfg
+    app.state.active_checkpointer = checkpointer
+    app.state.compiled_graph = build_agent_graph(checkpointer=checkpointer)
 
-    async def _try_acquire_slot(ctx: RequestAuthContext) -> Callable[[], None]:
+    async def _try_acquire_slot(
+        ctx: RequestAuthContext,
+        *,
+        client_ip: str = "unknown",
+    ) -> Callable[[], None]:
+        kill_switch: DailySpendKillSwitch = app.state.spend_kill_switch
+        await kill_switch.check_allowed()
+        daily_cap: DailyRequestCap = app.state.daily_cap
+        await daily_cap.consume()
+        ip_bucket: ScopedTokenBucket = app.state.ip_bucket
+        await ip_bucket.consume(client_ip)
+        identity_bucket: ScopedTokenBucket = app.state.identity_bucket
+        await identity_bucket.consume(f"{ctx.tenant_id}:{ctx.user_id}")
         bucket: TenantTokenBucket = app.state.tenant_bucket
         await bucket.consume(ctx.tenant_id)
         gate: ConcurrencyGate = app.state.concurrency_gate
@@ -345,19 +441,29 @@ def create_app(
             on_release=_dec,
         )
 
-    def _resolve_thread_id(req_body: QueryRequest, ctx: RequestAuthContext) -> str:
-        user_hash = hashlib.sha256(ctx.user_id.encode("utf-8")).hexdigest()[:16]
+    async def _resolve_thread_id(req_body: QueryRequest, ctx: RequestAuthContext) -> str:
+        pools: DatabasePools = app.state.db_pools
         if req_body.thread_id:
-            try:
-                assert_thread_tenant(req_body.thread_id, ctx)
-            except PermissionError as exc:
+            async with (
+                pools.reader.connection() as rconn,
+                pools.writer.connection() as wconn,
+            ):
+                owned = await verify_and_touch_thread(
+                    rconn,
+                    wconn,
+                    thread_id=req_body.thread_id,
+                    auth_ctx=ctx,
+                )
+            if not owned:
                 record_rbac_denial("thread")
                 raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Cross-tenant thread access denied",
-                ) from exc
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Thread not found",
+                )
             return req_body.thread_id
-        return make_thread_id(ctx.tenant_id, user_hash, req_body.conversation_id)
+
+        async with pools.writer.connection() as wconn:
+            return await create_thread(wconn, ctx)
 
     async def _run_agent(
         *,
@@ -403,63 +509,72 @@ def create_app(
             reranker=app.state.reranker,
             semantic_cache=app.state.semantic_cache,
             reference_date=app.state.reference_date,
+            clock=getattr(app.state, "clock", SystemClock()),
             settings=cfg,
             event_sink=event_sink,
         )
 
-        # Resolve prior turns from checkpointed history if present and carry over compact summary.
-        injected_ckpt = app.state.checkpointer
+        # Resolve prior turns from pooled startup checkpointer without recompiling graph.
+        saver = getattr(app.state, "active_checkpointer", None) or app.state.checkpointer
+        graph = app.state.compiled_graph
         try:
-            if injected_ckpt is not None:
-                saver_cm: Any = contextlib.nullcontext(injected_ckpt)
-            else:
-                saver_cm = open_checkpointer(cfg)
+            existing_turns: list[dict[str, Any]] = []
+            existing_summary: dict[str, Any] = {}
+            if saver is not None:
+                snap = await saver.aget_tuple({"configurable": {"thread_id": thread_id}})
+                if snap is not None:
+                    prev_vals = snap.checkpoint.get("channel_values") or {}
+                    existing_turns = filter_turns_for_role(
+                        list(prev_vals.get("recent_turns") or []),
+                        ctx.role,
+                    )
+                    existing_summary = filter_history_summary_for_role(
+                        dict(prev_vals.get("history_summary") or {}),
+                        ctx.role,
+                    )
 
-            async with saver_cm as saver:
-                graph = build_agent_graph(checkpointer=saver)
-                existing_turns: list[dict[str, str]] = []
-                existing_summary: dict[str, Any] = {}
-                if saver is not None:
-                    snap = await saver.aget_tuple({"configurable": {"thread_id": thread_id}})
-                    if snap is not None:
-                        prev_vals = snap.checkpoint.get("channel_values") or {}
-                        existing_turns = list(prev_vals.get("recent_turns") or [])
-                        existing_summary = dict(prev_vals.get("history_summary") or {})
-
-                existing_turns.append({"role": "user", "content": req_body.question})
-                initial_state: AgentState = {
-                    "thread_id": thread_id,
-                    "run_id": run_id,
-                    "question": req_body.question,
-                    "history_summary": existing_summary,
-                    "recent_turns": existing_turns,
+            existing_turns.append(
+                {
+                    "role": "user",
+                    "content": req_body.question,
+                    "role_at_time": ctx.role,
+                    "max_evidence_role": "public",
+                    "cited_chunk_ids": [],
                 }
-                tracer = get_tracer("gdelt_intel.api")
-                with tracer.start_as_current_span("invoke_agent gdelt_intel_agent") as agent_span:
-                    agent_span.set_attribute("gen_ai.operation.name", "invoke_agent")
-                    agent_span.set_attribute("gen_ai.agent.name", "gdelt_intel_agent")
-                    agent_span.set_attribute("gdelt.tenant_id", ctx.tenant_id)
-                    agent_span.set_attribute("gdelt.role", ctx.role)
-                    result = await graph.ainvoke(
-                        initial_state,
-                        config={"configurable": {"thread_id": thread_id, "deps": deps}},
-                    )
-                    res_flags = result.get("flags") or {}
-                    agent_span.set_attribute(
-                        "gdelt.cache_hit", bool(res_flags.get("cache_hit", False))
-                    )
-                    agent_span.set_attribute(
-                        "gdelt.abstained", bool(result.get("abstained", False))
-                    )
-                await _append_redacted_usage_trace(
-                    cfg,
-                    run_id=run_id,
-                    session_tag=req_body.session_tag,
-                    ctx=ctx,
-                    question=req_body.question,
-                    result=dict(result),  # type: ignore[arg-type]
+            )
+            initial_state: AgentState = {
+                "thread_id": thread_id,
+                "run_id": run_id,
+                "question": req_body.question,
+                "history_summary": existing_summary,
+                "recent_turns": existing_turns,
+            }
+            tracer = get_tracer("gdelt_intel.api")
+            with tracer.start_as_current_span("invoke_agent gdelt_intel_agent") as agent_span:
+                agent_span.set_attribute("gen_ai.operation.name", "invoke_agent")
+                agent_span.set_attribute("gen_ai.agent.name", "gdelt_intel_agent")
+                agent_span.set_attribute("gdelt.tenant_id", ctx.tenant_id)
+                agent_span.set_attribute("gdelt.role", ctx.role)
+                result = await graph.ainvoke(
+                    initial_state,
+                    config={"configurable": {"thread_id": thread_id, "deps": deps}},
                 )
-                return dict(result)  # type: ignore[return-value]
+                res_flags = result.get("flags") or {}
+                agent_span.set_attribute("gdelt.cache_hit", bool(res_flags.get("cache_hit", False)))
+                agent_span.set_attribute("gdelt.abstained", bool(result.get("abstained", False)))
+            await _append_redacted_usage_trace(
+                cfg,
+                run_id=run_id,
+                session_tag=req_body.session_tag,
+                ctx=ctx,
+                question=req_body.question,
+                result=dict(result),  # type: ignore[arg-type]
+            )
+            spent_usd = float((result.get("budgets") or {}).get("cost_usd", 0.0) or 0.0)
+            kill_switch: DailySpendKillSwitch | None = getattr(app.state, "spend_kill_switch", None)
+            if kill_switch is not None and spent_usd > 0.0:
+                await kill_switch.record_spend(spent_usd)
+            return dict(result)  # type: ignore[return-value]
         except (psycopg.Error, psycopg_pool.PoolTimeout, OSError) as exc:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -495,8 +610,92 @@ def create_app(
             user_id=ctx.user_id,
         )
 
+    @app.get("/version", response_model=VersionResponse)
+    async def version_info() -> VersionResponse:
+        return VersionResponse(
+            version=app.version,
+            git_sha=get_git_sha(),
+            config_hash=compute_config_hash(cfg),
+            config_summary=build_canonical_config(cfg),
+        )
+
+    async def _build_status_payload(request: Request) -> tuple[StatusResponse, int]:
+        pools: DatabasePools = request.app.state.db_pools
+        redis_client: aioredis.Redis = request.app.state.redis
+        pg_status, redis_status = await asyncio.gather(
+            _check_postgres(pools),
+            _check_redis(redis_client),
+        )
+        kill_switch: DailySpendKillSwitch = request.app.state.spend_kill_switch
+        spent_today = await kill_switch.current_spend()
+        spend_snap = kill_switch.status_snapshot(spent_today)
+        deps_ok = pg_status == "ok" and redis_status == "ok"
+        if not deps_ok:
+            state_str = "degraded"
+            code = status.HTTP_503_SERVICE_UNAVAILABLE
+        elif spend_snap["tripped"]:
+            state_str = "spend_capped"
+            code = status.HTTP_503_SERVICE_UNAVAILABLE
+        else:
+            state_str = "ok"
+            code = status.HTTP_200_OK
+        payload = StatusResponse(
+            status=state_str,
+            version=app.version,
+            config_hash=compute_config_hash(cfg),
+            dependencies={"postgres": pg_status, "redis": redis_status},
+            demo_identities_only=cfg.demo_identities_only,
+            spend_kill_switch=spend_snap,
+            notices={
+                "privacy_notice": cfg.api_demo_privacy_notice,
+                "ai_generated_notice": (
+                    "AI-generated summary grounded in retrieved GDELT and authorized documents; "
+                    "verify cited sources before operational decisions."
+                ),
+            },
+        )
+        return payload, code
+
+    @app.get("/status", response_model=StatusResponse)
+    async def status_endpoint(request: Request) -> JSONResponse:
+        payload, code = await _build_status_payload(request)
+        return JSONResponse(status_code=code, content=payload.model_dump())
+
+    @app.get("/status/page", response_class=HTMLResponse)
+    async def status_page(request: Request) -> HTMLResponse:
+        payload, code = await _build_status_payload(request)
+        body = (
+            "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'/>"
+            "<title>GDELT Intel RAG — Service Status</title>"
+            "<style>body{font-family:system-ui,sans-serif;background:#0b1220;color:#eef2ff;"
+            "max-width:760px;margin:40px auto;padding:0 20px;line-height:1.5}"
+            ".card{background:#131c31;border:1px solid #2c3d63;border-radius:10px;padding:18px}"
+            "code{background:#1a2640;padding:2px 6px;border-radius:4px}</style></head><body>"
+            "<h1>GDELT Intel RAG — Status</h1><div class='card'>"
+            f"<p><strong>Status:</strong> <code>{html.escape(payload.status)}</code></p>"
+            f"<p><strong>Version:</strong> <code>{html.escape(payload.version)}</code> "
+            f"(<code>{html.escape(payload.config_hash)}</code>)</p>"
+            f"<p><strong>Dependencies:</strong> PostgreSQL=<code>"
+            f"{html.escape(payload.dependencies['postgres'])}</code>, Redis=<code>"
+            f"{html.escape(payload.dependencies['redis'])}</code></p>"
+            f"<p><strong>Demo Identities Only:</strong> "
+            f"<code>{html.escape(str(payload.demo_identities_only))}</code></p>"
+            f"<p><strong>Spend Kill Switch:</strong> enabled="
+            f"<code>{html.escape(str(payload.spend_kill_switch['enabled']))}</code>, "
+            f"spent_today_usd=<code>{html.escape(str(payload.spend_kill_switch['spent_today_usd']))}"
+            f"</code> / limit=<code>{html.escape(str(payload.spend_kill_switch['limit_usd']))}"
+            "</code></p>"
+            f"<p><strong>Privacy Notice:</strong> "
+            f"{html.escape(payload.notices['privacy_notice'])}</p>"
+            f"<p><strong>AI Content Notice:</strong> "
+            f"{html.escape(payload.notices['ai_generated_notice'])}</p>"
+            "</div></body></html>"
+        )
+        return HTMLResponse(status_code=code, content=body)
+
     @app.post("/query", response_model=QueryResponse)
     async def query_endpoint(
+        request: Request,
         body: QueryRequest,
         ctx: Annotated[RequestAuthContext, Depends(get_auth_context)],
         authorization: Annotated[str | None, Header()] = None,
@@ -507,9 +706,9 @@ def create_app(
                 detail="Service in incident containment mode",
             )
         raw_token = _extract_raw_bearer(authorization)
-        thread_id = _resolve_thread_id(body, ctx)
+        thread_id = await _resolve_thread_id(body, ctx)
         run_id = f"run_{uuid.uuid4().hex[:12]}"
-        release = await _try_acquire_slot(ctx)
+        release = await _try_acquire_slot(ctx, client_ip=extract_client_ip(request))
         try:
             result = await _run_agent(
                 req_body=body,
@@ -525,6 +724,7 @@ def create_app(
                 answer=answer_dict,
                 abstained=bool(result.get("abstained", False)),
                 abstain_reason=str(result.get("abstain_reason", "")),
+                abstain_reason_type=str((result.get("flags") or {}).get("abstain_reason_type", "")),
                 data_as_of=str(result.get("data_as_of", "")),
                 stale_warning=bool(answer_dict.get("stale_warning", False)),
                 stale_reason=answer_dict.get("stale_reason"),
@@ -549,9 +749,9 @@ def create_app(
                 detail="Service in incident containment mode",
             )
         raw_token = _extract_raw_bearer(authorization)
-        thread_id = _resolve_thread_id(body, ctx)
+        thread_id = await _resolve_thread_id(body, ctx)
         run_id = f"run_{uuid.uuid4().hex[:12]}"
-        release = await _try_acquire_slot(ctx)
+        release = await _try_acquire_slot(ctx, client_ip=extract_client_ip(request))
 
         def _factory(
             sink: Callable[[dict[str, Any]], Coroutine[Any, Any, None]],
@@ -618,6 +818,7 @@ def create_app(
             )
 
     app.include_router(admin_router)
+    app.include_router(feedback_router)
     return app
 
 

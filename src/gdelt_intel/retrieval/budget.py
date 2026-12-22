@@ -1,4 +1,4 @@
-"""Token-budget context packer with sentence-boundary truncation (§P3.3)."""
+"""Token-budget context packer with sentence-boundary truncation."""
 
 from __future__ import annotations
 
@@ -11,15 +11,19 @@ from tokenizers import Tokenizer
 from gdelt_intel.retrieval.dense import RetrievedChunk
 
 _SENT_SPLIT_RE = re.compile(r"(?<=[.!?])\s+|\n+")
+_TOKENIZER_CACHE: dict[Path, Tokenizer | None] = {}
 
 
 def _discover_tokenizer(cache_dir: Path | None) -> Tokenizer | None:
     if cache_dir is None or not cache_dir.exists():
         return None
+    resolved = cache_dir.resolve()
+    if resolved in _TOKENIZER_CACHE:
+        return _TOKENIZER_CACHE[resolved]
     matches = sorted(cache_dir.rglob("tokenizer.json"))
-    if not matches:
-        return None
-    return Tokenizer.from_file(str(matches[0]))
+    tok: Tokenizer | None = Tokenizer.from_file(str(matches[0])) if matches else None
+    _TOKENIZER_CACHE[resolved] = tok
+    return tok
 
 
 def _truncate_at_sentence_boundary(
@@ -35,6 +39,11 @@ def _truncate_at_sentence_boundary(
 
 class ContextBudgetPacker:
     """Packs reranked chunks up to `max_tokens`, truncating the final chunk on a sentence."""
+
+    @classmethod
+    def preload_tokenizer(cls, cache_dir: Path | None) -> Tokenizer | None:
+        """Preload and cache the HuggingFace `tokenizer.json` once at startup."""
+        return _discover_tokenizer(cache_dir)
 
     def __init__(
         self,

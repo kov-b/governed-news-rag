@@ -1,4 +1,4 @@
-"""ACL-predicated dense retrieval via pgvector HNSW iterative scan (§P2.2, S2, S3)."""
+"""ACL-predicated dense retrieval via pgvector HNSW iterative scan (S2, S3)."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from gdelt_intel.auth.context import RequestAuthContext, allowed_roles
 from gdelt_intel.db.rls import tenant_tx
 from gdelt_intel.retrieval.query_parser import QueryFilters
 
-_ALLOWED_EMBED_COLUMNS = frozenset({"embedding", "embedding_ctx", "embedding_v2"})
+ALLOWED_EMBED_COLUMNS = frozenset({"embedding", "embedding_ctx", "embedding_v2"})
 
 
 class RetrievedChunk(BaseModel):
@@ -38,6 +38,7 @@ class RetrievedChunk(BaseModel):
     fts_score: float | None = None
     rrf_score: float | None = None
     rerank_score: float | None = None
+    exact_match: bool = False
     untrusted_text: bool = False
     is_adversarial: bool = False
 
@@ -92,7 +93,7 @@ _DENSE_SQL_TEMPLATE = """
 """
 
 _DENSE_SQL_MAP: dict[str, str] = {
-    col: _DENSE_SQL_TEMPLATE.replace("__EMBED_COL__", col) for col in _ALLOWED_EMBED_COLUMNS
+    col: _DENSE_SQL_TEMPLATE.replace("__EMBED_COL__", col) for col in ALLOWED_EMBED_COLUMNS
 }
 
 

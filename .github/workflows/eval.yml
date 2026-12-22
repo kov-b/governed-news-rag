@@ -1,0 +1,87 @@
+name: Eval on Claude
+
+# Calls Claude and costs money, so it only runs when someone presses the button:
+# Actions > Eval on Claude > Run workflow. It needs the repository secret ANTHROPIC_API_KEY.
+on:
+  workflow_dispatch:
+    inputs:
+      split:
+        description: "dev to look for problems, test for the final number (once per model)"
+        type: choice
+        options: [dev, test]
+        default: dev
+      max_usd:
+        description: "Stop above this many dollars"
+        default: "5"
+
+concurrency:
+  group: eval-on-claude
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: write # the results branch
+    env:
+      SPLIT: ${{ inputs.split }}
+      MAX_USD: ${{ inputs.max_usd }}
+      LLM_MODEL: claude-haiku-5-5
+      JUDGE_MODEL: claude-sonnet-5-6
+    steps:
+      - name: Is the key there?
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [[ -z "${ANTHROPIC_API_KEY}" ]]; then
+            echo "::error::Add the secret ANTHROPIC_API_KEY under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      # The first run rebuilds the data from public files, which takes about 30 minutes. Later runs
+      # find it here. It is saved even if the evaluation itself fails.
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        id: cache
+        with:
+          path: .cache
+          key: data-${{ hashFiles('data/tenant_docs_v2/**', 'scripts/build_data.py', 'src/gdelt_intel/ingestion/**') }}
+
+      - name: Build the data
+        run: make data
+
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+        with:
+          path: .cache
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - name: Ask, grade, compare
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: >-
+          uv run python -m evals.run --split "${SPLIT}" --max-usd "${MAX_USD}"
+          --summary "${GITHUB_STEP_SUMMARY}"
+
+      - name: Save the results on their own branch, whatever they say
+        if: ${{ !cancelled() }}
+        env:
+          BRANCH: results/${{ inputs.split }}-${{ github.run_id }}
+        run: |
+          git add evals/results
+          if git diff --cached --quiet; then
+            echo "No results were written."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "eval: ${SPLIT} on Claude"
+          git push origin "HEAD:refs/heads/${BRANCH}"

@@ -1,4 +1,4 @@
-"""Resilient LLM wrapper adding 429/timeout exponential backoff and circuit breaker (§P6.5)."""
+"""Resilient LLM wrapper adding 429/timeout exponential backoff and circuit breaker."""
 
 from __future__ import annotations
 

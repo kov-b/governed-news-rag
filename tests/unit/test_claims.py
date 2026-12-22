@@ -1,4 +1,4 @@
-"""Unit tests for scripts/claims.py and scripts/build_ledger.py."""
+"""Unit tests for scripts/claims.py."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
-import build_ledger  # noqa: E402
+
 import claims  # noqa: E402
 
 SAMPLE_FIXTURE = REPO_ROOT / "tests" / "fixtures" / "sample_results.json"
@@ -172,17 +172,6 @@ def test_claims_cli_exit_codes(tmp_path: Path) -> None:
     assert claims.main(["verify", str(good), "--root", str(root)]) == 0
     assert claims.main(["lint", str(good), "--root", str(root)]) == 0
     assert claims.main(["strip", str(good), "--root", str(root)]) == 0
-
-
-@pytest.mark.unit
-def test_build_ledger_generates_verifiable_markdown(tmp_path: Path) -> None:
-    root = _setup_workspace(tmp_path)
-    (root / "docs").mkdir(exist_ok=True)
-    ledger_md = build_ledger.build_ledger(root)
-    ledger_path = root / "docs" / "metrics_ledger.md"
-    ledger_path.write_text(ledger_md, encoding="utf-8")
-    assert "## Kind: `eval_run`" in ledger_md
-    assert claims.verify_file(root, ledger_path) == []
 
 
 @pytest.mark.unit

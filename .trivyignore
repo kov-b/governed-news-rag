@@ -1,0 +1,2 @@
+# DEV-003 (docs/deviations.md): transitive-only orjson 3.13.0 via langgraph-checkpoint-postgres, langgraph-sdk, and langsmith; no upstream fix on PyPI yet. Remove once orjson > 3.13.0 ships.
+CVE-2026-120506 exp:2027-01-21

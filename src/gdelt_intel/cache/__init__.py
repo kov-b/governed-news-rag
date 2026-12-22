@@ -1,4 +1,4 @@
-"""Partition-isolated Redis semantic cache with RLS re-authorization (§P6.1, S7)."""
+"""Partition-isolated Redis semantic cache with RLS re-authorization (S7)."""
 
 from __future__ import annotations
 

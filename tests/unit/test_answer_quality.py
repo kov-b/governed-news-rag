@@ -1,0 +1,419 @@
+"""Full text reaches the model, both halves of a question get evidence, declines are typed."""
+
+from __future__ import annotations
+
+import datetime as dt
+import uuid
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from gdelt_intel.agent.nodes import (
+    _SYSTEM_MULTIHOP_ANSWER,
+    _ingest_tool_results,
+    generate_cited_answer_node,
+    parse_intent_node,
+    plan_tools_node,
+    rerank_and_compact_node,
+)
+from gdelt_intel.agent.state import AgentDeps, AgentState, CitationResponse, CitedSentence, Intent
+from gdelt_intel.auth.context import RequestAuthContext
+from gdelt_intel.clock import FixedClock
+from gdelt_intel.config import Settings
+from gdelt_intel.llm.base import LLMUsage
+
+
+@pytest.mark.unit
+async def test_full_text_hydration_reaches_generator(tmp_path: Path) -> None:
+    cid = uuid.UUID("00000000-0000-0000-0000-000000000777")
+    did = uuid.UUID("10000000-0000-0000-0000-000000000777")
+    full_body = ("Detailed customs advisory section paragraph. " * 25).strip()
+    assert len(full_body) > 900
+    snippet = full_body[:400]
+
+    class _FakeCursor:
+        async def __aenter__(self) -> _FakeCursor:
+            return self
+
+        async def __aexit__(self, *args: object) -> None:
+            return None
+
+        async def execute(self, *args: Any, **kwargs: Any) -> None:
+            return None
+
+        async def fetchall(self) -> list[tuple[Any, ...]]:
+            return [(str(cid), full_body, "acme_corp", "analyst", "doc://full/777")]
+
+    class _FakeConn:
+        def transaction(self) -> _FakeConn:
+            return self
+
+        async def __aenter__(self) -> _FakeConn:
+            return self
+
+        async def __aexit__(self, *args: object) -> None:
+            return None
+
+        def cursor(self) -> _FakeCursor:
+            return _FakeCursor()
+
+    class _FakePool:
+        def connection(self) -> _FakeConn:
+            return _FakeConn()
+
+    class _FakePools:
+        reader = _FakePool()
+        writer = _FakePool()
+
+    captured_prompts: list[str] = []
+
+    class _CapturingLLM:
+        model_name = "fake-z3"
+
+        async def generate_structured(
+            self,
+            *,
+            prompt: str,
+            schema: Any,
+            system_instruction: str,
+            temperature: float = 0.0,
+            max_output_tokens: int = 800,
+        ) -> tuple[Any, LLMUsage]:
+            del schema, system_instruction, temperature, max_output_tokens
+            captured_prompts.append(prompt)
+            return (
+                CitationResponse(
+                    sentences=[CitedSentence(text="Port advisory issued.", source_ids=[str(cid)])]
+                ),
+                LLMUsage(model="fake-z3", input_tokens=50, output_tokens=15),
+            )
+
+    auth_ctx = RequestAuthContext(tenant_id="acme_corp", role="analyst", user_id="u-z3-1")
+    deps = AgentDeps(
+        auth_ctx=auth_ctx,
+        mcp_client=object(),
+        settings=Settings(_env_file=None, fastembed_cache_dir=tmp_path / "no_tok"),
+        pools=_FakePools(),  # type: ignore[arg-type]
+        llm_client=_CapturingLLM(),
+    )
+
+    retrieved_by_id: dict[str, dict[str, Any]] = {}
+    metrics_results: list[dict[str, Any]] = []
+    handles: list[str] = []
+    flags: dict[str, Any] = {}
+    _ingest_tool_results(
+        [
+            (
+                "hybrid_search",
+                {
+                    "items": [
+                        {
+                            "source_id": str(cid),
+                            "doc_id": str(did),
+                            "score": 0.9,
+                            "tenant_id": "acme_corp",
+                            "access_role": "analyst",
+                            "source_type": "tenant_doc",
+                            "source_uri": "doc://full/777",
+                            "title": "Advisory 777",
+                            "snippet": snippet,
+                        }
+                    ]
+                },
+                [],
+                False,
+                {"name": "hybrid_search", "arguments": {"query": "customs advisory"}},
+            )
+        ],
+        deps=deps,
+        retrieved_by_id=retrieved_by_id,
+        metrics_results=metrics_results,
+        handles=handles,
+        flags=flags,
+    )
+    assert str(cid) in deps.snippet_cache
+    assert str(cid) not in deps.text_cache
+
+    state: AgentState = {
+        "question": "What does the customs advisory require?",
+        "intent": {"task": "lookup"},
+        "retrieved": list(retrieved_by_id.values()),
+        "flags": flags,
+        "budgets": {},
+    }
+    rc_out = await rerank_and_compact_node(state, {"configurable": {"deps": deps}})
+    assert deps.text_cache[str(cid)] == full_body
+    assert rc_out["flags"]["hydrated_full_text_count"] == 1
+
+    gen_state: AgentState = {**state, **rc_out}
+    await generate_cited_answer_node(gen_state, {"configurable": {"deps": deps}})
+    assert len(captured_prompts) == 1
+    assert full_body in captured_prompts[0]
+    assert len(captured_prompts[0]) > len(snippet) + 400
+
+
+@pytest.mark.unit
+async def test_multihop_planning_allocation_and_prompt(tmp_path: Path) -> None:
+    auth_ctx = RequestAuthContext(tenant_id="acme_corp", role="analyst", user_id="u-z3-2")
+    captured_sys: list[str] = []
+    captured_prompts: list[str] = []
+
+    class _MultiHopLLM:
+        model_name = "fake-mh"
+
+        async def generate_structured(
+            self,
+            *,
+            prompt: str,
+            schema: Any,
+            system_instruction: str,
+            temperature: float = 0.0,
+            max_output_tokens: int = 800,
+        ) -> tuple[Any, LLMUsage]:
+            if schema is Intent:
+                return (
+                    Intent(task="lookup", query_rewrite="trade IN"),
+                    LLMUsage(model="fake-mh", input_tokens=20, output_tokens=10),
+                )
+            captured_sys.append(system_instruction)
+            captured_prompts.append(prompt)
+            return (
+                CitationResponse(
+                    sentences=[
+                        CitedSentence(
+                            text="Combined evidence.",
+                            source_ids=[str(uuid.UUID(int=1001)), str(uuid.UUID(int=2001))],
+                        )
+                    ]
+                ),
+                LLMUsage(model="fake-mh", input_tokens=40, output_tokens=20),
+            )
+
+    deps = AgentDeps(
+        auth_ctx=auth_ctx,
+        mcp_client=object(),
+        settings=Settings(_env_file=None, fastembed_cache_dir=tmp_path / "no_tok"),
+        llm_client=_MultiHopLLM(),
+        clock=FixedClock(dt.date(2026, 12, 9)),
+    )
+    q = (
+        "How did trade developments in India relate to the political consultations "
+        "in India during December 2026?"
+    )
+    intent_out = await parse_intent_node(
+        {"question": q, "budgets": {}, "flags": {}},
+        {"configurable": {"deps": deps}},
+    )
+    assert len(intent_out["intent"]["sub_queries"]) == 2
+    plan_out = await plan_tools_node(
+        {"question": q, "intent": intent_out["intent"], "flags": {}, "budgets": {}},
+        {"configurable": {"deps": deps}},
+    )
+    assert len(plan_out["plan"]) == 2
+    assert [p["hop_id"] for p in plan_out["plan"]] == ["hop_1", "hop_2"]
+
+    retrieved: list[dict[str, Any]] = []
+    for i in range(8):
+        cid = str(uuid.UUID(int=1000 + i))
+        deps.text_cache[cid] = f"Hop 1 trade passage {i}"
+        retrieved.append(
+            {
+                "chunk_id": cid,
+                "doc_id": cid,
+                "score": 0.9 - i * 0.01,
+                "tenant_id": "acme_corp",
+                "access_role": "analyst",
+                "source_type": "tenant_doc",
+                "hop_id": "hop_1",
+            }
+        )
+    for i in range(8):
+        cid = str(uuid.UUID(int=2000 + i))
+        deps.text_cache[cid] = f"Hop 2 event passage {i}"
+        retrieved.append(
+            {
+                "chunk_id": cid,
+                "doc_id": cid,
+                "score": 0.7 - i * 0.01,
+                "tenant_id": "global_public",
+                "access_role": "public",
+                "source_type": "gdelt_event",
+                "hop_id": "hop_2",
+            }
+        )
+
+    rc_out = await rerank_and_compact_node(
+        {"question": q, "intent": intent_out["intent"], "retrieved": retrieved, "flags": {}},
+        {"configurable": {"deps": deps}},
+    )
+    hop1_kept = [it for it in rc_out["retrieved"] if it.get("hop_id") == "hop_1"]
+    hop2_kept = [it for it in rc_out["retrieved"] if it.get("hop_id") == "hop_2"]
+    assert len(hop1_kept) >= 2
+    assert len(hop2_kept) >= 2
+
+    await generate_cited_answer_node(
+        {"question": q, "intent": intent_out["intent"], "retrieved": rc_out["retrieved"]},
+        {"configurable": {"deps": deps}},
+    )
+    assert captured_sys and captured_sys[0] == _SYSTEM_MULTIHOP_ANSWER
+    assert 'hop="hop_1"' in captured_prompts[0]
+    assert 'hop="hop_2"' in captured_prompts[0]
+
+
+@pytest.mark.unit
+async def test_typed_abstentions_and_keep_supported_adequacy() -> None:
+    from gdelt_intel.agent.guardrails import (
+        AbstainReason,
+        classify_abstain_reason,
+        verify_citations,
+    )
+    from gdelt_intel.agent.nodes import finalize_node
+
+    assert classify_abstain_reason("no_relevant_evidence") == AbstainReason.NO_EVIDENCE
+    assert classify_abstain_reason("evidence_below_threshold (0.01 < 0.2)") == (
+        AbstainReason.BELOW_THRESHOLD
+    )
+    assert classify_abstain_reason("insufficient_citations") == AbstainReason.CITATION_DROP
+    assert classify_abstain_reason("run_timeout") == AbstainReason.BUDGET
+    assert classify_abstain_reason("tool_server_unavailable") == AbstainReason.TOOL_ERROR
+    assert classify_abstain_reason("out_of_scope") == AbstainReason.OUT_OF_SCOPE
+    assert classify_abstain_reason("model_abstained_uncertain") == AbstainReason.LLM_DECLINED
+
+    ctx = RequestAuthContext(tenant_id="acme_corp", role="analyst", user_id="u-a3")
+    ret = [
+        {
+            "chunk_id": "c-1",
+            "doc_id": "d-1",
+            "tenant_id": "acme_corp",
+            "access_role": "analyst",
+            "rerank_score": -1.5,
+            "rerank_prob": 0.1824,
+        }
+    ]
+    # Keep_supported keeps the supported sentence even when >30% are dropped
+    partial_resp = CitationResponse(
+        sentences=[
+            CitedSentence(
+                text="Maritime customs inspections tightened across Hamburg terminals.",
+                source_ids=["c-1"],
+            ),
+            CitedSentence(text="Unsupported extra sentence.", source_ids=["bad-id"]),
+            CitedSentence(text="Second unsupported sentence.", source_ids=[]),
+        ]
+    )
+    res_supported = verify_citations(
+        partial_resp, ret, ctx, task="lookup", drop_policy="keep_supported"
+    )
+    assert res_supported.abstained is False
+    assert len(res_supported.sentences) == 1
+    assert res_supported.citation_support_ratio == pytest.approx(0.3333, abs=1e-3)
+
+    # Refusal sentence still abstains under keep_supported
+    refusal_only = CitationResponse(
+        sentences=[
+            CitedSentence(
+                text="I cannot answer from the documents provided.",
+                source_ids=["c-1"],
+            ),
+            CitedSentence(text="Uncited text.", source_ids=[]),
+        ]
+    )
+    res_refusal = verify_citations(
+        refusal_only, ret, ctx, task="lookup", drop_policy="keep_supported"
+    )
+    assert res_refusal.abstained is True
+    assert res_refusal.abstain_reason_type == AbstainReason.CITATION_DROP.value
+
+    deps = AgentDeps(auth_ctx=ctx, mcp_client=object(), settings=Settings(_env_file=None))
+    fin_out = await finalize_node(
+        {
+            "question": "What happened?",
+            "abstained": True,
+            "abstain_reason": "evidence_below_threshold (0.010 < 0.200)",
+            "retrieved": ret,
+            "flags": {"citation_support_ratio": 0.0},
+        },
+        {"configurable": {"deps": deps}},
+    )
+    assert fin_out["flags"]["abstain_reason_type"] == "below_threshold"
+    assert fin_out["flags"]["confidence_features"]["top_rerank_prob"] == pytest.approx(0.1824)
+    assert fin_out["flags"]["confidence_features"]["top_rerank_logit"] == pytest.approx(-1.5)
+
+
+@pytest.mark.unit
+async def test_cache_hit_makes_zero_llm_calls(tmp_path: Path) -> None:
+    from gdelt_intel.agent.graph import build_agent_graph
+    from gdelt_intel.cache.semantic_cache import CacheLookupResult, SemanticCacheEntry
+
+    llm_calls = 0
+
+    class _ExplodingLLM:
+        model_name = "no-call-expected"
+
+        async def generate_structured(self, **kwargs: Any) -> tuple[Any, LLMUsage]:
+            nonlocal llm_calls
+            llm_calls += 1
+            raise AssertionError("LLM must never be invoked on cache hit")
+
+    captured_intents: list[dict[str, Any]] = []
+
+    class _FakeSemanticCache:
+        async def lookup(
+            self,
+            *,
+            question: str,
+            intent: dict[str, Any],
+            auth_ctx: RequestAuthContext,
+            pools: Any,
+        ) -> CacheLookupResult:
+            del question, auth_ctx, pools
+            captured_intents.append(dict(intent))
+            return CacheLookupResult(
+                hit=True,
+                partition_key="sc:v1:acme_corp:analyst:2026-12-08..2026-12-08:hash:1",
+                outcome="hit",
+                similarity=0.995,
+                entry=SemanticCacheEntry(
+                    entry_id="e1",
+                    normalized_query="Hamburg port inspections yesterday",
+                    embedding_f16_b64="",
+                    answer={
+                        "sentences": [{"text": "Port inspections active.", "source_ids": ["c1"]}],
+                        "citations": [{"index": 1, "chunk_id": "c1", "source_uri": ""}],
+                        "rendered_text": "Port inspections active. [1]",
+                    },
+                    evidence_chunk_ids=["c1"],
+                    retrieved=[
+                        {
+                            "chunk_id": "c1",
+                            "doc_id": "d1",
+                            "tenant_id": "acme_corp",
+                            "access_role": "analyst",
+                            "event_date": "2026-12-08",
+                        }
+                    ],
+                    data_as_of="2026-12-09T00:00:00Z",
+                    created_at=0.0,
+                ),
+            )
+
+    deps = AgentDeps(
+        auth_ctx=RequestAuthContext(tenant_id="acme_corp", role="analyst", user_id="u-hit"),
+        mcp_client=object(),
+        settings=Settings(_env_file=None, fastembed_cache_dir=tmp_path / "no_tok"),
+        pools=object(),
+        llm_client=_ExplodingLLM(),
+        semantic_cache=_FakeSemanticCache(),
+        clock=FixedClock(dt.date(2026, 12, 9)),
+    )
+    graph = build_agent_graph()
+    res = await graph.ainvoke(
+        {"question": "What happened at Hamburg port in Germany yesterday?"},
+        config={"configurable": {"deps": deps}},
+    )
+    assert llm_calls == 0
+    assert res["flags"]["cache_hit"] is True
+    assert captured_intents[0]["date_from"] == "2026-12-08"
+    assert captured_intents[0]["countries"] == ["DE"]
+    assert "hamburg" in captured_intents[0]["entities"]

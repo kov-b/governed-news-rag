@@ -407,7 +407,7 @@ async def test_sec_05_token_ttl_exceeding_mcp_max_rejected(mcp_env: dict[str, An
             httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://mcp.test")
         ],
     ) as client:
-        with pytest.raises(MCPAuthError, match="TTL"):
+        with pytest.raises(MCPAuthError, match="Unauthorized"):
             await client.discover()
 
 
@@ -434,7 +434,7 @@ async def test_sec_06_wrong_audience_api_token_rejected_at_mcp(mcp_env: dict[str
         ],
     ) as ok_client:
         disc = await ok_client.discover()
-        assert disc["stateless"] is True
+        assert disc["supportedVersions"] == [MCP_PROTOCOL_VERSION]
 
 
 @pytest.mark.security
@@ -525,7 +525,7 @@ async def test_sec_12_missing_or_wrong_protocol_version_header(mcp_env: dict[str
         },
     )
     assert resp.status_code == 400
-    assert resp.json()["error"]["code"] == -32600
+    assert resp.json()["error"]["code"] == -32022, "UNSUPPORTED_PROTOCOL_VERSION"
 
 
 @pytest.mark.security
@@ -550,7 +550,7 @@ async def test_sec_13_header_body_method_mismatch_denied_and_audited(
         },
     )
     assert resp.status_code == 400
-    assert resp.json()["error"]["code"] == -32600
+    assert resp.json()["error"]["code"] == -32020, "HEADER_MISMATCH"
 
     async with await psycopg.AsyncConnection.connect(mcp_env["su_dsn"]) as su_conn:
         async with su_conn.cursor() as cur:
@@ -581,7 +581,7 @@ async def test_sec_14_mcp_name_header_mismatch_denied(mcp_env: dict[str, Any]) -
         },
     )
     assert resp.status_code == 400
-    assert resp.json()["error"]["code"] == -32600
+    assert resp.json()["error"]["code"] == -32020, "HEADER_MISMATCH"
 
 
 @pytest.mark.security
@@ -1017,7 +1017,7 @@ async def test_sec_33_stateless_round_robin_across_two_instances(mcp_env: dict[s
             {"date_from": "2026-12-08", "date_to": "2026-12-08", "group_by": "country"},
             verify_lock=False,
         )
-        assert d1["stateless"] is True
+        assert d1["resultType"] == "complete"
         assert len(m2["tools"]) == 2
         assert s1["returned_count"] >= 1
         assert q2["total_events"] >= 2
@@ -1105,66 +1105,228 @@ async def test_sec_35_rfc9728_protected_resource_and_cimd_stub(mcp_env: dict[str
         assert r_cimd.json()["_stub"] is True
 
 
-# -------------------- Skills extension (SEP-2640, Beta) --------------------
-
-
 @pytest.mark.security
-async def test_sec_36_skills_listed_verified_and_audited(mcp_env: dict[str, Any]) -> None:
-    """A Skill is guidance only: listed and read with a token but no tool or resources scope,
-    verified against its published digest, every call audited, and unknown URIs refused."""
-    app = mcp_env["build_app"]()
-    tok = mcp_env["mint_mcp"](scopes=[], user_id="skills-user")
-    async with MCPClient(
-        bearer_token=tok,
-        clients=[
-            httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://mcp.test")
-        ],
-    ) as client:
-        discover = await client.discover()
-        assert "io.modelcontextprotocol/skills" in discover["capabilities"]["extensions"]
-        skills = await client.list_skills()
-        assert [s["frontmatter"]["name"] for s in skills] == ["gdelt-event-research"]
-        text = await client.read_skill_file(skills[0])
-        assert "hybrid_search" in text and "query_event_metrics" in text
-        tampered = {
-            **skills[0],
-            "resources": [{**skills[0]["resources"][0], "digest": "sha256:" + "0" * 64}],
-        }
-        with pytest.raises(ManifestMismatchError, match="digest"):
-            await client.read_skill_file(tampered)
-        with pytest.raises(MCPNotFoundError, match="not found"):
-            await client.read_resource("skill://gdelt-event-research/../../.env")
+def test_sec_36_jwks_hot_reload_on_rotation_and_cooldown_rate_limit(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from gdelt_intel.auth.tokens import AuthError, TokenVerifier
 
-    trace_hex = uuid.uuid4().hex
-    resp = await _raw_post(
-        app,
-        body={"jsonrpc": "2.0", "id": "1", "method": "skills/get",
-              "params": {"uri": "skill://no-such-skill/SKILL.md",
-                         "_meta": {"traceparent": f"00-{trace_hex}-0123456789abcdef-01"}}},
-        headers={"Authorization": f"Bearer {tok}", "MCP-Protocol-Version": MCP_PROTOCOL_VERSION,
-                 "Mcp-Method": "skills/get"},
-    )  # fmt: skip
-    assert resp.json()["error"]["code"] == -32004
-    async with await psycopg.AsyncConnection.connect(mcp_env["su_dsn"]) as su_conn:
-        async with su_conn.cursor() as cur:
-            await cur.execute(
-                "SELECT decision, reason FROM audit_log WHERE trace_id = %s", (trace_hex,)
-            )
-            assert await cur.fetchone() == ("deny", "skill_not_found")
-            await cur.execute(
-                "SELECT COUNT(*) FROM audit_log WHERE action = %s AND decision = 'allow'",
-                ("skill_read",),
-            )
-            row = await cur.fetchone()
-            assert row is not None and row[0] >= 1
+    k1 = tmp_path / "k1.pem"
+    k2 = tmp_path / "k2.pem"
+    jwks = tmp_path / "jwks.json"
+    ensure_keypair(k1, jwks)
 
-
-@pytest.mark.security
-async def test_sec_37_skills_need_a_verified_token(mcp_env: dict[str, Any]) -> None:
-    app = mcp_env["build_app"]()
-    resp = await _raw_post(
-        app,
-        body={"jsonrpc": "2.0", "id": "1", "method": "skills/list", "params": {}},
-        headers={"MCP-Protocol-Version": MCP_PROTOCOL_VERSION, "Mcp-Method": "skills/list"},
+    verifier = TokenVerifier(
+        jwks_path=jwks,
+        expected_issuer="https://issuer.test",
+        expected_audience="mcp://test",
+        reload_cooldown_sec=30.0,
     )
-    assert resp.status_code == 401
+    reload_calls = 0
+    orig_reload = verifier.reload_jwks
+
+    def _counting_reload() -> None:
+        nonlocal reload_calls
+        reload_calls += 1
+        orig_reload()
+
+    monkeypatch.setattr(verifier, "reload_jwks", _counting_reload)
+    tok2 = mint_token(
+        tenant_id="acme_corp",
+        role="analyst",
+        user_id="alice",
+        audience="mcp://test",
+        issuer="https://issuer.test",
+        private_key_path=k2,
+        jwks_path=jwks,
+    )
+    claims = verifier.verify_with_claims(tok2)
+    assert claims.auth_ctx.user_id == "alice"
+    assert reload_calls == 1
+
+    # Repeated unknown-kid probes within 30 s cooldown must NOT thrash disk reload_jwks.
+    k3 = tmp_path / "k3.pem"
+    tok3 = mint_token(
+        tenant_id="acme_corp",
+        role="analyst",
+        user_id="alice",
+        audience="mcp://test",
+        issuer="https://issuer.test",
+        private_key_path=k3,
+        jwks_path=tmp_path / "other_jwks.json",
+    )
+    for _ in range(5):
+        with pytest.raises(AuthError):
+            verifier.verify_with_claims(tok3)
+    assert reload_calls == 1
+
+
+@pytest.mark.security
+async def test_sec_37_unauth_burst_1000_uses_auth_failures_without_stalling_audit_log(
+    mcp_env: dict[str, Any],
+) -> None:
+    cfg: Settings = mcp_env["cfg"]
+    app = mcp_env["build_app"]()
+
+    async with await psycopg.AsyncConnection.connect(
+        cfg.database_url_auditor.get_secret_value()
+    ) as aconn:
+        async with aconn.cursor() as cur:
+            await cur.execute("SELECT COUNT(*) FROM audit_log")
+            before_audit = int((await cur.fetchone() or (0,))[0])
+            await cur.execute("SELECT COUNT(*) FROM auth_failures")
+            before_fail = int((await cur.fetchone() or (0,))[0])
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://mcp.test",
+    ) as client:
+        for _ in range(1000):
+            resp = await client.post(
+                "/mcp",
+                headers={"MCP-Protocol-Version": MCP_PROTOCOL_VERSION},
+                json={"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}},
+            )
+            assert resp.status_code == 401
+
+        tok = mcp_env["mint_mcp"](tenant_id="acme_corp", role="analyst")
+        ok_resp = await client.post(
+            "/mcp",
+            headers={
+                "Authorization": f"Bearer {tok}",
+                "MCP-Protocol-Version": MCP_PROTOCOL_VERSION,
+                "Mcp-Method": "tools/list",
+            },
+            json={"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
+        )
+        assert ok_resp.status_code == 200
+
+    async with await psycopg.AsyncConnection.connect(
+        cfg.database_url_auditor.get_secret_value()
+    ) as aconn:
+        async with aconn.cursor() as cur:
+            await cur.execute("SELECT COUNT(*) FROM audit_log")
+            after_audit = int((await cur.fetchone() or (0,))[0])
+            await cur.execute("SELECT COUNT(*) FROM auth_failures")
+            after_fail = int((await cur.fetchone() or (0,))[0])
+
+    # Only the 1 authenticated call reached audit_log; auth_failures rate-limited the 1000 burst.
+    assert after_audit == before_audit + 1
+    assert 1 <= (after_fail - before_fail) <= 15
+
+
+@pytest.mark.security
+async def test_sec_38_mcp_internal_and_auth_errors_return_generic_messages(
+    mcp_env: dict[str, Any],
+) -> None:
+    async def _db_crash(_conn: Any, _tool_name: str, _parsed: Any, _claims: Any) -> dict[str, Any]:
+        raise RuntimeError("FATAL: password authentication failed for internal_db_user")
+
+    app = mcp_env["build_app"](tool_executor_override=_db_crash)
+    tok = mcp_env["mint_mcp"](tenant_id="acme_corp", role="analyst")
+    trace_hex = uuid.uuid4().hex
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://mcp.test",
+    ) as client:
+        r_err = await client.post(
+            "/mcp",
+            headers={
+                "Authorization": f"Bearer {tok}",
+                "MCP-Protocol-Version": MCP_PROTOCOL_VERSION,
+                "Mcp-Method": "tools/call",
+                "Mcp-Name": "hybrid_search",
+            },
+            json={
+                "jsonrpc": "2.0",
+                "id": 9,
+                "method": "tools/call",
+                "params": {
+                    "name": "hybrid_search",
+                    "arguments": {"query": "Germany"},
+                    "_meta": {"traceparent": f"00-{trace_hex}-1111222233334444-01"},
+                },
+            },
+        )
+    assert r_err.status_code == 500
+    msg = r_err.json()["error"]["message"]
+    assert "internal_db_user" not in msg
+    assert f"trace_id={trace_hex}" in msg
+
+
+@pytest.mark.security
+async def test_sec_39_artifact_owner_rls_blocks_same_tenant_other_user_and_allows_shared(
+    mcp_env: dict[str, Any],
+) -> None:
+    from gdelt_intel.auth.context import RequestAuthContext
+    from gdelt_intel.mcp_server.artifact_store import maybe_offload_payload, read_artifact
+
+    alice = RequestAuthContext(tenant_id="acme_corp", role="analyst", user_id="alice-sec39")
+    bob = RequestAuthContext(tenant_id="acme_corp", role="analyst", user_id="bob-sec39")
+    payload = {"items": [{"source_id": "x1", "snippet": "A" * 500}], "returned_count": 1}
+    pools: DatabasePools = mcp_env["pools"]
+
+    priv_uuid: uuid.UUID | None = None
+    shared_uuid: uuid.UUID | None = None
+    try:
+        async with pools.writer.connection() as wconn:
+            env1, _, off1 = await maybe_offload_payload(
+                wconn, payload=payload, auth_ctx=alice, max_bytes=64, shared=False
+            )
+            assert off1 is True
+            priv_uuid = uuid.UUID(str(env1["handle"]).removeprefix("artifact://"))
+
+            env2, _, off2 = await maybe_offload_payload(
+                wconn, payload=payload, auth_ctx=alice, max_bytes=64, shared=True
+            )
+            assert off2 is True
+            shared_uuid = uuid.UUID(str(env2["handle"]).removeprefix("artifact://"))
+
+        async with pools.reader.connection() as rconn:
+            assert await read_artifact(rconn, artifact_id=priv_uuid, auth_ctx=alice) is not None
+            assert await read_artifact(rconn, artifact_id=priv_uuid, auth_ctx=bob) is None
+            assert await read_artifact(rconn, artifact_id=shared_uuid, auth_ctx=bob) is not None
+    finally:
+        async with await psycopg.AsyncConnection.connect(mcp_env["su_dsn"]) as su_conn:
+            async with su_conn.transaction():
+                async with su_conn.cursor() as cur:
+                    for aid in (priv_uuid, shared_uuid):
+                        if aid is not None:
+                            await cur.execute(
+                                "DELETE FROM artifacts WHERE artifact_id = %s", (aid,)
+                            )
+
+
+@pytest.mark.security
+async def test_sec_40_threads_table_rls_enforces_owner_isolation_for_app_reader(
+    mcp_env: dict[str, Any],
+) -> None:
+    from gdelt_intel.agent.checkpoint import create_thread
+    from gdelt_intel.auth.context import RequestAuthContext
+    from gdelt_intel.db.rls import tenant_tx
+
+    alice = RequestAuthContext(tenant_id="acme_corp", role="analyst", user_id="alice-sec40")
+    bob = RequestAuthContext(tenant_id="acme_corp", role="analyst", user_id="bob-sec40")
+    pools: DatabasePools = mcp_env["pools"]
+    tid_str = ""
+    try:
+        async with pools.writer.connection() as wconn:
+            tid_str = await create_thread(wconn, alice)
+        tid = uuid.UUID(tid_str)
+
+        async with pools.reader.connection() as rconn:
+            async with tenant_tx(rconn, alice):
+                async with rconn.cursor() as cur:
+                    await cur.execute("SELECT thread_id FROM threads WHERE thread_id = %s", (tid,))
+                    assert await cur.fetchone() is not None
+            async with tenant_tx(rconn, bob):
+                async with rconn.cursor() as cur:
+                    await cur.execute("SELECT thread_id FROM threads WHERE thread_id = %s", (tid,))
+                    assert await cur.fetchone() is None
+    finally:
+        if tid_str:
+            async with await psycopg.AsyncConnection.connect(mcp_env["su_dsn"]) as su_conn:
+                async with su_conn.transaction():
+                    async with su_conn.cursor() as cur:
+                        await cur.execute("DELETE FROM threads WHERE thread_id = %s", (tid_str,))

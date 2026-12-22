@@ -82,3 +82,22 @@ async def write_audit_entry(
                     bool(offloaded),
                 ),
             )
+
+
+async def write_auth_failure(
+    writer_conn: psycopg.AsyncConnection[Any],
+    *,
+    source_hash: str,
+    reason: str,
+    count: int = 1,
+) -> None:
+    """Record rate-limited unauthenticated/malformed requests outside hash-chained audit_log."""
+    async with writer_conn.transaction():
+        async with writer_conn.cursor() as cur:
+            await cur.execute(
+                """
+                INSERT INTO auth_failures (source_hash, reason, count)
+                VALUES (%s, %s, %s)
+                """,
+                (source_hash[:64], reason[:128], max(1, int(count))),
+            )

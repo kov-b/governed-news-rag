@@ -1,4 +1,4 @@
-"""Tamper-evident SHA-256 audit hash-chain computation and auditor verifier (§P7.3)."""
+"""Tamper-evident SHA-256 audit hash-chain computation and auditor verifier."""
 
 from __future__ import annotations
 

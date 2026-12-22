@@ -1,4 +1,4 @@
-"""OpenTelemetry GenAI/MCP instrumentation and Prometheus metrics (§P6.3, S10)."""
+"""OpenTelemetry GenAI/MCP instrumentation and Prometheus metrics (S10)."""
 
 from __future__ import annotations
 

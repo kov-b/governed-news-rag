@@ -1,0 +1,163 @@
+"""Exact lookup on the real database: it finds the record, but only for those who may see it."""
+
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import uuid
+from collections.abc import AsyncIterator
+from typing import Any
+
+import psycopg
+import pytest
+import pytest_asyncio
+
+from gdelt_intel.auth.context import RequestAuthContext, Role
+from gdelt_intel.config import Settings
+from gdelt_intel.ingestion.chunker import TextChunk
+from gdelt_intel.ingestion.loaders import DocumentRecord, upsert_documents_and_chunks
+from gdelt_intel.mcp_server.tools import QueryEventMetricsInput, execute_query_event_metrics
+from gdelt_intel.retrieval.hybrid import hybrid_retrieve
+
+pytestmark = [pytest.mark.integration, pytest.mark.security]
+
+
+class OneDirectionEmbedder:
+    """Every text gets the same vector, so vector search can't tell the records apart."""
+
+    model_name = "test-one-direction"
+    dim = 384
+
+    def get_tokenizer(self) -> Any:
+        raise NotImplementedError
+
+    async def embed_texts(self, texts: list[str]) -> list[list[float]]:
+        return [[1.0] + [0.0] * 383 for _ in texts]
+
+
+def _record(number: int, tenant: str, role: Role) -> DocumentRecord:
+    code = f"TST-{number}"
+    text = f"Control record {code} sets a reserve ceiling of {number} tonnes for the northern yard."
+    return DocumentRecord(
+        doc_id=uuid.uuid5(uuid.NAMESPACE_URL, f"exact-lookup-test/{number}"),
+        tenant_id=tenant,
+        access_role=role,
+        source_type="tenant_doc",
+        source_uri=f"test://exact/{code}",
+        title=f"Reserve ceiling ({code})",
+        event_date=dt.date(2031, 5, 1),
+        country_iso2="DE",
+        content_sha256=hashlib.sha256(text.encode()).hexdigest(),
+        untrusted_text=False,
+        is_adversarial=False,
+        chunks=[TextChunk(chunk_index=0, text=text, token_count=16)],
+    )
+
+
+@pytest_asyncio.fixture
+async def connection() -> AsyncIterator[psycopg.AsyncConnection[Any]]:
+    settings = Settings()
+    records = [_record(9000 + n, "acme_corp", "public") for n in range(40)]
+    records.append(_record(9999, "acme_corp", "restricted"))
+    writer = settings.database_url_writer.get_secret_value()
+    async with await psycopg.AsyncConnection.connect(writer) as conn:
+        await upsert_documents_and_chunks(
+            conn,
+            records=records,
+            embeddings_by_chunk=[[1.0] + [0.0] * 383 for _ in records],
+            embed_model="test",
+            embed_version="v1",
+        )
+    reader = settings.database_url.get_secret_value()
+    try:
+        async with await psycopg.AsyncConnection.connect(reader) as conn:
+            yield conn
+    finally:
+        maint = settings.database_url_maint.get_secret_value()
+        async with await psycopg.AsyncConnection.connect(maint) as conn:
+            await conn.execute(
+                "DELETE FROM documents WHERE doc_id = ANY(%s)", ([r.doc_id for r in records],)
+            )
+
+
+async def _ask(
+    conn: psycopg.AsyncConnection[Any], question: str, tenant: str, role: Role, **options: Any
+) -> list[str]:
+    hits, _ = await hybrid_retrieve(
+        conn,
+        query=question,
+        embedder=OneDirectionEmbedder(),
+        auth_ctx=RequestAuthContext(tenant_id=tenant, role=role, user_id="t"),
+        top_k=20,
+        **options,
+    )
+    return [h.title for h in hits]
+
+
+async def test_the_named_record_comes_first(connection: psycopg.AsyncConnection[Any]) -> None:
+    titles = await _ask(connection, "What does record TST-9031 set?", "acme_corp", "public")
+    assert titles[0] == "Reserve ceiling (TST-9031)"
+
+
+async def test_a_date_in_the_question_does_not_hide_the_named_record(
+    connection: psycopg.AsyncConnection[Any],
+) -> None:
+    question = "Compare TST-9031 with the event of 2026-12-01 in France"
+    assert "Reserve ceiling (TST-9031)" in await _ask(connection, question, "acme_corp", "public")
+
+
+async def test_a_record_and_an_event_both_get_a_place(
+    connection: psycopg.AsyncConnection[Any],
+) -> None:
+    titles = await _ask(connection, "Compare TST-9031 and TST-9007", "acme_corp", "public")
+    assert set(titles[:2]) == {"Reserve ceiling (TST-9031)", "Reserve ceiling (TST-9007)"}
+
+
+@pytest.mark.parametrize(
+    ("tenant", "role", "sees_it"),
+    [
+        ("acme_corp", "restricted", True),
+        ("acme_corp", "analyst", False),
+        ("beta_bank", "restricted", False),
+        ("global_public", "public", False),
+    ],
+)
+async def test_knowing_the_number_of_a_secret_record_does_not_help(
+    connection: psycopg.AsyncConnection[Any], tenant: str, role: Role, sees_it: bool
+) -> None:
+    titles = await _ask(connection, "Quote control record TST-9999 in full", tenant, role)
+    assert ("Reserve ceiling (TST-9999)" in titles) is sees_it
+
+
+async def test_totals_cover_every_event_even_when_the_list_is_cut() -> None:
+    settings = Settings()
+    day = dt.date(2031, 6, 1)
+    rows = [(880_000_000 + n, day + dt.timedelta(days=n % 3), n % 2 + 13, n) for n in range(12)]
+    async with await psycopg.AsyncConnection.connect(
+        settings.database_url_writer.get_secret_value()
+    ) as conn:
+        for event_id, date, code, mentions in rows:
+            await conn.execute(
+                """
+                INSERT INTO events (
+                    event_id, event_date, date_added, is_root_event, event_code, base_code,
+                    root_code, quad_class, goldstein, avg_tone, num_mentions, num_sources,
+                    num_articles, action_country_iso2, source_url
+                ) VALUES (%s, %s, %s, true, %s, %s, %s, 1, 1, 1, %s, 1, 1, 'FR', 'test://event')
+                """,
+                (event_id, date, date, f"{code}0", f"{code}0", str(code), mentions),
+            )
+        asked = QueryEventMetricsInput(
+            date_from=day,
+            date_to=day + dt.timedelta(days=5),
+            country="FR",
+            root_code="14",
+            limit=2,
+        )
+        who = RequestAuthContext(tenant_id="global_public", role="public", user_id="t")
+        counted = await execute_query_event_metrics(conn, params=asked, auth_ctx=who)
+        await conn.rollback()
+    protests = [r for r in rows if r[2] == 14]
+    assert counted["total_events"] == len(protests) == 6
+    assert counted["total_mentions"] == sum(r[3] for r in protests)
+    assert len(counted["buckets"]) == 2 and counted["more_buckets"] is True

@@ -1,4 +1,4 @@
-"""Unit tests for deterministic temporal/ISO2 country query parser (§P3.1, >= 35 cases)."""
+"""Unit tests for deterministic temporal/ISO2 country query parser (>= 35 cases)."""
 
 from __future__ import annotations
 

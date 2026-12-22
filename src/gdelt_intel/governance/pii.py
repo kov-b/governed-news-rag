@@ -1,4 +1,4 @@
-"""Lightweight PII detector and redactor for tenant document ingestion (§P7.8)."""
+"""Lightweight PII detector and redactor for tenant document ingestion."""
 
 from __future__ import annotations
 

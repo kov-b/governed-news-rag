@@ -4,7 +4,12 @@
   "tools": [
     {
       "name": "hybrid_search",
-      "description": "Search authorized GDELT event cards and intelligence documents using ACL-filtered dense + FTS hybrid retrieval with optional date/country filters.",
+      "title": "Search events and documents",
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      },
+      "description": "Find passages about specific events or company documents. Returns up to `top_k` passages the caller may read, best first, each with a source_id to cite. If the question names a record number (such as ACM-2048) or an event cluster ID, copy it into `query` unchanged: exact matches come first. Not for counting; use query_event_metrics for totals.",
       "inputSchema": {
         "additionalProperties": false,
         "description": "Input schema for `hybrid_search` (zero identity fields allowed; extra forbidden).",
@@ -85,7 +90,7 @@
           "top_k": {
             "default": 10,
             "description": "Maximum items to return.",
-            "maximum": 100,
+            "maximum": 20,
             "minimum": 1,
             "title": "Top K",
             "type": "integer"
@@ -109,6 +114,19 @@
               },
               "doc_id": {
                 "title": "Doc Id",
+                "type": "string"
+              },
+              "tenant_id": {
+                "title": "Tenant Id",
+                "type": "string"
+              },
+              "access_role": {
+                "title": "Access Role",
+                "type": "string"
+              },
+              "source_uri": {
+                "default": "",
+                "title": "Source Uri",
                 "type": "string"
               },
               "title": {
@@ -159,8 +177,14 @@
                 "default": null,
                 "title": "Rerank Score"
               },
+              "exact_match": {
+                "default": false,
+                "description": "True if this passage contains a record number from the query.",
+                "title": "Exact Match",
+                "type": "boolean"
+              },
               "snippet": {
-                "maxLength": 400,
+                "maxLength": 900,
                 "title": "Snippet",
                 "type": "string"
               }
@@ -168,6 +192,8 @@
             "required": [
               "source_id",
               "doc_id",
+              "tenant_id",
+              "access_role",
               "title",
               "source_type",
               "score",
@@ -190,6 +216,12 @@
           "returned_count": {
             "title": "Returned Count",
             "type": "integer"
+          },
+          "more_items": {
+            "default": false,
+            "description": "True if the list was shortened to fit. A link has the rest.",
+            "title": "More Items",
+            "type": "boolean"
           }
         },
         "required": [
@@ -202,7 +234,12 @@
     },
     {
       "name": "query_event_metrics",
-      "description": "Compute parameterized aggregate counts, article volume, Goldstein scale, and tone metrics over public GDELT events grouped by day, root_code, or country.",
+      "title": "Count events",
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      },
+      "description": "Count public events and their media mentions in a date range, grouped by day, event type (root_code) or country. `total_events` and `total_mentions` cover every matching event, even when `limit` shortens the list. Use it for how many, how much or trend questions. It never covers company documents.",
       "inputSchema": {
         "additionalProperties": false,
         "description": "Input schema for `query_event_metrics` (zero identity fields allowed; extra forbidden).",
@@ -307,6 +344,10 @@
                 "title": "Total Articles",
                 "type": "integer"
               },
+              "total_mentions": {
+                "title": "Total Mentions",
+                "type": "integer"
+              },
               "mean_goldstein": {
                 "anyOf": [
                   {
@@ -335,7 +376,8 @@
             "required": [
               "bucket",
               "event_count",
-              "total_articles"
+              "total_articles",
+              "total_mentions"
             ],
             "title": "EventMetricBucket",
             "type": "object"
@@ -361,14 +403,27 @@
             "type": "array"
           },
           "total_events": {
+            "description": "All matching events, including buckets not listed.",
             "title": "Total Events",
             "type": "integer"
+          },
+          "total_mentions": {
+            "description": "Media mentions of all matching events.",
+            "title": "Total Mentions",
+            "type": "integer"
+          },
+          "more_buckets": {
+            "description": "True if `limit` left out some buckets.",
+            "title": "More Buckets",
+            "type": "boolean"
           }
         },
         "required": [
           "group_by",
           "buckets",
-          "total_events"
+          "total_events",
+          "total_mentions",
+          "more_buckets"
         ],
         "title": "QueryEventMetricsOutput",
         "type": "object"
@@ -376,8 +431,8 @@
     }
   ],
   "tool_hashes": {
-    "hybrid_search": "f19c91fc3558a7790005755335327686ab25834163ba1ec2dc6f34dc113b747a",
-    "query_event_metrics": "69c947cc4bf95c8af4bc858ecb32e7057e72e692e3ff6370a6c2e5a2ef197354"
+    "hybrid_search": "065faff8cdd0686e0005fad6f6dc3060fc6ccca5105596305e5e42ed72ad927d",
+    "query_event_metrics": "93576038816d1f768ce7da1a57aa1b613a28837b02ed6a58b3ff597bfc7153a0"
   },
-  "manifest_sha256": "197915e6349634717f067e49c26568944f34d300340d3be0ed0645725312bce6"
+  "manifest_sha256": "1c67a9ae57d38a5de9bf2ee5950e0ffcbf9ad46653c17dd16a0078a9c3d2851f"
 }

@@ -1,4 +1,4 @@
-"""Tenant document upload, soft delete with cache/artifact propagation, and hard delete (§P7.1)."""
+"""Tenant document upload, soft delete with cache/artifact propagation, and hard delete."""
 
 from __future__ import annotations
 
@@ -6,12 +6,15 @@ import datetime as dt
 import hashlib
 import time
 import uuid
+from contextlib import nullcontext
 from typing import Any
 
 import psycopg
 import redis.asyncio as aioredis
 
+from gdelt_intel.agent.checkpoint import open_checkpointer
 from gdelt_intel.auth.context import RequestAuthContext, Role
+from gdelt_intel.config import Settings
 from gdelt_intel.governance.pii import PiiPolicy, redact_pii, scan_pii
 from gdelt_intel.ingestion.chunker import TokenChunker
 from gdelt_intel.ingestion.embedder import EmbedderProtocol
@@ -158,6 +161,84 @@ async def upload_tenant_document(
     }
 
 
+async def purge_deleted_chunks_from_checkpoints(
+    writer_conn: psycopg.AsyncConnection[Any],
+    *,
+    tenant_id: str,
+    deleted_chunk_ids: list[str],
+    checkpoint_settings: Settings | None = None,
+    checkpointer: Any | None = None,
+) -> int:
+    """Purge checkpointed turns and summaries whose cited chunks belong to soft-deleted docs."""
+    target_ids = {str(cid) for cid in deleted_chunk_ids if cid}
+    if not target_ids:
+        return 0
+    if checkpointer is None and checkpoint_settings is None:
+        return 0
+
+    thread_ids: list[str] = []
+    async with writer_conn.cursor() as cur:
+        await cur.execute(
+            "SELECT thread_id::text FROM threads WHERE tenant_id = %s",
+            (tenant_id,),
+        )
+        thread_ids.extend(str(r[0]) for r in await cur.fetchall())
+
+    purged_total = 0
+    saver_cm: Any = (
+        nullcontext(checkpointer)
+        if checkpointer is not None
+        else open_checkpointer(checkpoint_settings)  # type: ignore[arg-type]
+    )
+    async with saver_cm as saver:
+        for tid in thread_ids:
+            cfg_dict = {"configurable": {"thread_id": tid, "checkpoint_ns": ""}}
+            snap = await saver.aget_tuple(cfg_dict)
+            if snap is None:
+                continue
+            ckpt = dict(snap.checkpoint)
+            channel_vals = dict(ckpt.get("channel_values") or {})
+            turns = list(channel_vals.get("recent_turns") or [])
+            summary = dict(channel_vals.get("history_summary") or {})
+
+            kept_turns: list[dict[str, Any]] = []
+            removed = 0
+            for turn in turns:
+                cited = {str(x) for x in (turn.get("cited_chunk_ids") or [])}
+                if cited & target_ids:
+                    removed += 1
+                    continue
+                kept_turns.append(turn)
+
+            summary_cited = {str(x) for x in (summary.get("cited_chunk_ids") or [])}
+            summary_dirty = bool(summary_cited & target_ids)
+            if removed == 0 and not summary_dirty:
+                continue
+
+            purged_total += removed
+            channel_vals["recent_turns"] = kept_turns
+            if summary_dirty:
+                channel_vals["history_summary"] = {}
+            ckpt["channel_values"] = channel_vals
+
+            if hasattr(saver, "adelete_thread"):
+                await saver.adelete_thread(tid)
+            if kept_turns or summary:
+                versions = {k: v for k, v in dict(ckpt.get("channel_versions") or {}).items()}
+                if kept_turns and "recent_turns" not in versions:
+                    versions["recent_turns"] = "purge-1"
+                if summary and not summary_dirty and "history_summary" not in versions:
+                    versions["history_summary"] = "purge-1"
+                ckpt["channel_versions"] = versions
+                await saver.aput(
+                    {"configurable": {"thread_id": tid, "checkpoint_ns": ""}},
+                    ckpt,
+                    dict(snap.metadata or {"source": "purge", "step": 0, "parents": {}}),
+                    versions,
+                )
+    return purged_total
+
+
 async def soft_delete_document(
     writer_conn: psycopg.AsyncConnection[Any],
     *,
@@ -165,6 +246,8 @@ async def soft_delete_document(
     auth_ctx: RequestAuthContext,
     user_hash: str,
     redis_client: aioredis.Redis | None = None,
+    checkpoint_settings: Settings | None = None,
+    checkpointer: Any | None = None,
 ) -> dict[str, Any]:
     """Soft-delete document/chunks, bump tenant cache epoch, purge cache & derived artifacts."""
     t0 = time.perf_counter()
@@ -231,6 +314,16 @@ async def soft_delete_document(
         if keys:
             redis_keys_deleted = int(await redis_client.delete(*keys))
 
+    checkpoint_turns_purged = 0
+    if found and chunk_ids and (checkpointer is not None or checkpoint_settings is not None):
+        checkpoint_turns_purged = await purge_deleted_chunks_from_checkpoints(
+            writer_conn,
+            tenant_id=auth_ctx.tenant_id,
+            deleted_chunk_ids=chunk_ids,
+            checkpoint_settings=checkpoint_settings,
+            checkpointer=checkpointer,
+        )
+
     invisible_ms = round((time.perf_counter() - t0) * 1000.0, 2)
     async with writer_conn.transaction():
         async with writer_conn.cursor() as cur:
@@ -274,6 +367,7 @@ async def soft_delete_document(
         "chunk_ids": chunk_ids,
         "artifacts_purged": artifacts_purged,
         "redis_keys_deleted": redis_keys_deleted,
+        "checkpoint_turns_purged": checkpoint_turns_purged,
         "delete_to_invisible_ms": invisible_ms,
     }
 

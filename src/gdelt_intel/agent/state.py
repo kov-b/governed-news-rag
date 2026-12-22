@@ -1,4 +1,4 @@
-"""LangGraph agent state (`TypedDict`, primitives only) and LLM boundary schemas (§S5)."""
+"""LangGraph agent state (`TypedDict`, primitives only) and LLM boundary schemas."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from langchain_core.runnables import RunnableConfig
 from pydantic import BaseModel, Field
 
 from gdelt_intel.auth.context import RequestAuthContext
+from gdelt_intel.clock import Clock, SystemClock
 from gdelt_intel.config import Settings
 
 if TYPE_CHECKING:
@@ -44,7 +45,7 @@ class AgentState(TypedDict, total=False):
     flags: dict[str, Any]
     budgets: dict[str, Any]
     history_summary: dict[str, Any]
-    recent_turns: list[dict[str, str]]
+    recent_turns: list[dict[str, Any]]
     data_as_of: str
 
 
@@ -56,6 +57,7 @@ class Intent(BaseModel):
     date_from: str | None = None
     date_to: str | None = None
     countries: list[str] = Field(default_factory=list)
+    root_code: str | None = Field(default=None, description="Two-digit CAMEO root event type.")
     entities: list[str] = Field(default_factory=list)
     source_types: list[str] = Field(default_factory=list)
     sub_queries: list[str] = Field(default_factory=list)
@@ -109,7 +111,10 @@ class AgentDeps:
     reranker: CrossEncoderReranker | Any | None = None
     semantic_cache: SemanticCache | Any | None = None
     reference_date: dt.date | None = None
+    clock: Clock = field(default_factory=SystemClock)
     text_cache: dict[str, str] = field(default_factory=dict)
+    snippet_cache: dict[str, str] = field(default_factory=dict)
+    cache_key_intent: dict[str, Any] | None = None
     event_sink: Callable[[dict[str, Any]], Awaitable[None]] | None = None
     start_monotonic: float = field(default_factory=time.perf_counter)
 

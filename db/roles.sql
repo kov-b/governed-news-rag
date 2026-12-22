@@ -1,4 +1,4 @@
--- Least-privilege database roles and databases for gdelt-intel-rag.
+-- Least-privilege database roles and databases for this app.
 -- Executed by db/init_db.sh with psql variables for passwords.
 
 SELECT format('CREATE ROLE app_owner WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD %L', :'app_owner_password')

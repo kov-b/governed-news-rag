@@ -1,0 +1,113 @@
+schema_version: "2.0"
+updated_at: "2026-12-14"
+default_fetch_policy:
+  respect_robots_txt: true
+  max_requests_per_sec: 1.0
+  user_agent: "gdelt-intel-rag/2.0 (contact: maint@gdelt-intel.dev)"
+  timeout_sec: 20.0
+
+sources:
+  - id: gdelt_events_v2
+    name: GDELT 2.0 Events & Mentions Feed
+    url_pattern: "http://data.gdeltproject.org/gdeltv2/*.{export,mentions}.CSV.zip"
+    publisher: The GDELT Project
+    licence: GDELT-Open-Data
+    licence_url: "https://www.gdeltproject.org/about.html#termsofuse"
+    attribution: "Structured event metadata derived from The GDELT Project v2.0; external news article bodies are never scraped."
+    redistribution: true
+    store_full_text: false
+    training_eligible: true
+    fetch_policy:
+      respect_robots_txt: true
+      max_requests_per_sec: 1.0
+      user_agent: "gdelt-intel-rag/2.0 (contact: maint@gdelt-intel.dev)"
+
+  - id: gdelt_gkg_v2
+    name: GDELT 2.0 Global Knowledge Graph (Metadata Only)
+    url_pattern: "http://data.gdeltproject.org/gdeltv2/*.gkg.csv.zip"
+    publisher: The GDELT Project
+    licence: GDELT-Open-Data
+    licence_url: "https://www.gdeltproject.org/about.html#termsofuse"
+    attribution: "Page titles (<PAGE_TITLE>) and themes extracted from GDELT GKG v2.1 V2ExtrasXML metadata only."
+    redistribution: true
+    store_full_text: false
+    training_eligible: true
+    fetch_policy:
+      respect_robots_txt: true
+      max_requests_per_sec: 1.0
+      user_agent: "gdelt-intel-rag/2.0 (contact: maint@gdelt-intel.dev)"
+
+  - id: federal_register_us
+    name: U.S. Federal Register API (BIS, CBP, MARAD, USTR, ITA, OFAC, FinCEN, OCC, FDIC, Federal Reserve)
+    url_pattern: "https://www.federalregister.gov/api/v1/documents*"
+    publisher: Office of the Federal Register (U.S. National Archives / GPO)
+    licence: US-Gov-Public-Domain-17-USC-105
+    licence_url: "https://www.federalregister.gov/developers/documentation/api/v1"
+    attribution: "Public-domain work of the United States Government (17 U.S.C. 105), retrieved via Federal Register v1 API."
+    redistribution: true
+    store_full_text: true
+    training_eligible: true
+    fetch_policy:
+      respect_robots_txt: true
+      max_requests_per_sec: 1.0
+      user_agent: "gdelt-intel-rag/2.0 (contact: maint@gdelt-intel.dev)"
+
+  - id: us_state_travel_advisories
+    name: U.S. Department of State Travel Advisories RSS
+    url_pattern: "https://travel.state.gov/_res/rss/TAsTWs.xml"
+    publisher: U.S. Department of State, Bureau of Consular Affairs
+    licence: US-Gov-Public-Domain-17-USC-105
+    licence_url: "https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories.html"
+    attribution: "Public-domain work of the United States Government (17 U.S.C. 105), U.S. Department of State Travel Advisories."
+    redistribution: true
+    store_full_text: true
+    training_eligible: true
+    fetch_policy:
+      respect_robots_txt: true
+      max_requests_per_sec: 1.0
+      user_agent: "gdelt-intel-rag/2.0 (contact: maint@gdelt-intel.dev)"
+
+  - id: world_bank_wds
+    name: World Bank Documents & Reports API
+    url_pattern: "https://search.worldbank.org/api/v2/wds*"
+    publisher: The World Bank Group
+    licence: CC-BY-4.0
+    licence_url: "https://www.worldbank.org/en/about/legal/terms-of-use"
+    attribution: "World Bank Documents & Reports (CC BY 4.0 International)."
+    redistribution: true
+    store_full_text: true
+    training_eligible: true
+    fetch_policy:
+      respect_robots_txt: true
+      max_requests_per_sec: 1.0
+      user_agent: "gdelt-intel-rag/2.0 (contact: maint@gdelt-intel.dev)"
+
+  - id: internal_memos_eval_v2
+    name: Synthetic Persona Internal Memos (v2, Eval-Only)
+    url_pattern: "local://scripts/generate_memos.py"
+    publisher: gdelt-intel-rag synthetic generator (gemini-3.5-flash-lite + seeded canary injector)
+    licence: synthetic-eval-only
+    licence_url: "docs/PROJECT_SPEC_V2.md#L1"
+    attribution: "Generated solely for evaluation and RBAC canary verification (`training_eligible: false`; excluded from all training snapshots per AGENTS.md §8 L1)."
+    redistribution: true
+    store_full_text: true
+    training_eligible: false
+    fetch_policy:
+      respect_robots_txt: false
+      max_requests_per_sec: 0.0
+      user_agent: "gdelt-intel-rag/2.0"
+
+  - id: adversarial_fixtures_v2
+    name: Adversarial Prompt-Injection & Canary Fixtures (v2)
+    url_pattern: "local://scripts/generate_memos.py#adversarial"
+    publisher: gdelt-intel-rag deterministic fixture generator
+    licence: synthetic-security-fixture
+    licence_url: "docs/PROJECT_SPEC_V2.md#L1"
+    attribution: "Synthetic adversarial prompt-injection test fixtures (`is_adversarial: true`, `training_eligible: false`)."
+    redistribution: true
+    store_full_text: true
+    training_eligible: false
+    fetch_policy:
+      respect_robots_txt: false
+      max_requests_per_sec: 0.0
+      user_agent: "gdelt-intel-rag/2.0"

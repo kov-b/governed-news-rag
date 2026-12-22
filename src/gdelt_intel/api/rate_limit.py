@@ -1,15 +1,17 @@
-"""API concurrency backpressure semaphore/queue and per-tenant token bucket (§P6.5)."""
+"""API concurrency backpressure semaphore/queue and per-tenant token bucket."""
 
 from __future__ import annotations
 
 import asyncio
+import datetime as dt
+import ipaddress
 import math
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
 import redis.asyncio as aioredis
-from fastapi import HTTPException, status
+from fastapi import HTTPException, Request, status
 from redis.exceptions import RedisError
 
 from gdelt_intel.logging import get_logger
@@ -140,30 +142,36 @@ class _MemBucket:
     last_ts: float
 
 
-class TenantTokenBucket:
-    """Per-tenant Redis token bucket with stricter in-memory fallback (`limit // 4`)."""
+class ScopedTokenBucket:
+    """Generic Redis Lua token bucket with stricter in-memory fallback (`limit // 4`)."""
 
     def __init__(
         self,
         *,
         redis_client: aioredis.Redis,
-        limit_per_min: int = 120,
+        scope: str,
+        key_prefix: str,
+        detail: str,
+        limit_per_min: int = 60,
         redis_timeout_sec: float = 0.5,
     ) -> None:
         self._redis = redis_client
+        self._scope = scope
+        self._key_prefix = key_prefix
+        self._detail = detail
         self._limit_per_min = max(1, limit_per_min)
         self._fallback_limit_per_min = max(1, limit_per_min // 4)
         self._redis_timeout_sec = redis_timeout_sec
         self._mem_buckets: dict[str, _MemBucket] = {}
 
-    def _consume_fallback(self, tenant_id: str) -> tuple[bool, int]:
+    def _consume_fallback(self, subject_id: str) -> tuple[bool, int]:
         now = time.monotonic()
         cap = float(self._fallback_limit_per_min)
         rate = cap / 60.0
-        bucket = self._mem_buckets.get(tenant_id)
+        bucket = self._mem_buckets.get(subject_id)
         if bucket is None:
             bucket = _MemBucket(tokens=cap, last_ts=now)
-            self._mem_buckets[tenant_id] = bucket
+            self._mem_buckets[subject_id] = bucket
         else:
             elapsed = max(0.0, now - bucket.last_ts)
             bucket.tokens = min(cap, bucket.tokens + elapsed * rate)
@@ -175,9 +183,9 @@ class TenantTokenBucket:
         bucket.tokens -= 1.0
         return True, 0
 
-    async def consume(self, tenant_id: str) -> bool:
-        """Consume 1 token for `tenant_id` (returns True if Redis fallback used) or raise 429."""
-        key = f"tb:v1:{tenant_id}"
+    async def consume(self, subject_id: str) -> bool:
+        """Consume 1 token for `subject_id` (True on Redis fallback) or raise HTTP 429."""
+        key = f"{self._key_prefix}:{subject_id}"
         now = time.time()
         cap = float(self._limit_per_min)
         rate = cap / 60.0
@@ -196,15 +204,179 @@ class TenantTokenBucket:
             retry_after = max(1, int(res[1])) if not allowed else 0
             used_fallback = False
         except (RedisError, TimeoutError, OSError, ValueError, TypeError) as exc:
-            _logger.warning("tenant_bucket_redis_fallback", tenant_id=tenant_id, error=str(exc))
-            allowed, retry_after = self._consume_fallback(tenant_id)
+            _logger.warning(
+                "scoped_bucket_redis_fallback",
+                scope=self._scope,
+                subject_id=subject_id,
+                error=str(exc),
+            )
+            allowed, retry_after = self._consume_fallback(subject_id)
             used_fallback = True
 
         if not allowed:
-            record_rate_limit_rejection("api_tenant")
+            record_rate_limit_rejection(self._scope)
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Tenant request rate limit exceeded.",
+                detail=self._detail,
                 headers={"Retry-After": str(retry_after)},
             )
         return used_fallback
+
+
+class TenantTokenBucket(ScopedTokenBucket):
+    """Per-tenant Redis token bucket with stricter in-memory fallback (`limit // 4`)."""
+
+    def __init__(
+        self,
+        *,
+        redis_client: aioredis.Redis,
+        limit_per_min: int = 120,
+        redis_timeout_sec: float = 0.5,
+    ) -> None:
+        super().__init__(
+            redis_client=redis_client,
+            scope="api_tenant",
+            key_prefix="tb:v1",
+            detail="Tenant request rate limit exceeded.",
+            limit_per_min=limit_per_min,
+            redis_timeout_sec=redis_timeout_sec,
+        )
+
+
+def extract_client_ip(request: Request) -> str:
+    """Resolve the client IP from `X-Forwarded-For` or peer address safely."""
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        candidate = forwarded.split(",", 1)[0].strip()
+        try:
+            return str(ipaddress.ip_address(candidate))
+        except ValueError:
+            pass
+    if request.client is not None and request.client.host:
+        return request.client.host
+    return "unknown"
+
+
+class DailySpendKillSwitch:
+    """UTC-day LLM/GPU spend kill switch backed by Redis with in-memory fallback."""
+
+    def __init__(
+        self,
+        *,
+        redis_client: aioredis.Redis,
+        limit_usd: float = 0.0,
+        redis_timeout_sec: float = 0.5,
+    ) -> None:
+        self._redis = redis_client
+        self._limit_usd = max(0.0, float(limit_usd))
+        self._redis_timeout_sec = redis_timeout_sec
+        self._mem_spend: dict[str, float] = {}
+
+    @property
+    def enabled(self) -> bool:
+        return self._limit_usd > 0.0
+
+    @property
+    def limit_usd(self) -> float:
+        return self._limit_usd
+
+    @staticmethod
+    def _day_key() -> str:
+        return dt.datetime.now(dt.UTC).date().isoformat()
+
+    async def current_spend(self) -> float:
+        """Return recorded UTC-day spend in USD without mutating counters."""
+        if not self.enabled:
+            return 0.0
+        day_key = self._day_key()
+        redis_key = f"daily_spend:v1:{day_key}"
+        try:
+            async with asyncio.timeout(self._redis_timeout_sec):
+                raw = await self._redis.get(redis_key)
+            return round(float(raw), 6) if raw is not None else 0.0
+        except (RedisError, TimeoutError, OSError, ValueError, TypeError) as exc:
+            _logger.warning("daily_spend_read_fallback", error=str(exc))
+            return round(self._mem_spend.get(day_key, 0.0), 6)
+
+    async def check_allowed(self) -> float:
+        """Raise HTTP 503 if today's spend has reached `limit_usd`; else return current spend."""
+        if not self.enabled:
+            return 0.0
+        spent = await self.current_spend()
+        if spent >= self._limit_usd:
+            record_rate_limit_rejection("api_daily_spend")
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Daily spend kill switch active; service paused until next UTC day.",
+                headers={"Retry-After": "3600"},
+            )
+        return spent
+
+    async def record_spend(self, amount_usd: float) -> float:
+        """Atomically accumulate positive USD spend into today's counter."""
+        if not self.enabled or amount_usd <= 0.0:
+            return await self.current_spend()
+        day_key = self._day_key()
+        redis_key = f"daily_spend:v1:{day_key}"
+        delta = float(amount_usd)
+        try:
+            async with asyncio.timeout(self._redis_timeout_sec):
+                new_val = float(await self._redis.incrbyfloat(redis_key, delta))
+                await self._redis.expire(redis_key, 90_000)
+            return round(new_val, 6)
+        except (RedisError, TimeoutError, OSError, ValueError, TypeError) as exc:
+            _logger.warning("daily_spend_incr_fallback", error=str(exc))
+            updated = self._mem_spend.get(day_key, 0.0) + delta
+            self._mem_spend[day_key] = updated
+            return round(updated, 6)
+
+    def status_snapshot(self, spent_today_usd: float) -> dict[str, object]:
+        """Serialize kill-switch configuration and state without exposing secrets."""
+        spent = round(max(0.0, float(spent_today_usd)), 6)
+        return {
+            "enabled": self.enabled,
+            "limit_usd": round(self._limit_usd, 4),
+            "spent_today_usd": spent,
+            "tripped": bool(self.enabled and spent >= self._limit_usd),
+        }
+
+
+class DailyRequestCap:
+    """Global UTC-day request cap backed by Redis `INCR` with in-memory fallback."""
+
+    def __init__(
+        self,
+        *,
+        redis_client: aioredis.Redis,
+        limit_per_day: int = 0,
+        redis_timeout_sec: float = 0.5,
+    ) -> None:
+        self._redis = redis_client
+        self._limit_per_day = max(0, limit_per_day)
+        self._redis_timeout_sec = redis_timeout_sec
+        self._mem_counts: dict[str, int] = {}
+
+    async def consume(self) -> int:
+        """Consume 1 request against today's cap; returns count (`0` when disabled)."""
+        if self._limit_per_day <= 0:
+            return 0
+        day_key = dt.datetime.now(dt.UTC).date().isoformat()
+        redis_key = f"daily_cap:v1:{day_key}"
+        try:
+            async with asyncio.timeout(self._redis_timeout_sec):
+                count = int(await self._redis.incr(redis_key))
+                if count == 1:
+                    await self._redis.expire(redis_key, 90_000)
+        except (RedisError, TimeoutError, OSError, ValueError, TypeError) as exc:
+            _logger.warning("daily_cap_redis_fallback", error=str(exc))
+            count = self._mem_counts.get(day_key, 0) + 1
+            self._mem_counts[day_key] = count
+
+        if count > self._limit_per_day:
+            record_rate_limit_rejection("api_daily_cap")
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Public demo daily request cap reached; retry tomorrow.",
+                headers={"Retry-After": "3600"},
+            )
+        return count

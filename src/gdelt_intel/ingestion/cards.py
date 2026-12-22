@@ -11,6 +11,22 @@ from gdelt_intel.ingestion.parsers import ParsedEvent
 from gdelt_intel.ingestion.reference import ReferenceTables
 
 RENDER_VERSION = "card_v1"
+RENDER_VERSION_V2 = "card_v2"
+
+
+@dataclass(frozen=True, slots=True)
+class EventCluster:
+    """Cluster of GDELT events sharing `(date, actors, place, root_code)`."""
+
+    cluster_id: str
+    representative: ParsedEvent
+    event_ids: tuple[int, ...]
+    total_mentions: int
+    total_sources: int
+    total_articles: int
+    source_domains: tuple[str, ...]
+    gkg_titles: tuple[str, ...] = ()
+    gkg_themes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,7 +169,7 @@ def render_event_card(
     *,
     page_title: str | None = None,
 ) -> RenderedEventCard:
-    """Render a deterministic plain-text event card per §S3.1 without `None` placeholders."""
+    """Render a deterministic plain-text event card without `None` placeholders."""
     date_str = event.event_date.isoformat()
     actor1 = _format_actor(event.actor1_name, event.actor1_code)
     actor2 = _format_actor(event.actor2_name, event.actor2_code)
@@ -218,4 +234,143 @@ def render_event_card(
         content_sha256=content_sha,
         untrusted_text=untrusted,
         render_version=RENDER_VERSION,
+    )
+
+
+def compute_cluster_id(event: ParsedEvent) -> str:
+    """Compute deterministic `cluster_id` for `(date, actors, place, root_code)`."""
+    place = (event.action_geo_feature_id or event.action_country_iso2 or "").strip().upper()
+    key = "|".join(
+        [
+            event.event_date.isoformat(),
+            (event.actor1_code or "").strip().upper(),
+            (event.actor2_code or "").strip().upper(),
+            place,
+            event.root_code.strip(),
+        ]
+    )
+    digest = hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]
+    return f"cls_{digest}"
+
+
+def cluster_events(
+    events: list[ParsedEvent],
+    *,
+    gkg_meta_by_url: dict[str, tuple[str | None, tuple[str, ...]]] | None = None,
+) -> list[EventCluster]:
+    """Merge near-duplicate GDELT events into deterministic clusters."""
+    grouped: dict[str, list[ParsedEvent]] = defaultdict(list)
+    for ev in events:
+        grouped[compute_cluster_id(ev)].append(ev)
+
+    clusters: list[EventCluster] = []
+    for cid, members in grouped.items():
+        ordered = sorted(members, key=lambda e: (-e.num_mentions, -e.num_sources, e.event_id))
+        rep = ordered[0]
+        domains = tuple(dict.fromkeys(_source_domain(m.source_url) for m in ordered))
+        titles: list[str] = []
+        themes: list[str] = []
+        if gkg_meta_by_url:
+            for m in ordered:
+                entry = gkg_meta_by_url.get(m.source_url)
+                if entry is not None:
+                    ptitle, pthemes = entry
+                    if ptitle and ptitle.strip() and ptitle.strip() not in titles:
+                        titles.append(ptitle.strip())
+                    for th in pthemes:
+                        if th and th not in themes:
+                            themes.append(th)
+        clusters.append(
+            EventCluster(
+                cluster_id=cid,
+                representative=rep,
+                event_ids=tuple(m.event_id for m in ordered),
+                total_mentions=sum(m.num_mentions for m in ordered),
+                total_sources=sum(m.num_sources for m in ordered),
+                total_articles=sum(m.num_articles for m in ordered),
+                source_domains=domains[:6],
+                gkg_titles=tuple(titles[:3]),
+                gkg_themes=tuple(themes[:6]),
+            )
+        )
+    return sorted(clusters, key=lambda c: (-c.total_mentions, -c.representative.event_id))
+
+
+def render_cluster_card_v2(
+    cluster: EventCluster,
+    refs: ReferenceTables,
+) -> RenderedEventCard:
+    """Render cluster card enriched with GKG titles and themes (`card_v2`)."""
+    rep = cluster.representative
+    date_str = rep.event_date.isoformat()
+    actor1 = _format_actor(rep.actor1_name, rep.actor1_code)
+    actor2 = _format_actor(rep.actor2_name, rep.actor2_code)
+    event_desc = refs.cameo_description(rep.event_code) or f"Event {rep.event_code}"
+    root_desc = refs.root_description(rep.root_code) or f"Root {rep.root_code}"
+    quad_name = refs.quad_class_name(rep.quad_class) or f"QuadClass {rep.quad_class}"
+
+    if actor1 and actor2:
+        actors_phrase = f"{actor1} and {actor2} were involved in"
+    elif actor1:
+        actors_phrase = f"{actor1} was involved in"
+    elif actor2:
+        actors_phrase = f"{actor2} was targeted in"
+    else:
+        actors_phrase = "An event cluster occurred involving"
+
+    location_parts: list[str] = []
+    if rep.action_geo_name:
+        location_parts.append(rep.action_geo_name)
+    elif rep.action_country_iso2:
+        cname = refs.country_name(rep.action_country_iso2) or rep.action_country_iso2
+        location_parts.append(cname)
+    location_suffix = f" in {location_parts[0]}" if location_parts else ""
+
+    line1 = (
+        f'On {date_str}, {actors_phrase} "{event_desc}" '
+        f"(CAMEO {rep.event_code}){location_suffix} [Cluster {cluster.cluster_id}]."
+    )
+    meta_parts = [
+        f"Cluster size: {len(cluster.event_ids)} events",
+        f"Category: {root_desc}",
+        f"Quad class: {quad_name}",
+    ]
+    if rep.goldstein is not None:
+        meta_parts.append(f"Goldstein {rep.goldstein:.1f}")
+    if rep.avg_tone is not None:
+        meta_parts.append(f"Average tone {rep.avg_tone:.2f}")
+    line2 = " \u00b7 ".join(meta_parts) + "."
+
+    cov_parts = [
+        f"Aggregated coverage: {cluster.total_sources} sources, "
+        f"{cluster.total_articles} articles, {cluster.total_mentions} mentions."
+    ]
+    cleaned_title = cluster.gkg_titles[0] if cluster.gkg_titles else ""
+    if cleaned_title:
+        cov_parts.append(f'Headline: "{cleaned_title}".')
+    if cluster.gkg_themes:
+        cov_parts.append("Themes: " + ", ".join(cluster.gkg_themes[:4]) + ".")
+    line3 = " ".join(cov_parts)
+
+    seen_utc = rep.date_added.strftime("%Y-%m-%dT%H:%M:%SZ")
+    domains_str = ", ".join(cluster.source_domains[:3]) or _source_domain(rep.source_url)
+    line4 = (
+        f"Sources: {domains_str} \u00b7 first seen {seen_utc} \u00b7 "
+        f"Lead GDELT event {rep.event_id} ({cluster.cluster_id})."
+    )
+    text = "\n".join([line1, line2, line3, line4])
+    title = (
+        cleaned_title
+        if cleaned_title
+        else f"{date_str}: {event_desc}" + (f" ({location_parts[0]})" if location_parts else "")
+    )
+    content_sha = hashlib.sha256(f"{RENDER_VERSION_V2}\n{text}".encode()).hexdigest()
+    untrusted = bool(cleaned_title or rep.actor1_name or rep.actor2_name)
+    return RenderedEventCard(
+        event=rep,
+        title=title[:200],
+        text=text,
+        content_sha256=content_sha,
+        untrusted_text=untrusted,
+        render_version=RENDER_VERSION_V2,
     )

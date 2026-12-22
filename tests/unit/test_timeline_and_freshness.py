@@ -1,4 +1,4 @@
-"""Unit tests for Phase 9 timeline specialization, progressive AG-UI entries, and freshness SLO."""
+"""Unit tests for timeline specialization, progressive AG-UI entries, and freshness SLO."""
 
 from __future__ import annotations
 
@@ -173,11 +173,20 @@ def test_verify_citations_timeline_sorts_enforces_lag_and_abstains() -> None:
             TimelineEntry(date="2026-12-08", text="Off-date claim.", source_ids=["cid-stale-date"]),
         ]
     )
-    res_abstain = verify_citations(resp, retrieved, ctx, task="timeline", max_date_lag_days=1)
-    # 1 of 3 dropped (33.3% > 30%) -> forced abstention
+    res_abstain = verify_citations(
+        resp, retrieved, ctx, task="timeline", max_date_lag_days=1, drop_policy="legacy_ratio"
+    )
+    # 1 of 3 dropped (33.3% > 30%) -> forced abstention under legacy_ratio
     assert res_abstain.abstained is True
     assert res_abstain.abstain_reason == "insufficient_timeline_citations"
     assert res_abstain.dropped_timeline_entries == 1
+
+    res_keep = verify_citations(
+        resp, retrieved, ctx, task="timeline", max_date_lag_days=1, drop_policy="keep_supported"
+    )
+    assert res_keep.abstained is False
+    assert res_keep.dropped_timeline_entries == 1
+    assert [e.date for e in res_keep.timeline_entries] == ["2026-12-07", "2026-12-09"]
 
     # 2 valid entries within ±1 day lag -> sorted chronologically
     resp_ok = CitationResponse(
@@ -209,6 +218,8 @@ async def test_timeline_graph_plans_metrics_then_day_searches_and_emits_agui_ent
         {
             "source_id": "00000000-0000-0000-0000-000000000007",
             "doc_id": "10000000-0000-0000-0000-000000000007",
+            "tenant_id": "global_public",
+            "access_role": "public",
             "title": "Berlin Talks Open",
             "event_date": "2026-12-07",
             "date_added": "2026-12-09T23:45:00Z",  # 14m before EOD ref_date -> fresh!
@@ -221,6 +232,8 @@ async def test_timeline_graph_plans_metrics_then_day_searches_and_emits_agui_ent
         {
             "source_id": "00000000-0000-0000-0000-000000000009",
             "doc_id": "10000000-0000-0000-0000-000000000009",
+            "tenant_id": "global_public",
+            "access_role": "public",
             "title": "Frankfurt Agreement",
             "event_date": "2026-12-09",
             "date_added": "2026-12-09T23:45:00Z",
@@ -293,6 +306,8 @@ async def test_freshness_stale_warning_and_empty_timeline_abstention(tmp_path: P
         {
             "source_id": "00000000-0000-0000-0000-000000000007",
             "doc_id": "10000000-0000-0000-0000-000000000007",
+            "tenant_id": "global_public",
+            "access_role": "public",
             "title": "Old Event",
             "event_date": "2026-12-07",
             "date_added": "2026-12-07T10:00:00Z",
@@ -305,6 +320,8 @@ async def test_freshness_stale_warning_and_empty_timeline_abstention(tmp_path: P
         {
             "source_id": "00000000-0000-0000-0000-000000000009",
             "doc_id": "10000000-0000-0000-0000-000000000009",
+            "tenant_id": "global_public",
+            "access_role": "public",
             "title": "Stale Event",
             "event_date": "2026-12-09",
             "date_added": "2026-12-09T10:00:00Z",  # 13h59m before 23:59:59Z -> stale!

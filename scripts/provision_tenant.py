@@ -1,4 +1,4 @@
-"""CLI to provision a tenant record and optionally print a sample API JWT (§P7.7)."""
+"""CLI to provision a tenant record and optionally print a sample API JWT."""
 
 from __future__ import annotations
 

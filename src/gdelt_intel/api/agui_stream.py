@@ -1,4 +1,4 @@
-"""AG-UI SSE protocol models and verify-then-stream generator (§P5.6)."""
+"""AG-UI SSE protocol models and verify-then-stream generator."""
 
 from __future__ import annotations
 
@@ -14,6 +14,9 @@ from fastapi import Request
 from pydantic import BaseModel, Field
 
 from gdelt_intel.agent.state import AgentState
+from gdelt_intel.logging import get_logger
+
+_logger = get_logger("gdelt_intel.api.agui_stream")
 
 
 class RunStartedEvent(BaseModel):
@@ -230,7 +233,18 @@ async def stream_agent_run(
             graph_task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await graph_task
-        yield format_sse(RunErrorEvent(message=str(exc), code="GRAPH_RUN_FAILED"))
+        _logger.exception(
+            "agui_stream_run_failed",
+            run_id=run_id,
+            thread_id=thread_id,
+            error=str(exc),
+        )
+        yield format_sse(
+            RunErrorEvent(
+                message=f"Internal server error (run_id={run_id})",
+                code="GRAPH_RUN_FAILED",
+            )
+        )
     finally:
         if not graph_task.done():
             graph_task.cancel()

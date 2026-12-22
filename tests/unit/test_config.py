@@ -22,9 +22,10 @@ def test_settings_loads_defaults_and_parses_tools(monkeypatch: pytest.MonkeyPatc
 def test_settings_loads_env_example_cleanly() -> None:
     settings = Settings(_env_file=".env.example")
     assert settings.gemini_api_key is None
-    assert settings.llm_model is None
-    assert settings.judge_model is None
-    assert settings.abstain_rerank_threshold == 0.002
+    assert settings.llm_provider == "anthropic" and settings.anthropic_api_key is None
+    assert settings.llm_model != settings.judge_model, "a model must not grade its own answers"
+    assert settings.abstain_rerank_threshold == 0.000254
+    assert settings.citation_drop_policy == "keep_supported"
     assert settings.semantic_cache_threshold == 0.98
     assert settings.otel_exporter_otlp_enabled is False
     assert settings.gcp_project_id is None

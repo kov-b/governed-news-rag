@@ -2,11 +2,25 @@
 
 from __future__ import annotations
 
+import datetime as dt
+import json
 from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import AnyHttpUrl, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_DEFAULT_TOOLS_LOCK_PATH = Path(__file__).resolve().parents[2] / "config" / "tools.lock.json"
+
+
+def default_mcp_protocol_version() -> str:
+    """Read the pinned MCP protocol version dynamically from `config/tools.lock.json`."""
+    if _DEFAULT_TOOLS_LOCK_PATH.is_file():
+        data = json.loads(_DEFAULT_TOOLS_LOCK_PATH.read_text(encoding="utf-8"))
+        proto = data.get("protocol_version")
+        if isinstance(proto, str) and proto.strip():
+            return proto.strip()
+    return "latest"
 
 
 class Settings(BaseSettings):
@@ -114,16 +128,19 @@ class Settings(BaseSettings):
     embedding_model_v2: str = "BAAI/bge-base-en-v1.5"
     embedding_dim_v2: int = Field(default=768, ge=64, le=4096)
     embedding_dual_write: bool = False
-    reranker_model: str = "BAAI/bge-reranker-base"
+    reranker_enabled: bool = True
+    reranker_model: str = "Xenova/ms-marco-MiniLM-L-12-v2"
     fastembed_cache_dir: Path = Path(".cache/fastembed")
     embedding_index_version: str = "v1"
+    #: Look up record numbers as written (retrieval/exact.py). Off only to measure what it adds.
+    exact_lookup_enabled: bool = True
 
     # ---------- GDELT ingestion ----------
     gdelt_lastupdate_url: AnyHttpUrl = Field(
         default=AnyHttpUrl("http://data.gdeltproject.org/gdeltv2/lastupdate.txt")
     )
     gdelt_base_url: AnyHttpUrl = Field(default=AnyHttpUrl("http://data.gdeltproject.org/gdeltv2/"))
-    gdelt_user_agent: str = "gdelt-intel-rag/0.1 (contact: you@example.com)"
+    gdelt_user_agent: str = "governed-news-rag"
     ingest_max_events_total: int = Field(default=6000, ge=1)
     ingest_max_events_per_slot: int = Field(default=30, ge=1)
     ingest_min_num_sources: int = Field(default=2, ge=1)
@@ -132,7 +149,7 @@ class Settings(BaseSettings):
     retention_days: int = Field(default=30, ge=1)
 
     # ---------- MCP ----------
-    mcp_protocol_version: str = "2026-07-28"
+    mcp_protocol_version: str = Field(default_factory=default_mcp_protocol_version)
     mcp_server_url: AnyHttpUrl = Field(default=AnyHttpUrl("http://localhost:8001/mcp"))
     mcp_use_google_id_token: bool = False
     mcp_allowed_tools: str = "hybrid_search,query_event_metrics"
@@ -144,14 +161,16 @@ class Settings(BaseSettings):
     mcp_skills_dir: Path = Path("skills")
 
     # ---------- Harness ----------
-    harness_max_tool_bytes: int = Field(default=4096, ge=256)
+    harness_max_tool_bytes: int = Field(default=16_384, ge=256)
     harness_max_context_tokens: int = Field(default=2500, ge=128)
     harness_compact_thread_tokens: int = Field(default=1500, ge=128)
     harness_max_tool_rounds: int = Field(default=4, ge=1, le=20)
     harness_run_timeout_sec: int = Field(default=25, ge=1, le=300)
     abstain_rerank_threshold: float | None = Field(default=None, ge=0.0, le=1.0)
+    citation_drop_policy: Literal["keep_supported", "legacy_ratio"] = "keep_supported"
     freshness_slo_minutes: int = Field(default=45, ge=1, le=10_080)
     timeline_date_lag_days: int = Field(default=1, ge=0, le=7)
+    eval_reference_date: dt.date | None = None
     query_trace_log_path: Path | None = None
 
     # ---------- Semantic cache ----------
@@ -164,7 +183,17 @@ class Settings(BaseSettings):
     api_max_concurrent_runs: int = Field(default=16, ge=1, le=256)
     api_max_queue_depth: int = Field(default=16, ge=0, le=512)
     api_tenant_rate_limit_per_min: int = Field(default=120, ge=1, le=10_000)
+    api_ip_rate_limit_per_min: int = Field(default=60, ge=1, le=10_000)
+    api_identity_rate_limit_per_min: int = Field(default=60, ge=1, le=10_000)
     api_queue_timeout_sec: float = Field(default=5.0, gt=0.0, le=60.0)
+    api_daily_request_cap: int = Field(default=0, ge=0, le=1_000_000)
+    api_daily_spend_limit_usd: float = Field(default=0.0, ge=0.0, le=10_000.0)
+    api_demo_privacy_notice: str = (
+        "Demo environment: do not submit confidential personal data; "
+        "queries are rate-limited and logged in redacted form."
+    )
+    demo_identities_only: bool = False
+    demo_allowed_tenants: str = "global_public,acme_corp,beta_bank"
 
     # ---------- Telemetry ----------
     otel_service_name: str = "gdelt-intel-api"
@@ -175,11 +204,12 @@ class Settings(BaseSettings):
     otel_instrumentation_genai_capture_message_content: bool = False
 
     # ---------- Cloud ----------
-    enable_bigquery: bool = False
     gcp_project_id: str | None = None
     gcp_region: str = "us-central1"
-    bq_dataset: str = "gdelt_intel"
-    bq_max_bytes_billed: int = Field(default=1_000_000_000, ge=1)
+    vertex_project: str | None = None
+    vertex_location: str = "us-central1"
+    db_storage_limit_mb: int = Field(default=0, ge=0, le=1_000_000)
+    db_storage_alarm_pct: float = Field(default=80.0, gt=0.0, le=100.0)
 
     @field_validator(
         "gemini_api_key",
@@ -189,12 +219,20 @@ class Settings(BaseSettings):
         "judge_model",
         "abstain_rerank_threshold",
         "gcp_project_id",
+        "vertex_project",
         "query_trace_log_path",
         mode="before",
     )
     @classmethod
     def _empty_str_to_none(cls, value: Any) -> Any:
         if isinstance(value, str) and value.strip() == "":
+            return None
+        return value
+
+    @field_validator("eval_reference_date", mode="before")
+    @classmethod
+    def _empty_eval_date_to_none(cls, value: Any) -> Any:
+        if isinstance(value, str) and not value.strip():
             return None
         return value
 
@@ -232,3 +270,8 @@ class Settings(BaseSettings):
     def allowed_mcp_tools(self) -> tuple[str, ...]:
         """Return parsed MCP tool names from comma-separated configuration."""
         return tuple(part.strip() for part in self.mcp_allowed_tools.split(",") if part.strip())
+
+    @property
+    def allowed_demo_tenants(self) -> tuple[str, ...]:
+        """Return allowed tenant IDs when `demo_identities_only` is enabled."""
+        return tuple(part.strip() for part in self.demo_allowed_tenants.split(",") if part.strip())

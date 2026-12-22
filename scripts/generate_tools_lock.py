@@ -1,4 +1,4 @@
-"""Generate pinned canonical tool manifest lockfile `config/tools.lock.json` (§P4.4)."""
+"""Generate pinned canonical tool manifest lockfile `config/tools.lock.json`."""
 
 from __future__ import annotations
 

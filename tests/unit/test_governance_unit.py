@@ -329,3 +329,88 @@ async def test_checkpointed_multiturn_abstention_does_not_leak_prior_answer(
     assert turn2["answer"]["citations"] == []
     assert turn2["answer"]["sentences"] == []
     assert chunk_id not in turn2["answer"]["rendered_text"]
+
+
+@pytest.mark.unit
+async def test_enforce_storage_budget_alarms_and_prunes_oldest_gdelt_only() -> None:
+    from gdelt_intel.governance.retention import enforce_storage_budget
+
+    executed: list[str] = []
+
+    class _FakeCursor:
+        def __init__(self, state: dict[str, Any]) -> None:
+            self.state = state
+            self.rowcount = 0
+            self._rows: list[tuple[Any, ...]] = []
+
+        async def __aenter__(self) -> _FakeCursor:
+            return self
+
+        async def __aexit__(self, *_args: Any) -> None:
+            return None
+
+        async def execute(self, sql: str, params: Any = None) -> None:
+            del params
+            norm = " ".join(sql.split())
+            executed.append(norm)
+            self._rows = []
+            self.rowcount = 0
+            if "pg_database_size" in norm:
+                self._rows = [(int(self.state["db_mb"] * 1024 * 1024),)]
+            elif "FROM documents WHERE source_type = 'gdelt_event'" in norm and "LIMIT" in norm:
+                batch = self.state["old_ids"][:2]
+                self.state["old_ids"] = self.state["old_ids"][2:]
+                self._rows = [(i,) for i in batch]
+            elif "FROM documents WHERE source_type = 'gdelt_event'" in norm:
+                self._rows = []
+            elif "DELETE FROM chunks WHERE doc_id = ANY" in norm:
+                self.rowcount = 2
+            elif "DELETE FROM documents WHERE doc_id = ANY" in norm:
+                self.rowcount = 2
+                self.state["db_mb"] = max(600.0, self.state["db_mb"] - 150.0)
+            elif "SELECT COUNT(*)" in norm:
+                self._rows = [(0,)]
+
+        async def fetchone(self) -> tuple[Any, ...] | None:
+            return self._rows[0] if self._rows else None
+
+        async def fetchall(self) -> list[tuple[Any, ...]]:
+            return list(self._rows)
+
+    class _FakeTx:
+        async def __aenter__(self) -> _FakeTx:
+            return self
+
+        async def __aexit__(self, *_args: Any) -> None:
+            return None
+
+    class _FakeConn:
+        def __init__(self, state: dict[str, Any]) -> None:
+            self.state = state
+
+        def cursor(self) -> _FakeCursor:
+            return _FakeCursor(self.state)
+
+        def transaction(self) -> _FakeTx:
+            return _FakeTx()
+
+    under = _FakeConn({"db_mb": 500.0, "old_ids": ["d1"]})
+    res_under = await enforce_storage_budget(under, limit_mb=1024, alarm_pct=80.0)  # type: ignore[arg-type]
+    assert res_under["alarm_triggered"] is False
+    assert res_under["pruned_docs"] == 0
+
+    over = _FakeConn({"db_mb": 900.0, "old_ids": ["d1", "d2", "d3", "d4"]})
+    res_over = await enforce_storage_budget(
+        over,  # type: ignore[arg-type]
+        limit_mb=1024,
+        alarm_pct=80.0,
+        target_pct=70.0,
+        batch_size=2,
+    )
+    assert res_over["alarm_triggered"] is True
+    assert res_over["pruned_docs"] == 4
+    assert res_over["pruned_chunks"] == 4
+    assert res_over["used_mb_after"] <= 716.8
+    assert res_over["events_preserved"] is True
+    assert res_over["tenant_docs_preserved"] is True
+    assert not any("tenant_doc" in sql for sql in executed)

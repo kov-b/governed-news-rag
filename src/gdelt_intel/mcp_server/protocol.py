@@ -1,7 +1,14 @@
-"""MCP 2026-07-28 stateless JSON-RPC 2.0 protocol parser and response sanitizers."""
+"""What goes over the wire: MCP 2026-07-28 requests, results and errors.
+
+Result shapes follow the published schema (modelcontextprotocol/modelcontextprotocol,
+schema/2026-07-28), and `tests/integration/test_mcp_interop.py` holds them to it with the official
+client. An earlier version was only ever tried with this project's own client, and no other client
+could use it.
+"""
 
 from __future__ import annotations
 
+import json
 import re
 import uuid
 from typing import Any
@@ -18,6 +25,14 @@ JSONRPC_FORBIDDEN = -32003
 JSONRPC_NOT_FOUND = -32004
 JSONRPC_RATE_LIMITED = -32005
 JSONRPC_TIMEOUT = -32008
+#: Codes the specification defines.
+HEADER_MISMATCH = -32020
+UNSUPPORTED_PROTOCOL_VERSION = -32022
+
+SERVER_INFO = {"name": "governed-news", "title": "Governed News", "version": "2.0.0"}
+SERVER_INFO_KEY = "io.modelcontextprotocol/serverInfo"
+#: Where our own client finds the handle of a result that was too large to send whole.
+OFFLOAD_KEY = "governed-news/offload"
 
 ARTIFACT_UNAVAILABLE_MESSAGE = "Requested artifact was not found or access is denied"
 
@@ -27,7 +42,16 @@ _ARTIFACT_URI_RE = re.compile(
 )
 
 SUPPORTED_METHODS: frozenset[str] = frozenset(
-    {"server/discover", "tools/list", "tools/call", "resources/read", "skills/list", "skills/get"}
+    {
+        "server/discover",
+        "tools/list",
+        "tools/call",
+        "resources/list",
+        "resources/templates/list",
+        "resources/read",
+        "skills/list",
+        "skills/get",
+    }
 )
 """`skills/list` and `skills/get` come from the Skills extension (SEP-2640, Beta), advertised in
 `server/discover` under `capabilities.extensions` only when the server has skills to offer."""
@@ -66,9 +90,58 @@ def parse_artifact_uri(uri: Any) -> uuid.UUID | None:
     return uuid.UUID(match.group(1))
 
 
-def jsonrpc_result(req_id: str | int | None, result: dict[str, Any]) -> dict[str, Any]:
-    """Format JSON-RPC 2.0 success response."""
-    return {"jsonrpc": "2.0", "id": req_id, "result": result}
+def jsonrpc_result(
+    req_id: str | int | None,
+    result: dict[str, Any],
+    *,
+    ttl_ms: int | None = None,
+    same_for_everyone: bool = False,
+) -> dict[str, Any]:
+    """Wrap a finished result. `ttl_ms` is for results a client may keep for a while."""
+    body = {
+        "resultType": "complete",
+        **result,
+        "_meta": {SERVER_INFO_KEY: SERVER_INFO, **result.get("_meta", {})},
+    }
+    if ttl_ms is not None:
+        body |= {"ttlMs": ttl_ms, "cacheScope": "public" if same_for_everyone else "private"}
+    return {"jsonrpc": "2.0", "id": req_id, "result": body}
+
+
+def tool_result(
+    payload: dict[str, Any], *, offload: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Build a `tools/call` result: typed data, the same as text, and a link if it was shortened."""
+    text = json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
+    result: dict[str, Any] = {
+        "content": [{"type": "text", "text": text}],
+        "structuredContent": payload,
+        "isError": False,
+    }
+    if offload is not None:
+        result["content"].append(
+            {
+                "type": "resource_link",
+                "uri": offload["handle"],
+                "name": "full-result",
+                "description": "Everything this call found. Only you can read it, for one hour.",
+                "mimeType": "application/json",
+            }
+        )
+        result["_meta"] = {OFFLOAD_KEY: offload}
+    return result
+
+
+def fit_to_size(payload: dict[str, Any], max_bytes: int) -> dict[str, Any]:
+    """Drop entries from the end until the result fits, and say so in the field made for it."""
+    key, more = ("items", "more_items") if "items" in payload else ("buckets", "more_buckets")
+    kept = list(payload.get(key, []))
+    fitted = {**payload, key: kept, more: True}
+    while kept and len(json.dumps(fitted, ensure_ascii=False).encode("utf-8")) > max_bytes:
+        kept.pop()
+    if "returned_count" in fitted:
+        fitted["returned_count"] = len(kept)
+    return fitted
 
 
 def jsonrpc_error(

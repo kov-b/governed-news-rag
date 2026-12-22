@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.0",
+  "kind": "ingest_run",
+  "mode": "snapshot_v2",
+  "snapshot_id": "snap_v2",
+  "created_at": "2026-12-14T05:13:59Z",
+  "git_sha": "f2e1d20",
+  "source_db": "gdelt_rag_v2",
+  "dump_sha256": "53fbba5a7f61daf391a90875a23769818d7a5bc4b88d3a378c4528be9b5d7bc3",
+  "dump_size_bytes": 238061847,
+  "dump_size_mb": 238.062,
+  "windows": {
+    "full_window": {
+      "from": "2026-11-14",
+      "to": "2026-12-13"
+    },
+    "dev_window": {
+      "from": "2026-11-14",
+      "to": "2026-12-03"
+    },
+    "test_window": {
+      "from": "2026-12-04",
+      "to": "2026-12-13"
+    },
+    "tenant_doc_split_counts": {
+      "dev": 434,
+      "test": 426
+    }
+  },
+  "gdelt_fetch": {
+    "days": 30,
+    "start_date": "2026-11-14",
+    "end_date": "2026-12-13",
+    "slots_ok": 180,
+    "significant_events_parsed": 105843,
+    "unique_clusters": 50997
+  },
+  "table_counts": {
+    "tenants": 4,
+    "documents": 51857,
+    "chunks": 56825,
+    "events": 50997
+  },
+  "by_tenant_role": {
+    "acme_corp": {
+      "analyst": 245,
+      "public": 140,
+      "restricted": 30
+    },
+    "beta_bank": {
+      "analyst": 263,
+      "public": 122,
+      "restricted": 30
+    },
+    "global_public": {
+      "public": 50997
+    },
+    "test_adversarial": {
+      "analyst": 15,
+      "public": 15
+    }
+  },
+  "by_source": {
+    "gdelt_event": 50997,
+    "tenant_doc": 860
+  },
+  "by_licence": {
+    "CC0-1.0": 50997,
+    "CC-BY-4.0": 126,
+    "synthetic-eval-only": 300,
+    "synthetic-security-fixture": 40,
+    "US-Gov-Public-Domain-17-USC-105": 394
+  },
+  "l1_guard": {
+    "gemini_doc_count": 300,
+    "non_training_eligible_count": 340
+  },
+  "halfvec_storage": {
+    "chunks_measured": 56825,
+    "vector384_column_total_bytes": 87510500,
+    "halfvec384_column_total_bytes": 43962760,
+    "vector384_avg_bytes_per_row": 1540.0,
+    "halfvec384_avg_bytes_per_row": 773.65,
+    "column_storage_reduction_ratio": 0.4976,
+    "hnsw_vector384_index_bytes": 116383744,
+    "hnsw_halfvec384_index_bytes": 66510848,
+    "hnsw_index_reduction_ratio": 0.4285,
+    "chunks_total_relation_bytes": 543440896,
+    "database_size_bytes": 610014911,
+    "database_size_mb": 610.01
+  }
+}
