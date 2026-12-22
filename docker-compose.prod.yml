@@ -1,0 +1,78 @@
+services:
+  mcp:
+    image: gdelt-intel-rag:v1.0
+    container_name: gdelt-intel-mcp
+    command: ["mcp"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_ENV: local
+      PORT: "8081"
+      DATABASE_URL: postgresql://app_reader:${APP_READER_PASSWORD:-change_me_reader}@postgres:5432/gdelt_rag_live
+      DATABASE_URL_WRITER: postgresql://app_writer:${APP_WRITER_PASSWORD:-change_me_writer}@postgres:5432/gdelt_rag_live
+      DATABASE_URL_OWNER: postgresql://app_owner:${APP_OWNER_PASSWORD:-change_me_owner}@postgres:5432/gdelt_rag_live
+      CHECKPOINT_DATABASE_URL: postgresql://app_checkpoint:${APP_CHECKPOINT_PASSWORD:-change_me_ckpt}@postgres:5432/gdelt_rag_live
+      DATABASE_URL_AUDITOR: postgresql://app_auditor:${APP_AUDITOR_PASSWORD:-change_me_auditor}@postgres:5432/gdelt_rag_live
+      DATABASE_URL_MAINT: postgresql://app_maint:${APP_MAINT_PASSWORD:-change_me_maint}@postgres:5432/gdelt_rag_live
+      REDIS_URL: redis://redis:6379/0
+      AUTH_PRIVATE_KEY_PATH: /app/.secrets/signing_key.pem
+      AUTH_JWKS_PATH: /app/.secrets/jwks.json
+      FASTEMBED_CACHE_DIR: /opt/fastembed_cache
+      HF_HUB_OFFLINE: "1"
+    ports:
+      - "127.0.0.1:8001:8081"
+    volumes:
+      - ./.secrets:/app/.secrets:ro
+    healthcheck:
+      test: ["CMD", "/app/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+
+  api:
+    image: gdelt-intel-rag:v1.0
+    container_name: gdelt-intel-api
+    command: ["api"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mcp:
+        condition: service_healthy
+    environment:
+      APP_ENV: local
+      PORT: "8080"
+      DATABASE_URL: postgresql://app_reader:${APP_READER_PASSWORD:-change_me_reader}@postgres:5432/gdelt_rag_live
+      DATABASE_URL_WRITER: postgresql://app_writer:${APP_WRITER_PASSWORD:-change_me_writer}@postgres:5432/gdelt_rag_live
+      DATABASE_URL_OWNER: postgresql://app_owner:${APP_OWNER_PASSWORD:-change_me_owner}@postgres:5432/gdelt_rag_live
+      CHECKPOINT_DATABASE_URL: postgresql://app_checkpoint:${APP_CHECKPOINT_PASSWORD:-change_me_ckpt}@postgres:5432/gdelt_rag_live
+      DATABASE_URL_AUDITOR: postgresql://app_auditor:${APP_AUDITOR_PASSWORD:-change_me_auditor}@postgres:5432/gdelt_rag_live
+      DATABASE_URL_MAINT: postgresql://app_maint:${APP_MAINT_PASSWORD:-change_me_maint}@postgres:5432/gdelt_rag_live
+      REDIS_URL: redis://redis:6379/0
+      MCP_SERVER_URL: http://mcp:8081/mcp
+      MCP_USE_GOOGLE_ID_TOKEN: "false"
+      AUTH_PRIVATE_KEY_PATH: /app/.secrets/signing_key.pem
+      AUTH_JWKS_PATH: /app/.secrets/jwks.json
+      LLM_PROVIDER: gemini
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ABSTAIN_RERANK_THRESHOLD: ${ABSTAIN_RERANK_THRESHOLD:-0.002}
+      SEMANTIC_CACHE_ENABLED: ${SEMANTIC_CACHE_ENABLED:-true}
+      SEMANTIC_CACHE_THRESHOLD: ${SEMANTIC_CACHE_THRESHOLD:-0.98}
+      FASTEMBED_CACHE_DIR: /opt/fastembed_cache
+      HF_HUB_OFFLINE: "1"
+    ports:
+      - "127.0.0.1:8000:8080"
+    volumes:
+      - ./.secrets:/app/.secrets:ro
+    healthcheck:
+      test: ["CMD", "/app/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 15s

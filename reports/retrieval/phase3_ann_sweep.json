@@ -1,0 +1,172 @@
+{
+  "schema_version": "1.0",
+  "kind": "ann_sweep",
+  "git_sha": "9d9d46a",
+  "created_at": "2026-12-09T23:04:59Z",
+  "dataset_split": "dev_answerable",
+  "n_queries": 56,
+  "total_active_chunks": 3273,
+  "selective_filter": {
+    "country_iso2": "NG",
+    "matching_rows": 32,
+    "pct": 0.98,
+    "planner_note": "At n=3,273 chunks PostgreSQL default planner selects Seq Scan (~2.3 ms) for 0.98% selectivity; selective_1pct forces HNSW via enable_seqscan=off and enable_bitmapscan=off to measure production-scale HNSW post-filtering."
+  },
+  "exact_baseline": {
+    "standard_acl": {
+      "p50_ms": 6.04,
+      "p95_ms": 8.11
+    },
+    "selective_1pct": {
+      "p50_ms": 2.33,
+      "p95_ms": 2.74
+    }
+  },
+  "points": [
+    {
+      "scenario": "standard_acl",
+      "ef_search": 40,
+      "iterative_scan": "off",
+      "ann_recall_at_20": 0.85625,
+      "mean_returned_rows": 18.04,
+      "p50_ms": 1.75,
+      "p95_ms": 2.52
+    },
+    {
+      "scenario": "standard_acl",
+      "ef_search": 80,
+      "iterative_scan": "off",
+      "ann_recall_at_20": 0.933929,
+      "mean_returned_rows": 19.32,
+      "p50_ms": 1.79,
+      "p95_ms": 2.48
+    },
+    {
+      "scenario": "standard_acl",
+      "ef_search": 160,
+      "iterative_scan": "off",
+      "ann_recall_at_20": 1.0,
+      "mean_returned_rows": 20.0,
+      "p50_ms": 5.92,
+      "p95_ms": 6.49
+    },
+    {
+      "scenario": "standard_acl",
+      "ef_search": 320,
+      "iterative_scan": "off",
+      "ann_recall_at_20": 1.0,
+      "mean_returned_rows": 20.0,
+      "p50_ms": 5.86,
+      "p95_ms": 6.38
+    },
+    {
+      "scenario": "standard_acl",
+      "ef_search": 40,
+      "iterative_scan": "relaxed_order",
+      "ann_recall_at_20": 0.929464,
+      "mean_returned_rows": 20.0,
+      "p50_ms": 1.72,
+      "p95_ms": 2.13
+    },
+    {
+      "scenario": "standard_acl",
+      "ef_search": 80,
+      "iterative_scan": "relaxed_order",
+      "ann_recall_at_20": 0.966071,
+      "mean_returned_rows": 20.0,
+      "p50_ms": 1.79,
+      "p95_ms": 2.23
+    },
+    {
+      "scenario": "standard_acl",
+      "ef_search": 160,
+      "iterative_scan": "relaxed_order",
+      "ann_recall_at_20": 1.0,
+      "mean_returned_rows": 20.0,
+      "p50_ms": 5.94,
+      "p95_ms": 6.29
+    },
+    {
+      "scenario": "standard_acl",
+      "ef_search": 320,
+      "iterative_scan": "relaxed_order",
+      "ann_recall_at_20": 1.0,
+      "mean_returned_rows": 20.0,
+      "p50_ms": 5.84,
+      "p95_ms": 6.38
+    },
+    {
+      "scenario": "selective_1pct",
+      "ef_search": 40,
+      "iterative_scan": "off",
+      "ann_recall_at_20": 0.505357,
+      "mean_returned_rows": 10.11,
+      "p50_ms": 2.42,
+      "p95_ms": 2.97
+    },
+    {
+      "scenario": "selective_1pct",
+      "ef_search": 80,
+      "iterative_scan": "off",
+      "ann_recall_at_20": 1.0,
+      "mean_returned_rows": 20.0,
+      "p50_ms": 2.67,
+      "p95_ms": 3.18
+    },
+    {
+      "scenario": "selective_1pct",
+      "ef_search": 160,
+      "iterative_scan": "off",
+      "ann_recall_at_20": 1.0,
+      "mean_returned_rows": 20.0,
+      "p50_ms": 2.71,
+      "p95_ms": 3.14
+    },
+    {
+      "scenario": "selective_1pct",
+      "ef_search": 320,
+      "iterative_scan": "off",
+      "ann_recall_at_20": 1.0,
+      "mean_returned_rows": 20.0,
+      "p50_ms": 2.69,
+      "p95_ms": 3.15
+    },
+    {
+      "scenario": "selective_1pct",
+      "ef_search": 40,
+      "iterative_scan": "relaxed_order",
+      "ann_recall_at_20": 1.0,
+      "mean_returned_rows": 20.0,
+      "p50_ms": 2.69,
+      "p95_ms": 3.14
+    },
+    {
+      "scenario": "selective_1pct",
+      "ef_search": 80,
+      "iterative_scan": "relaxed_order",
+      "ann_recall_at_20": 1.0,
+      "mean_returned_rows": 20.0,
+      "p50_ms": 2.68,
+      "p95_ms": 3.08
+    },
+    {
+      "scenario": "selective_1pct",
+      "ef_search": 160,
+      "iterative_scan": "relaxed_order",
+      "ann_recall_at_20": 1.0,
+      "mean_returned_rows": 20.0,
+      "p50_ms": 2.71,
+      "p95_ms": 3.04
+    },
+    {
+      "scenario": "selective_1pct",
+      "ef_search": 320,
+      "iterative_scan": "relaxed_order",
+      "ann_recall_at_20": 1.0,
+      "mean_returned_rows": 20.0,
+      "p50_ms": 2.71,
+      "p95_ms": 3.23
+    }
+  ],
+  "figure_path": "reports/figures/hnsw_sweep.png"
+}

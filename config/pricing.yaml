@@ -1,0 +1,91 @@
+schema_version: "1.0"
+source_url: "https://ai.google.dev/gemini-api/docs/pricing"
+retrieved_at: "2026-12-09"
+currency: "USD"
+models:
+  # Claude rates: Anthropic first-party API list prices per 1M tokens (https://platform.claude.com/docs/en/about-claude/pricing),
+  # checked on that page 2026-12-22. Thinking tokens are billed as output.
+  claude-opus-5-6:
+    input_per_1m_usd: 4.00
+    output_per_1m_usd: 20.00
+    notes: "Claude Opus 5.6 (recommended LLM_MODEL)"
+  claude-opus-5-5:
+    input_per_1m_usd: 4.00
+    output_per_1m_usd: 20.00
+    notes: "Claude Opus 5.5 (possible server-side refusal fallback)"
+  claude-opus-5:
+    input_per_1m_usd: 5.00
+    output_per_1m_usd: 25.00
+    notes: "Claude Opus 5 (possible server-side refusal fallback)"
+  claude-opus-4-8:
+    input_per_1m_usd: 5.00
+    output_per_1m_usd: 25.00
+    notes: "Claude Opus 4.8 (possible server-side refusal fallback)"
+  claude-sonnet-5-6:
+    input_per_1m_usd: 2.00
+    output_per_1m_usd: 10.00
+    notes: "Claude Sonnet 5.6 (recommended JUDGE_MODEL: not the model that wrote the answer)"
+  claude-sonnet-5-5:
+    input_per_1m_usd: 2.00
+    output_per_1m_usd: 10.00
+    notes: "Claude Sonnet 5.5"
+  claude-sonnet-5:
+    input_per_1m_usd: 2.00
+    output_per_1m_usd: 10.00
+    notes: "Claude Sonnet 5 (possible server-side refusal fallback)"
+  claude-haiku-5-5:
+    input_per_1m_usd: 0.10
+    output_per_1m_usd: 0.50
+    notes: "Claude Haiku 5.5, prompts up to 100K tokens"
+  gemini-3.5-flash-lite:
+    input_per_1m_usd: 0.25
+    output_per_1m_usd: 1.50
+    notes: "Google AI Studio Dec 2026 standard paid list rate (Free Tier billed at $0.00)"
+  gemini-3.1-flash-lite:
+    input_per_1m_usd: 0.25
+    output_per_1m_usd: 1.50
+    notes: "Google AI Studio Dec 2026 standard paid list rate"
+  gemini-3.8-flash:
+    input_per_1m_usd: 0.75
+    output_per_1m_usd: 3.75
+    notes: "Google AI Studio Dec 2026 introductory paid list rate (Free Tier billed at $0.00)"
+  gemini-3.7-flash:
+    input_per_1m_usd: 0.75
+    output_per_1m_usd: 3.75
+    notes: "Google AI Studio Dec 2026 introductory paid list rate"
+  gemini-3.5-flash:
+    input_per_1m_usd: 0.75
+    output_per_1m_usd: 3.75
+    notes: "Google AI Studio Dec 2026 introductory paid list rate"
+  gemini-4-hydrogen:
+    input_per_1m_usd: 1.50
+    output_per_1m_usd: 7.50
+    notes: "Google AI Studio Dec 2026 Gemini 4 Flash paid list rate"
+  gemini-2.5-flash:
+    input_per_1m_usd: 0.30
+    output_per_1m_usd: 2.50
+    notes: "Google AI Studio standard paid list rate (thinking tokens billed as output)"
+  gemini-2.5-flash-lite:
+    input_per_1m_usd: 0.10
+    output_per_1m_usd: 0.40
+    notes: "Google AI Studio standard paid list rate"
+  gemini-2.5-pro:
+    input_per_1m_usd: 1.25
+    output_per_1m_usd: 10.00
+    notes: "Google AI Studio <=200k context standard paid list rate"
+  gemini-2.0-flash:
+    input_per_1m_usd: 0.10
+    output_per_1m_usd: 0.40
+    notes: "Google AI Studio standard paid list rate"
+  qwen2.5:1.5b:
+    input_per_1m_usd: 0.0
+    output_per_1m_usd: 0.0
+    notes: "Local Ollama inference (zero API spend)"
+  gemma2:2b:
+    input_per_1m_usd: 0.0
+    output_per_1m_usd: 0.0
+    notes: "Local Ollama inference (zero API spend)"
+  fake-llm:
+    input_per_1m_usd: 0.0
+    output_per_1m_usd: 0.0
+    notes: "Deterministic test fake"

@@ -1,0 +1,127 @@
+{
+  "schema_version": "1.0",
+  "kind": "load_test",
+  "phase": "P6",
+  "mode": "fake_llm",
+  "created_at": "2026-12-13T03:16:07.617518+00:00",
+  "repeat_ratio": 0.3,
+  "cache_threshold": 0.98,
+  "slo_p95_target_ms": 10000.0,
+  "capacity_max_users": 50,
+  "capacity_max_rps": 9.515,
+  "capacity_statement": "Mode fake_llm sustains up to 50 concurrent users (9.515 RPS) under a 30% repeat mix within p95 <= 10000 ms and < 1% errors.",
+  "steps": [
+    {
+      "users": 1,
+      "duration_sec": 300,
+      "requests": 48,
+      "failures": 0,
+      "error_rate": 0.0,
+      "rps": 0.161,
+      "latency_ms": {
+        "p50": 3700.0,
+        "p95": 6500.0,
+        "p99": 8800.0
+      },
+      "cache_hits": 25,
+      "cache_misses": 23,
+      "cache_hit_rate": 0.5208,
+      "rate_limit_429": 0,
+      "python_rss_mb_max": 460.88,
+      "docker_stats_last": {
+        "gdelt-intel-postgres": {
+          "cpu_percent": 0.0,
+          "mem_usage": "198.9MiB / 1GiB"
+        },
+        "gdelt-intel-redis": {
+          "cpu_percent": 0.96,
+          "mem_usage": "10.54MiB / 256MiB"
+        }
+      }
+    },
+    {
+      "users": 10,
+      "duration_sec": 300,
+      "requests": 560,
+      "failures": 0,
+      "error_rate": 0.0,
+      "rps": 1.869,
+      "latency_ms": {
+        "p50": 1800.0,
+        "p95": 6000.0,
+        "p99": 9200.0
+      },
+      "cache_hits": 524,
+      "cache_misses": 39,
+      "cache_hit_rate": 0.9307,
+      "rate_limit_429": 0,
+      "python_rss_mb_max": 887.14,
+      "docker_stats_last": {
+        "gdelt-intel-postgres": {
+          "cpu_percent": 4.65,
+          "mem_usage": "210.5MiB / 1GiB"
+        },
+        "gdelt-intel-redis": {
+          "cpu_percent": 2.96,
+          "mem_usage": "11.08MiB / 256MiB"
+        }
+      }
+    },
+    {
+      "users": 25,
+      "duration_sec": 300,
+      "requests": 1457,
+      "failures": 0,
+      "error_rate": 0.0,
+      "rps": 4.865,
+      "latency_ms": {
+        "p50": 1800.0,
+        "p95": 4500.0,
+        "p99": 7800.0
+      },
+      "cache_hits": 1466,
+      "cache_misses": 0,
+      "cache_hit_rate": 1.0,
+      "rate_limit_429": 0,
+      "python_rss_mb_max": 308.05,
+      "docker_stats_last": {
+        "gdelt-intel-postgres": {
+          "cpu_percent": 0.24,
+          "mem_usage": "213.1MiB / 1GiB"
+        },
+        "gdelt-intel-redis": {
+          "cpu_percent": 1.04,
+          "mem_usage": "10.5MiB / 256MiB"
+        }
+      }
+    },
+    {
+      "users": 50,
+      "duration_sec": 300,
+      "requests": 2853,
+      "failures": 0,
+      "error_rate": 0.0,
+      "rps": 9.515,
+      "latency_ms": {
+        "p50": 1800.0,
+        "p95": 4800.0,
+        "p99": 8800.0
+      },
+      "cache_hits": 2873,
+      "cache_misses": 0,
+      "cache_hit_rate": 1.0,
+      "rate_limit_429": 0,
+      "python_rss_mb_max": 346.42,
+      "docker_stats_last": {
+        "gdelt-intel-postgres": {
+          "cpu_percent": 22.02,
+          "mem_usage": "257.4MiB / 1GiB"
+        },
+        "gdelt-intel-redis": {
+          "cpu_percent": 0.88,
+          "mem_usage": "11.14MiB / 256MiB"
+        }
+      }
+    }
+  ]
+}

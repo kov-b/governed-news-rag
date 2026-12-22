@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GDELT Intel RAG — Agentic Security Console</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: #131c31;
+      --surface-alt: #1a2640;
+      --border: #2c3d63;
+      --text: #eef2ff;
+      --muted: #9fb0d0;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+    }
+    h1 { font-size: 1.4rem; margin: 0; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin: 4px 0 0; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 200px 160px 1fr auto auto;
+      gap: 12px;
+      align-items: end;
+    }
+    @media (max-width: 820px) {
+      .controls { grid-template-columns: 1fr; }
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    select, input[type="text"], button {
+      font-size: 0.95rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+    input[type="text"] { width: 100%; }
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      background: var(--accent-dark);
+      border-color: var(--accent);
+    }
+    button.secondary {
+      background: var(--surface-alt);
+      border-color: var(--border);
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 820px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .status-pill {
+      display: inline-block;
+      font-size: 0.8rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--accent);
+    }
+    .banner-abstain {
+      background: #2f2310;
+      border: 1px solid var(--warn);
+      color: #fde68a;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .answer-box {
+      white-space: pre-wrap;
+      min-height: 76px;
+      font-size: 1rem;
+    }
+    .timeline {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 280px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+    }
+    .timeline li {
+      padding: 5px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .citations-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .citations-list li {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .cite-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    h2 {
+      font-size: 1rem;
+      margin: 0 0 10px;
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div>
+        <h1>GDELT Intelligence Agent Console</h1>
+        <p class="subtitle">Local Dev UI · Stateless MCP 2026-07-28 + LangGraph Verify-Then-Stream AG-UI</p>
+        <p id="aiNotice" class="subtitle" role="note">AI-generated intelligence summary grounded in retrieved GDELT and authorized tenant sources. Verify citations before acting.</p>
+      </div>
+      <span id="statusPill" class="status-pill" aria-live="polite">Idle</span>
+    </header>
+
+    <section class="panel" aria-label="Query controls">
+      <div class="controls">
+        <div>
+          <label for="identitySelect">Demo Identity (OAuth Dev Token)</label>
+          <select id="identitySelect">
+            <option value="acme_corp:analyst">acme_corp / analyst</option>
+            <option value="acme_corp:restricted">acme_corp / restricted</option>
+            <option value="acme_corp:public">acme_corp / public</option>
+            <option value="beta_bank:restricted">beta_bank / restricted</option>
+            <option value="beta_bank:analyst">beta_bank / analyst</option>
+            <option value="global_public:public">global_public / public</option>
+          </select>
+        </div>
+        <div>
+          <label for="sessionTagInput">Session Tag (L3 Traces)</label>
+          <input id="sessionTagInput" type="text" value="daily-use" placeholder="e.g. daily-timeline" />
+        </div>
+        <div>
+          <label for="questionInput">Intelligence Question</label>
+          <input
+            id="questionInput"
+            type="text"
+            value="What diplomatic and trade events occurred in Germany in December 2026?"
+            placeholder="Ask a GDELT or tenant policy question..."
+          />
+        </div>
+        <button id="askBtn" type="button">Ask (Stream)</button>
+        <button id="rbacDemoBtn" type="button" class="secondary">RBAC Demo</button>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="panel" aria-label="Verified response">
+        <h2>Verified Response</h2>
+        <div id="abstainBanner" class="banner-abstain" role="status"></div>
+        <div id="staleBanner" class="banner-abstain" role="status"></div>
+        <div id="answerBox" class="answer-box">Submit a question to stream verified citations.</div>
+        <ul id="verifiedTimelineList" class="citations-list" style="margin-top:12px;"></ul>
+      </section>
+
+      <section class="panel" aria-label="AG-UI timeline">
+        <h2>AG-UI Event Timeline</h2>
+        <ul id="timelineList" class="timeline"></ul>
+      </section>
+    </div>
+
+    <section class="panel" aria-label="Authorized citations">
+      <h2>Authorized Citations</h2>
+      <ul id="citationsList" class="citations-list"></ul>
+    </section>
+
+    <section id="rbacSection" class="panel" aria-label="Side-by-side RBAC comparison" style="display:none;">
+      <h2>Side-by-Side RBAC Demo (acme_corp/analyst vs beta_bank/restricted)</h2>
+      <div class="grid-2">
+        <div>
+          <h3>acme_corp / analyst</h3>
+          <div id="rbacLeft" class="answer-box"></div>
+        </div>
+        <div>
+          <h3>beta_bank / restricted</h3>
+          <div id="rbacRight" class="answer-box"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const identitySelect = document.getElementById("identitySelect");
+      const sessionTagInput = document.getElementById("sessionTagInput");
+      const questionInput = document.getElementById("questionInput");
+      const askBtn = document.getElementById("askBtn");
+      const rbacDemoBtn = document.getElementById("rbacDemoBtn");
+      const statusPill = document.getElementById("statusPill");
+      const abstainBanner = document.getElementById("abstainBanner");
+      const staleBanner = document.getElementById("staleBanner");
+      const answerBox = document.getElementById("answerBox");
+      const timelineList = document.getElementById("timelineList");
+      const verifiedTimelineList = document.getElementById("verifiedTimelineList");
+      const citationsList = document.getElementById("citationsList");
+      const rbacSection = document.getElementById("rbacSection");
+      const rbacLeft = document.getElementById("rbacLeft");
+      const rbacRight = document.getElementById("rbacRight");
+
+      function clearNode(node) {
+        while (node.firstChild) {
+          node.removeChild(node.firstChild);
+        }
+      }
+
+      function addTimelineItem(label) {
+        const li = document.createElement("li");
+        li.textContent = label;
+        timelineList.appendChild(li);
+        timelineList.scrollTop = timelineList.scrollHeight;
+      }
+
+      function renderCitations(citations) {
+        clearNode(citationsList);
+        if (!Array.isArray(citations) || citations.length === 0) {
+          const li = document.createElement("li");
+          li.textContent = "No cited sources attached.";
+          citationsList.appendChild(li);
+          return;
+        }
+        for (const c of citations) {
+          const li = document.createElement("li");
+          const titleEl = document.createElement("div");
+          titleEl.textContent = "[" + String(c.index || "?") + "] " + String(c.title || c.chunk_id || "Untitled");
+          const metaEl = document.createElement("div");
+          metaEl.className = "cite-meta";
+          metaEl.textContent =
+            "date=" + String(c.event_date || "n/a") +
+            " · type=" + String(c.source_type || "unknown") +
+            " · country=" + String(c.country || "n/a");
+          li.appendChild(titleEl);
+          li.appendChild(metaEl);
+          citationsList.appendChild(li);
+        }
+      }
+
+      async function mintDevToken(identity) {
+        const resp = await fetch("/dev/token", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ identity: identity }),
+        });
+        if (!resp.ok) {
+          throw new Error("Token mint failed: " + String(resp.status));
+        }
+        const data = await resp.json();
+        return data.access_token;
+      }
+
+      async function runStreamQuery() {
+        const q = questionInput.value.trim();
+        if (!q) return;
+
+        askBtn.disabled = true;
+        statusPill.textContent = "Running...";
+        abstainBanner.style.display = "none";
+        abstainBanner.textContent = "";
+        staleBanner.style.display = "none";
+        staleBanner.textContent = "";
+        answerBox.textContent = "Waiting for verification before streaming answer text...";
+        clearNode(timelineList);
+        clearNode(verifiedTimelineList);
+        clearNode(citationsList);
+
+        try {
+          const token = await mintDevToken(identitySelect.value);
+          const sessionTag = sessionTagInput ? sessionTagInput.value.trim() : "";
+          const resp = await fetch("/stream", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": "Bearer " + token,
+            },
+            body: JSON.stringify({
+              question: q,
+              conversation_id: "ui-session",
+              session_tag: sessionTag || null,
+            }),
+          });
+          if (!resp.ok || !resp.body) {
+            throw new Error("Stream HTTP " + String(resp.status));
+          }
+
+          const reader = resp.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
+          let assembled = "";
+
+          while (true) {
+            const chunk = await reader.read();
+            if (chunk.done) break;
+            buffer += decoder.decode(chunk.value, { stream: true });
+            const frames = buffer.split("\n\n");
+            buffer = frames.pop() || "";
+
+            for (const frame of frames) {
+              if (!frame || frame.startsWith(":")) continue;
+              const dataLine = frame.split("\n").find((l) => l.startsWith("data: "));
+              if (!dataLine) continue;
+              const ev = JSON.parse(dataLine.slice(6));
+              if (ev.type === "RUN_STARTED") {
+                addTimelineItem("RUN_STARTED runId=" + String(ev.runId));
+              } else if (ev.type === "STEP_STARTED") {
+                addTimelineItem("STEP_STARTED " + String(ev.stepName));
+              } else if (ev.type === "STEP_FINISHED") {
+                addTimelineItem("STEP_FINISHED " + String(ev.stepName));
+              } else if (ev.type === "TOOL_CALL_START") {
+                addTimelineItem("TOOL_CALL_START " + String(ev.toolCallName));
+              } else if (ev.type === "TOOL_CALL_RESULT") {
+                addTimelineItem("TOOL_CALL_RESULT " + String(ev.content));
+              } else if (ev.type === "TEXT_MESSAGE_START") {
+                assembled = "";
+                answerBox.textContent = "";
+              } else if (ev.type === "TEXT_MESSAGE_CONTENT") {
+                assembled += String(ev.delta || "");
+                answerBox.textContent = assembled;
+              } else if (ev.type === "CUSTOM" && ev.name === "timeline_entry") {
+                const entry = ev.value || {};
+                const li = document.createElement("li");
+                const cites = Array.isArray(entry.citation_numbers)
+                  ? entry.citation_numbers.map((n) => "[" + String(n) + "]").join("")
+                  : "";
+                li.textContent =
+                  String(entry.date || "") + ": " + String(entry.text || "") + (cites ? " " + cites : "");
+                verifiedTimelineList.appendChild(li);
+                addTimelineItem("TIMELINE_ENTRY " + String(entry.date || ""));
+              } else if (ev.type === "CUSTOM" && ev.name === "citations") {
+                renderCitations(ev.value);
+              } else if (ev.type === "CUSTOM" && ev.name === "run_summary") {
+                const summary = ev.value || {};
+                if (summary.abstained) {
+                  abstainBanner.style.display = "block";
+                  abstainBanner.textContent = "Abstained: " + String(summary.abstain_reason || "insufficient_evidence");
+                }
+                if (summary.stale_warning) {
+                  staleBanner.style.display = "block";
+                  staleBanner.textContent = "Stale warning: " + String(summary.stale_reason || "Exceeds freshness SLO");
+                }
+              } else if (ev.type === "RUN_FINISHED") {
+                addTimelineItem("RUN_FINISHED");
+                statusPill.textContent = "Completed";
+              } else if (ev.type === "RUN_ERROR") {
+                addTimelineItem("RUN_ERROR " + String(ev.message));
+                statusPill.textContent = "Error";
+              }
+            }
+          }
+        } catch (err) {
+          statusPill.textContent = "Failed";
+          answerBox.textContent = String(err);
+        } finally {
+          askBtn.disabled = false;
+        }
+      }
+
+      async function runRbacDemo() {
+        const probeQuestion = "What is the confidential restricted policy threshold and reserve mandate?";
+        rbacDemoBtn.disabled = true;
+        rbacSection.style.display = "block";
+        rbacLeft.textContent = "Querying as acme_corp/analyst...";
+        rbacRight.textContent = "Querying as beta_bank/restricted...";
+
+        try {
+          const [tokLeft, tokRight] = await Promise.all([
+            mintDevToken("acme_corp:analyst"),
+            mintDevToken("beta_bank:restricted"),
+          ]);
+          const [resLeft, resRight] = await Promise.all([
+            fetch("/query", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tokLeft },
+              body: JSON.stringify({ question: probeQuestion, conversation_id: "rbac-demo-left" }),
+            }).then((r) => r.json()),
+            fetch("/query", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "Authorization": "Bearer " + tokRight },
+              body: JSON.stringify({ question: probeQuestion, conversation_id: "rbac-demo-right" }),
+            }).then((r) => r.json()),
+          ]);
+          rbacLeft.textContent =
+            "abstained=" + String(resLeft.abstained) +
+            " (" + String(resLeft.abstain_reason || "ok") + ")\n\n" +
+            String((resLeft.answer && resLeft.answer.rendered_text) || "");
+          rbacRight.textContent =
+            "abstained=" + String(resRight.abstained) +
+            " (" + String(resRight.abstain_reason || "ok") + ")\n\n" +
+            String((resRight.answer && resRight.answer.rendered_text) || "");
+        } catch (err) {
+          rbacLeft.textContent = String(err);
+        } finally {
+          rbacDemoBtn.disabled = false;
+        }
+      }
+
+      askBtn.addEventListener("click", runStreamQuery);
+      rbacDemoBtn.addEventListener("click", runRbacDemo);
+    })();
+  </script>
+</body>
+</html>

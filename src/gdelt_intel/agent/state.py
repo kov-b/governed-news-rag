@@ -1,0 +1,123 @@
+"""LangGraph agent state (`TypedDict`, primitives only) and LLM boundary schemas (§S5)."""
+
+from __future__ import annotations
+
+import datetime as dt
+import time
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any, Literal, TypedDict
+
+from langchain_core.runnables import RunnableConfig
+from pydantic import BaseModel, Field
+
+from gdelt_intel.auth.context import RequestAuthContext
+from gdelt_intel.config import Settings
+
+if TYPE_CHECKING:
+    from gdelt_intel.cache.semantic_cache import SemanticCache
+    from gdelt_intel.db.pool import DatabasePools
+    from gdelt_intel.llm.base import LLMClient
+    from gdelt_intel.mcp_client.client import MCPClient
+    from gdelt_intel.retrieval.reranker import CrossEncoderReranker
+
+
+TaskType = Literal["lookup", "timeline", "compare", "metrics", "out_of_scope"]
+
+
+class AgentState(TypedDict, total=False):
+    """Strict primitive/ID-only LangGraph state (S9: zero full chunk text or secrets)."""
+
+    thread_id: str
+    run_id: str
+    question: str
+    intent: dict[str, Any]
+    plan: list[dict[str, Any]]
+    retrieved: list[dict[str, Any]]
+    metrics_results: list[dict[str, Any]]
+    artifact_handles: list[str]
+    rounds: int
+    executed_calls: list[str]
+    answer: dict[str, Any]
+    abstained: bool
+    abstain_reason: str
+    flags: dict[str, Any]
+    budgets: dict[str, Any]
+    history_summary: dict[str, Any]
+    recent_turns: list[dict[str, str]]
+    data_as_of: str
+
+
+class Intent(BaseModel):
+    """Structured query intent produced at LLM boundary (`parse_intent`) before planning."""
+
+    task: TaskType = "lookup"
+    query_rewrite: str = Field(default="", max_length=512)
+    date_from: str | None = None
+    date_to: str | None = None
+    countries: list[str] = Field(default_factory=list)
+    entities: list[str] = Field(default_factory=list)
+    source_types: list[str] = Field(default_factory=list)
+    sub_queries: list[str] = Field(default_factory=list)
+
+
+class ReformulatedQuery(BaseModel):
+    """Bounded query reformulation produced after weak evidence grading."""
+
+    query: str = Field(min_length=1, max_length=512)
+    date_from: str | None = None
+    date_to: str | None = None
+
+
+class CitedSentence(BaseModel):
+    """Single factual sentence bound to retrieved source chunk UUIDs."""
+
+    text: str = Field(min_length=1)
+    source_ids: list[str] = Field(default_factory=list)
+
+
+class TimelineEntry(BaseModel):
+    """Chronological timeline entry bound to date-verified source chunk UUIDs."""
+
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    text: str = Field(min_length=1)
+    source_ids: list[str] = Field(default_factory=list)
+
+
+class CitationResponse(BaseModel):
+    """Structured grounded answer emitted by `generate_cited_answer`."""
+
+    sentences: list[CitedSentence] = Field(default_factory=list)
+    timeline_entries: list[TimelineEntry] = Field(default_factory=list)
+    abstained: bool = False
+    abstain_reason: str | None = None
+
+
+@dataclass
+class AgentDeps:
+    """In-memory per-request dependencies injected via `config['configurable']['deps']`.
+
+    Never persisted into checkpoints (`S9`): `text_cache` holds transient retrieved snippets for
+    the active run and is re-hydrated from PostgreSQL under `tenant_tx` upon thread resume.
+    """
+
+    auth_ctx: RequestAuthContext
+    mcp_client: MCPClient | Any
+    settings: Settings
+    pools: DatabasePools | Any | None = None
+    llm_client: LLMClient | Any | None = None
+    reranker: CrossEncoderReranker | Any | None = None
+    semantic_cache: SemanticCache | Any | None = None
+    reference_date: dt.date | None = None
+    text_cache: dict[str, str] = field(default_factory=dict)
+    event_sink: Callable[[dict[str, Any]], Awaitable[None]] | None = None
+    start_monotonic: float = field(default_factory=time.perf_counter)
+
+
+def extract_deps(config: RunnableConfig) -> AgentDeps:
+    """Extract runtime `AgentDeps` from LangGraph configurable parameters."""
+    configurable = config.get("configurable") or {}
+    deps = configurable.get("deps")
+    if not isinstance(deps, AgentDeps):
+        raise RuntimeError("Missing AgentDeps in config['configurable']['deps']")
+    return deps

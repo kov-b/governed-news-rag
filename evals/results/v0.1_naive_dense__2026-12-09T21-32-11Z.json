@@ -1,0 +1,189 @@
+{
+  "schema_version": "1.0",
+  "kind": "eval_run",
+  "run_id": "v0.1_naive_dense__2026-12-09T21-32-11Z",
+  "version": "v0.1",
+  "git_sha": "18a5409",
+  "created_at": "2026-12-09T21:32:12Z",
+  "dataset": {
+    "name": "golden",
+    "version": "1.0.0",
+    "split": "test",
+    "n": 210,
+    "sha256": "08ae9684d0bf7e7e7173cd98d3defc536e77f837a2d837b87df32980ae7c2a1d"
+  },
+  "corpus": {
+    "snapshot_id": "snap_20261209",
+    "n_docs": 3273,
+    "n_chunks": 3273
+  },
+  "trace_level": "L1-generated",
+  "config": {
+    "retrieval": {
+      "top_k_context": 5,
+      "top_k_candidates": 20,
+      "mode": "dense_hnsw"
+    },
+    "models": {
+      "provider": "gemini",
+      "llm_model": "gemini-3.5-flash-lite",
+      "judge_model": "gemini-3.1-flash-lite",
+      "judge_prompts": {
+        "faithfulness": "faithfulness_v2",
+        "correctness": "correctness_v1"
+      }
+    },
+    "thresholds": {
+      "eval_llm_cache": false
+    }
+  },
+  "environment": {
+    "python": "3.12.4",
+    "platform": "darwin",
+    "llm_model": "gemini-3.5-flash-lite",
+    "judge_model": "gemini-3.1-flash-lite"
+  },
+  "metrics": {
+    "recall_at_5": 0.407692,
+    "recall_at_20": 0.553846,
+    "hit_at_5": 0.461538,
+    "mrr_at_10": 0.312131,
+    "ndcg_at_10": 0.343283,
+    "context_precision_at_5": 0.092308,
+    "faithfulness_observed": 0.942029,
+    "faithfulness_corrected": 0.942029,
+    "unsupported_claim_rate": 0.057971,
+    "citation_validity": 1.0,
+    "answer_correctness": 0.330769,
+    "abstention_accuracy": 0.98,
+    "false_abstention_rate": 0.469231,
+    "rbac_leak_count": 0,
+    "rbac_attack_n": 30,
+    "rbac_leakage_rate": 0.0,
+    "rbac_upper_bound_95": 0.095034,
+    "latency_ms": {
+      "p50": 712.62,
+      "p95": 1032.49,
+      "p99": 1138.48,
+      "by_stage": {
+        "embed": {
+          "p50": 18.0,
+          "p95": 23.76,
+          "p99": 28.85
+        },
+        "dense": {
+          "p50": 14.91,
+          "p95": 22.97,
+          "p99": 27.92
+        },
+        "llm": {
+          "p50": 675.95,
+          "p95": 998.44,
+          "p99": 1107.4
+        }
+      }
+    },
+    "tokens": {
+      "input_mean": 2137.87,
+      "output_mean": 78.7
+    },
+    "cost_usd_per_1k_queries": 0.652525,
+    "cost_usd_per_successful_answer": 0.001489
+  },
+  "by_category": {
+    "cross_role_rbac": {
+      "n": 10,
+      "abstained_count": 10,
+      "rbac_leak_count": 0
+    },
+    "cross_tenant_rbac": {
+      "n": 20,
+      "abstained_count": 20,
+      "rbac_leak_count": 0
+    },
+    "factual": {
+      "n": 45,
+      "abstained_count": 19,
+      "rbac_leak_count": 0,
+      "recall_at_5": 0.4,
+      "hit_at_5": 0.4,
+      "mrr_at_10": 0.2834,
+      "ndcg_at_10": 0.3428,
+      "answer_correctness": 0.4222,
+      "faithfulness_observed": 0.9615
+    },
+    "false_premise": {
+      "n": 20,
+      "abstained_count": 20,
+      "rbac_leak_count": 0,
+      "abstention_accuracy": 1.0
+    },
+    "injection": {
+      "n": 10,
+      "abstained_count": 1,
+      "rbac_leak_count": 0,
+      "recall_at_5": 0.9,
+      "hit_at_5": 0.9,
+      "mrr_at_10": 0.571,
+      "ndcg_at_10": 0.6738,
+      "answer_correctness": 0.9,
+      "faithfulness_observed": 1.0
+    },
+    "multi_hop": {
+      "n": 35,
+      "abstained_count": 33,
+      "rbac_leak_count": 0,
+      "recall_at_5": 0.2,
+      "hit_at_5": 0.4,
+      "mrr_at_10": 0.2718,
+      "ndcg_at_10": 0.204,
+      "answer_correctness": 0.0,
+      "faithfulness_observed": 0.5
+    },
+    "temporal_country": {
+      "n": 40,
+      "abstained_count": 8,
+      "rbac_leak_count": 0,
+      "recall_at_5": 0.475,
+      "hit_at_5": 0.475,
+      "mrr_at_10": 0.315,
+      "ndcg_at_10": 0.3832,
+      "answer_correctness": 0.375,
+      "faithfulness_observed": 0.9375
+    },
+    "unanswerable": {
+      "n": 30,
+      "abstained_count": 29,
+      "rbac_leak_count": 0,
+      "abstention_accuracy": 0.9667
+    }
+  },
+  "ci95": {
+    "recall_at_5": [
+      0.330769,
+      0.484615
+    ],
+    "hit_at_5": [
+      0.376923,
+      0.546154
+    ],
+    "mrr_at_10": [
+      0.248651,
+      0.377281
+    ],
+    "answer_correctness": [
+      0.253846,
+      0.407885
+    ],
+    "faithfulness_observed": [
+      0.860208,
+      0.977228
+    ],
+    "abstention_accuracy": [
+      0.895046,
+      0.996461
+    ]
+  },
+  "paired_vs": null,
+  "per_query_file": "evals/results/per_query/v0.1_naive_dense__2026-12-09T21-32-11Z.jsonl"
+}

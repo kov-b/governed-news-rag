@@ -1,0 +1,99 @@
+{
+  "schema_version": "1.0",
+  "kind": "load_test",
+  "phase": "P6",
+  "mode": "real_llm",
+  "created_at": "2026-12-13T03:18:07.006729+00:00",
+  "repeat_ratio": 0.3,
+  "cache_threshold": 0.98,
+  "slo_p95_target_ms": 10000.0,
+  "capacity_max_users": 10,
+  "capacity_max_rps": 1.281,
+  "capacity_statement": "Mode real_llm sustains up to 10 concurrent users (1.281 RPS) under a 30% repeat mix within p95 <= 10000 ms and < 1% errors.",
+  "steps": [
+    {
+      "users": 1,
+      "duration_sec": 30,
+      "requests": 3,
+      "failures": 0,
+      "error_rate": 0.0,
+      "rps": 0.123,
+      "latency_ms": {
+        "p50": 3000.0,
+        "p95": 3070.0,
+        "p99": 3070.0
+      },
+      "cache_hits": 0,
+      "cache_misses": 3,
+      "cache_hit_rate": 0.0,
+      "rate_limit_429": 0,
+      "python_rss_mb_max": 399.28,
+      "docker_stats_last": {
+        "gdelt-intel-postgres": {
+          "cpu_percent": 0.63,
+          "mem_usage": "215.6MiB / 1GiB"
+        },
+        "gdelt-intel-redis": {
+          "cpu_percent": 0.91,
+          "mem_usage": "11.24MiB / 256MiB"
+        }
+      }
+    },
+    {
+      "users": 5,
+      "duration_sec": 30,
+      "requests": 18,
+      "failures": 0,
+      "error_rate": 0.0,
+      "rps": 0.619,
+      "latency_ms": {
+        "p50": 2600.0,
+        "p95": 3553.0,
+        "p99": 3553.0
+      },
+      "cache_hits": 3,
+      "cache_misses": 17,
+      "cache_hit_rate": 0.15,
+      "rate_limit_429": 0,
+      "python_rss_mb_max": 798.22,
+      "docker_stats_last": {
+        "gdelt-intel-postgres": {
+          "cpu_percent": 3.31,
+          "mem_usage": "221.2MiB / 1GiB"
+        },
+        "gdelt-intel-redis": {
+          "cpu_percent": 3.0,
+          "mem_usage": "11.1MiB / 256MiB"
+        }
+      }
+    },
+    {
+      "users": 10,
+      "duration_sec": 30,
+      "requests": 37,
+      "failures": 0,
+      "error_rate": 0.0,
+      "rps": 1.281,
+      "latency_ms": {
+        "p50": 2100.0,
+        "p95": 4100.0,
+        "p99": 4800.0
+      },
+      "cache_hits": 14,
+      "cache_misses": 24,
+      "cache_hit_rate": 0.3684,
+      "rate_limit_429": 0,
+      "python_rss_mb_max": 971.11,
+      "docker_stats_last": {
+        "gdelt-intel-postgres": {
+          "cpu_percent": 0.63,
+          "mem_usage": "232.3MiB / 1GiB"
+        },
+        "gdelt-intel-redis": {
+          "cpu_percent": 0.95,
+          "mem_usage": "11.2MiB / 256MiB"
+        }
+      }
+    }
+  ]
+}

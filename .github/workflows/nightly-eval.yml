@@ -1,0 +1,136 @@
+name: Nightly DEV Eval
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nightly-eval:
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' || vars.ENABLE_NIGHTLY_EVAL == 'true' }}
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: change_me_superuser
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=15
+      redis:
+        image: redis:7-alpine
+        ports:
+          - "6379:6379"
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+
+    env:
+      APP_ENV: ci
+      POSTGRES_PASSWORD: change_me_superuser
+      APP_OWNER_PASSWORD: change_me_owner
+      APP_WRITER_PASSWORD: change_me_writer
+      APP_READER_PASSWORD: change_me_reader
+      APP_CHECKPOINT_PASSWORD: change_me_ckpt
+      APP_AUDITOR_PASSWORD: change_me_auditor
+      APP_MAINT_PASSWORD: change_me_maint
+      DATABASE_URL: postgresql://app_reader:change_me_reader@127.0.0.1:5432/gdelt_rag_live
+      DATABASE_URL_WRITER: postgresql://app_writer:change_me_writer@127.0.0.1:5432/gdelt_rag_live
+      DATABASE_URL_OWNER: postgresql://app_owner:change_me_owner@127.0.0.1:5432/gdelt_rag_live
+      EVAL_DATABASE_URL: postgresql://app_reader:change_me_reader@127.0.0.1:5432/gdelt_rag_eval
+      CHECKPOINT_DATABASE_URL: postgresql://app_checkpoint:change_me_ckpt@127.0.0.1:5432/gdelt_rag_live
+      DATABASE_URL_AUDITOR: postgresql://app_auditor:change_me_auditor@127.0.0.1:5432/gdelt_rag_live
+      DATABASE_URL_MAINT: postgresql://app_maint:change_me_maint@127.0.0.1:5432/gdelt_rag_live
+      REDIS_URL: redis://127.0.0.1:6379/0
+      FASTEMBED_CACHE_DIR: .cache/fastembed
+      LLM_PROVIDER: gemini
+      LLM_MODEL: gemini-3.5-flash-lite
+      JUDGE_MODEL: gemini-3.1-flash-lite
+      ABSTAIN_RERANK_THRESHOLD: "0.002"
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+
+    steps:
+      - name: Guard live LLM secret
+        id: check-secret
+        shell: bash
+        run: |
+          if [[ -z "${GEMINI_API_KEY}" ]]; then
+            echo "has_key=false" >> "${GITHUB_OUTPUT}"
+            echo "Skipping live LLM nightly eval because GEMINI_API_KEY secret is not configured."
+          else
+            echo "has_key=true" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Checkout repository
+        if: steps.check-secret.outputs.has_key == 'true'
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Set up uv and Python 3.12
+        if: steps.check-secret.outputs.has_key == 'true'
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Sync dependencies
+        if: steps.check-secret.outputs.has_key == 'true'
+        run: uv sync --frozen
+
+      - name: Initialize PostgreSQL roles, migrations & CI fixture
+        if: steps.check-secret.outputs.has_key == 'true'
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: "5432"
+          PGPASSWORD: change_me_superuser
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client
+          bash db/init_db.sh
+          uv run python -m gdelt_intel.db.migrate --target both
+          PYTHONPATH=. uv run python scripts/load_ci_fixture.py --database-name gdelt_rag_eval
+
+      - name: Run full DEV evaluation with LLM judges & enforce 3pp floor
+        if: steps.check-secret.outputs.has_key == 'true'
+        run: |
+          PYTHONPATH=. uv run python -m evals.run_v03_eval \
+            --split dev \
+            --pipeline hybrid_rag \
+            --use-live-llm \
+            --output /tmp/nightly_dev_eval.json
+          PYTHONPATH=. uv run python - <<'PY'
+          import json
+          from pathlib import Path
+
+          curr = json.loads(Path("/tmp/nightly_dev_eval.json").read_text(encoding="utf-8"))
+          base_files = sorted(Path("evals/results").glob("v0.3_agent_dev__*.json"))
+          assert base_files, "Missing v0.3 DEV baseline result"
+          base = json.loads(base_files[-1].read_text(encoding="utf-8"))
+
+          c_faith = float(curr["metrics"].get("faithfulness", 0.0))
+          b_faith = float(base["metrics"].get("faithfulness", 0.0))
+          c_abs = float(curr["metrics"].get("abstention_accuracy", 0.0))
+          b_abs = float(base["metrics"].get("abstention_accuracy", 0.0))
+          leaks = int(curr["metrics"].get("rbac_leak_count", 0))
+
+          assert leaks == 0, f"RBAC leaks detected: {leaks}"
+          assert (b_faith - c_faith) <= 0.03, f"Faithfulness dropped > 3pp: {c_faith} vs {b_faith}"
+          assert (b_abs - c_abs) <= 0.03, f"Abstention dropped > 3pp: {c_abs} vs {b_abs}"
+          print(f"Nightly DEV eval OK: faith={c_faith:.3f} abs={c_abs:.3f} leaks={leaks}")
+          PY
+
+      - name: Upload nightly eval artifact
+        if: steps.check-secret.outputs.has_key == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nightly-dev-eval
+          path: /tmp/nightly_dev_eval.json
+          retention-days: 30

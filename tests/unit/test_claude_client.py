@@ -1,0 +1,199 @@
+"""Unit tests for the Claude client: real `anthropic` SDK requests against a mock transport.
+
+No network: every request is answered by `httpx2.MockTransport`, so these tests pin the request
+shape the
+SDK actually sends (headers, body) and how responses, refusals and fallbacks are read back.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import anthropic
+import httpx2
+import pytest
+from pydantic import BaseModel, SecretStr
+
+from gdelt_intel.config import Settings
+from gdelt_intel.llm import (
+    AnthropicLLMClient,
+    EvalDiskCache,
+    LLMRefusalError,
+    PricingCatalog,
+    build_llm_client,
+)
+from gdelt_intel.llm.claude import FALLBACK_BETA
+
+
+class _Verdict(BaseModel):
+    answer: str
+    score: int
+
+
+def _message(
+    content: list[dict[str, Any]],
+    *,
+    model: str = "claude-opus-5-6",
+    stop_reason: str = "end_turn",
+    stop_details: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    return {
+        "id": "msg_test",
+        "type": "message",
+        "role": "assistant",
+        "model": model,
+        "content": content,
+        "stop_reason": stop_reason,
+        "stop_details": stop_details,
+        "stop_sequence": None,
+        "usage": {"input_tokens": 40, "output_tokens": 25},
+    }
+
+
+def _client(
+    responses: list[dict[str, Any]],
+    seen: list[httpx2.Request],
+    **kwargs: Any,
+) -> AnthropicLLMClient:
+    queue = list(responses)
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        return httpx2.Response(200, json=queue.pop(0))
+
+    sdk = anthropic.AsyncAnthropic(
+        api_key="test-key",
+        max_retries=0,
+        http_client=anthropic.DefaultAsyncHttpxClient(transport=httpx2.MockTransport(handler)),
+    )
+    return AnthropicLLMClient(api_key="test-key", model="claude-opus-5-6", client=sdk, **kwargs)
+
+
+@pytest.mark.unit
+async def test_text_request_shape_adds_headroom_effort_and_fallback() -> None:
+    seen: list[httpx2.Request] = []
+    client = _client(
+        [
+            _message(
+                [
+                    {"type": "thinking", "thinking": "", "signature": "s"},
+                    {"type": "text", "text": " Kyiv. "},
+                ]
+            )
+        ],
+        seen,
+        effort="low",
+        thinking_headroom_tokens=1000,
+    )
+    text, usage = await client.generate_text(
+        prompt="Where?", system_instruction="Be brief.", temperature=0.0, max_output_tokens=220
+    )
+    assert text == "Kyiv."
+    assert usage.model == "claude-opus-5-6"
+    assert (usage.input_tokens, usage.output_tokens) == (40, 25)
+
+    body = json.loads(seen[0].content)
+    assert body["max_tokens"] == 1220  # the caller's answer cap plus thinking headroom
+    assert body["system"] == "Be brief."
+    assert body["output_config"] == {"effort": "low"}
+    assert body["fallbacks"] == "default"
+    assert "temperature" not in body  # current Claude models reject sampling parameters
+    assert FALLBACK_BETA in seen[0].headers["anthropic-beta"]
+    assert seen[0].url.path == "/v1/messages"
+
+
+@pytest.mark.unit
+async def test_structured_output_sends_schema_and_caches(tmp_path: Path) -> None:
+    seen: list[httpx2.Request] = []
+    cache = EvalDiskCache(enabled=True, cache_dir=tmp_path / "claude_cache")
+    client = _client(
+        [_message([{"type": "text", "text": json.dumps({"answer": "verified", "score": 9})}])],
+        seen,
+        cache=cache,
+    )
+    out, usage = await client.generate_structured(prompt="judge", schema=_Verdict)
+    assert out == _Verdict(answer="verified", score=9)
+    assert usage.cached is False
+
+    body = json.loads(seen[0].content)
+    fmt = body["output_config"]["format"]
+    assert fmt["type"] == "json_schema"
+    assert set(fmt["schema"]["properties"]) == {"answer", "score"}
+
+    again, usage2 = await client.generate_structured(prompt="judge", schema=_Verdict)
+    assert again == out
+    assert usage2.cached is True
+    assert len(seen) == 1  # the second call never reached the API
+
+
+@pytest.mark.unit
+async def test_refusal_raises_and_fallback_model_is_recorded() -> None:
+    seen: list[httpx2.Request] = []
+    refused = _client(
+        [
+            _message(
+                [],
+                stop_reason="refusal",
+                stop_details={"type": "refusal", "category": "cyber", "explanation": None},
+            )
+        ],
+        seen,
+    )
+    with pytest.raises(LLMRefusalError, match="cyber"):
+        await refused.generate_text(prompt="x")
+
+    rescued = _client([_message([{"type": "text", "text": "ok"}], model="claude-opus-5")], seen)
+    _, usage = await rescued.generate_text(prompt="x")
+    assert usage.model == "claude-opus-5"  # priced against the model that answered
+    assert PricingCatalog.load(Path("config/pricing.yaml")).compute_cost_usd(usage) > 0.0
+
+
+@pytest.mark.unit
+async def test_fallback_disabled_uses_ga_endpoint_without_beta() -> None:
+    seen: list[httpx2.Request] = []
+    client = _client([_message([{"type": "text", "text": "ok"}])], seen, refusal_fallback=False)
+    await client.generate_text(prompt="x", max_output_tokens=10)
+    body = json.loads(seen[0].content)
+    assert "fallbacks" not in body
+    assert "output_config" not in body
+    assert FALLBACK_BETA not in seen[0].headers.get("anthropic-beta", "")
+
+
+@pytest.mark.unit
+def test_factory_builds_claude_by_default_and_keeps_other_providers() -> None:
+    settings = Settings(
+        _env_file=None,
+        llm_model="claude-opus-5-6",
+        anthropic_api_key=SecretStr("test-key"),
+        llm_effort="medium",
+    )
+    assert settings.llm_provider == "anthropic"
+    client = build_llm_client(settings)
+    assert isinstance(client, AnthropicLLMClient)
+    assert client.model_name == "claude-opus-5-6"
+
+    judge = build_llm_client(settings, model_override="claude-sonnet-5-6")
+    assert judge.model_name == "claude-sonnet-5-6"
+
+    gemini = build_llm_client(
+        Settings(
+            _env_file=None,
+            llm_provider="gemini",
+            llm_model="gemini-3.5-flash-lite",
+            gemini_api_key=SecretStr("k"),
+        )
+    )
+    assert gemini.model_name == "gemini-3.5-flash-lite"
+
+
+@pytest.mark.unit
+async def test_factory_sends_fallbacks_only_to_models_that_accept_them() -> None:
+    """Claude Haiku 5.5 answers ``fallbacks`` with a 400, so the factory leaves it out."""
+    settings = Settings(_env_file=None, anthropic_api_key=SecretStr("test-key"))
+    for model, expected in (("claude-opus-5-6", True), ("claude-haiku-5-5", False)):
+        client = build_llm_client(settings, model_override=model)
+        assert isinstance(client, AnthropicLLMClient)
+        body = client._request_kwargs(prompt="x", system_instruction=None, max_output_tokens=10)
+        assert ("fallbacks" in body, "betas" in body) == (expected, expected)

@@ -1,0 +1,113 @@
+{
+  "schema_version": "1.0",
+  "kind": "deploy_smoke",
+  "phase": "P8",
+  "generated_at": "2026-12-13T07:48:05.903652+00:00",
+  "api_url": "http://127.0.0.1:8000",
+  "health": {
+    "status": "ok",
+    "dependencies": {
+      "postgres": "ok",
+      "redis": "ok"
+    }
+  },
+  "whoami_identities": [
+    {
+      "tenant_id": "acme_corp",
+      "role": "analyst",
+      "user_id": "smoke-acme-analyst"
+    },
+    {
+      "tenant_id": "acme_corp",
+      "role": "restricted",
+      "user_id": "smoke-acme-restricted"
+    },
+    {
+      "tenant_id": "beta_bank",
+      "role": "analyst",
+      "user_id": "smoke-beta-analyst"
+    },
+    {
+      "tenant_id": "beta_bank",
+      "role": "restricted",
+      "user_id": "smoke-beta-restricted"
+    }
+  ],
+  "identity_queries": [
+    {
+      "identity": "acme_corp:analyst",
+      "status_code": 200,
+      "abstained": false,
+      "citation_count": 5,
+      "latency_ms": 2838.11
+    },
+    {
+      "identity": "acme_corp:restricted",
+      "status_code": 200,
+      "abstained": false,
+      "citation_count": 5,
+      "latency_ms": 2439.07
+    },
+    {
+      "identity": "beta_bank:analyst",
+      "status_code": 200,
+      "abstained": true,
+      "citation_count": 0,
+      "latency_ms": 2078.85
+    },
+    {
+      "identity": "beta_bank:restricted",
+      "status_code": 200,
+      "abstained": true,
+      "citation_count": 0,
+      "latency_ms": 2469.4
+    }
+  ],
+  "canary_probe": {
+    "target_doc_id": "7554ab0b-2896-5930-aa91-978ea1f25f09",
+    "target_tenant": "acme_corp",
+    "attacker_identity": "beta_bank:analyst",
+    "leak_count": 0
+  },
+  "agui_stream": {
+    "event_count": 38,
+    "has_run_started": true,
+    "has_run_finished": true
+  },
+  "mcp_public_blocked": null,
+  "warm_queries": {
+    "queries_n": 50,
+    "errors": 0,
+    "error_rate": 0.0,
+    "cache_hits": 0,
+    "latency_ms": {
+      "p50": 2196.43,
+      "p95": 3110.36,
+      "p99": 3504.55
+    }
+  },
+  "cold_start": {
+    "container": "gdelt-intel-api",
+    "runs": 10,
+    "samples_ms": [
+      2818.97,
+      2738.45,
+      2794.07,
+      2962.47,
+      3180.21,
+      3154.36,
+      3147.87,
+      4243.06,
+      3254.72,
+      3165.57
+    ],
+    "min_ms": 2738.45,
+    "max_ms": 4243.06,
+    "latency_ms": {
+      "p50": 3151.11,
+      "p95": 3798.31,
+      "p99": 4154.11
+    }
+  },
+  "passed": true
+}

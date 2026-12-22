@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "kind": "fault_test",
+  "phase": "P6",
+  "scenario": "postgres_down",
+  "generated_at": "2026-12-13T03:25:33.684070+00:00",
+  "expected_behavior": "/health turns red (503, postgres: unavailable); /query fails safely with 503 and sanitized user message without exposing DSN or SQL.",
+  "observed_behavior": "/health=503 (postgres=unavailable), /query=503, recovered /health=200.",
+  "user_visible_message": "Database temporarily unavailable.",
+  "recovery_time_ms": 5614.94,
+  "passed": true
+}

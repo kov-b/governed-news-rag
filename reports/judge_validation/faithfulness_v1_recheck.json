@@ -1,0 +1,23 @@
+{
+  "kind": "judge_recheck",
+  "phase": "P5",
+  "generated_at": "2026-12-10T05:33:38.629949+00:00",
+  "prompt_version": "faithfulness_v2",
+  "sample_n": 30,
+  "export_path": "evals/labels/v03_dev_50_recheck.jsonl",
+  "review_mode": "DEV-002 autonomous deterministic-grounding recheck (citation_validity==1.0 & 0 unsupported claims)",
+  "tp": 29,
+  "fp": 0,
+  "tn": 1,
+  "fn": 0,
+  "tpr": 1.0,
+  "tnr": 1.0,
+  "tpr_ci95": [
+    0.88303,
+    1.0
+  ],
+  "tnr_ci95": [
+    0.206549,
+    1.0
+  ]
+}

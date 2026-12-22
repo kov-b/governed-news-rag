@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0",
+  "candidate_version": "v0.2b",
+  "baseline_version": "v0.2a",
+  "split": "test",
+  "candidate_file": "evals/results/per_query/v0.2b_hybrid_rerank__2026-12-09T22-18-02Z.jsonl",
+  "baseline_file": "evals/results/per_query/v0.2a_hybrid_rrf__2026-12-09T21-51-27Z.jsonl",
+  "matched_answerable_n": 130,
+  "recall_at_5_delta": 0.057692,
+  "recall_at_5_ci95": [
+    0.0,
+    0.119231
+  ],
+  "mrr_at_10_delta": -0.003654,
+  "mrr_at_10_ci95": [
+    -0.067189,
+    0.059396
+  ],
+  "answer_correctness_delta": 0.007692,
+  "answer_correctness_ci95": [
+    -0.038462,
+    0.053846
+  ],
+  "hit_at_5_mcnemar_p": 0.15158963,
+  "hit_at_5_fail_to_pass_count": 16,
+  "hit_at_5_pass_to_fail_count": 8,
+  "hit_at_5_fail_to_pass_qids": [
+    "test_multihop_006",
+    "test_temporal_023",
+    "test_factual_022",
+    "test_temporal_018",
+    "test_temporal_033",
+    "test_factual_014",
+    "test_temporal_039",
+    "test_factual_040",
+    "test_temporal_021",
+    "test_multihop_001"
+  ],
+  "hit_at_5_pass_to_fail_qids": [
+    "test_temporal_038",
+    "test_multihop_005",
+    "test_temporal_037",
+    "test_temporal_001",
+    "test_multihop_003",
+    "test_multihop_023",
+    "test_multihop_027",
+    "test_multihop_015"
+  ]
+}

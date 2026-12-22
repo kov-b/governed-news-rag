@@ -1,0 +1,85 @@
+{
+  "title": "GDELT Intel RAG — GenAI, MCP & Semantic Cache Overview",
+  "uid": "gdelt-intel-v04",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "GenAI Operation Duration (p50 / p95)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(gen_ai_client_operation_duration_seconds_bucket[5m])) by (le, gen_ai_operation_name))",
+          "legendFormat": "p95 {{gen_ai_operation_name}}"
+        },
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(gen_ai_client_operation_duration_seconds_bucket[5m])) by (le, gen_ai_operation_name))",
+          "legendFormat": "p50 {{gen_ai_operation_name}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "MCP Client & Server Tool Latency (p95)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(mcp_server_operation_duration_seconds_bucket[5m])) by (le, gen_ai_tool_name))",
+          "legendFormat": "server p95 {{gen_ai_tool_name}}"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(mcp_client_operation_duration_seconds_bucket[5m])) by (le, gen_ai_tool_name))",
+          "legendFormat": "client p95 {{gen_ai_tool_name}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Token Usage Rate (Input vs Output)",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(gen_ai_client_token_usage_sum[5m])) by (gen_ai_token_type)",
+          "legendFormat": "{{gen_ai_token_type}} tok/s"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Semantic Cache Hit Rate",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(gdelt_cache_requests_total{outcome=\"hit\"}[15m])) / clamp_min(sum(rate(gdelt_cache_requests_total{outcome=~\"hit|miss|evict\"}[15m])), 1)",
+          "legendFormat": "Hit Ratio"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Abstentions, Rate Limits & RBAC Denials",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(gdelt_abstentions_total[5m])) by (reason_category)",
+          "legendFormat": "abstain {{reason_category}}"
+        },
+        {
+          "expr": "sum(rate(gdelt_rate_limit_rejections_total[5m])) by (scope)",
+          "legendFormat": "429 {{scope}}"
+        },
+        {
+          "expr": "sum(rate(gdelt_rbac_denials_total[5m])) by (source)",
+          "legendFormat": "rbac_deny {{source}}"
+        }
+      ]
+    }
+  ]
+}

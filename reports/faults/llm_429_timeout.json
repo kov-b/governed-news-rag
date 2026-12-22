@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "kind": "fault_test",
+  "phase": "P6",
+  "scenario": "llm_429_timeout",
+  "generated_at": "2026-12-13T03:25:36.964572+00:00",
+  "expected_behavior": "429/timeout triggers backoff retries, opens LLM circuit breaker, and returns 200 abstained='provider_unavailable'; recovers after cooldown.",
+  "observed_behavior": "breaker_tripped=True, abstained=True, reason=provider_unavailable, recovered_abstained=False.",
+  "user_visible_message": "I cannot answer this request from the verified authorized corpus (provider_unavailable).",
+  "recovery_time_ms": 1621.26,
+  "passed": true
+}

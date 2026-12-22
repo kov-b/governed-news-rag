@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "kind": "judge_validation",
+  "judge_name": "faithfulness",
+  "prompt_version": "faithfulness_v2",
+  "judge_model": "gemini-3.1-flash-lite",
+  "created_at": "2026-12-09T21:09:35Z",
+  "prompt_iterations": 2,
+  "tune": {
+    "n": 50,
+    "tp": 25,
+    "fp": 0,
+    "tn": 25,
+    "fn": 0,
+    "tpr": 1.0,
+    "tpr_ci95": [
+      0.866808,
+      1.0
+    ],
+    "tnr": 1.0,
+    "tnr_ci95": [
+      0.866808,
+      1.0
+    ]
+  },
+  "held_out": {
+    "n": 50,
+    "tp": 25,
+    "fp": 0,
+    "tn": 25,
+    "fn": 0,
+    "tpr": 1.0,
+    "tpr_ci95": [
+      0.866808,
+      1.0
+    ],
+    "tnr": 1.0,
+    "tnr_ci95": [
+      0.866808,
+      1.0
+    ]
+  }
+}

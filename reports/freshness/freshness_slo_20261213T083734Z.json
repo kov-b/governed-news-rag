@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.0",
+  "kind": "freshness",
+  "run_id": "freshness_20261213T083734Z",
+  "version": "1.1.0",
+  "git_sha": "a959005fe0d7",
+  "created_at": "2026-12-13T08:37:34Z",
+  "freshness_slo_minutes": 45,
+  "lag_definition": "events.ingested_at - events.date_added (DATEADDED UTC -> queryable)",
+  "window_hours": 72.0,
+  "contiguous_slot_window": {
+    "start_slot_utc": "2026-12-06T04:00:00Z",
+    "end_slot_utc": "2026-12-09T03:45:00Z",
+    "expected_slots": 288,
+    "ok_slots": 288,
+    "missing_or_failed_slots": 0,
+    "missing_slot_rate": 0.0,
+    "retried_slots": 288,
+    "gap_fill_success_rate": 1.0,
+    "live_tail_slots_count": 1
+  },
+  "live_probe": {
+    "attempted": true,
+    "status": "ok",
+    "run_id": "gdelt_live_20261213T083733Z",
+    "duration_sec": null,
+    "events_upserted": 0,
+    "slots": {}
+  },
+  "live_incremental_lag_minutes": {
+    "n_events": 156,
+    "p50": 114.166,
+    "p95": 174.166,
+    "max": 174.166
+  },
+  "backfill_lag_minutes": {
+    "n_events": 2802,
+    "p50": 1734.166,
+    "p95": 3834.166,
+    "max": 4284.166
+  },
+  "effective_lag_summary_minutes": {
+    "n_events": 156,
+    "p50": 114.166,
+    "p95": 174.166
+  },
+  "ingestion_job_duration_sec": {
+    "n_runs": 5,
+    "p50": 12.023,
+    "p95": 82.284,
+    "max": 82.284
+  },
+  "stale_warning_check": {
+    "verified": true,
+    "slo_minutes": 45,
+    "fresh_case_stale_warning": false,
+    "stale_case_stale_warning": true,
+    "stale_case_reason": "Newest source event (2026-12-09T21:59:59Z) is 120m old, exceeding the 45m freshness SLO."
+  },
+  "stale_warning_verified": true,
+  "total_events": 2958,
+  "total_slots_recorded": 289
+}

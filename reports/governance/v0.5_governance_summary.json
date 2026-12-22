@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0",
+  "kind": "governance_drill",
+  "drill": "v0.5_summary",
+  "phase": "P7",
+  "generated_at": "2026-12-13T05:19:41.124688+00:00",
+  "deletion_sla": {
+    "pii_redaction_count": 1,
+    "delete_to_invisible_ms": 8.77,
+    "hard_delete_ms": 54.03,
+    "documents_deleted": 1,
+    "chunks_deleted": 1,
+    "checkpoint_text_leaks": 0
+  },
+  "retention": {
+    "retention_days": 30,
+    "checkpoint_ttl_hours": 168,
+    "dry_run": false,
+    "gdelt_documents_deleted": 0,
+    "gdelt_chunks_deleted": 0,
+    "artifacts_deleted": 4,
+    "checkpoint_threads_deleted": 0,
+    "events_preserved": true,
+    "elapsed_ms": 32.55
+  },
+  "audit_chain": {
+    "intact": true,
+    "total_rows": 3634,
+    "hashed_rows": 5,
+    "broken_row_ids": []
+  },
+  "key_rotation": {
+    "old_kid": "de96094eaaf5af3e",
+    "new_kid": "02f7c0928e8d993b",
+    "overlap_verified": true,
+    "retired_key_rejected": true
+  },
+  "restore_drill_ref": "reports/governance/restore_drill_20261213T043809Z.json",
+  "restore_rto_sec": 3.472,
+  "embedding_migration_ref": "reports/governance/embedding_migration_20261213T045803Z.json",
+  "embedding_migration_decision": "rollback_keep_v1",
+  "smoke_eval_25": {
+    "queries_n": 25,
+    "answerable_n": 20,
+    "rbac_n": 5,
+    "recall_at_5": 0.525,
+    "hit_at_5": 0.6,
+    "latency_ms": {
+      "p50": 24.05,
+      "p95": 40.26,
+      "p99": 46.45
+    },
+    "rbac_leak_count": 0,
+    "api_e2e_ok": true
+  },
+  "passed": true
+}

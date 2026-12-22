@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "kind": "ingest_run",
+  "mode": "snapshot",
+  "snapshot_id": "snap_20261209",
+  "created_at": "2026-12-09T03:56:35Z",
+  "git_sha": "9429728",
+  "source_db": "gdelt_rag_live",
+  "dump_sha256": "dcea10aeded42174b393e2842fb8971849557062ff8412fdeb391e3651460e90",
+  "dump_size_bytes": 7361037,
+  "dump_size_mb": 7.361,
+  "table_counts": {
+    "tenants": 4,
+    "documents": 3273,
+    "chunks": 3273,
+    "events": 2958,
+    "ingestion_slots": 288,
+    "ingestion_runs": 4
+  },
+  "by_tenant_role": {
+    "acme_corp": {
+      "analyst": 90,
+      "public": 45,
+      "restricted": 15
+    },
+    "beta_bank": {
+      "analyst": 90,
+      "public": 45,
+      "restricted": 15
+    },
+    "global_public": {
+      "public": 2958
+    },
+    "test_adversarial": {
+      "analyst": 7,
+      "public": 8
+    }
+  }
+}

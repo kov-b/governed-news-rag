@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "kind": "env_snapshot",
+  "created_at": "2026-12-09T03:01:41Z",
+  "containers": [
+    {
+      "name": "gdelt-intel-postgres",
+      "mem_usage": "30.12MiB / 1GiB",
+      "mem_mib": 30.12,
+      "mem_perc": "2.94%",
+      "cpu_perc": "0.08%"
+    },
+    {
+      "name": "gdelt-intel-redis",
+      "mem_usage": "9.762MiB / 256MiB",
+      "mem_mib": 9.76,
+      "mem_perc": "3.81%",
+      "cpu_perc": "0.66%"
+    }
+  ],
+  "total_idle_ram_mib": 39.88
+}

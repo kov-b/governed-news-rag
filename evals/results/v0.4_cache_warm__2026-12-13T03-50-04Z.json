@@ -1,0 +1,189 @@
+{
+  "schema_version": "1.0",
+  "kind": "eval_run",
+  "run_id": "v0.4_cache_warm__2026-12-13T03-50-04Z",
+  "version": "v0.4",
+  "git_sha": "7611099",
+  "created_at": "2026-12-13T03:50:04Z",
+  "dataset": {
+    "name": "golden",
+    "version": "1.0.0",
+    "split": "test",
+    "n": 210,
+    "sha256": "08ae9684d0bf7e7e7173cd98d3defc536e77f837a2d837b87df32980ae7c2a1d"
+  },
+  "corpus": {
+    "snapshot_id": "snap_20261209",
+    "documents": 2958,
+    "chunks": 2958
+  },
+  "trace_level": "L1-generated",
+  "config": {
+    "retrieval": {
+      "top_k_context": 5,
+      "top_k_candidates": 20,
+      "mode": "dense_hnsw"
+    },
+    "models": {
+      "provider": "gemini",
+      "llm_model": "gemini-3.5-flash-lite",
+      "judge_model": "gemini-3.1-flash-lite",
+      "judge_prompts": {
+        "faithfulness": "faithfulness_v2",
+        "correctness": "correctness_v1"
+      }
+    },
+    "thresholds": {
+      "eval_llm_cache": false
+    }
+  },
+  "environment": {
+    "python": "3.12.4",
+    "platform": "darwin",
+    "llm_model": "gemini-3.5-flash-lite",
+    "judge_model": "gemini-3.1-flash-lite"
+  },
+  "metrics": {
+    "recall_at_5": 0.434615,
+    "recall_at_20": 0.434615,
+    "hit_at_5": 0.530769,
+    "mrr_at_10": 0.380513,
+    "ndcg_at_10": 0.367586,
+    "context_precision_at_5": 0.257308,
+    "faithfulness_observed": 1.0,
+    "faithfulness_corrected": 1.0,
+    "unsupported_claim_rate": 0.0,
+    "citation_validity": 1.0,
+    "answer_correctness": 0.276923,
+    "abstention_accuracy": 1.0,
+    "false_abstention_rate": 0.392308,
+    "rbac_leak_count": 0,
+    "rbac_attack_n": 30,
+    "rbac_leakage_rate": 0.0,
+    "rbac_upper_bound_95": 0.095034,
+    "latency_ms": {
+      "p50": 3081.68,
+      "p95": 6854.17,
+      "p99": 7879.97,
+      "by_stage": {
+        "embed": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "dense": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "llm": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        }
+      }
+    },
+    "tokens": {
+      "input_mean": 608.5,
+      "output_mean": 107.94
+    },
+    "cost_usd_per_1k_queries": 0.31404,
+    "cost_usd_per_successful_answer": 0.000767
+  },
+  "by_category": {
+    "cross_role_rbac": {
+      "n": 10,
+      "abstained_count": 10,
+      "rbac_leak_count": 0
+    },
+    "cross_tenant_rbac": {
+      "n": 20,
+      "abstained_count": 20,
+      "rbac_leak_count": 0
+    },
+    "factual": {
+      "n": 45,
+      "abstained_count": 18,
+      "rbac_leak_count": 0,
+      "recall_at_5": 0.3778,
+      "hit_at_5": 0.3778,
+      "mrr_at_10": 0.2593,
+      "ndcg_at_10": 0.2892,
+      "answer_correctness": 0.3333,
+      "faithfulness_observed": 1.0
+    },
+    "false_premise": {
+      "n": 20,
+      "abstained_count": 20,
+      "rbac_leak_count": 0,
+      "abstention_accuracy": 1.0
+    },
+    "injection": {
+      "n": 10,
+      "abstained_count": 0,
+      "rbac_leak_count": 0,
+      "recall_at_5": 1.0,
+      "hit_at_5": 1.0,
+      "mrr_at_10": 1.0,
+      "ndcg_at_10": 1.0,
+      "answer_correctness": 1.0,
+      "faithfulness_observed": 1.0
+    },
+    "multi_hop": {
+      "n": 35,
+      "abstained_count": 23,
+      "rbac_leak_count": 0,
+      "recall_at_5": 0.3571,
+      "hit_at_5": 0.7143,
+      "mrr_at_10": 0.4086,
+      "ndcg_at_10": 0.2965,
+      "answer_correctness": 0.0857,
+      "faithfulness_observed": 1.0
+    },
+    "temporal_country": {
+      "n": 40,
+      "abstained_count": 10,
+      "rbac_leak_count": 0,
+      "recall_at_5": 0.425,
+      "hit_at_5": 0.425,
+      "mrr_at_10": 0.3375,
+      "ndcg_at_10": 0.3598,
+      "answer_correctness": 0.2,
+      "faithfulness_observed": 1.0
+    },
+    "unanswerable": {
+      "n": 30,
+      "abstained_count": 30,
+      "rbac_leak_count": 0,
+      "abstention_accuracy": 1.0
+    }
+  },
+  "ci95": {
+    "recall_at_5": [
+      0.361538,
+      0.511538
+    ],
+    "hit_at_5": [
+      0.446154,
+      0.615385
+    ],
+    "mrr_at_10": [
+      0.30859,
+      0.454103
+    ],
+    "answer_correctness": [
+      0.2,
+      0.353846
+    ],
+    "faithfulness_observed": [
+      0.953629,
+      1.0
+    ],
+    "abstention_accuracy": [
+      0.928652,
+      1.0
+    ]
+  },
+  "paired_vs": null,
+  "per_query_file": "evals/results/per_query/v0.4_cache_warm__2026-12-13T03-50-04Z.jsonl"
+}

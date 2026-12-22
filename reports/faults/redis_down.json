@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "kind": "fault_test",
+  "phase": "P6",
+  "scenario": "redis_down",
+  "generated_at": "2026-12-13T03:24:57.756852+00:00",
+  "expected_behavior": "/health returns 503 (redis: unavailable); /query succeeds via fail-open semantic cache and stricter in-memory rate-limit fallback.",
+  "observed_behavior": "/health=503 (redis=unavailable), /query=200 (cache_outcome=bypass, abstained=False), recovered /health=200.",
+  "user_visible_message": "Port status in Hamburg remained operational. [1]",
+  "recovery_time_ms": 5406.66,
+  "passed": true
+}

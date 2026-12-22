@@ -1,0 +1,997 @@
+{
+  "schema_version": "1.0",
+  "kind": "ci_smoke_fixture",
+  "generated_at": "2026-12-13T07:51:40.619253+00:00",
+  "query_limit": 25,
+  "documents_count": 47,
+  "chunks_count": 47,
+  "documents": [
+    {
+      "doc_id": "000e83aa-24ad-5717-9395-333e918e3a6c",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://foxrochester.com/news/nation-world/senate-republican-thom-tillis-rips-president-trumps-threat-to-pull-us-military-support-gop-congress-rrt",
+      "title": "2026-12-09: Appeal, not specified below (Ukraine)",
+      "event_date": "2026-12-09",
+      "country_iso2": "UA",
+      "content_sha256": "8f273dfb81ab401a66d96d6cbcea55543f24517253fd8d0399b7823219901e15",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "e3d735a3-c74c-525f-8ba4-c2022f7e3331",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, MILITARY (MIL) was involved in \"Appeal, not specified below\" (CAMEO 020) in Ukraine.\nCategory: APPEAL · Quad class: Verbal Cooperation · Goldstein 3.0 · Average tone -1.67.\nCoverage: 2 sources, 14 articles, 14 mentions.\nSource: foxrochester.com · first seen 2026-12-09T00:00:00Z · GDELT event 1337091929.",
+          "token_count": 97
+        }
+      ]
+    },
+    {
+      "doc_id": "007f4fc9-1598-5f20-99d0-b64e75adc924",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.merimbulanewsweekly.com.au/story/9405932/tougher-stronger-powers-as-big-build-probe-expands/",
+      "title": "2026-12-09: Express intent to meet or negotiate (Melbourne, Victoria, Australia)",
+      "event_date": "2026-12-09",
+      "country_iso2": "AU",
+      "content_sha256": "53b8d82dc491372a5a402254ca51b227cc7cfdb8de666224cec212ecb755e747",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "f0f57898-2270-51ab-b15a-0c09071c69de",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, AUSTRALIA (AUSGOV) was targeted in \"Express intent to meet or negotiate\" (CAMEO 036) in Melbourne, Victoria, Australia.\nCategory: EXPRESS INTENT TO COOPERATE · Quad class: Verbal Cooperation · Goldstein 4.0 · Average tone -0.67.\nCoverage: 2 sources, 4 articles, 8 mentions.\nSource: merimbulanewsweekly.com.au · first seen 2026-12-09T00:30:00Z · GDELT event 1337095238.",
+          "token_count": 113
+        }
+      ]
+    },
+    {
+      "doc_id": "009cbaf7-a421-5678-b61f-fb124b67cc93",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://mymixfm.com/2026/12/08/senate-releases-text-of-temporary-spending-bill-to-avert-december-12-us-government-shutdown/",
+      "title": "2026-12-09: Return, release, not specified below (Washington, District of Columbia, United States)",
+      "event_date": "2026-12-09",
+      "country_iso2": "US",
+      "content_sha256": "369113e7002a6579e9adc5ba8c3672c70ef648032c2c4ee403e91eb8bf13fc84",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "da9137d9-1d96-5c4a-aa10-b75c9334f7ff",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, SENATE (LEG) and US GOVERNMENT (USAGOV) were involved in \"Return, release, not specified below\" (CAMEO 084) in Washington, District of Columbia, United States.\nCategory: YIELD · Quad class: Material Cooperation · Goldstein 7.0 · Average tone -2.61.\nCoverage: 3 sources, 30 articles, 30 mentions.\nSource: mymixfm.com · first seen 2026-12-09T03:30:00Z · GDELT event 1337116196.",
+          "token_count": 117
+        }
+      ]
+    },
+    {
+      "doc_id": "01978f02-8f3e-584b-aa84-91a145f95c22",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://rewind1051.com/news/030030-uk-to-ban-social-media-for-under-16s-from-may/",
+      "title": "2026-12-09: Consult, not specified below (London, London, City of, United Kingdom)",
+      "event_date": "2026-12-09",
+      "country_iso2": "GB",
+      "content_sha256": "62777ea203c3172bca7b3c9345a559630c1caf2d9b308f7a4f86c770fa31e27a",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "d625bdf7-0692-572f-9f37-93637ab7c974",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, LAWMAKER (LEG) was involved in \"Consult, not specified below\" (CAMEO 040) in London, London, City of, United Kingdom.\nCategory: CONSULT · Quad class: Verbal Cooperation · Goldstein 1.0 · Average tone -2.79.\nCoverage: 2 sources, 15 articles, 15 mentions.\nSource: rewind1051.com · first seen 2026-12-09T01:45:00Z · GDELT event 1337105943.",
+          "token_count": 107
+        }
+      ]
+    },
+    {
+      "doc_id": "056a862d-59a3-5f25-92a3-5b4c158c3645",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.brisbanetimes.com.au/national/nsw/the-man-who-brought-the-western-plains-zoo-to-dubbo-20261209-p61kr9.html",
+      "title": "2026-12-09: Make a visit (Dubbo, New South Wales, Australia)",
+      "event_date": "2026-12-09",
+      "country_iso2": "AU",
+      "content_sha256": "49c7a2ac109a1da464d5269369c66fec6a71abaec8cf25cd323a1aa50fe9e0bc",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "2657d05f-6882-52f0-8e4d-8e2557ecca03",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, AUSTRALIA (AUS) was targeted in \"Make a visit\" (CAMEO 042) in Dubbo, New South Wales, Australia.\nCategory: CONSULT · Quad class: Verbal Cooperation · Goldstein 1.9 · Average tone 0.62.\nCoverage: 2 sources, 14 articles, 14 mentions.\nSource: brisbanetimes.com.au · first seen 2026-12-09T01:30:00Z · GDELT event 1337103306.",
+          "token_count": 104
+        }
+      ]
+    },
+    {
+      "doc_id": "0629f64a-903d-58e8-a09b-489142eb410e",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.fairfieldsuntimes.com/news/national/u-s-house-senate-set-up-government-funding-collision-course/article_2f73f5d2-37a9-500e-a756-bc6f07f44c5f.html",
+      "title": "2026-12-09: Provide economic aid (White House, District of Columbia, United States)",
+      "event_date": "2026-12-09",
+      "country_iso2": "US",
+      "content_sha256": "29d5d43e37a7f28f4ec78996eb4112ced77ae6175722a9798fae60926219113d",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "57a4be6d-8793-513a-97d0-d049b55a3c33",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, CONGRESS (LEG) and GOVERNMENT (GOV) were involved in \"Provide economic aid\" (CAMEO 071) in White House, District of Columbia, United States.\nCategory: PROVIDE AID · Quad class: Material Cooperation · Goldstein 7.4 · Average tone -1.14.\nCoverage: 2 sources, 10 articles, 20 mentions.\nSource: fairfieldsuntimes.com · first seen 2026-12-09T01:30:00Z · GDELT event 1337104003.",
+          "token_count": 110
+        }
+      ]
+    },
+    {
+      "doc_id": "0857b469-adf5-5229-aca1-b200823c9e03",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://news.webindia123.com/news/Articles/World/20261209/4530201.html",
+      "title": "2026-12-09: Praise or endorse (Riyadh, Ar Riya?, Saudi Arabia)",
+      "event_date": "2026-12-09",
+      "country_iso2": "SA",
+      "content_sha256": "ef0c9f45ff3ecfb8837cae4a14185cca3767dc461e06cab3dcf2d7530025af42",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "86a135b6-43e9-54f8-ab4d-f48c04e31991",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, RIYADH (SAU) was targeted in \"Praise or endorse\" (CAMEO 051) in Riyadh, Ar Riya?, Saudi Arabia.\nCategory: ENGAGE IN DIPLOMATIC COOPERATION · Quad class: Verbal Cooperation · Goldstein 3.4 · Average tone -4.99.\nCoverage: 2 sources, 12 articles, 12 mentions.\nSource: news.webindia123.com · first seen 2026-12-09T00:00:00Z · GDELT event 1337090662.",
+          "token_count": 117
+        }
+      ]
+    },
+    {
+      "doc_id": "0d74fdb9-2633-52ef-94be-1d3221087602",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "http://www.northkoreatimes.com/news/279489235/dna-tests-help-nepal-families-recover-loved-ones",
+      "title": "2026-12-09: Make a visit (Kathmandu, Bagmati, Nepal)",
+      "event_date": "2026-12-09",
+      "country_iso2": "NP",
+      "content_sha256": "3d5670a6c6f001cc3e073351bd2aa75a3a9fd628a9f683e3784ea5521e0c58a9",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "2f5ef156-a3c9-50c5-ade9-fde14edb465c",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, NEPALI (nep) was targeted in \"Make a visit\" (CAMEO 042) in Kathmandu, Bagmati, Nepal.\nCategory: CONSULT · Quad class: Verbal Cooperation · Goldstein 1.9 · Average tone -4.82.\nCoverage: 5 sources, 50 articles, 50 mentions.\nSource: northkoreatimes.com · first seen 2026-12-09T02:00:00Z · GDELT event 1337107262.",
+          "token_count": 106
+        }
+      ]
+    },
+    {
+      "doc_id": "0deb4825-26e0-5815-9d70-9d36878bb463",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.hollywoodreporter.com/movies/movie-news/matt-reeves-warner-bros-first-look-1236772344/",
+      "title": "2026-12-09: Appeal, not specified below (Idaho, United States)",
+      "event_date": "2026-12-09",
+      "country_iso2": "US",
+      "content_sha256": "3d486df3af3e73b813dc27ac12372a80efe2fafd8ad63b095a486bdd817590c1",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "cf1edc42-c364-59d6-a4d2-654d4d9b66b1",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, IDAHO (USA) was involved in \"Appeal, not specified below\" (CAMEO 020) in Idaho, United States.\nCategory: APPEAL · Quad class: Verbal Cooperation · Goldstein 3.0 · Average tone 1.25.\nCoverage: 2 sources, 9 articles, 9 mentions.\nSource: hollywoodreporter.com · first seen 2026-12-09T01:00:00Z · GDELT event 1337100523.",
+          "token_count": 100
+        }
+      ]
+    },
+    {
+      "doc_id": "0f8b73fd-682d-5f7f-9139-190c52142ed1",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.knopnews2.com/2026/12/08/lincoln-man-charged-with-first-degree-murder-death-his-mother/",
+      "title": "2026-12-09: Use conventional military force, not specified below (Arizona, United States)",
+      "event_date": "2026-12-09",
+      "country_iso2": "US",
+      "content_sha256": "66226dd99b064de31ea64a84a466f74066b81568b216729b014beda0d7eed163",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "db160ee7-34e7-5a83-b5a0-34761dcac2a4",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, POLICE (COP) was involved in \"Use conventional military force, not specified below\" (CAMEO 190) in Arizona, United States.\nCategory: FIGHT · Quad class: Material Conflict · Goldstein -10.0 · Average tone -9.26.\nCoverage: 2 sources, 6 articles, 6 mentions.\nSource: knopnews2.com · first seen 2026-12-09T00:45:00Z · GDELT event 1337098324.",
+          "token_count": 106
+        }
+      ]
+    },
+    {
+      "doc_id": "106216e8-d177-598e-bfcf-f3403b8c9295",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://cedarnews.net/newstasks/1257091/retired-doctor-wont-serve-jail-time-indecently/",
+      "title": "2026-12-09: Arrest, detain, or charge with legal action",
+      "event_date": "2026-12-09",
+      "country_iso2": null,
+      "content_sha256": "f039c33034d569e4b3e8ef9a40716158a3bd9865796af7ba87354ea1a3b7e38b",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "20aaadf4-0e7f-5ec2-87a4-18fd5649404b",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, RETIRED (ELIHLH) was targeted in \"Arrest, detain, or charge with legal action\" (CAMEO 173).\nCategory: COERCE · Quad class: Material Conflict · Goldstein -5.0 · Average tone -13.54.\nCoverage: 2 sources, 20 articles, 30 mentions.\nSource: cedarnews.net · first seen 2026-12-09T03:45:00Z · GDELT event 1337116876.",
+          "token_count": 106
+        }
+      ]
+    },
+    {
+      "doc_id": "1066b67f-2591-5a30-8e9c-0d0a563d7de6",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://quickcountry.com/ixp/669/p/rochester-man-guilty-child-sex-solicitation/",
+      "title": "2026-12-09: Accuse, not specified below (Olmsted County, Minnesota, United States)",
+      "event_date": "2026-12-09",
+      "country_iso2": "US",
+      "content_sha256": "9ff9d65e86a9e4d46190d0ef37b2593a44e2a9ac4e514133a8e1dbe904148f8f",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "254b9f60-309f-5070-9fa4-9c576ab47ed0",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, UNITED STATES (USA) was targeted in \"Accuse, not specified below\" (CAMEO 112) in Olmsted County, Minnesota, United States.\nCategory: DISAPPROVE · Quad class: Verbal Conflict · Goldstein -2.0 · Average tone -8.82.\nCoverage: 2 sources, 8 articles, 8 mentions.\nSource: quickcountry.com · first seen 2026-12-09T01:00:00Z · GDELT event 1337099732.",
+          "token_count": 111
+        }
+      ]
+    },
+    {
+      "doc_id": "12c10ede-befb-50d4-aaf5-1913b3aa115e",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.cnet.com/tech/services-and-software/reddit-age-restrictions-kids-teens-age-prediction-rollout/",
+      "title": "2026-12-09: Make statement, not specified below (Australia)",
+      "event_date": "2026-12-09",
+      "country_iso2": "AU",
+      "content_sha256": "1a20385654de6113fc9eafba6d911756bfb20fea0bfca0e369b14e7fd916dcce",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "3c2ff741-0b6a-5a9b-879c-7915fe9fa1a7",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, COMPANY (BUS) was involved in \"Make statement, not specified below\" (CAMEO 010) in Australia.\nCategory: MAKE PUBLIC STATEMENT · Quad class: Verbal Cooperation · Goldstein 0.0 · Average tone -1.58.\nCoverage: 2 sources, 9 articles, 9 mentions.\nSource: cnet.com · first seen 2026-12-09T03:00:00Z · GDELT event 1337112983.",
+          "token_count": 101
+        }
+      ]
+    },
+    {
+      "doc_id": "12ca5d5e-5ea6-520d-baba-7383fcefa81f",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://quesnelobserver.com/2026/12/08/human-rights-complaint-against-former-chilliwack-trustee-will-proceed/",
+      "title": "2026-12-09: Make statement, not specified below (Chilliwack, British Columbia, Canada)",
+      "event_date": "2026-12-09",
+      "country_iso2": "CA",
+      "content_sha256": "7b45dd36a3b1714577348c3697894571a510cae873f727ed8fd5e664ae81a215",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "b18467b1-6c48-50f8-abff-bef86d0d6e4b",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, TRIBUNAL (JUD) and SCHOOL (EDU) were involved in \"Make statement, not specified below\" (CAMEO 010) in Chilliwack, British Columbia, Canada.\nCategory: MAKE PUBLIC STATEMENT · Quad class: Verbal Cooperation · Goldstein 0.0 · Average tone -6.96.\nCoverage: 3 sources, 9 articles, 9 mentions.\nSource: quesnelobserver.com · first seen 2026-12-09T00:15:00Z · GDELT event 1337093995.",
+          "token_count": 119
+        }
+      ]
+    },
+    {
+      "doc_id": "13596279-2d8c-5893-82cd-db74eba07357",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.ksl.com:443/article/51650668/north-ogden-man-faces-10-years-or-more-imprisonment-in-sexual-abuse-case-involving-girl",
+      "title": "2026-12-09: Arrest, detain, or charge with legal action",
+      "event_date": "2026-12-09",
+      "country_iso2": null,
+      "content_sha256": "09d8100e24d61c9aed137531f3230a4ff1e54e10265f9a4e1fd5b9b58c5fe96a",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "13a5c75b-aa22-5c8c-ad69-ad5e293b1c45",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, JUDGE (JUD) was involved in \"Arrest, detain, or charge with legal action\" (CAMEO 173).\nCategory: COERCE · Quad class: Material Conflict · Goldstein -5.0 · Average tone -11.49.\nCoverage: 2 sources, 20 articles, 30 mentions.\nSource: ksl.com:443 · first seen 2026-12-09T00:00:00Z · GDELT event 1337091748.",
+          "token_count": 104
+        }
+      ]
+    },
+    {
+      "doc_id": "13f92fed-87af-54ef-9e69-5a195f9be755",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.knopnews2.com/2026/12/08/nebraska-retailer-says-hemp-ban-will-cause-her-close-nine-stores-lay-off-36-employees/",
+      "title": "2026-12-09: Impose administrative sanctions, not specified below (Nebraska, United States)",
+      "event_date": "2026-12-09",
+      "country_iso2": "US",
+      "content_sha256": "1e2783cefb982fb8d35177d3470d1e228a48360cda26c585343127ae6b039851",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "61b8d5fc-f6cc-5715-b966-655150421472",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, NEBRASKA (USA) was involved in \"Impose administrative sanctions, not specified below\" (CAMEO 172) in Nebraska, United States.\nCategory: COERCE · Quad class: Material Conflict · Goldstein -5.0 · Average tone -1.19.\nCoverage: 2 sources, 6 articles, 6 mentions.\nSource: knopnews2.com · first seen 2026-12-09T00:45:00Z · GDELT event 1337099339.",
+          "token_count": 106
+        }
+      ]
+    },
+    {
+      "doc_id": "1441f910-0abb-5d2c-9c3c-299e7bd9e0b7",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://hitsfm.net/national/abe12de39fbe64d36f078fb253d1b05b",
+      "title": "2026-12-09: Deny responsibility (Beijing, Beijing, China)",
+      "event_date": "2026-12-09",
+      "country_iso2": "CN",
+      "content_sha256": "15ba400f69d6ca2fc87a5e74b1320f64d1af5430bdd9adf353d52bc6b1dd22a9",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "b9ad6ca3-4bce-5232-8f26-bde9409b44eb",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, BEIJING (CHN) was involved in \"Deny responsibility\" (CAMEO 016) in Beijing, Beijing, China.\nCategory: MAKE PUBLIC STATEMENT · Quad class: Verbal Cooperation · Goldstein -2.0 · Average tone -7.84.\nCoverage: 4 sources, 24 articles, 24 mentions.\nSource: hitsfm.net · first seen 2026-12-09T00:30:00Z · GDELT event 1337095554.",
+          "token_count": 101
+        }
+      ]
+    },
+    {
+      "doc_id": "1615a4c6-93a1-55da-82c4-192cf8530f57",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://ksevradio.com/the-media-line-poll-finds-54-of-west-bank-palestinians-see-pa-collapse-as-possible-within-6-months/",
+      "title": "2026-12-09: Appeal, not specified below (Jerusalem, Israel (general), Israel)",
+      "event_date": "2026-12-09",
+      "country_iso2": "IL",
+      "content_sha256": "5cead9d55517780125460978e1f6820e3549104ae1247b5e19b527d78aa18f6f",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "1796d7d0-b94c-5e41-8934-63cea1421c5f",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, ISRAEL (ISR) was involved in \"Appeal, not specified below\" (CAMEO 020) in Jerusalem, Israel (general), Israel.\nCategory: APPEAL · Quad class: Verbal Cooperation · Goldstein 3.0 · Average tone -3.61.\nCoverage: 2 sources, 6 articles, 10 mentions.\nSource: ksevradio.com · first seen 2026-12-09T00:00:00Z · GDELT event 1337091642.",
+          "token_count": 106
+        }
+      ]
+    },
+    {
+      "doc_id": "17643d06-3862-53b9-aa4d-05a1ef3b883d",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.impartialreporter.com/news/national/26800924.us-continues-refuse-reopen-case-briton-shot-dead-father-texas/",
+      "title": "2026-12-09: Consult, not specified below (London, London, City of, United Kingdom)",
+      "event_date": "2026-12-09",
+      "country_iso2": "GB",
+      "content_sha256": "735643003479470c826acee17893c8ec0e1c6b9640d19ad7ee1ab4bb631d92c2",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "510c2a0f-a7a7-5031-b8a8-429e64703b5f",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, HOUSTON (USAGOV) and BRITISH (GBR) were involved in \"Consult, not specified below\" (CAMEO 040) in London, London, City of, United Kingdom.\nCategory: CONSULT · Quad class: Verbal Cooperation · Goldstein 1.0 · Average tone -2.73.\nCoverage: 13 sources, 13 articles, 13 mentions.\nSource: impartialreporter.com · first seen 2026-12-09T03:15:00Z · GDELT event 1337115121.",
+          "token_count": 117
+        }
+      ]
+    },
+    {
+      "doc_id": "17dc02cf-b0d4-5257-a4f4-41c0ad943a66",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.brisbanetimes.com.au/politics/federal/australia-s-most-divisive-water-policy-may-have-been-tackled-the-wrong-way-for-14-years-20261209-p61l0r.html",
+      "title": "2026-12-09: Appeal, not specified below (Sydney, New South Wales, Australia)",
+      "event_date": "2026-12-09",
+      "country_iso2": "AU",
+      "content_sha256": "a9527c368b80552a069342dd2b3a2d80fe5199ac52394a127ced5562c6106847",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "66c5c930-97ee-578d-8258-eb64ae6aef3d",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, MURRAY (AUS) and FARMER (AGR) were involved in \"Appeal, not specified below\" (CAMEO 020) in Sydney, New South Wales, Australia.\nCategory: APPEAL · Quad class: Verbal Cooperation · Goldstein 3.0 · Average tone 0.12.\nCoverage: 3 sources, 30 articles, 30 mentions.\nSource: brisbanetimes.com.au · first seen 2026-12-09T01:15:00Z · GDELT event 1337101528.",
+          "token_count": 110
+        }
+      ]
+    },
+    {
+      "doc_id": "196c5a08-a755-5e2a-84a6-9653d40fb132",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "http://www.northkoreatimes.com/news/279489235/dna-tests-help-nepal-families-recover-loved-ones",
+      "title": "2026-12-09: Make a visit (Kathmandu, Bagmati, Nepal)",
+      "event_date": "2026-12-09",
+      "country_iso2": "NP",
+      "content_sha256": "55d242d8993dfdb12db0b7fe68983dad3d621fc7698017838c2a200d736b753b",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "11afd086-8c96-53af-853f-c39a07fbfae4",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, AUTHORITIES (GOV) was targeted in \"Make a visit\" (CAMEO 042) in Kathmandu, Bagmati, Nepal.\nCategory: CONSULT · Quad class: Verbal Cooperation · Goldstein 1.9 · Average tone -4.82.\nCoverage: 5 sources, 50 articles, 50 mentions.\nSource: northkoreatimes.com · first seen 2026-12-09T02:00:00Z · GDELT event 1337107157.",
+          "token_count": 105
+        }
+      ]
+    },
+    {
+      "doc_id": "1985d2c2-4931-5390-b64b-89fa6aa32659",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://mymixfm.com/2026/12/08/senate-releases-text-of-temporary-spending-bill-to-avert-december-12-us-government-shutdown/",
+      "title": "2026-12-09: Provide economic aid (Washington, District of Columbia, United States)",
+      "event_date": "2026-12-09",
+      "country_iso2": "US",
+      "content_sha256": "a9088b4a94569af66178d01ab6dacf375ce59ad20319bafbdf054e4767450d68",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "c62dacd1-6620-525a-bafa-745895c63e1e",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, WASHINGTON (USA) and REUTERS (USAMED) were involved in \"Provide economic aid\" (CAMEO 071) in Washington, District of Columbia, United States.\nCategory: PROVIDE AID · Quad class: Material Cooperation · Goldstein 7.4 · Average tone -2.61.\nCoverage: 3 sources, 6 articles, 6 mentions.\nSource: mymixfm.com · first seen 2026-12-09T03:30:00Z · GDELT event 1337116540.",
+          "token_count": 111
+        }
+      ]
+    },
+    {
+      "doc_id": "19d42240-9517-5b66-9594-42cee8d24550",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.finanznachrichten.de/nachrichten-2026-12/70337305-alkane-resources-limited-alkane-drills-73-3m-a-2-7g-t-gold-extending-the-gold-antimony-mineral-system-at-nagambie-victoria-399.htm",
+      "title": "2026-12-09: Praise or endorse (Nagambie, Victoria, Australia)",
+      "event_date": "2026-12-09",
+      "country_iso2": "AU",
+      "content_sha256": "e350ca523242f61da39ebede00253d2b2a8b801a0dc48e75cb74562449a7fd7e",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "39c001ec-c7f1-5197-a5a4-b6dcadaf6bde",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, AUSTRALIA (AUS) was involved in \"Praise or endorse\" (CAMEO 051) in Nagambie, Victoria, Australia.\nCategory: ENGAGE IN DIPLOMATIC COOPERATION · Quad class: Verbal Cooperation · Goldstein 3.4 · Average tone 1.33.\nCoverage: 2 sources, 12 articles, 12 mentions.\nSource: finanznachrichten.de · first seen 2026-12-09T00:30:00Z · GDELT event 1337095388.",
+          "token_count": 110
+        }
+      ]
+    },
+    {
+      "doc_id": "1d062aee-c0b5-5dcd-b4bc-5264462f55ac",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://wkjc.com/politics/ca8d53f589ee9019f558a3f214ef48a7",
+      "title": "2026-12-09: Make a visit (Rhode Island, United States)",
+      "event_date": "2026-12-09",
+      "country_iso2": "US",
+      "content_sha256": "904d60581bd69caf049566271ff0a5c4fa977b8f10fd4daf082ede624d7dd464",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "cfb47950-4a38-5d79-9e81-d85720865c04",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, COAST GUARD (MILMIL) and RHODE ISLAND (USA) were involved in \"Make a visit\" (CAMEO 042) in Rhode Island, United States.\nCategory: CONSULT · Quad class: Verbal Cooperation · Goldstein 1.9 · Average tone -0.58.\nCoverage: 2 sources, 14 articles, 14 mentions.\nSource: wkjc.com · first seen 2026-12-09T00:30:00Z · GDELT event 1337096138.",
+          "token_count": 110
+        }
+      ]
+    },
+    {
+      "doc_id": "1d2b3f0f-eef1-5101-b916-eb802d0d2f11",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://foxrochester.com/news/nation-world/senate-republican-thom-tillis-rips-president-trumps-threat-to-pull-us-military-support-gop-congress-rrt",
+      "title": "2026-12-09: Retreat or surrender militarily (Iran)",
+      "event_date": "2026-12-09",
+      "country_iso2": "IR",
+      "content_sha256": "d39bf16764ec8a42b95e42277e6f47d07cdcf7abd07d585f8b99dacb261962ed",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "9919f5a7-d5fb-59d5-bf82-f09c82cab9e2",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, EUROPE (EUR) was involved in \"Retreat or surrender militarily\" (CAMEO 0874) in Iran.\nCategory: YIELD · Quad class: Material Cooperation · Goldstein 10.0 · Average tone -1.67.\nCoverage: 2 sources, 6 articles, 6 mentions.\nSource: foxrochester.com · first seen 2026-12-09T00:00:00Z · GDELT event 1337091228.",
+          "token_count": 100
+        }
+      ]
+    },
+    {
+      "doc_id": "1d381fb5-e085-58e0-84eb-c7972f34ddd9",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.fox13seattle.com/news/independent-investigation-ice-detentions-sea-tac",
+      "title": "2026-12-09: Appeal, not specified below (Seattle, Washington, United States)",
+      "event_date": "2026-12-09",
+      "country_iso2": "US",
+      "content_sha256": "983aeb446f1fdac253ba676f96f2a3e235fde687b65ad21d2380fdea5da06b54",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "f627ba63-bc94-5e6d-ae2d-d2d5fc70dbf8",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, SEATTLE (USA) was involved in \"Appeal, not specified below\" (CAMEO 020) in Seattle, Washington, United States.\nCategory: APPEAL · Quad class: Verbal Cooperation · Goldstein 3.0 · Average tone -2.79.\nCoverage: 2 sources, 14 articles, 14 mentions.\nSource: fox13seattle.com · first seen 2026-12-09T01:30:00Z · GDELT event 1337104217.",
+          "token_count": 103
+        }
+      ]
+    },
+    {
+      "doc_id": "1deaec11-47ed-57d4-b488-7fde6e7a0dee",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.thereporter.com/2026/12/08/oakland-man-charged-with-killing-vallejo-resident-days-after-arraignment-for-alleged-crack-sales/",
+      "title": "2026-12-09: Fight with small arms and light weapons (Louisiana, United States)",
+      "event_date": "2026-12-09",
+      "country_iso2": "US",
+      "content_sha256": "923d9e136ba2fec7b8088caf39bd012dfbc6a961ed9f0369b6502654d925129e",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "4b9c3a83-cf97-52f2-bb18-b832a2d33484",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, UNITED STATES (USA) was targeted in \"Fight with small arms and light weapons\" (CAMEO 193) in Louisiana, United States.\nCategory: FIGHT · Quad class: Material Conflict · Goldstein -10.0 · Average tone -11.71.\nCoverage: 2 sources, 8 articles, 8 mentions.\nSource: thereporter.com · first seen 2026-12-09T01:00:00Z · GDELT event 1337099739.",
+          "token_count": 104
+        }
+      ]
+    },
+    {
+      "doc_id": "1f3410dc-50d5-5ed4-9487-ab95c90d6b11",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.brisbanetimes.com.au/national/nsw/the-man-who-brought-the-western-plains-zoo-to-dubbo-20261209-p61kr9.html",
+      "title": "2026-12-09: Praise or endorse (Dubbo, New South Wales, Australia)",
+      "event_date": "2026-12-09",
+      "country_iso2": "AU",
+      "content_sha256": "e484ac9a7b0e41f2c3da0adb5c944bb35978760dd1ebf69b3bda0d1c26829522",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "ba8149bc-df1d-590d-9ba0-87cba6c2c143",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, AUSTRALIA (AUS) was involved in \"Praise or endorse\" (CAMEO 051) in Dubbo, New South Wales, Australia.\nCategory: ENGAGE IN DIPLOMATIC COOPERATION · Quad class: Verbal Cooperation · Goldstein 3.4 · Average tone 0.62.\nCoverage: 2 sources, 4 articles, 4 mentions.\nSource: brisbanetimes.com.au · first seen 2026-12-09T01:30:00Z · GDELT event 1337103447.",
+          "token_count": 108
+        }
+      ]
+    },
+    {
+      "doc_id": "20c512ff-864b-5ceb-9e37-b44676a0bba3",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.theblaze.com/news/elko-chief-killing-illegal-alien",
+      "title": "2026-12-09: Praise or endorse (Minnesota, United States)",
+      "event_date": "2026-12-09",
+      "country_iso2": "US",
+      "content_sha256": "9606c9390136f6243b7ef0a851b356b28662a835ac1b13842da3129ba2ee232c",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "77a77be0-9757-594a-b1aa-a7d273bad917",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, MINNESOTA (USA) was involved in \"Praise or endorse\" (CAMEO 051) in Minnesota, United States.\nCategory: ENGAGE IN DIPLOMATIC COOPERATION · Quad class: Verbal Cooperation · Goldstein 3.4 · Average tone -4.58.\nCoverage: 2 sources, 8 articles, 8 mentions.\nSource: theblaze.com · first seen 2026-12-09T01:15:00Z · GDELT event 1337102420.",
+          "token_count": 103
+        }
+      ]
+    },
+    {
+      "doc_id": "20fbc2f1-697d-59c6-963a-02c974a25749",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.koreatimes.co.kr/foreignaffairs/20261209/us-sen-andy-kim-criticizes-trumps-trade-policy-toward-korea-calls-for-stronger-partnership",
+      "title": "2026-12-09: Criticize or denounce (Washington, District of Columbia, United States)",
+      "event_date": "2026-12-09",
+      "country_iso2": "US",
+      "content_sha256": "297d7514c61f3cc39d5f43a49ee6ba3b3b0df3cee7a5ccdf11bd4ecd4e9fa28c",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "6a6f8d7b-6090-5e29-af2f-69e13ed9d96b",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, WASHINGTON (USA) and ADMINISTRATION (GOV) were involved in \"Criticize or denounce\" (CAMEO 111) in Washington, District of Columbia, United States.\nCategory: DISAPPROVE · Quad class: Verbal Conflict · Goldstein -2.0 · Average tone -1.52.\nCoverage: 2 sources, 10 articles, 10 mentions.\nSource: koreatimes.co.kr · first seen 2026-12-09T03:30:00Z · GDELT event 1337116498.",
+          "token_count": 118
+        }
+      ]
+    },
+    {
+      "doc_id": "21a8c52d-9a4d-5988-8819-549630f954bb",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.prnewswire.com/news-releases/wison-hosts-technology-seminar-exploring-pathways-to-energy-resilience-with-global-energy-leaders-302961291.html",
+      "title": "2026-12-09: Make statement, not specified below (Shanghai, Shanghai, China)",
+      "event_date": "2026-12-09",
+      "country_iso2": "CN",
+      "content_sha256": "459a56fdc110a15f5850cc8c87b308e091345fc9f25740c683556377f4221597",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "9b9a7b2e-beb1-5527-9245-4494f5a5b103",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, INDUSTRY (BUS) was involved in \"Make statement, not specified below\" (CAMEO 010) in Shanghai, Shanghai, China.\nCategory: MAKE PUBLIC STATEMENT · Quad class: Verbal Cooperation · Goldstein 0.0 · Average tone 5.23.\nCoverage: 2 sources, 15 articles, 15 mentions.\nSource: prnewswire.com · first seen 2026-12-09T03:00:00Z · GDELT event 1337112981.",
+          "token_count": 106
+        }
+      ]
+    },
+    {
+      "doc_id": "21db011b-85f2-56df-814b-ea889626beac",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "http://www.northkoreatimes.com/news/279489235/dna-tests-help-nepal-families-recover-loved-ones",
+      "title": "2026-12-09: Host a visit (Kathmandu, Bagmati, Nepal)",
+      "event_date": "2026-12-09",
+      "country_iso2": "NP",
+      "content_sha256": "c8def80af603659479b4a7f5b329d43a0f0d19bd31d38b0cb6f10fca118b70c1",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "f068b612-6016-50b0-acef-e976703e4151",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, AUTHORITIES (GOV) was involved in \"Host a visit\" (CAMEO 043) in Kathmandu, Bagmati, Nepal.\nCategory: CONSULT · Quad class: Verbal Cooperation · Goldstein 2.8 · Average tone -4.82.\nCoverage: 5 sources, 50 articles, 50 mentions.\nSource: northkoreatimes.com · first seen 2026-12-09T02:00:00Z · GDELT event 1337107569.",
+          "token_count": 105
+        }
+      ]
+    },
+    {
+      "doc_id": "2269bfcb-0811-5ff1-81b9-a4d137499c5a",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.singletonargus.com.au/story/9405983/man-set-to-front-court-over-alleged-priest-stomping/",
+      "title": "2026-12-09: Make statement, not specified below (Mount Druitt, New South Wales, Australia)",
+      "event_date": "2026-12-09",
+      "country_iso2": "AU",
+      "content_sha256": "2a61a21c9fd3527bdffc329d6ac28fe17b996204cf772a9978a48a734a109892",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "ee7c6332-5087-5d4c-b96e-c24d05dbc8d5",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, POLICE (COP) and PRIEST (REL) were involved in \"Make statement, not specified below\" (CAMEO 010) in Mount Druitt, New South Wales, Australia.\nCategory: MAKE PUBLIC STATEMENT · Quad class: Verbal Cooperation · Goldstein 0.0 · Average tone -1.98.\nCoverage: 6 sources, 60 articles, 84 mentions.\nSource: singletonargus.com.au · first seen 2026-12-09T01:15:00Z · GDELT event 1337101712.",
+          "token_count": 117
+        }
+      ]
+    },
+    {
+      "doc_id": "23d2e8e6-4275-59f7-a626-ae28ee89d9b0",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://cedarnews.net/newstasks/1257091/retired-doctor-wont-serve-jail-time-indecently/",
+      "title": "2026-12-09: Use unconventional violence, not specified below",
+      "event_date": "2026-12-09",
+      "country_iso2": null,
+      "content_sha256": "8b1ffa332794159c38d7cae061b49438fd0a77055ccfe14ce4e126572bffc050",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "0f37dcea-ee27-5496-ba26-907249539f60",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, RETIRED (ELIHLH) was targeted in \"Use unconventional violence, not specified below\" (CAMEO 180).\nCategory: ASSAULT · Quad class: Material Conflict · Goldstein -9.0 · Average tone -13.54.\nCoverage: 2 sources, 20 articles, 30 mentions.\nSource: cedarnews.net · first seen 2026-12-09T03:45:00Z · GDELT event 1337116877.",
+          "token_count": 102
+        }
+      ]
+    },
+    {
+      "doc_id": "23e2d9cf-bcbe-540d-a9df-8fa503c17c85",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://thecatholicherald.com/article/in-pictures-leo-xiv-immaculate-conception-rome",
+      "title": "2026-12-09: Make statement, not specified below (Rome, Lazio, Italy)",
+      "event_date": "2026-12-09",
+      "country_iso2": "IT",
+      "content_sha256": "7943136105f53bdb8467716d3adb6b55cf32850dee82a54251fdf250eefffefd",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "e082e591-1ccc-5d6d-bf13-67d2f9314251",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, ROME (ITA) was involved in \"Make statement, not specified below\" (CAMEO 010) in Rome, Lazio, Italy.\nCategory: MAKE PUBLIC STATEMENT · Quad class: Verbal Cooperation · Goldstein 0.0 · Average tone 4.56.\nCoverage: 2 sources, 10 articles, 10 mentions.\nSource: thecatholicherald.com · first seen 2026-12-09T00:15:00Z · GDELT event 1337093923.",
+          "token_count": 108
+        }
+      ]
+    },
+    {
+      "doc_id": "24208788-33ab-5515-b37e-6b84f9da6ae3",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.merimbulanewsweekly.com.au/story/9405932/tougher-stronger-powers-as-big-build-probe-expands/",
+      "title": "2026-12-09: Express intent to meet or negotiate (Melbourne, Victoria, Australia)",
+      "event_date": "2026-12-09",
+      "country_iso2": "AU",
+      "content_sha256": "c350b590752e9ece713eb12c2469bc4f209d00a655966af1ab35755befc1b424",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "f58577f1-60d7-5a70-b872-276ab4122519",
+          "chunk_index": 0,
+          "text": "On 2026-12-09, AUSTRALIA (AUS) and PREMIER (GOV) were involved in \"Express intent to meet or negotiate\" (CAMEO 036) in Melbourne, Victoria, Australia.\nCategory: EXPRESS INTENT TO COOPERATE · Quad class: Verbal Cooperation · Goldstein 4.0 · Average tone -0.67.\nCoverage: 2 sources, 4 articles, 8 mentions.\nSource: merimbulanewsweekly.com.au · first seen 2026-12-09T00:30:00Z · GDELT event 1337095402.",
+          "token_count": 117
+        }
+      ]
+    },
+    {
+      "doc_id": "2ccfdb36-b372-5330-80a7-7f7a2b0cc639",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "http://www.gazettextra.com/news/nation_world/bomb-threat-against-turkish-airliner-closes-airport-in-croatian-capital/article_fb32206e-e6f8-52cb-9fc1-4d8fa16e8c47.html",
+      "title": "2026-12-07: Threaten, not specified below (Turkey)",
+      "event_date": "2026-12-07",
+      "country_iso2": "TR",
+      "content_sha256": "468ffb3243a4fb56a95a110d7f876a14a7431d1f98341c47192ec52ed36b7479",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "ef1ec736-272e-5482-8b89-b845383795d4",
+          "chunk_index": 0,
+          "text": "On 2026-12-07, ISTANBUL (TUR) and TURKISH (TURBUS) were involved in \"Threaten, not specified below\" (CAMEO 130) in Turkey.\nCategory: THREATEN · Quad class: Verbal Conflict · Goldstein -4.4 · Average tone -5.59.\nCoverage: 2 sources, 16 articles, 16 mentions.\nSource: gazettextra.com · first seen 2026-12-07T10:45:00Z · GDELT event 1336800110.",
+          "token_count": 105
+        }
+      ]
+    },
+    {
+      "doc_id": "4084ee50-ebfc-5abe-b02d-870e329bacb9",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.morungexpress.com/tn-congress-hits-out-at-dmk-over-remarks-against-rahul-gandhi",
+      "title": "2026-12-07: Make a visit (Chennai, Tamil Nadu, India)",
+      "event_date": "2026-12-07",
+      "country_iso2": "IN",
+      "content_sha256": "58e9f4d6e47644f7130520e2a9d77da76cfafdfe38c767b4cb4f238d8208bcd1",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "2fd695bb-56ea-5de8-bce9-3e43de7890a9",
+          "chunk_index": 0,
+          "text": "On 2026-12-07, PARLIAMENT (LEG) was targeted in \"Make a visit\" (CAMEO 042) in Chennai, Tamil Nadu, India.\nCategory: CONSULT · Quad class: Verbal Cooperation · Goldstein 1.9 · Average tone -2.67.\nCoverage: 2 sources, 8 articles, 8 mentions.\nSource: morungexpress.com · first seen 2026-12-07T16:00:00Z · GDELT event 1336846648.",
+          "token_count": 102
+        }
+      ]
+    },
+    {
+      "doc_id": "70c42215-2be4-58d1-a38f-8aa0599f253f",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.illawarramercury.com.au/story/9404102/zelenskiy-visits-uk-as-mystery-us-plane-lands-in-moscow/",
+      "title": "2026-12-06: Engage in negotiation (Crimea, Krym, Avtonomna Respublika, Ukraine)",
+      "event_date": "2026-12-06",
+      "country_iso2": "UA",
+      "content_sha256": "f8d93a83169da228719680d6770d16020cde983051353d148cb2f5eac42b7c49",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "791c937a-04af-5c6e-86a6-bff24bf544c2",
+          "chunk_index": 0,
+          "text": "On 2026-12-06, UKRAINIAN (UKR) and UKRAINE (UKRGOV) were involved in \"Engage in negotiation\" (CAMEO 046) in Crimea, Krym, Avtonomna Respublika, Ukraine.\nCategory: CONSULT · Quad class: Verbal Cooperation · Goldstein 7.0 · Average tone -0.39.\nCoverage: 3 sources, 3 articles, 6 mentions.\nSource: illawarramercury.com.au · first seen 2026-12-06T18:45:00Z · GDELT event 1336719534.",
+          "token_count": 124
+        }
+      ]
+    },
+    {
+      "doc_id": "8b157c3f-6c5e-5b55-b3b1-162fcfc70215",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.braintreeandwithamtimes.co.uk/news/national/26798918.herd-bison-rescued-treacherous-forest-swamp-poland/",
+      "title": "2026-12-08: Host a visit (Miroslawiec, Zachodniopomorskie, Poland)",
+      "event_date": "2026-12-08",
+      "country_iso2": "PL",
+      "content_sha256": "82d0a0e9122880faf43a9307e7a3985db65d4e7ad38d36f7e9bad0d6802563ef",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "7849711d-352b-5057-b68d-e14e37b66f2f",
+          "chunk_index": 0,
+          "text": "On 2026-12-08, EUROPE (EUR) was involved in \"Host a visit\" (CAMEO 043) in Miroslawiec, Zachodniopomorskie, Poland.\nCategory: CONSULT · Quad class: Verbal Cooperation · Goldstein 2.8 · Average tone 1.33.\nCoverage: 7 sources, 35 articles, 35 mentions.\nSource: braintreeandwithamtimes.co.uk · first seen 2026-12-08T13:30:00Z · GDELT event 1337007404.",
+          "token_count": 115
+        }
+      ]
+    },
+    {
+      "doc_id": "9676808a-e6ae-58a4-aade-b2540c65651e",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.illawarramercury.com.au/story/9404102/zelenskiy-visits-uk-as-mystery-us-plane-lands-in-moscow/",
+      "title": "2026-12-06: Make a visit (Moscow, Moskva, Russia)",
+      "event_date": "2026-12-06",
+      "country_iso2": "RU",
+      "content_sha256": "8ed26549d068ac8a25967a0c52493d1a758896223d97e56ebbdb67a49509bbdc",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "bbff7609-5943-5d3c-b5af-205e20973fcf",
+          "chunk_index": 0,
+          "text": "On 2026-12-06, MOSCOW (RUS) and A US (USAMIL) were involved in \"Make a visit\" (CAMEO 042) in Moscow, Moskva, Russia.\nCategory: CONSULT · Quad class: Verbal Cooperation · Goldstein 1.9 · Average tone -0.28.\nCoverage: 4 sources, 34 articles, 34 mentions.\nSource: illawarramercury.com.au · first seen 2026-12-06T18:45:00Z · GDELT event 1336719460.",
+          "token_count": 115
+        }
+      ]
+    },
+    {
+      "doc_id": "b09c00f1-c35c-592d-ae69-0b89dd939bc8",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.wokv.com/news/national/thomas-begay-one/ANGW26VEFE7FZNEZXFE357XTHU/",
+      "title": "2026-12-07: Use conventional military force, not specified below (Iwo Jima, Japan (general), Japan)",
+      "event_date": "2026-12-07",
+      "country_iso2": "JP",
+      "content_sha256": "b5fc97f1de72df5485de8c49488551954c3ce4e24811d03795bbcbdbd2783cfb",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "99751b7b-b466-5978-86b5-3f96fb19c13b",
+          "chunk_index": 0,
+          "text": "On 2026-12-07, NAVAJO (nav) was involved in \"Use conventional military force, not specified below\" (CAMEO 190) in Iwo Jima, Japan (general), Japan.\nCategory: FIGHT · Quad class: Material Conflict · Goldstein -10.0 · Average tone 0.52.\nCoverage: 3 sources, 6 articles, 6 mentions.\nSource: wokv.com · first seen 2026-12-07T05:45:00Z · GDELT event 1336766291.",
+          "token_count": 112
+        }
+      ]
+    },
+    {
+      "doc_id": "c067da56-fcca-5654-bd87-9ad31f0c50b6",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://nbcmontana.com/news/nation-world/defense-asks-judge-to-cap-luigi-mangione-sentence-at-25-years-in-ceo-killing",
+      "title": "2026-12-07: Host a visit (New York, United States)",
+      "event_date": "2026-12-07",
+      "country_iso2": "US",
+      "content_sha256": "910dd2df186810e411d224204e07f3c7883b993aa9881908ef7c2a1bfb9ff96e",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "4ffd980c-8345-5f3b-bc6b-d77422cc3cc7",
+          "chunk_index": 0,
+          "text": "On 2026-12-07, UNITED STATES (USACRM) and UNITED STATES (USA) were involved in \"Host a visit\" (CAMEO 043) in New York, United States.\nCategory: CONSULT · Quad class: Verbal Cooperation · Goldstein 2.8 · Average tone -10.68.\nCoverage: 3 sources, 12 articles, 12 mentions.\nSource: nbcmontana.com · first seen 2026-12-07T02:00:00Z · GDELT event 1336750953.",
+          "token_count": 110
+        }
+      ]
+    },
+    {
+      "doc_id": "c18794ae-6c28-5376-87cb-bbb182765222",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.sanews.gov.za/south-africa/r514m-drug-bust-sars-intercepts-cocaine-and-mandrax-hauls-or-tambo",
+      "title": "2026-12-08: Return, release person(s) (South Africa)",
+      "event_date": "2026-12-08",
+      "country_iso2": "ZA",
+      "content_sha256": "66d82f01494eb8519cd166c0c67424367c6fe46568cabc26d14e161b57463a39",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "afb8da48-b817-5c40-88e5-a83d150308a9",
+          "chunk_index": 0,
+          "text": "On 2026-12-08, AFRICA (AFRCOP) and SOUTH AFRICAN (ZAF) were involved in \"Return, release person(s)\" (CAMEO 0841) in South Africa.\nCategory: YIELD · Quad class: Material Cooperation · Goldstein 7.0 · Average tone -4.46.\nCoverage: 2 sources, 4 articles, 4 mentions.\nSource: sanews.gov.za · first seen 2026-12-08T15:15:00Z · GDELT event 1337022700.",
+          "token_count": 110
+        }
+      ]
+    },
+    {
+      "doc_id": "d322572c-59c0-5575-896a-c018a8cbfd1d",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "http://www.goskagit.com/news/world/testimony-begins-in-thailand-trial-of-australian-accused-of-killing-17-year-old-girl/article_09afccbf-803e-5dfa-beb1-c7c6730439ef.html",
+      "title": "2026-12-08: Make a visit (Pattaya, Chon Buri, Thailand)",
+      "event_date": "2026-12-08",
+      "country_iso2": "TH",
+      "content_sha256": "e7c84fd52f048026e090bcf3470f5cbe753c3a0b59cd41da132bc87b6fa3ec95",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "0125062b-9f64-5a85-88c4-7e6700ae3e55",
+          "chunk_index": 0,
+          "text": "On 2026-12-08, POLICE (COP) was targeted in \"Make a visit\" (CAMEO 042) in Pattaya, Chon Buri, Thailand.\nCategory: CONSULT · Quad class: Verbal Cooperation · Goldstein 1.9 · Average tone -6.07.\nCoverage: 2 sources, 8 articles, 8 mentions.\nSource: goskagit.com · first seen 2026-12-08T10:30:00Z · GDELT event 1336980327.",
+          "token_count": 105
+        }
+      ]
+    },
+    {
+      "doc_id": "d636bff1-2227-5b5b-bc5f-a2059dfd3b92",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.maldonandburnhamstandard.co.uk/news/national/uk-today/26799014.typo-closing-uk-stores-2027---full-list-locations/",
+      "title": "2026-12-08: Disapprove, not specified below (Romford, Havering, United Kingdom)",
+      "event_date": "2026-12-08",
+      "country_iso2": "GB",
+      "content_sha256": "560954f228f85dc8cd2d75d1309c8a13c44aec1f9db22f71fa1a4574c6e643c5",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "582d126b-685c-509b-9787-9124a3b6047d",
+          "chunk_index": 0,
+          "text": "On 2026-12-08, UNITED KINGDOM (GBR) and AUSTRALIA (AUS) were involved in \"Disapprove, not specified below\" (CAMEO 110) in Romford, Havering, United Kingdom.\nCategory: DISAPPROVE · Quad class: Verbal Conflict · Goldstein -2.0 · Average tone -0.70.\nCoverage: 2 sources, 4 articles, 4 mentions.\nSource: maldonandburnhamstandard.co.uk · first seen 2026-12-08T14:15:00Z · GDELT event 1337014447.",
+          "token_count": 123
+        }
+      ]
+    },
+    {
+      "doc_id": "ff982c08-5885-5d82-b168-692908f4a150",
+      "tenant_id": "global_public",
+      "access_role": "public",
+      "source_type": "gdelt_event",
+      "source_uri": "https://www.hindustantimes.com/india-news/tamil-nadu-cm-vijay-to-depart-for-oslo-to-take-part-in-2026-nobel-peace-prize-event-101796632301295.html",
+      "title": "2026-12-07: Make a visit (Chennai, Tamil Nadu, India)",
+      "event_date": "2026-12-07",
+      "country_iso2": "IN",
+      "content_sha256": "276fb8fabb508bfe1ca079920882cb14f05c1f838e87fe6d48fbee22908c1ba7",
+      "untrusted_text": true,
+      "is_adversarial": false,
+      "chunks": [
+        {
+          "chunk_id": "75cdf465-7fbe-5553-b9c0-1d0159e19ec7",
+          "chunk_index": 0,
+          "text": "On 2026-12-07, CHENNAI (IND) was targeted in \"Make a visit\" (CAMEO 042) in Chennai, Tamil Nadu, India.\nCategory: CONSULT · Quad class: Verbal Cooperation · Goldstein 1.9 · Average tone 8.70.\nCoverage: 2 sources, 12 articles, 12 mentions.\nSource: hindustantimes.com · first seen 2026-12-07T09:15:00Z · GDELT event 1336788404.",
+          "token_count": 103
+        }
+      ]
+    }
+  ]
+}

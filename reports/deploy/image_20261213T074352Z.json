@@ -1,0 +1,182 @@
+{
+  "schema_version": "1.0",
+  "kind": "deploy_image",
+  "phase": "P8",
+  "generated_at": "2026-12-13T07:43:52.845819+00:00",
+  "image": "gdelt-intel-rag:v1.0",
+  "image_id": "sha256:db5e3bd622dbd7408f7e292433747c42e742e78adcb0edea60887082cfa80b9e",
+  "compressed_content_mb": 1228.8,
+  "uncompressed_layer_sum_mb": 1695.49,
+  "containerd_disk_usage_bytes": 2862725179,
+  "containerd_disk_usage_mb": 2730.11,
+  "uid": 10001,
+  "non_root": true,
+  "has_torch_or_cuda": false,
+  "models_baked_in": true,
+  "layer_count": 27,
+  "layers": [
+    {
+      "id": "sha256:db5e3bd622dbd7408f7e292433747c42e742e78adcb0edea60887082cfa80b9e",
+      "size": "0B",
+      "size_mb": 0.0,
+      "created_by": "CMD [\"api\"]"
+    },
+    {
+      "id": "<missing>",
+      "size": "0B",
+      "size_mb": 0.0,
+      "created_by": "ENTRYPOINT [\"/app/scripts/container_entrypoint.sh\"]"
+    },
+    {
+      "id": "<missing>",
+      "size": "0B",
+      "size_mb": 0.0,
+      "created_by": "HEALTHCHECK &{[\"CMD\" \"/app/.venv/bin/python\" \"-c\" \"import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.getenv(\\\"PORT\\\", \\\"8080\\\")}/health', timeout=3)\"] \"30s\" \"5s\" \"20s\" \"0s\" '\\x0"
+    },
+    {
+      "id": "<missing>",
+      "size": "0B",
+      "size_mb": 0.0,
+      "created_by": "EXPOSE map[8080/tcp:{}]"
+    },
+    {
+      "id": "<missing>",
+      "size": "0B",
+      "size_mb": 0.0,
+      "created_by": "USER 10001:10001"
+    },
+    {
+      "id": "<missing>",
+      "size": "0B",
+      "size_mb": 0.0,
+      "created_by": "ENV PATH=/app/.venv/bin:/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin PYTHONPATH=/app/src PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 FASTEMBED_CACHE_DIR=/opt/fastembed_"
+    },
+    {
+      "id": "<missing>",
+      "size": "12.3kB",
+      "size_mb": 0.012,
+      "created_by": "RUN /bin/sh -c chmod 0755 /app/scripts/container_entrypoint.sh     && chown -R 10001:10001 /app # buildkit"
+    },
+    {
+      "id": "<missing>",
+      "size": "16.4kB",
+      "size_mb": 0.016,
+      "created_by": "COPY --chown=10001:10001 scripts/container_entrypoint.sh ./scripts/container_entrypoint.sh # buildkit"
+    },
+    {
+      "id": "<missing>",
+      "size": "28.7kB",
+      "size_mb": 0.028,
+      "created_by": "COPY --chown=10001:10001 web ./web # buildkit"
+    },
+    {
+      "id": "<missing>",
+      "size": "65.5kB",
+      "size_mb": 0.064,
+      "created_by": "COPY --chown=10001:10001 db ./db # buildkit"
+    },
+    {
+      "id": "<missing>",
+      "size": "61.4kB",
+      "size_mb": 0.06,
+      "created_by": "COPY --chown=10001:10001 data/reference ./data/reference # buildkit"
+    },
+    {
+      "id": "<missing>",
+      "size": "28.7kB",
+      "size_mb": 0.028,
+      "created_by": "COPY --chown=10001:10001 config ./config # buildkit"
+    },
+    {
+      "id": "<missing>",
+      "size": "713kB",
+      "size_mb": 0.696,
+      "created_by": "COPY --chown=10001:10001 src ./src # buildkit"
+    },
+    {
+      "id": "<missing>",
+      "size": "1.2GB",
+      "size_mb": 1228.8,
+      "created_by": "COPY --chown=10001:10001 /opt/fastembed_cache /opt/fastembed_cache # buildkit"
+    },
+    {
+      "id": "<missing>",
+      "size": "306MB",
+      "size_mb": 306.0,
+      "created_by": "COPY --chown=10001:10001 /app/.venv /app/.venv # buildkit"
+    },
+    {
+      "id": "<missing>",
+      "size": "86kB",
+      "size_mb": 0.084,
+      "created_by": "RUN /bin/sh -c groupadd --gid 10001 appuser     && useradd --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin appuser     && mkdir -p /app/.secrets /opt/fastembed_cache # buildkit"
+    },
+    {
+      "id": "<missing>",
+      "size": "8.19kB",
+      "size_mb": 0.008,
+      "created_by": "WORKDIR /app"
+    },
+    {
+      "id": "<missing>",
+      "size": "0B",
+      "size_mb": 0.0,
+      "created_by": "CMD [\"python3\"]"
+    },
+    {
+      "id": "<missing>",
+      "size": "16.4kB",
+      "size_mb": 0.016,
+      "created_by": "RUN /bin/sh -c set -eux;  for src in idle3 pip3 pydoc3 python3 python3-config; do   dst=\"$(echo \"$src\" | tr -d 3)\";   [ -s \"/usr/local/bin/$src\" ];   [ ! -e \"/usr/local/bin/$dst\" ];   ln -svT \"$src\" \""
+    },
+    {
+      "id": "<missing>",
+      "size": "44.7MB",
+      "size_mb": 44.7,
+      "created_by": "RUN /bin/sh -c set -eux;   savedAptMark=\"$(apt-mark showmanual)\";  apt-get update;  apt-get install -y --no-install-recommends   dpkg-dev   g++   gcc   gnupg   libbluetooth-dev   libbz2-dev   libc6-de"
+    },
+    {
+      "id": "<missing>",
+      "size": "0B",
+      "size_mb": 0.0,
+      "created_by": "ENV PYTHON_SHA256=b5796915dc45ff745cfb4e990a7e7c93d6f546328a102ce31448d69ebc37575c"
+    },
+    {
+      "id": "<missing>",
+      "size": "0B",
+      "size_mb": 0.0,
+      "created_by": "ENV PYTHON_VERSION=3.12.16"
+    },
+    {
+      "id": "<missing>",
+      "size": "0B",
+      "size_mb": 0.0,
+      "created_by": "ENV GPG_KEY=7169605F62C751356D054A26A821E680E5FA6305"
+    },
+    {
+      "id": "<missing>",
+      "size": "4.98MB",
+      "size_mb": 4.98,
+      "created_by": "RUN /bin/sh -c set -eux;  apt-get update;  apt-get install -y --no-install-recommends   ca-certificates   netbase   tzdata  ;  apt-get dist-clean # buildkit"
+    },
+    {
+      "id": "<missing>",
+      "size": "0B",
+      "size_mb": 0.0,
+      "created_by": "ENV LANG=C.UTF-8"
+    },
+    {
+      "id": "<missing>",
+      "size": "0B",
+      "size_mb": 0.0,
+      "created_by": "ENV PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+    },
+    {
+      "id": "<missing>",
+      "size": "110MB",
+      "size_mb": 110.0,
+      "created_by": "# debian.sh --arch 'arm64' out/ 'trixie' '@1795392000'"
+    }
+  ],
+  "passed": true
+}

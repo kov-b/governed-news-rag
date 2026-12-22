@@ -1,0 +1,210 @@
+"""API concurrency backpressure semaphore/queue and per-tenant token bucket (§P6.5)."""
+
+from __future__ import annotations
+
+import asyncio
+import math
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+
+import redis.asyncio as aioredis
+from fastapi import HTTPException, status
+from redis.exceptions import RedisError
+
+from gdelt_intel.logging import get_logger
+from gdelt_intel.observability.metrics import record_rate_limit_rejection
+
+_logger = get_logger("gdelt_intel.api.rate_limit")
+
+_RATE_BUCKET_LUA = """
+local key = KEYS[1]
+local now = tonumber(ARGV[1])
+local capacity = tonumber(ARGV[2])
+local refill_per_sec = tonumber(ARGV[3])
+local ttl_sec = tonumber(ARGV[4])
+
+local data = redis.call("HMGET", key, "tokens", "ts")
+local tokens = tonumber(data[1])
+local last_ts = tonumber(data[2])
+if tokens == nil or last_ts == nil then
+    tokens = capacity
+    last_ts = now
+else
+    local elapsed = math.max(0, now - last_ts)
+    tokens = math.min(capacity, tokens + elapsed * refill_per_sec)
+    last_ts = now
+end
+
+if tokens < 1.0 then
+    local retry_after = math.ceil((1.0 - tokens) / math.max(refill_per_sec, 0.001))
+    redis.call("HSET", key, "tokens", tostring(tokens), "ts", tostring(last_ts))
+    redis.call("EXPIRE", key, ttl_sec)
+    return {0, retry_after}
+end
+
+tokens = tokens - 1.0
+redis.call("HSET", key, "tokens", tostring(tokens), "ts", tostring(last_ts))
+redis.call("EXPIRE", key, ttl_sec)
+return {1, 0}
+"""
+
+
+class ConcurrencyGate:
+    """Bounded `asyncio.Semaphore` + bounded wait queue emitting HTTP 429 + `Retry-After`."""
+
+    def __init__(
+        self,
+        *,
+        max_concurrent: int = 16,
+        max_queue_depth: int = 16,
+        queue_timeout_sec: float = 5.0,
+    ) -> None:
+        self._max_concurrent = max(1, max_concurrent)
+        self._max_queue_depth = max(0, max_queue_depth)
+        self._queue_timeout_sec = max(0.01, queue_timeout_sec)
+        self._semaphore = asyncio.Semaphore(self._max_concurrent)
+        self._in_flight = 0
+        self._queued = 0
+
+    @property
+    def max_concurrent(self) -> int:
+        return self._max_concurrent
+
+    @property
+    def in_flight(self) -> int:
+        return self._in_flight
+
+    async def acquire(
+        self,
+        *,
+        active_override: int = 0,
+        on_acquire: Callable[[], None] | None = None,
+        on_release: Callable[[], None] | None = None,
+    ) -> Callable[[], None]:
+        """Acquire a concurrency slot or wait in bounded queue; raise 429 if saturated/timed out."""
+        effective_busy = max(self._in_flight, active_override)
+        if effective_busy >= self._max_concurrent:
+            if self._queued >= self._max_queue_depth:
+                record_rate_limit_rejection("api_concurrency")
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail="Agent concurrency queue full; retry shortly.",
+                    headers={"Retry-After": "5"},
+                )
+
+        # Preserve compatibility with external `app.state.active_runs` saturation checks.
+        if active_override >= self._max_concurrent and self._in_flight < active_override:
+            record_rate_limit_rejection("api_concurrency")
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Agent concurrency limit reached; retry shortly.",
+                headers={"Retry-After": "5"},
+            )
+
+        self._queued += 1
+        try:
+            async with asyncio.timeout(self._queue_timeout_sec):
+                await self._semaphore.acquire()
+        except TimeoutError as exc:
+            record_rate_limit_rejection("api_concurrency")
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Agent concurrency wait timed out; retry shortly.",
+                headers={"Retry-After": "5"},
+            ) from exc
+        finally:
+            self._queued = max(0, self._queued - 1)
+
+        self._in_flight += 1
+        if on_acquire is not None:
+            on_acquire()
+
+        released = False
+
+        def _release() -> None:
+            nonlocal released
+            if not released:
+                released = True
+                self._in_flight = max(0, self._in_flight - 1)
+                self._semaphore.release()
+                if on_release is not None:
+                    on_release()
+
+        return _release
+
+
+@dataclass
+class _MemBucket:
+    tokens: float
+    last_ts: float
+
+
+class TenantTokenBucket:
+    """Per-tenant Redis token bucket with stricter in-memory fallback (`limit // 4`)."""
+
+    def __init__(
+        self,
+        *,
+        redis_client: aioredis.Redis,
+        limit_per_min: int = 120,
+        redis_timeout_sec: float = 0.5,
+    ) -> None:
+        self._redis = redis_client
+        self._limit_per_min = max(1, limit_per_min)
+        self._fallback_limit_per_min = max(1, limit_per_min // 4)
+        self._redis_timeout_sec = redis_timeout_sec
+        self._mem_buckets: dict[str, _MemBucket] = {}
+
+    def _consume_fallback(self, tenant_id: str) -> tuple[bool, int]:
+        now = time.monotonic()
+        cap = float(self._fallback_limit_per_min)
+        rate = cap / 60.0
+        bucket = self._mem_buckets.get(tenant_id)
+        if bucket is None:
+            bucket = _MemBucket(tokens=cap, last_ts=now)
+            self._mem_buckets[tenant_id] = bucket
+        else:
+            elapsed = max(0.0, now - bucket.last_ts)
+            bucket.tokens = min(cap, bucket.tokens + elapsed * rate)
+            bucket.last_ts = now
+
+        if bucket.tokens < 1.0:
+            retry_after = max(1, math.ceil((1.0 - bucket.tokens) / max(rate, 0.001)))
+            return False, retry_after
+        bucket.tokens -= 1.0
+        return True, 0
+
+    async def consume(self, tenant_id: str) -> bool:
+        """Consume 1 token for `tenant_id` (returns True if Redis fallback used) or raise 429."""
+        key = f"tb:v1:{tenant_id}"
+        now = time.time()
+        cap = float(self._limit_per_min)
+        rate = cap / 60.0
+        try:
+            async with asyncio.timeout(self._redis_timeout_sec):
+                res: list[int] = await self._redis.eval(
+                    _RATE_BUCKET_LUA,
+                    1,
+                    key,
+                    str(now),
+                    str(cap),
+                    str(rate),
+                    "120",
+                )
+            allowed = int(res[0]) == 1
+            retry_after = max(1, int(res[1])) if not allowed else 0
+            used_fallback = False
+        except (RedisError, TimeoutError, OSError, ValueError, TypeError) as exc:
+            _logger.warning("tenant_bucket_redis_fallback", tenant_id=tenant_id, error=str(exc))
+            allowed, retry_after = self._consume_fallback(tenant_id)
+            used_fallback = True
+
+        if not allowed:
+            record_rate_limit_rejection("api_tenant")
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Tenant request rate limit exceeded.",
+                headers={"Retry-After": str(retry_after)},
+            )
+        return used_fallback

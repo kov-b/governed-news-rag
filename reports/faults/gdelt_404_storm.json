@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "kind": "fault_test",
+  "phase": "P6",
+  "scenario": "gdelt_404_storm",
+  "generated_at": "2026-12-13T03:25:37.290007+00:00",
+  "expected_behavior": "Consecutive GDELT 404 responses record missing_retry slots in ingestion_slots without raising; gap recovery flips status back to 'ok' once CDN serves 200.",
+  "observed_behavior": "5 storm slots logged missing_retry ([('missing_retry', 1), ('missing_retry', 1), ('missing_retry', 1), ('missing_retry', 1), ('missing_retry', 1)]); recovery returned md5_ok=True, status=ok.",
+  "user_visible_message": "Upstream GDELT slot delayed; gap ledger scheduled retry.",
+  "recovery_time_ms": 9.91,
+  "passed": true
+}

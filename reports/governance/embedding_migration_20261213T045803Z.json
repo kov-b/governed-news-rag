@@ -1,0 +1,87 @@
+{
+  "schema_version": "1.0",
+  "kind": "governance_drill",
+  "drill": "embedding_migration",
+  "phase": "P7",
+  "generated_at": "2026-12-13T04:58:03.875718+00:00",
+  "eval_db": "gdelt_rag_eval",
+  "v1_model": "BAAI/bge-small-en-v1.5",
+  "v1_dim": 384,
+  "v2_model": "BAAI/bge-base-en-v1.5",
+  "v2_dim": 768,
+  "backfill": {
+    "target_model": "BAAI/bge-base-en-v1.5",
+    "target_dim": 768,
+    "chunks_scanned": 3273,
+    "chunks_backfilled": 3273,
+    "elapsed_sec": 321.333,
+    "throughput_chunks_per_sec": 10.19
+  },
+  "storage_before": {
+    "chunks_total_mb": 47.94,
+    "chunks_heap_mb": 8.282,
+    "idx_v1_hnsw_mb": 6.726,
+    "idx_v2_hnsw_mb": 6.3
+  },
+  "storage_after": {
+    "chunks_total_mb": 68.477,
+    "chunks_heap_mb": 8.282,
+    "idx_v1_hnsw_mb": 6.726,
+    "idx_v2_hnsw_mb": 13.418
+  },
+  "storage_delta_mb": 20.537,
+  "shadow_v1": {
+    "answerable_n": 130,
+    "recall_at_5": 0.438462,
+    "recall_at_20": 0.642308,
+    "hit_at_5": 0.530769,
+    "mrr_at_10": 0.390064,
+    "ndcg_at_10": 0.403792,
+    "rbac_leak_count": 0,
+    "latency_ms": {
+      "p50": 25.13,
+      "p95": 52.99,
+      "p99": 77.59
+    }
+  },
+  "shadow_v2": {
+    "answerable_n": 130,
+    "recall_at_5": 0.465385,
+    "recall_at_20": 0.657692,
+    "hit_at_5": 0.553846,
+    "mrr_at_10": 0.37881,
+    "ndcg_at_10": 0.408428,
+    "rbac_leak_count": 0,
+    "latency_ms": {
+      "p50": 38.38,
+      "p95": 65.49,
+      "p99": 108.1
+    }
+  },
+  "paired_delta_v2_vs_v1": {
+    "matched_answerable_n": 130,
+    "recall_at_5_delta": 0.026923,
+    "recall_at_5_ci95": [
+      0.0,
+      0.057692
+    ],
+    "mrr_at_10_delta": -0.011255,
+    "mrr_at_10_ci95": [
+      -0.045502,
+      0.020668
+    ],
+    "hit_at_5_mcnemar_p": 0.453125,
+    "latency_ms_delta": 14.65175,
+    "latency_ms_ci95": [
+      12.551031,
+      16.694578
+    ]
+  },
+  "cutover_and_rollback": {
+    "dual_write_ok": true,
+    "cutover_v2_ok": true,
+    "rollback_v1_ok": true
+  },
+  "decision": "rollback_keep_v1",
+  "passed": true
+}

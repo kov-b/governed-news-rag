@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "kind": "ingest_run",
+  "run_id": "gdelt_backfill_20261209T034306Z",
+  "mode": "backfill",
+  "started_at": "2026-12-09T03:43:06Z",
+  "finished_at": "2026-12-09T03:43:18Z",
+  "funnel": {
+    "slots_attempted": 288,
+    "slots_ok": 288,
+    "slots_missing_retry": 0,
+    "slots_missing_permanent": 0,
+    "md5_failures": 0,
+    "bytes_downloaded": 18387823,
+    "rows_parsed": 291812,
+    "rows_bad": 0,
+    "invalid_utf8_count": 0,
+    "after_significance": 2958,
+    "after_event_id_dedup": 2958,
+    "after_content_dedup": 2958,
+    "selected": 2958,
+    "events_inserted": 0,
+    "inserted": 0,
+    "chunks_inserted": 0,
+    "skipped_existing": 2958,
+    "gkg_titles_found": 0
+  },
+  "token_stats": {
+    "count": 0,
+    "min": 0,
+    "p50": 0.0,
+    "p95": 0.0,
+    "max": 0
+  },
+  "durations_sec": {
+    "fetch": 8.11,
+    "parse": 3.066,
+    "select_and_render": 0.304,
+    "embed": 0.0001,
+    "load": 0.416
+  },
+  "embed_throughput_docs_per_sec": 0.0,
+  "freshness_lag_minutes": -1.69
+}

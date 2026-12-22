@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "kind": "dataset_review",
+  "dataset_version": "1.0.0",
+  "created_at": "2026-12-09T19:50:33Z",
+  "reviewer": "autonomous_audit_v1",
+  "reviewed_count": 120,
+  "accepted_count": 120,
+  "edited_count": 0,
+  "rejected_count": 0,
+  "dev_total": 90,
+  "test_total": 210,
+  "test_audit_categories_covered": [
+    "cross_role_rbac",
+    "cross_tenant_rbac",
+    "false_premise",
+    "unanswerable"
+  ],
+  "test_answerable_sample_count": 40
+}

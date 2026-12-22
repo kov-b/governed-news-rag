@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "kind": "ablation_arm",
+  "arm_id": "D",
+  "description": "HyDE hypothetical document excerpt embedded for dense search + original FTS RRF + rerank",
+  "git_sha": "9d9d46a",
+  "created_at": "2026-12-09T23:22:45Z",
+  "dataset_split": "dev_answerable",
+  "n_answerable": 56,
+  "n_rbac_probes": 14,
+  "elapsed_sec": 347.1,
+  "metrics": {
+    "recall_at_5": 0.526786,
+    "recall_at_20": 0.678571,
+    "hit_at_5": 0.589286,
+    "mrr_at_10": 0.453791,
+    "ndcg_at_10": 0.482869,
+    "context_precision_at_5": 0.127381,
+    "retrieval_latency_ms_p50": 6695.19,
+    "retrieval_latency_ms_p95": 10389.78,
+    "extra_llm_latency_ms_p95": 1023.54,
+    "extra_llm_cost_usd_total": 0.005771,
+    "extra_llm_cost_usd_per_1k": 0.103049,
+    "rbac_leak_count": 0
+  },
+  "ci95": {
+    "recall_at_5": [
+      0.401786,
+      0.642857
+    ],
+    "mrr_at_10": [
+      0.344882,
+      0.56572
+    ],
+    "ndcg_at_10": [
+      0.379018,
+      0.587191
+    ]
+  },
+  "paired_vs_v02b": {
+    "recall_at_5_delta": 0.026786,
+    "recall_at_5_ci95": [
+      -0.017857,
+      0.089286
+    ],
+    "mrr_at_10_delta": 0.006824,
+    "mrr_at_10_ci95": [
+      -0.03869,
+      0.055952
+    ],
+    "ndcg_at_10_delta": 0.01073,
+    "ndcg_at_10_ci95": [
+      -0.0303,
+      0.060534
+    ],
+    "hit_at_5_mcnemar_p": 1.0,
+    "hit_at_5_fail_to_pass": 2,
+    "hit_at_5_pass_to_fail": 1
+  }
+}

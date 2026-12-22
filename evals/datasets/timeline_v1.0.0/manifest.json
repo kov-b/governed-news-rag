@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "dataset_name": "timeline",
+  "dataset_version": "1.0.0",
+  "gold_source": "deterministic_sql",
+  "source_database": "gdelt_rag_eval",
+  "created_at": "2026-12-13T08:33:51Z",
+  "counts": {
+    "total": 40,
+    "dev": 10,
+    "test": 30,
+    "dev_answerable": 8,
+    "dev_empty_window": 2,
+    "test_answerable": 24,
+    "test_empty_window": 6
+  },
+  "sha256": {
+    "dev.jsonl": "2ec6fbc9d997714d2a09d11daaaadab7f35d9bddcd2a70321bf122ca97421379",
+    "test.jsonl": "d9bc3c7b351a4f804ec0e58451e747154e479a4190a98b416a37aa9a5302a1f0"
+  }
+}

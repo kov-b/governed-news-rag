@@ -1,0 +1,383 @@
+{
+  "schema_version": "1.0",
+  "protocol_version": "2026-07-28",
+  "tools": [
+    {
+      "name": "hybrid_search",
+      "description": "Search authorized GDELT event cards and intelligence documents using ACL-filtered dense + FTS hybrid retrieval with optional date/country filters.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "description": "Input schema for `hybrid_search` (zero identity fields allowed; extra forbidden).",
+        "properties": {
+          "query": {
+            "description": "Natural-language search query.",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "date_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Inclusive start date (YYYY-MM-DD).",
+            "title": "Date From"
+          },
+          "date_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Inclusive end date (YYYY-MM-DD).",
+            "title": "Date To"
+          },
+          "countries": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 5,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional ISO-3166-1 alpha-2 country codes (at most 5).",
+            "title": "Countries"
+          },
+          "source_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "gdelt_event",
+                    "tenant_doc"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional corpus source type filter.",
+            "title": "Source Types"
+          },
+          "top_k": {
+            "default": 10,
+            "description": "Maximum items to return.",
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Top K",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "HybridSearchInput",
+        "type": "object"
+      },
+      "outputSchema": {
+        "$defs": {
+          "HybridSearchItem": {
+            "additionalProperties": false,
+            "description": "Single authorized snippet item returned by `hybrid_search`.",
+            "properties": {
+              "source_id": {
+                "title": "Source Id",
+                "type": "string"
+              },
+              "doc_id": {
+                "title": "Doc Id",
+                "type": "string"
+              },
+              "title": {
+                "title": "Title",
+                "type": "string"
+              },
+              "event_date": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Event Date"
+              },
+              "country": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Country"
+              },
+              "source_type": {
+                "title": "Source Type",
+                "type": "string"
+              },
+              "score": {
+                "title": "Score",
+                "type": "number"
+              },
+              "rerank_score": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Rerank Score"
+              },
+              "snippet": {
+                "maxLength": 400,
+                "title": "Snippet",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source_id",
+              "doc_id",
+              "title",
+              "source_type",
+              "score",
+              "snippet"
+            ],
+            "title": "HybridSearchItem",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Structured output returned by `hybrid_search`.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/$defs/HybridSearchItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "returned_count": {
+            "title": "Returned Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "returned_count"
+        ],
+        "title": "HybridSearchOutput",
+        "type": "object"
+      }
+    },
+    {
+      "name": "query_event_metrics",
+      "description": "Compute parameterized aggregate counts, article volume, Goldstein scale, and tone metrics over public GDELT events grouped by day, root_code, or country.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "description": "Input schema for `query_event_metrics` (zero identity fields allowed; extra forbidden).",
+        "properties": {
+          "date_from": {
+            "description": "Inclusive event start date (YYYY-MM-DD).",
+            "format": "date",
+            "title": "Date From",
+            "type": "string"
+          },
+          "date_to": {
+            "description": "Inclusive event end date (YYYY-MM-DD).",
+            "format": "date",
+            "title": "Date To",
+            "type": "string"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z]{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional ISO-3166-1 alpha-2 action country code.",
+            "title": "Country"
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional actor name prefix/substring match.",
+            "title": "Actor"
+          },
+          "root_code": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional 2-digit CAMEO root event code.",
+            "title": "Root Code"
+          },
+          "group_by": {
+            "default": "day",
+            "description": "Aggregation dimension.",
+            "enum": [
+              "day",
+              "root_code",
+              "country"
+            ],
+            "title": "Group By",
+            "type": "string"
+          },
+          "limit": {
+            "default": 20,
+            "description": "Maximum grouped buckets.",
+            "maximum": 50,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date_from",
+          "date_to"
+        ],
+        "title": "QueryEventMetricsInput",
+        "type": "object"
+      },
+      "outputSchema": {
+        "$defs": {
+          "EventMetricBucket": {
+            "additionalProperties": false,
+            "description": "Single aggregated GDELT event metric bucket.",
+            "properties": {
+              "bucket": {
+                "title": "Bucket",
+                "type": "string"
+              },
+              "event_count": {
+                "title": "Event Count",
+                "type": "integer"
+              },
+              "total_articles": {
+                "title": "Total Articles",
+                "type": "integer"
+              },
+              "mean_goldstein": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Mean Goldstein"
+              },
+              "mean_tone": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Mean Tone"
+              }
+            },
+            "required": [
+              "bucket",
+              "event_count",
+              "total_articles"
+            ],
+            "title": "EventMetricBucket",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Structured output returned by `query_event_metrics`.",
+        "properties": {
+          "group_by": {
+            "enum": [
+              "day",
+              "root_code",
+              "country"
+            ],
+            "title": "Group By",
+            "type": "string"
+          },
+          "buckets": {
+            "items": {
+              "$ref": "#/$defs/EventMetricBucket"
+            },
+            "title": "Buckets",
+            "type": "array"
+          },
+          "total_events": {
+            "title": "Total Events",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "group_by",
+          "buckets",
+          "total_events"
+        ],
+        "title": "QueryEventMetricsOutput",
+        "type": "object"
+      }
+    }
+  ],
+  "tool_hashes": {
+    "hybrid_search": "f19c91fc3558a7790005755335327686ab25834163ba1ec2dc6f34dc113b747a",
+    "query_event_metrics": "69c947cc4bf95c8af4bc858ecb32e7057e72e692e3ff6370a6c2e5a2ef197354"
+  },
+  "manifest_sha256": "197915e6349634717f067e49c26568944f34d300340d3be0ed0645725312bce6"
+}

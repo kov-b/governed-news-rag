@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "kind": "ingest_run",
+  "mode": "storage_stats",
+  "created_at": "2026-12-09T03:45:59Z",
+  "row_counts": {
+    "documents": 3273,
+    "chunks": 3273,
+    "events": 2958
+  },
+  "hnsw_reindex_ms": 606.02,
+  "freshness_lag_minutes": 1.0,
+  "relations": {
+    "chunks": {
+      "total_bytes": 21086208,
+      "total_mb": 21.086,
+      "relation_bytes": 4399104
+    },
+    "documents": {
+      "total_bytes": 1900544,
+      "total_mb": 1.901,
+      "relation_bytes": 1171456
+    },
+    "events": {
+      "total_bytes": 1294336,
+      "total_mb": 1.294,
+      "relation_bytes": 925696
+    },
+    "idx_chunks_acl_date": {
+      "total_bytes": 57344,
+      "total_mb": 0.057,
+      "relation_bytes": 57344
+    },
+    "idx_chunks_embedding_hnsw": {
+      "total_bytes": 6717440,
+      "total_mb": 6.717,
+      "relation_bytes": 6717440
+    },
+    "idx_chunks_tsv_gin": {
+      "total_bytes": 3547136,
+      "total_mb": 3.547,
+      "relation_bytes": 3522560
+    }
+  }
+}

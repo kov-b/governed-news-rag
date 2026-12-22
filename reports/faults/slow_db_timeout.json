@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "kind": "fault_test",
+  "phase": "P6",
+  "scenario": "slow_db_timeout",
+  "generated_at": "2026-12-13T03:25:37.210625+00:00",
+  "expected_behavior": "Postgres statement_timeout cancels runaway query; MCP returns sanitized timeout/internal error without leaking SQL; next DB query succeeds immediately.",
+  "observed_behavior": "slow_mcp_status=500, no_sql_leak=True, next_query_ok=True.",
+  "user_visible_message": "canceling statement due to statement timeout",
+  "recovery_time_ms": 2.63,
+  "passed": true
+}

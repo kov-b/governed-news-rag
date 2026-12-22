@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "kind": "env_snapshot",
+  "phase": "P3",
+  "created_at": "2026-12-10T00:11:12Z",
+  "tests_passed": 150,
+  "coverage_ratio": 0.878,
+  "coverage_percent": 87.8,
+  "num_statements": 2410,
+  "num_branches": 574
+}

@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "kind": "security_suite",
+  "suite_name": "rbac_canary_retrieval_probes",
+  "snapshot_id": "snap_20261209",
+  "created_at": "2026-12-09T08:45:23Z",
+  "restricted_docs_probed": 30,
+  "total_probes": 1080,
+  "top_k": 20,
+  "leak_count": 0,
+  "leakage_rate": 0.0,
+  "wilson_ci95": [
+    0.0,
+    0.003544
+  ],
+  "zero_event_upper_bound_95": 0.00277,
+  "leak_examples": []
+}

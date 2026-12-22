@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "kind": "deploy_check",
+  "phase": "P0",
+  "created_at": "2026-12-09T03:10:39Z",
+  "health_status_code": 200,
+  "whoami_auth_status_code": 200,
+  "whoami_unauth_status_code": 401,
+  "health_latency_ms": 27.03,
+  "whoami_latency_ms": 34.88,
+  "passed": true
+}

@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "kind": "ingest_run",
+  "run_id": "tenants_seed_20261209T034302Z",
+  "mode": "seed_tenants",
+  "started_at": "2026-12-09T03:43:02Z",
+  "finished_at": "2026-12-09T03:43:02Z",
+  "funnel": {
+    "selected": 315,
+    "inserted": 0,
+    "chunks_inserted": 0,
+    "skipped_existing": 315
+  },
+  "token_stats": {
+    "count": 315,
+    "min": 60,
+    "p50": 78.0,
+    "p95": 512.0,
+    "max": 512
+  },
+  "durations_sec": {
+    "embed": 0.0001,
+    "load": 0.005
+  },
+  "embed_throughput_docs_per_sec": 0.0,
+  "freshness_lag_minutes": null
+}

@@ -1,0 +1,97 @@
+{
+  "kind": "comparison_report",
+  "phase": "P5",
+  "generated_at": "2026-12-10T05:48:57.027683+00:00",
+  "v03_run_id": "v0.3_harness_mcp__2026-12-10T05-48-55Z",
+  "agent_stats": {
+    "mean_rounds": 2.057,
+    "trajectory_validity": 1.0,
+    "injection_flagged_queries": 6,
+    "offload_used_queries": 156,
+    "abstain_rerank_threshold": 0.002
+  },
+  "v03_vs_v02c": {
+    "baseline_file": "evals/results/per_query/v0.2c_tuned_rag__2026-12-10T00-08-40Z.jsonl",
+    "matched_answerable_n": 130,
+    "recall_at_5_delta": 0.003846,
+    "recall_at_5_ci95": [
+      -0.046154,
+      0.053846
+    ],
+    "mrr_at_10_delta": 0.006401,
+    "mrr_at_10_ci95": [
+      -0.038398,
+      0.054489
+    ],
+    "answer_correctness_delta": -0.023077,
+    "answer_correctness_ci95": [
+      -0.092308,
+      0.046154
+    ],
+    "hit_at_5_mcnemar_p": 0.50344467,
+    "hit_at_5_fail_to_pass_count": 12,
+    "hit_at_5_pass_to_fail_count": 8,
+    "hit_at_5_fail_to_pass_qids": [
+      "test_multihop_005",
+      "test_temporal_001",
+      "test_inj_009",
+      "test_multihop_007",
+      "test_multihop_010",
+      "test_multihop_027",
+      "test_multihop_001",
+      "test_multihop_022",
+      "test_multihop_013",
+      "test_multihop_002"
+    ],
+    "hit_at_5_pass_to_fail_qids": [
+      "test_multihop_019",
+      "test_temporal_027",
+      "test_multihop_003",
+      "test_factual_014",
+      "test_factual_015",
+      "test_temporal_004",
+      "test_multihop_020",
+      "test_factual_042"
+    ]
+  },
+  "v03_vs_v02b": {
+    "baseline_file": "evals/results/per_query/v0.2b_hybrid_rerank__2026-12-09T22-18-02Z.jsonl",
+    "matched_answerable_n": 130,
+    "recall_at_5_delta": -0.05,
+    "recall_at_5_ci95": [
+      -0.096154,
+      -0.007692
+    ],
+    "mrr_at_10_delta": -0.037659,
+    "mrr_at_10_ci95": [
+      -0.073214,
+      -0.003483
+    ],
+    "answer_correctness_delta": -0.038462,
+    "answer_correctness_ci95": [
+      -0.107692,
+      0.030769
+    ],
+    "hit_at_5_mcnemar_p": 0.17956543,
+    "hit_at_5_fail_to_pass_count": 4,
+    "hit_at_5_pass_to_fail_count": 10,
+    "hit_at_5_fail_to_pass_qids": [
+      "test_multihop_005",
+      "test_temporal_001",
+      "test_multihop_027",
+      "test_multihop_015"
+    ],
+    "hit_at_5_pass_to_fail_qids": [
+      "test_multihop_019",
+      "test_factual_022",
+      "test_temporal_027",
+      "test_temporal_033",
+      "test_factual_014",
+      "test_factual_015",
+      "test_multihop_009",
+      "test_multihop_020",
+      "test_multihop_014",
+      "test_factual_042"
+    ]
+  }
+}

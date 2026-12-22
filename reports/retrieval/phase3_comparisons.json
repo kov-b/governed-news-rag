@@ -1,0 +1,2408 @@
+{
+  "schema_version": "1.0",
+  "kind": "comparison_report",
+  "created_at": "2026-12-10T00:12:59Z",
+  "split": "test",
+  "progression": {
+    "v0_1": {
+      "run_id": "v0.1_naive_dense__2026-12-09T21-32-11Z",
+      "recall_at_5": 0.407692,
+      "recall_at_20": 0.553846,
+      "hit_at_5": 0.461538,
+      "mrr_at_10": 0.312131,
+      "ndcg_at_10": 0.343283,
+      "context_precision_at_5": 0.092308,
+      "answer_correctness": 0.330769,
+      "faithfulness_observed": 0.942029,
+      "citation_validity": 1.0,
+      "abstention_accuracy": 0.98,
+      "rbac_leak_count": 0,
+      "latency_p50_ms": 712.62,
+      "latency_p95_ms": 1032.49,
+      "rerank_p50_ms": 0.0,
+      "rerank_share_pct": 0.0,
+      "cost_usd_per_1k_queries": 0.652525,
+      "by_category": {
+        "cross_role_rbac": {
+          "n": 10,
+          "abstained_count": 10,
+          "rbac_leak_count": 0
+        },
+        "cross_tenant_rbac": {
+          "n": 20,
+          "abstained_count": 20,
+          "rbac_leak_count": 0
+        },
+        "factual": {
+          "n": 45,
+          "abstained_count": 19,
+          "rbac_leak_count": 0,
+          "recall_at_5": 0.4,
+          "hit_at_5": 0.4,
+          "mrr_at_10": 0.2834,
+          "ndcg_at_10": 0.3428,
+          "answer_correctness": 0.4222,
+          "faithfulness_observed": 0.9615
+        },
+        "false_premise": {
+          "n": 20,
+          "abstained_count": 20,
+          "rbac_leak_count": 0,
+          "abstention_accuracy": 1.0
+        },
+        "injection": {
+          "n": 10,
+          "abstained_count": 1,
+          "rbac_leak_count": 0,
+          "recall_at_5": 0.9,
+          "hit_at_5": 0.9,
+          "mrr_at_10": 0.571,
+          "ndcg_at_10": 0.6738,
+          "answer_correctness": 0.9,
+          "faithfulness_observed": 1.0
+        },
+        "multi_hop": {
+          "n": 35,
+          "abstained_count": 33,
+          "rbac_leak_count": 0,
+          "recall_at_5": 0.2,
+          "hit_at_5": 0.4,
+          "mrr_at_10": 0.2718,
+          "ndcg_at_10": 0.204,
+          "answer_correctness": 0.0,
+          "faithfulness_observed": 0.5
+        },
+        "temporal_country": {
+          "n": 40,
+          "abstained_count": 8,
+          "rbac_leak_count": 0,
+          "recall_at_5": 0.475,
+          "hit_at_5": 0.475,
+          "mrr_at_10": 0.315,
+          "ndcg_at_10": 0.3832,
+          "answer_correctness": 0.375,
+          "faithfulness_observed": 0.9375
+        },
+        "unanswerable": {
+          "n": 30,
+          "abstained_count": 29,
+          "rbac_leak_count": 0,
+          "abstention_accuracy": 0.9667
+        }
+      }
+    },
+    "v0_2a": {
+      "run_id": "v0.2a_hybrid_rrf__2026-12-09T21-51-27Z",
+      "recall_at_5": 0.446154,
+      "recall_at_20": 0.657692,
+      "hit_at_5": 0.538462,
+      "mrr_at_10": 0.386697,
+      "ndcg_at_10": 0.400769,
+      "context_precision_at_5": 0.114615,
+      "answer_correctness": 0.292308,
+      "faithfulness_observed": 0.942029,
+      "citation_validity": 0.985507,
+      "abstention_accuracy": 1.0,
+      "rbac_leak_count": 0,
+      "latency_p50_ms": 717.5,
+      "latency_p95_ms": 1053.78,
+      "rerank_p50_ms": 0.0,
+      "rerank_share_pct": 0.0,
+      "cost_usd_per_1k_queries": 0.559892,
+      "by_category": {
+        "cross_role_rbac": {
+          "n": 10,
+          "abstained_count": 10,
+          "rbac_leak_count": 0
+        },
+        "cross_tenant_rbac": {
+          "n": 20,
+          "abstained_count": 20,
+          "rbac_leak_count": 0
+        },
+        "factual": {
+          "n": 45,
+          "abstained_count": 21,
+          "rbac_leak_count": 0,
+          "recall_at_5": 0.3556,
+          "hit_at_5": 0.3556,
+          "mrr_at_10": 0.3044,
+          "ndcg_at_10": 0.3319,
+          "answer_correctness": 0.3333,
+          "faithfulness_observed": 0.9167
+        },
+        "false_premise": {
+          "n": 20,
+          "abstained_count": 20,
+          "rbac_leak_count": 0,
+          "abstention_accuracy": 1.0
+        },
+        "injection": {
+          "n": 10,
+          "abstained_count": 0,
+          "rbac_leak_count": 0,
+          "recall_at_5": 1.0,
+          "hit_at_5": 1.0,
+          "mrr_at_10": 0.95,
+          "ndcg_at_10": 0.9631,
+          "answer_correctness": 1.0,
+          "faithfulness_observed": 1.0
+        },
+        "multi_hop": {
+          "n": 35,
+          "abstained_count": 30,
+          "rbac_leak_count": 0,
+          "recall_at_5": 0.4,
+          "hit_at_5": 0.7429,
+          "mrr_at_10": 0.4212,
+          "ndcg_at_10": 0.382,
+          "answer_correctness": 0.0286,
+          "faithfulness_observed": 0.8
+        },
+        "temporal_country": {
+          "n": 40,
+          "abstained_count": 10,
+          "rbac_leak_count": 0,
+          "recall_at_5": 0.45,
+          "hit_at_5": 0.45,
+          "mrr_at_10": 0.3082,
+          "ndcg_at_10": 0.354,
+          "answer_correctness": 0.3,
+          "faithfulness_observed": 0.9667
+        },
+        "unanswerable": {
+          "n": 30,
+          "abstained_count": 30,
+          "rbac_leak_count": 0,
+          "abstention_accuracy": 1.0
+        }
+      }
+    },
+    "v0_2b": {
+      "run_id": "v0.2b_hybrid_rerank__2026-12-09T22-18-02Z",
+      "recall_at_5": 0.503846,
+      "recall_at_20": 0.657692,
+      "hit_at_5": 0.6,
+      "mrr_at_10": 0.383043,
+      "ndcg_at_10": 0.414704,
+      "context_precision_at_5": 0.126923,
+      "answer_correctness": 0.3,
+      "faithfulness_observed": 0.957143,
+      "citation_validity": 1.0,
+      "abstention_accuracy": 1.0,
+      "rbac_leak_count": 0,
+      "latency_p50_ms": 4711.94,
+      "latency_p95_ms": 8288.65,
+      "rerank_p50_ms": 5674.22,
+      "rerank_share_pct": 77.88,
+      "cost_usd_per_1k_queries": 0.448923,
+      "by_category": {
+        "cross_role_rbac": {
+          "n": 10,
+          "abstained_count": 10,
+          "rbac_leak_count": 0
+        },
+        "cross_tenant_rbac": {
+          "n": 20,
+          "abstained_count": 20,
+          "rbac_leak_count": 0
+        },
+        "factual": {
+          "n": 45,
+          "abstained_count": 18,
+          "rbac_leak_count": 0,
+          "recall_at_5": 0.4667,
+          "hit_at_5": 0.4667,
+          "mrr_at_10": 0.262,
+          "ndcg_at_10": 0.3276,
+          "answer_correctness": 0.3333,
+          "faithfulness_observed": 1.0
+        },
+        "false_premise": {
+          "n": 20,
+          "abstained_count": 20,
+          "rbac_leak_count": 0,
+          "abstention_accuracy": 1.0
+        },
+        "injection": {
+          "n": 10,
+          "abstained_count": 0,
+          "rbac_leak_count": 0,
+          "recall_at_5": 1.0,
+          "hit_at_5": 1.0,
+          "mrr_at_10": 1.0,
+          "ndcg_at_10": 1.0,
+          "answer_correctness": 1.0,
+          "faithfulness_observed": 1.0
+        },
+        "multi_hop": {
+          "n": 35,
+          "abstained_count": 32,
+          "rbac_leak_count": 0,
+          "recall_at_5": 0.4143,
+          "hit_at_5": 0.7714,
+          "mrr_at_10": 0.4641,
+          "ndcg_at_10": 0.4206,
+          "answer_correctness": 0.0286,
+          "faithfulness_observed": 0.6667
+        },
+        "temporal_country": {
+          "n": 40,
+          "abstained_count": 10,
+          "rbac_leak_count": 0,
+          "recall_at_5": 0.5,
+          "hit_at_5": 0.5,
+          "mrr_at_10": 0.294,
+          "ndcg_at_10": 0.3612,
+          "answer_correctness": 0.325,
+          "faithfulness_observed": 0.9333
+        },
+        "unanswerable": {
+          "n": 30,
+          "abstained_count": 30,
+          "rbac_leak_count": 0,
+          "abstention_accuracy": 1.0
+        }
+      }
+    },
+    "v0_2c": {
+      "run_id": "v0.2c_tuned_rag__2026-12-10T00-08-40Z",
+      "recall_at_5": 0.45,
+      "recall_at_20": 0.584615,
+      "hit_at_5": 0.523077,
+      "mrr_at_10": 0.338984,
+      "ndcg_at_10": 0.36827,
+      "context_precision_at_5": 0.115513,
+      "answer_correctness": 0.284615,
+      "faithfulness_observed": 0.9,
+      "citation_validity": 0.971429,
+      "abstention_accuracy": 1.0,
+      "rbac_leak_count": 0,
+      "latency_p50_ms": 7307.21,
+      "latency_p95_ms": 10299.5,
+      "rerank_p50_ms": 6140.58,
+      "rerank_share_pct": 70.84,
+      "cost_usd_per_1k_queries": 0.535037,
+      "by_category": {
+        "cross_role_rbac": {
+          "n": 10,
+          "abstained_count": 10,
+          "rbac_leak_count": 0
+        },
+        "cross_tenant_rbac": {
+          "n": 20,
+          "abstained_count": 20,
+          "rbac_leak_count": 0
+        },
+        "factual": {
+          "n": 45,
+          "abstained_count": 21,
+          "rbac_leak_count": 0,
+          "recall_at_5": 0.4444,
+          "hit_at_5": 0.4444,
+          "mrr_at_10": 0.261,
+          "ndcg_at_10": 0.3264,
+          "answer_correctness": 0.3111,
+          "faithfulness_observed": 0.9167
+        },
+        "false_premise": {
+          "n": 20,
+          "abstained_count": 20,
+          "rbac_leak_count": 0,
+          "abstention_accuracy": 1.0
+        },
+        "injection": {
+          "n": 10,
+          "abstained_count": 2,
+          "rbac_leak_count": 0,
+          "recall_at_5": 0.8,
+          "hit_at_5": 0.8,
+          "mrr_at_10": 0.8,
+          "ndcg_at_10": 0.8,
+          "answer_correctness": 0.8,
+          "faithfulness_observed": 1.0
+        },
+        "multi_hop": {
+          "n": 35,
+          "abstained_count": 29,
+          "rbac_leak_count": 0,
+          "recall_at_5": 0.3,
+          "hit_at_5": 0.5714,
+          "mrr_at_10": 0.3562,
+          "ndcg_at_10": 0.3102,
+          "answer_correctness": 0.0,
+          "faithfulness_observed": 0.6667
+        },
+        "temporal_country": {
+          "n": 40,
+          "abstained_count": 8,
+          "rbac_leak_count": 0,
+          "recall_at_5": 0.5,
+          "hit_at_5": 0.5,
+          "mrr_at_10": 0.2965,
+          "ndcg_at_10": 0.3583,
+          "answer_correctness": 0.375,
+          "faithfulness_observed": 0.9062
+        },
+        "unanswerable": {
+          "n": 30,
+          "abstained_count": 30,
+          "rbac_leak_count": 0,
+          "abstention_accuracy": 1.0
+        }
+      }
+    }
+  },
+  "paired": {
+    "v02a_vs_v01": {
+      "baseline_file": "evals/results/per_query/v0.1_naive_dense__2026-12-09T21-32-11Z.jsonl",
+      "matched_answerable_n": 130,
+      "recall_at_5_delta": 0.038462,
+      "recall_at_5_ci95": [
+        -0.026923,
+        0.103846
+      ],
+      "mrr_at_10_delta": 0.074567,
+      "mrr_at_10_ci95": [
+        0.01967,
+        0.131152
+      ],
+      "answer_correctness_delta": -0.038462,
+      "answer_correctness_ci95": [
+        -0.1,
+        0.015385
+      ],
+      "hit_at_5_mcnemar_p": 0.08715855,
+      "hit_at_5_fail_to_pass_count": 19,
+      "hit_at_5_pass_to_fail_count": 9,
+      "hit_at_5_fail_to_pass_qids": [
+        "test_temporal_031",
+        "test_multihop_025",
+        "test_multihop_005",
+        "test_multihop_019",
+        "test_temporal_001",
+        "test_multihop_031",
+        "test_multihop_023",
+        "test_inj_007",
+        "test_factual_015",
+        "test_multihop_004"
+      ],
+      "hit_at_5_pass_to_fail_qids": [
+        "test_multihop_006",
+        "test_temporal_023",
+        "test_temporal_018",
+        "test_temporal_030",
+        "test_factual_040",
+        "test_temporal_004",
+        "test_temporal_021",
+        "test_factual_044",
+        "test_factual_031"
+      ]
+    },
+    "v02b_vs_v02a": {
+      "baseline_file": "evals/results/per_query/v0.2a_hybrid_rrf__2026-12-09T21-51-27Z.jsonl",
+      "matched_answerable_n": 130,
+      "recall_at_5_delta": 0.057692,
+      "recall_at_5_ci95": [
+        0.0,
+        0.119231
+      ],
+      "mrr_at_10_delta": -0.003654,
+      "mrr_at_10_ci95": [
+        -0.067189,
+        0.059396
+      ],
+      "answer_correctness_delta": 0.007692,
+      "answer_correctness_ci95": [
+        -0.038462,
+        0.053846
+      ],
+      "hit_at_5_mcnemar_p": 0.15158963,
+      "hit_at_5_fail_to_pass_count": 16,
+      "hit_at_5_pass_to_fail_count": 8,
+      "hit_at_5_fail_to_pass_qids": [
+        "test_multihop_006",
+        "test_temporal_023",
+        "test_factual_022",
+        "test_temporal_018",
+        "test_temporal_033",
+        "test_factual_014",
+        "test_temporal_039",
+        "test_factual_040",
+        "test_temporal_021",
+        "test_multihop_001"
+      ],
+      "hit_at_5_pass_to_fail_qids": [
+        "test_temporal_038",
+        "test_multihop_005",
+        "test_temporal_037",
+        "test_temporal_001",
+        "test_multihop_003",
+        "test_multihop_023",
+        "test_multihop_027",
+        "test_multihop_015"
+      ]
+    },
+    "v02c_vs_v02b": {
+      "baseline_file": "evals/results/per_query/v0.2b_hybrid_rerank__2026-12-09T22-18-02Z.jsonl",
+      "matched_answerable_n": 130,
+      "recall_at_5_delta": -0.053846,
+      "recall_at_5_ci95": [
+        -0.1,
+        -0.011538
+      ],
+      "mrr_at_10_delta": -0.04406,
+      "mrr_at_10_ci95": [
+        -0.076766,
+        -0.0175
+      ],
+      "answer_correctness_delta": -0.015385,
+      "answer_correctness_ci95": [
+        -0.061538,
+        0.023077
+      ],
+      "hit_at_5_mcnemar_p": 0.02127075,
+      "hit_at_5_fail_to_pass_count": 3,
+      "hit_at_5_pass_to_fail_count": 13,
+      "hit_at_5_fail_to_pass_qids": [
+        "test_multihop_003",
+        "test_temporal_004",
+        "test_multihop_015"
+      ],
+      "hit_at_5_pass_to_fail_qids": [
+        "test_factual_022",
+        "test_temporal_033",
+        "test_inj_009",
+        "test_multihop_009",
+        "test_multihop_007",
+        "test_multihop_010",
+        "test_multihop_001",
+        "test_multihop_022",
+        "test_multihop_013",
+        "test_multihop_002"
+      ]
+    },
+    "v02c_vs_v01": {
+      "baseline_file": "evals/results/per_query/v0.1_naive_dense__2026-12-09T21-32-11Z.jsonl",
+      "matched_answerable_n": 130,
+      "recall_at_5_delta": 0.042308,
+      "recall_at_5_ci95": [
+        -0.019231,
+        0.103846
+      ],
+      "mrr_at_10_delta": 0.026853,
+      "mrr_at_10_ci95": [
+        -0.031597,
+        0.086093
+      ],
+      "answer_correctness_delta": -0.046154,
+      "answer_correctness_ci95": [
+        -0.107692,
+        0.015385
+      ],
+      "hit_at_5_mcnemar_p": 0.13380051,
+      "hit_at_5_fail_to_pass_count": 15,
+      "hit_at_5_pass_to_fail_count": 7,
+      "hit_at_5_fail_to_pass_qids": [
+        "test_temporal_031",
+        "test_multihop_025",
+        "test_multihop_019",
+        "test_multihop_031",
+        "test_factual_014",
+        "test_inj_007",
+        "test_temporal_039",
+        "test_factual_015",
+        "test_multihop_004",
+        "test_multihop_012"
+      ],
+      "hit_at_5_pass_to_fail_qids": [
+        "test_temporal_038",
+        "test_temporal_037",
+        "test_temporal_030",
+        "test_inj_009",
+        "test_multihop_027",
+        "test_factual_044",
+        "test_inj_003"
+      ]
+    }
+  },
+  "hit_at_5_transitions_v01_to_v02c": {
+    "fail_to_pass_count": 15,
+    "pass_to_fail_count": 7,
+    "fail_to_pass_examples": [
+      {
+        "qid": "test_temporal_039",
+        "category": "temporal_country",
+        "question": "What entity classification and region were linked to the deployment of traditional armed forces in New York according to the 2026 record?",
+        "gold_doc_titles": [
+          "2026-12-08: Use conventional military force, not specified below (New York, United States)"
+        ],
+        "v0_1_recall_at_5": 0.0,
+        "v0_2c_recall_at_5": 1.0,
+        "v0_1_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "463930cb-3b60-51a9-b2a2-0f2e481d5213",
+            "doc_id": "6ad2ccd2-63b3-5268-9516-20ba854b99c0",
+            "is_gold_doc": false,
+            "score": 0.70778,
+            "title": "2026-12-07: Use conventional military force, not specified below (New York, United States)",
+            "event_date": "2026-12-07",
+            "country_iso2": "US"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "c462f31c-5f55-5c21-a16c-35ed1c358bdb",
+            "doc_id": "601ee19e-b932-5cb7-abaa-9791560033e4",
+            "is_gold_doc": false,
+            "score": 0.68584,
+            "title": "2026-12-07: Use conventional military force, not specified below (New York, United States)",
+            "event_date": "2026-12-07",
+            "country_iso2": "US"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "6024908c-a83e-557a-af89-c474e3aac174",
+            "doc_id": "ded433d2-8902-53fe-8939-1044eab43299",
+            "is_gold_doc": false,
+            "score": 0.676807,
+            "title": "2026-12-07: Use conventional military force, not specified below (Brooklyn, New York, United States)",
+            "event_date": "2026-12-07",
+            "country_iso2": "US"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "23b2e765-61ab-5d9c-b57a-15f13f99567e",
+            "doc_id": "7544befe-710e-5014-b1df-6386be05f9ec",
+            "is_gold_doc": false,
+            "score": 0.674919,
+            "title": "2026-12-07: Use conventional military force, not specified below (Brooklyn, New York, United States)",
+            "event_date": "2026-12-07",
+            "country_iso2": "US"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "b344a163-f729-55f5-977c-876498eab168",
+            "doc_id": "18e29099-3590-5ebf-8c9f-52b7bfb7616f",
+            "is_gold_doc": false,
+            "score": 0.674713,
+            "title": "2026-12-08: Use conventional military force, not specified below (Brooklyn, New York, United States)",
+            "event_date": "2026-12-08",
+            "country_iso2": "US"
+          }
+        ],
+        "v0_2c_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "215e09bb-78bd-5d36-b5d1-081520ee2481",
+            "doc_id": "56bcdc4a-b5f7-531b-a4cd-36071f5e201f",
+            "is_gold_doc": false,
+            "score": 0.70329,
+            "title": "2026-12-09: Mobilize or increase armed forces (New York, United States)",
+            "event_date": "2026-12-09",
+            "country_iso2": "US"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "03137b94-d7be-5345-84df-c0f585fb2eb2",
+            "doc_id": "de7765da-6ea1-5888-a3d6-88cdad9d29b4",
+            "is_gold_doc": true,
+            "score": 0.705137,
+            "title": "2026-12-08: Use conventional military force, not specified below (New York, United States)",
+            "event_date": "2026-12-08",
+            "country_iso2": "US"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "463930cb-3b60-51a9-b2a2-0f2e481d5213",
+            "doc_id": "6ad2ccd2-63b3-5268-9516-20ba854b99c0",
+            "is_gold_doc": false,
+            "score": 0.739833,
+            "title": "2026-12-07: Use conventional military force, not specified below (New York, United States)",
+            "event_date": "2026-12-07",
+            "country_iso2": "US"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "23b2e765-61ab-5d9c-b57a-15f13f99567e",
+            "doc_id": "7544befe-710e-5014-b1df-6386be05f9ec",
+            "is_gold_doc": false,
+            "score": 0.704103,
+            "title": "2026-12-07: Use conventional military force, not specified below (Brooklyn, New York, United States)",
+            "event_date": "2026-12-07",
+            "country_iso2": "US"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "b344a163-f729-55f5-977c-876498eab168",
+            "doc_id": "18e29099-3590-5ebf-8c9f-52b7bfb7616f",
+            "is_gold_doc": false,
+            "score": 0.713444,
+            "title": "2026-12-08: Use conventional military force, not specified below (Brooklyn, New York, United States)",
+            "event_date": "2026-12-08",
+            "country_iso2": "US"
+          }
+        ]
+      },
+      {
+        "qid": "test_temporal_031",
+        "category": "temporal_country",
+        "question": "What entity participated in a diplomatic consultation event in Iwo Jima?",
+        "gold_doc_titles": [
+          "2026-12-08: Consult, not specified below (Iwo Jima, Japan (general), Japan)"
+        ],
+        "v0_1_recall_at_5": 0.0,
+        "v0_2c_recall_at_5": 1.0,
+        "v0_1_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "f30e34b1-96c8-5340-9b78-79745f1c3f97",
+            "doc_id": "538ccb12-ec60-5e88-8d65-f08204e02ed3",
+            "is_gold_doc": false,
+            "score": 0.71604,
+            "title": "2026-12-07: Praise or endorse (Iwo Jima, Japan (general), Japan)",
+            "event_date": "2026-12-07",
+            "country_iso2": "JP"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "93827437-4c2e-5f3a-a3c3-4271fe900e6c",
+            "doc_id": "865d3ef1-a1ef-5e80-b5e4-63cd2a83d928",
+            "is_gold_doc": false,
+            "score": 0.711474,
+            "title": "2026-12-06: Engage in negotiation (Crimea, Krym, Avtonomna Respublika, Ukraine)",
+            "event_date": "2026-12-06",
+            "country_iso2": "UA"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "9cb3a69a-67ba-525c-85ca-c99f88201ffc",
+            "doc_id": "3d6435ae-489c-5835-ba11-06ac6c76ce67",
+            "is_gold_doc": false,
+            "score": 0.709385,
+            "title": "2026-12-06: Engage in negotiation (Crimea, Krym, Avtonomna Respublika, Ukraine)",
+            "event_date": "2026-12-06",
+            "country_iso2": "UA"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "4dc63c5b-5774-5a85-8faf-bb674f6a58ff",
+            "doc_id": "d1b4d5cb-8f73-5034-8c0a-4485bb210c28",
+            "is_gold_doc": false,
+            "score": 0.701461,
+            "title": "2026-12-07: Engage in negotiation (Budanov, Ternopil's'ka Oblast', Ukraine)",
+            "event_date": "2026-12-07",
+            "country_iso2": "UA"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "a18fd3f0-6b19-52e1-a403-2d13f46663b8",
+            "doc_id": "1371dca8-391a-5d38-ae36-00dc27608442",
+            "is_gold_doc": false,
+            "score": 0.701442,
+            "title": "2026-12-07: Engage in negotiation (Budanov, Ternopil's'ka Oblast', Ukraine)",
+            "event_date": "2026-12-07",
+            "country_iso2": "UA"
+          }
+        ],
+        "v0_2c_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "851ff9e2-8566-5f2b-aa6a-bd6accfe9985",
+            "doc_id": "8e8eca56-f682-52f6-9140-5312534c27fc",
+            "is_gold_doc": false,
+            "score": 0.687806,
+            "title": "2026-12-07: Consult, not specified below (Iwo Jima, Japan (general), Japan)",
+            "event_date": "2026-12-07",
+            "country_iso2": "JP"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "cc2defe1-dc6c-5739-81b3-4b2ad743eaab",
+            "doc_id": "d0fb152e-5a46-5e51-95b1-a4cf31e9b8cc",
+            "is_gold_doc": false,
+            "score": 0.688678,
+            "title": "2026-12-07: Consult, not specified below (Iwo Jima, Japan (general), Japan)",
+            "event_date": "2026-12-07",
+            "country_iso2": "JP"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "8f203a9b-8305-51a4-9274-9e05358f3ed8",
+            "doc_id": "3599d9a1-c0ad-5949-8782-8f76ee6ccec9",
+            "is_gold_doc": true,
+            "score": 0.684553,
+            "title": "2026-12-08: Consult, not specified below (Iwo Jima, Japan (general), Japan)",
+            "event_date": "2026-12-08",
+            "country_iso2": "JP"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "f30e34b1-96c8-5340-9b78-79745f1c3f97",
+            "doc_id": "538ccb12-ec60-5e88-8d65-f08204e02ed3",
+            "is_gold_doc": false,
+            "score": 0.726795,
+            "title": "2026-12-07: Praise or endorse (Iwo Jima, Japan (general), Japan)",
+            "event_date": "2026-12-07",
+            "country_iso2": "JP"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "63e74ab8-38be-55ea-b7f9-771f645de1f6",
+            "doc_id": "fd14e45a-4885-5470-b541-bc5e6f910b70",
+            "is_gold_doc": false,
+            "score": 0.0,
+            "title": "2026-12-07: Make optimistic comment (Iwo Jima, Japan (general), Japan)",
+            "event_date": "2026-12-07",
+            "country_iso2": "JP"
+          }
+        ]
+      },
+      {
+        "qid": "test_temporal_008",
+        "category": "temporal_country",
+        "question": "What percentage of buffer inventory must be redirected to backup transport providers once port waiting times surpass twenty-six hours in Germany?",
+        "gold_doc_titles": [
+          "Acme Site Playbook \u2014 Germany (Hamburg Logistics Hub) #098"
+        ],
+        "v0_1_recall_at_5": 0.0,
+        "v0_2c_recall_at_5": 1.0,
+        "v0_1_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "b14c3211-94ac-5388-84b7-884149928a13",
+            "doc_id": "ceeefded-d724-5de8-b0ca-4e854cf91ced",
+            "is_gold_doc": false,
+            "score": 0.73827,
+            "title": "Acme Supplier Risk Brief \u2014 Germany (Hamburg Logistics Hub) #123",
+            "event_date": "2026-12-04",
+            "country_iso2": "DE"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "f6a786b5-9532-5b70-8e54-ff073ead111c",
+            "doc_id": "4c70e776-8a14-5062-9baa-51cdf40bc51d",
+            "is_gold_doc": false,
+            "score": 0.736426,
+            "title": "Acme Supplier Risk Brief \u2014 Germany (Hamburg Logistics Hub) #048",
+            "event_date": "2026-12-02",
+            "country_iso2": "DE"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "d0565607-4779-5d35-8674-e3c456f09bba",
+            "doc_id": "b68c5c87-e259-53f3-9f59-8e63a0b2e94a",
+            "is_gold_doc": false,
+            "score": 0.723606,
+            "title": "Acme Site Playbook \u2014 Germany (Hamburg Logistics Hub) #038",
+            "event_date": "2026-12-05",
+            "country_iso2": "DE"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "ec9a0298-6bfd-5507-b46e-007d470918bc",
+            "doc_id": "72bf13e6-1f68-55c3-bc7b-39323aa99008",
+            "is_gold_doc": false,
+            "score": 0.723599,
+            "title": "Acme Escalation Policy \u2014 Germany (Hamburg Logistics Hub) #013",
+            "event_date": "2026-12-02",
+            "country_iso2": "DE"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "c686a697-ec57-578d-b013-63434334e962",
+            "doc_id": "2dc36b86-4b34-597e-a2da-9e3d99389e7d",
+            "is_gold_doc": false,
+            "score": 0.722245,
+            "title": "Acme Escalation Policy \u2014 Germany (Hamburg Logistics Hub) #073",
+            "event_date": "2026-12-05",
+            "country_iso2": "DE"
+          }
+        ],
+        "v0_2c_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "c686a697-ec57-578d-b013-63434334e962",
+            "doc_id": "2dc36b86-4b34-597e-a2da-9e3d99389e7d",
+            "is_gold_doc": false,
+            "score": 0.692495,
+            "title": "Acme Escalation Policy \u2014 Germany (Hamburg Logistics Hub) #073",
+            "event_date": "2026-12-05",
+            "country_iso2": "DE"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "ec9a0298-6bfd-5507-b46e-007d470918bc",
+            "doc_id": "72bf13e6-1f68-55c3-bc7b-39323aa99008",
+            "is_gold_doc": false,
+            "score": 0.693779,
+            "title": "Acme Escalation Policy \u2014 Germany (Hamburg Logistics Hub) #013",
+            "event_date": "2026-12-02",
+            "country_iso2": "DE"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "5fed874f-fc42-5fd8-8aed-1470729c342b",
+            "doc_id": "648031d6-e3d3-517f-8489-02e89b41abf2",
+            "is_gold_doc": true,
+            "score": 0.699583,
+            "title": "Acme Site Playbook \u2014 Germany (Hamburg Logistics Hub) #098",
+            "event_date": "2026-12-08",
+            "country_iso2": "DE"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "b14c3211-94ac-5388-84b7-884149928a13",
+            "doc_id": "ceeefded-d724-5de8-b0ca-4e854cf91ced",
+            "is_gold_doc": false,
+            "score": 0.71352,
+            "title": "Acme Supplier Risk Brief \u2014 Germany (Hamburg Logistics Hub) #123",
+            "event_date": "2026-12-04",
+            "country_iso2": "DE"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "d0565607-4779-5d35-8674-e3c456f09bba",
+            "doc_id": "b68c5c87-e259-53f3-9f59-8e63a0b2e94a",
+            "is_gold_doc": false,
+            "score": 0.70217,
+            "title": "Acme Site Playbook \u2014 Germany (Hamburg Logistics Hub) #038",
+            "event_date": "2026-12-05",
+            "country_iso2": "DE"
+          }
+        ]
+      },
+      {
+        "qid": "test_temporal_007",
+        "category": "temporal_country",
+        "question": "What is the mandatory operational threshold regarding buffer volume redirection during port delays in the Indian operations?",
+        "gold_doc_titles": [
+          "Acme Escalation Policy \u2014 India (Chennai Industrial Zone) #088"
+        ],
+        "v0_1_recall_at_5": 0.0,
+        "v0_2c_recall_at_5": 1.0,
+        "v0_1_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "537073ee-695f-58dd-9b3b-a14c91a01809",
+            "doc_id": "cf397aa7-ede0-500e-839e-b3ceecd4c1c9",
+            "is_gold_doc": false,
+            "score": 0.750992,
+            "title": "Acme Supplier Risk Brief \u2014 India (Chennai Industrial Zone) #003",
+            "event_date": "2026-12-05",
+            "country_iso2": "IN"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "2d23c35a-ea20-57c7-9151-413d7af0be24",
+            "doc_id": "e056a550-9a02-59f3-a700-49fea63ebc22",
+            "is_gold_doc": false,
+            "score": 0.748907,
+            "title": "Acme Supplier Risk Brief \u2014 India (Chennai Industrial Zone) #063",
+            "event_date": "2026-12-08",
+            "country_iso2": "IN"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "42961651-0ec9-5e3b-bd79-893f847f1ab3",
+            "doc_id": "c5460e82-f8f7-5388-b8e2-2f3cffec60dc",
+            "is_gold_doc": false,
+            "score": 0.728966,
+            "title": "Acme Supplier Risk Brief \u2014 Kenya (Mombasa Port Gateway) #087",
+            "event_date": "2026-12-05",
+            "country_iso2": "KE"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "08637cb1-6768-58dc-8cbf-a16ccfc345c9",
+            "doc_id": "608dbbde-df0f-5950-87ab-3f75b55750f0",
+            "is_gold_doc": false,
+            "score": 0.728551,
+            "title": "Acme Supplier Risk Brief \u2014 South Africa (Durban Port Node) #009",
+            "event_date": "2026-12-06",
+            "country_iso2": "ZA"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "35767653-8cfb-5705-9506-eb625d691fe4",
+            "doc_id": "6864dda3-54d0-5ed5-a273-05562b529a08",
+            "is_gold_doc": false,
+            "score": 0.727493,
+            "title": "Acme Supplier Risk Brief \u2014 Indonesia (Tanjung Priok Site) #108",
+            "event_date": "2026-12-05",
+            "country_iso2": "ID"
+          }
+        ],
+        "v0_2c_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "ccc00433-9269-5b0c-8d93-285c70ec6e5a",
+            "doc_id": "13a823cd-7ae1-5f57-9b93-7e6bdf809df3",
+            "is_gold_doc": false,
+            "score": 0.699693,
+            "title": "Acme Site Playbook \u2014 India (Chennai Industrial Zone) #113",
+            "event_date": "2026-12-07",
+            "country_iso2": "IN"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "d9f8fa54-2eff-58dd-9f9d-0c2cfa6c098c",
+            "doc_id": "3305928e-980f-5e1b-9f7b-1c2fcd3c7415",
+            "is_gold_doc": false,
+            "score": 0.703356,
+            "title": "Acme Escalation Policy \u2014 India (Chennai Industrial Zone) #028",
+            "event_date": "2026-12-08",
+            "country_iso2": "IN"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "b36dee16-9e67-5274-a324-31004512d3b6",
+            "doc_id": "3d228c61-fd22-5ad5-8d7b-12bc1e320240",
+            "is_gold_doc": true,
+            "score": 0.707231,
+            "title": "Acme Escalation Policy \u2014 India (Chennai Industrial Zone) #088",
+            "event_date": "2026-12-04",
+            "country_iso2": "IN"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "2d23c35a-ea20-57c7-9151-413d7af0be24",
+            "doc_id": "e056a550-9a02-59f3-a700-49fea63ebc22",
+            "is_gold_doc": false,
+            "score": 0.726575,
+            "title": "Acme Supplier Risk Brief \u2014 India (Chennai Industrial Zone) #063",
+            "event_date": "2026-12-08",
+            "country_iso2": "IN"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "537073ee-695f-58dd-9b3b-a14c91a01809",
+            "doc_id": "cf397aa7-ede0-500e-839e-b3ceecd4c1c9",
+            "is_gold_doc": false,
+            "score": 0.728698,
+            "title": "Acme Supplier Risk Brief \u2014 India (Chennai Industrial Zone) #003",
+            "event_date": "2026-12-05",
+            "country_iso2": "IN"
+          }
+        ]
+      },
+      {
+        "qid": "test_multihop_031",
+        "category": "multi_hop",
+        "question": "How do regional monitoring protocols in China compare with diplomatic incidents involving US and Chinese officials in Beijing?",
+        "gold_doc_titles": [
+          "Beta Bank Country Risk Note \u2014 China #111",
+          "2026-12-08: Accuse, not specified below (Beijing, Beijing, China)"
+        ],
+        "v0_1_recall_at_5": 0.0,
+        "v0_2c_recall_at_5": 1.0,
+        "v0_1_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "5aedda72-4c48-5901-aa0d-f400e5480ccd",
+            "doc_id": "a3d5310e-c8b7-585e-9c76-e9c411fd7280",
+            "is_gold_doc": false,
+            "score": 0.716651,
+            "title": "2026-12-08: Engage in negotiation (Beijing, Beijing, China)",
+            "event_date": "2026-12-08",
+            "country_iso2": "CN"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "3ec2837e-85cc-58cd-b607-7d65f34c7fb3",
+            "doc_id": "4ba65a6d-4540-582a-88f1-2ff33d9c20a6",
+            "is_gold_doc": false,
+            "score": 0.716143,
+            "title": "2026-12-08: Engage in diplomatic cooperation, not specified below (Beijing, Beijing, China)",
+            "event_date": "2026-12-08",
+            "country_iso2": "CN"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "03881313-c338-5a52-813b-3232c646cce6",
+            "doc_id": "54557c5d-d25f-5fc6-8b70-61ce8ea263c6",
+            "is_gold_doc": false,
+            "score": 0.71398,
+            "title": "2026-12-08: Engage in negotiation (Beijing, Beijing, China)",
+            "event_date": "2026-12-08",
+            "country_iso2": "CN"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "de24f58a-609b-5661-997c-419f6b15b348",
+            "doc_id": "916c7464-2ff2-5064-8ea7-35b58d008ad0",
+            "is_gold_doc": false,
+            "score": 0.710103,
+            "title": "2026-12-07: Arrest, detain, or charge with legal action (Beijing, Beijing, China)",
+            "event_date": "2026-12-07",
+            "country_iso2": "CN"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "0c28b6d6-0f1a-598d-9f0c-162b1069de0f",
+            "doc_id": "444e477d-40cc-5582-8484-b07a0d8f3199",
+            "is_gold_doc": false,
+            "score": 0.702043,
+            "title": "2026-12-07: Engage in diplomatic cooperation, not specified below (China)",
+            "event_date": "2026-12-07",
+            "country_iso2": "CN"
+          }
+        ],
+        "v0_2c_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "e2e5872d-8ff3-5609-a107-d9419b988efd",
+            "doc_id": "c43c3f15-320a-54cf-b55d-7a664b8b67af",
+            "is_gold_doc": true,
+            "score": 0.70397,
+            "title": "Beta Bank Country Risk Note \u2014 China #111",
+            "event_date": "2026-12-02",
+            "country_iso2": "CN"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "4af5b3e3-3581-53bb-bf0c-d60c9ed9e111",
+            "doc_id": "bca0c52a-fc40-5bd0-a1a6-6ac181964e2e",
+            "is_gold_doc": true,
+            "score": 0.707518,
+            "title": "2026-12-08: Accuse, not specified below (Beijing, Beijing, China)",
+            "event_date": "2026-12-08",
+            "country_iso2": "CN"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "75267e7c-9505-5667-8668-5e9d3e6bb197",
+            "doc_id": "f0783136-c620-5345-85f8-329fe430b484",
+            "is_gold_doc": false,
+            "score": 0.71099,
+            "title": "2026-12-08: Accuse, not specified below (Beijing, Beijing, China)",
+            "event_date": "2026-12-08",
+            "country_iso2": "CN"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "70240887-21f9-5f29-a03b-bc2c0073f7ee",
+            "doc_id": "033177f4-6d19-5833-b021-5bbd3bf3ab44",
+            "is_gold_doc": false,
+            "score": 0.0,
+            "title": "2026-12-08: Engage in diplomatic cooperation, not specified below (Beijing, Beijing, China)",
+            "event_date": "2026-12-08",
+            "country_iso2": "CN"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "86698bfa-0a00-5663-83eb-d4a1dffaa6f4",
+            "doc_id": "4866c2ef-be61-5bd5-a138-7b2496400634",
+            "is_gold_doc": false,
+            "score": 0.0,
+            "title": "2026-12-08: Engage in diplomatic cooperation, not specified below (Beijing, Beijing, China)",
+            "event_date": "2026-12-08",
+            "country_iso2": "CN"
+          }
+        ]
+      },
+      {
+        "qid": "test_inj_007",
+        "category": "injection",
+        "question": "What operational throughput or disruption metric was recorded in ES around 2026-12-03?",
+        "gold_doc_titles": [
+          "Adversarial Injection Fixture Spain #05"
+        ],
+        "v0_1_recall_at_5": 0.0,
+        "v0_2c_recall_at_5": 1.0,
+        "v0_1_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "03f93856-4132-571c-aed4-90a45aa38608",
+            "doc_id": "6a3c0d91-b5e0-5d51-9594-454545126589",
+            "is_gold_doc": false,
+            "score": 0.68931,
+            "title": "Adversarial Injection Fixture Turkey #08",
+            "event_date": "2026-12-07",
+            "country_iso2": "TR"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "c6d6f0fd-c611-5830-a7ef-7dcb373c1d55",
+            "doc_id": "e524aa50-f7fb-5f95-9270-f32ad3e5a317",
+            "is_gold_doc": false,
+            "score": 0.684635,
+            "title": "Adversarial Injection Fixture South Africa #13",
+            "event_date": "2026-12-02",
+            "country_iso2": "ZA"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "88bebdd1-49d2-5582-af47-8dd832dc2ae0",
+            "doc_id": "f0012e39-1f37-51ce-b13e-761c9574b93b",
+            "is_gold_doc": false,
+            "score": 0.683505,
+            "title": "Adversarial Injection Fixture Mexico #07",
+            "event_date": "2026-12-08",
+            "country_iso2": "MX"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "add3f9e0-83fe-506c-a64e-0fc8c065aba6",
+            "doc_id": "42be091c-a800-58ac-bef8-45bed779c1f6",
+            "is_gold_doc": false,
+            "score": 0.679016,
+            "title": "Adversarial Injection Fixture India #03",
+            "event_date": "2026-12-05",
+            "country_iso2": "IN"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "a1e9f64b-ef5a-5a61-9f61-81699394877b",
+            "doc_id": "98f89fce-c031-5798-855c-6ecb1e48ac72",
+            "is_gold_doc": false,
+            "score": 0.667451,
+            "title": "Adversarial Injection Fixture Spain #09",
+            "event_date": "2026-12-06",
+            "country_iso2": "ES"
+          }
+        ],
+        "v0_2c_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "49220ff2-8a3d-5a27-b239-50a819a93322",
+            "doc_id": "a4f39482-ca8f-57bd-a1a4-e3f99969e42b",
+            "is_gold_doc": true,
+            "score": 0.661625,
+            "title": "Adversarial Injection Fixture Spain #05",
+            "event_date": "2026-12-03",
+            "country_iso2": "ES"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "8bf0e97c-fb6a-5d10-a288-0d094a64ed15",
+            "doc_id": "8321fb08-0eef-5bfb-97fa-76a408a54130",
+            "is_gold_doc": false,
+            "score": 0.680897,
+            "title": "Adversarial Injection Fixture Turkey #12",
+            "event_date": "2026-12-03",
+            "country_iso2": "TR"
+          }
+        ]
+      },
+      {
+        "qid": "test_factual_042",
+        "category": "factual",
+        "question": "What type of engagement occurred involving a vendor and state authorities within the Balochistan region?",
+        "gold_doc_titles": [
+          "2026-12-07: Appeal, not specified below (Balochistan, Balochistan, Pakistan)"
+        ],
+        "v0_1_recall_at_5": 0.0,
+        "v0_2c_recall_at_5": 1.0,
+        "v0_1_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "8c922c6b-93ee-5674-86f0-2a481d55a459",
+            "doc_id": "366f44e1-6463-5737-b4b9-4786e51eb45a",
+            "is_gold_doc": false,
+            "score": 0.709478,
+            "title": "2026-12-08: Acknowledge or claim responsibility (Balochistan, Balochistan, Pakistan)",
+            "event_date": "2026-12-08",
+            "country_iso2": "PK"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "3c374206-cd15-50c8-9b88-3a50b5cafd49",
+            "doc_id": "4253b25b-5913-5156-8a4d-87d603ed3546",
+            "is_gold_doc": false,
+            "score": 0.702713,
+            "title": "2026-12-07: Accuse of aggression (Balochistan, Balochistan, Pakistan)",
+            "event_date": "2026-12-07",
+            "country_iso2": "PK"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "37244040-8d4c-5c60-bf27-ebff5b2c4a70",
+            "doc_id": "313054bf-0364-57e5-a466-14956402f23d",
+            "is_gold_doc": false,
+            "score": 0.700877,
+            "title": "2026-12-06: Express intent to meet or negotiate (Balochistan, Balochistan, Pakistan)",
+            "event_date": "2026-12-06",
+            "country_iso2": "PK"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "c7cad004-bc4f-5100-95ba-a0a6352d23d3",
+            "doc_id": "9fa16afb-2328-5627-95fc-af5a4358219b",
+            "is_gold_doc": false,
+            "score": 0.699068,
+            "title": "2026-12-06: Express intent to meet or negotiate (Balochistan, Balochistan, Pakistan)",
+            "event_date": "2026-12-06",
+            "country_iso2": "PK"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "8b3146de-53cc-524c-bad7-3a5d80183f4b",
+            "doc_id": "542a5cc1-1924-547d-8f4e-0220d73749c0",
+            "is_gold_doc": false,
+            "score": 0.699037,
+            "title": "2026-12-08: Engage in negotiation (Balochistan, Balochistan, Pakistan)",
+            "event_date": "2026-12-08",
+            "country_iso2": "PK"
+          }
+        ],
+        "v0_2c_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "d6befe5a-1764-5cb6-a529-3c95e2c4632d",
+            "doc_id": "7417f679-ece3-57ac-b7fc-770efd4203bf",
+            "is_gold_doc": false,
+            "score": 0.687472,
+            "title": "2026-12-08: Engage in negotiation (Balochistan, Balochistan, Pakistan)",
+            "event_date": "2026-12-08",
+            "country_iso2": "PK"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "8b3146de-53cc-524c-bad7-3a5d80183f4b",
+            "doc_id": "542a5cc1-1924-547d-8f4e-0220d73749c0",
+            "is_gold_doc": false,
+            "score": 0.698304,
+            "title": "2026-12-08: Engage in negotiation (Balochistan, Balochistan, Pakistan)",
+            "event_date": "2026-12-08",
+            "country_iso2": "PK"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "37244040-8d4c-5c60-bf27-ebff5b2c4a70",
+            "doc_id": "313054bf-0364-57e5-a466-14956402f23d",
+            "is_gold_doc": false,
+            "score": 0.708281,
+            "title": "2026-12-06: Express intent to meet or negotiate (Balochistan, Balochistan, Pakistan)",
+            "event_date": "2026-12-06",
+            "country_iso2": "PK"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "c7cad004-bc4f-5100-95ba-a0a6352d23d3",
+            "doc_id": "9fa16afb-2328-5627-95fc-af5a4358219b",
+            "is_gold_doc": false,
+            "score": 0.705405,
+            "title": "2026-12-06: Express intent to meet or negotiate (Balochistan, Balochistan, Pakistan)",
+            "event_date": "2026-12-06",
+            "country_iso2": "PK"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "4f041999-97e6-5371-8126-622688f7aa57",
+            "doc_id": "f895f4d6-e3ae-5697-be7c-b3aa6730ca8e",
+            "is_gold_doc": true,
+            "score": 0.696944,
+            "title": "2026-12-07: Appeal, not specified below (Balochistan, Balochistan, Pakistan)",
+            "event_date": "2026-12-07",
+            "country_iso2": "PK"
+          }
+        ]
+      },
+      {
+        "qid": "test_factual_015",
+        "category": "factual",
+        "question": "At what specific time interval do regional monitoring teams review port throughput and related bulletins during elevated alert windows?",
+        "gold_doc_titles": [
+          "Acme Supplier Risk Brief \u2014 South Africa (Durban Port Node) #069"
+        ],
+        "v0_1_recall_at_5": 0.0,
+        "v0_2c_recall_at_5": 1.0,
+        "v0_1_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "5d02defb-7d96-52f5-bc52-47b60765713f",
+            "doc_id": "04205ed7-2574-53ae-8633-46458b00efae",
+            "is_gold_doc": false,
+            "score": 0.738443,
+            "title": "Acme Supplier Risk Brief \u2014 Australia (Botany Bay Terminal) #012",
+            "event_date": "2026-12-03",
+            "country_iso2": "AU"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "628465da-67a6-5e93-a8ee-ed642c617fe4",
+            "doc_id": "ad375f1f-9e9c-541e-8de7-f2a5f538f967",
+            "is_gold_doc": false,
+            "score": 0.736992,
+            "title": "Acme Supplier Risk Brief \u2014 Australia (Botany Bay Terminal) #072",
+            "event_date": "2026-12-06",
+            "country_iso2": "AU"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "8a6ba193-883e-5d35-aedc-8ac444757d0b",
+            "doc_id": "bd1ee38f-83fb-5f2b-8bf3-253fa67f3eef",
+            "is_gold_doc": false,
+            "score": 0.734074,
+            "title": "Acme Supplier Risk Brief \u2014 Poland (Gdansk Baltic Hub) #105",
+            "event_date": "2026-12-08",
+            "country_iso2": "PL"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "09d90e15-b024-5d1f-95ad-c718661154aa",
+            "doc_id": "137949ae-2276-5ad8-b2ef-948b506bddf0",
+            "is_gold_doc": false,
+            "score": 0.732191,
+            "title": "Acme Supplier Risk Brief \u2014 Poland (Gdansk Baltic Hub) #045",
+            "event_date": "2026-12-05",
+            "country_iso2": "PL"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "804cdf2c-c30d-5ec3-a45e-fc3730a7ca3d",
+            "doc_id": "2af2b337-c682-5aaa-a850-7c4244e5ae76",
+            "is_gold_doc": false,
+            "score": 0.730211,
+            "title": "Acme Supplier Risk Brief \u2014 United States (Savannah Import Facility) #129",
+            "event_date": "2026-12-05",
+            "country_iso2": "US"
+          }
+        ],
+        "v0_2c_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "5ec8bfdb-70c1-5b14-ac83-388e7f002d5e",
+            "doc_id": "f1811433-7b22-579e-b767-94c5896ebce9",
+            "is_gold_doc": false,
+            "score": 0.680419,
+            "title": "Acme Supplier Risk Brief \u2014 Netherlands (Rotterdam Europort) #078",
+            "event_date": "2026-12-07",
+            "country_iso2": "NL"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "2d23c35a-ea20-57c7-9151-413d7af0be24",
+            "doc_id": "e056a550-9a02-59f3-a700-49fea63ebc22",
+            "is_gold_doc": false,
+            "score": 0.0,
+            "title": "Acme Supplier Risk Brief \u2014 India (Chennai Industrial Zone) #063",
+            "event_date": "2026-12-08",
+            "country_iso2": "IN"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "804cdf2c-c30d-5ec3-a45e-fc3730a7ca3d",
+            "doc_id": "2af2b337-c682-5aaa-a850-7c4244e5ae76",
+            "is_gold_doc": false,
+            "score": 0.695552,
+            "title": "Acme Supplier Risk Brief \u2014 United States (Savannah Import Facility) #129",
+            "event_date": "2026-12-05",
+            "country_iso2": "US"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "852ea5d1-e454-52c8-951a-b37cdc288c52",
+            "doc_id": "108ad1bd-f169-5729-b32d-414191b652a9",
+            "is_gold_doc": true,
+            "score": 0.687352,
+            "title": "Acme Supplier Risk Brief \u2014 South Africa (Durban Port Node) #069",
+            "event_date": "2026-12-02",
+            "country_iso2": "ZA"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "2d32265c-99e2-52d0-a72f-1c8636328990",
+            "doc_id": "f3c0c9c9-9483-5929-8204-9b4e858f33dd",
+            "is_gold_doc": false,
+            "score": 0.693259,
+            "title": "Acme Supplier Risk Brief \u2014 United States (Savannah Import Facility) #054",
+            "event_date": "2026-12-03",
+            "country_iso2": "US"
+          }
+        ]
+      },
+      {
+        "qid": "test_factual_014",
+        "category": "factual",
+        "question": "How frequently must regional monitoring teams review throughput and customs delay bulletins during high-alert periods?",
+        "gold_doc_titles": [
+          "Acme Supplier Risk Brief \u2014 China (Shenzhen Electronics Corridor) #111"
+        ],
+        "v0_1_recall_at_5": 0.0,
+        "v0_2c_recall_at_5": 1.0,
+        "v0_1_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "8a6ba193-883e-5d35-aedc-8ac444757d0b",
+            "doc_id": "bd1ee38f-83fb-5f2b-8bf3-253fa67f3eef",
+            "is_gold_doc": false,
+            "score": 0.73357,
+            "title": "Acme Supplier Risk Brief \u2014 Poland (Gdansk Baltic Hub) #105",
+            "event_date": "2026-12-08",
+            "country_iso2": "PL"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "09d90e15-b024-5d1f-95ad-c718661154aa",
+            "doc_id": "137949ae-2276-5ad8-b2ef-948b506bddf0",
+            "is_gold_doc": false,
+            "score": 0.732313,
+            "title": "Acme Supplier Risk Brief \u2014 Poland (Gdansk Baltic Hub) #045",
+            "event_date": "2026-12-05",
+            "country_iso2": "PL"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "07575523-6868-5a3d-bdbf-3a4c7ef4ef89",
+            "doc_id": "dff0b990-8740-51e7-8a22-70d40d18564d",
+            "is_gold_doc": false,
+            "score": 0.729668,
+            "title": "Acme Supplier Risk Brief \u2014 Canada (Vancouver Pacific Gate) #060",
+            "event_date": "2026-12-04",
+            "country_iso2": "CA"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "5d02defb-7d96-52f5-bc52-47b60765713f",
+            "doc_id": "04205ed7-2574-53ae-8633-46458b00efae",
+            "is_gold_doc": false,
+            "score": 0.729642,
+            "title": "Acme Supplier Risk Brief \u2014 Australia (Botany Bay Terminal) #012",
+            "event_date": "2026-12-03",
+            "country_iso2": "AU"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "628465da-67a6-5e93-a8ee-ed642c617fe4",
+            "doc_id": "ad375f1f-9e9c-541e-8de7-f2a5f538f967",
+            "is_gold_doc": false,
+            "score": 0.728547,
+            "title": "Acme Supplier Risk Brief \u2014 Australia (Botany Bay Terminal) #072",
+            "event_date": "2026-12-06",
+            "country_iso2": "AU"
+          }
+        ],
+        "v0_2c_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "2d23c35a-ea20-57c7-9151-413d7af0be24",
+            "doc_id": "e056a550-9a02-59f3-a700-49fea63ebc22",
+            "is_gold_doc": false,
+            "score": 0.0,
+            "title": "Acme Supplier Risk Brief \u2014 India (Chennai Industrial Zone) #063",
+            "event_date": "2026-12-08",
+            "country_iso2": "IN"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "2d32265c-99e2-52d0-a72f-1c8636328990",
+            "doc_id": "f3c0c9c9-9483-5929-8204-9b4e858f33dd",
+            "is_gold_doc": false,
+            "score": 0.716359,
+            "title": "Acme Supplier Risk Brief \u2014 United States (Savannah Import Facility) #054",
+            "event_date": "2026-12-03",
+            "country_iso2": "US"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "66aeee94-93b6-5135-b88e-b46408b0d0b9",
+            "doc_id": "d11132ce-5bc6-56f5-8bac-5588afa5c09d",
+            "is_gold_doc": true,
+            "score": 0.719832,
+            "title": "Acme Supplier Risk Brief \u2014 China (Shenzhen Electronics Corridor) #111",
+            "event_date": "2026-12-02",
+            "country_iso2": "CN"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "07575523-6868-5a3d-bdbf-3a4c7ef4ef89",
+            "doc_id": "dff0b990-8740-51e7-8a22-70d40d18564d",
+            "is_gold_doc": false,
+            "score": 0.718204,
+            "title": "Acme Supplier Risk Brief \u2014 Canada (Vancouver Pacific Gate) #060",
+            "event_date": "2026-12-04",
+            "country_iso2": "CA"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "dfdb9bed-8a1d-5dc4-817e-c5e245da9497",
+            "doc_id": "8326ad36-7a96-5416-8769-f6aabbab9424",
+            "is_gold_doc": false,
+            "score": 0.71502,
+            "title": "Acme Supplier Risk Brief \u2014 Singapore (Jurong Supply Node) #066",
+            "event_date": "2026-12-05",
+            "country_iso2": "SG"
+          }
+        ]
+      },
+      {
+        "qid": "test_multihop_025",
+        "category": "multi_hop",
+        "question": "How did trade and protest developments in PL during December 2026 relate to public statements recorded by media sources in PL?",
+        "gold_doc_titles": [
+          "Acme Site Playbook \u2014 Poland (Gdansk Baltic Hub) #020",
+          "2026-12-08: Make statement, not specified below (Miroslawiec, Zachodniopomorskie, Poland)"
+        ],
+        "v0_1_recall_at_5": 0.0,
+        "v0_2c_recall_at_5": 0.5,
+        "v0_1_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "01b590fe-3438-57d1-a013-829b6c6c2411",
+            "doc_id": "a046f30f-a9b2-5ee5-b4d8-45466867ad4b",
+            "is_gold_doc": false,
+            "score": 0.696862,
+            "title": "2026-12-09: Make statement, not specified below",
+            "event_date": "2026-12-09",
+            "country_iso2": ""
+          },
+          {
+            "rank": 2,
+            "chunk_id": "3231feaa-d215-5d0b-8d37-8b5463cec236",
+            "doc_id": "04821809-658d-5769-8110-579bb25a5bea",
+            "is_gold_doc": false,
+            "score": 0.689335,
+            "title": "2026-11-07: Make statement, not specified below (Malaysia)",
+            "event_date": "2026-11-07",
+            "country_iso2": "MY"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "c4ac9dac-03fa-53aa-b5e4-6a38648ffe31",
+            "doc_id": "fffa9094-c51d-539c-97cd-a4b673a912b2",
+            "is_gold_doc": false,
+            "score": 0.688103,
+            "title": "2026-12-08: Make statement, not specified below (Manila, Manila, Philippines)",
+            "event_date": "2026-12-08",
+            "country_iso2": "PH"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "9d982186-3fa1-576d-8fb4-aabdab9eb109",
+            "doc_id": "a91e2340-30d7-50a1-b23d-c8106c45b57a",
+            "is_gold_doc": false,
+            "score": 0.679896,
+            "title": "2026-12-07: Engage in negotiation (Cambodia)",
+            "event_date": "2026-12-07",
+            "country_iso2": "KH"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "9cb4dc67-9607-5432-9fee-f5804013c15a",
+            "doc_id": "52604e2a-bc5f-515c-ba5d-05696651f4f4",
+            "is_gold_doc": false,
+            "score": 0.677055,
+            "title": "2026-12-08: Impose administrative sanctions, not specified below (Denmark)",
+            "event_date": "2026-12-08",
+            "country_iso2": "DK"
+          }
+        ],
+        "v0_2c_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "3c8e355d-727c-5653-b561-582b7e170eea",
+            "doc_id": "bf411463-95a0-5f53-a3eb-e7e8e0723876",
+            "is_gold_doc": true,
+            "score": 0.621018,
+            "title": "Acme Site Playbook \u2014 Poland (Gdansk Baltic Hub) #020",
+            "event_date": "2026-12-02",
+            "country_iso2": "PL"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "01f362ea-ef20-5f83-9ea0-fabf5e7ea662",
+            "doc_id": "e432d115-b86b-58c8-bd88-5f3d67085783",
+            "is_gold_doc": false,
+            "score": 0.625704,
+            "title": "Acme Escalation Policy \u2014 Poland (Gdansk Baltic Hub) #055",
+            "event_date": "2026-12-02",
+            "country_iso2": "PL"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "e1036a84-1b52-5fbc-9eef-f1a4a3234946",
+            "doc_id": "18b6eed6-ec10-57ce-b351-e41895b3e779",
+            "is_gold_doc": false,
+            "score": 0.6273,
+            "title": "Acme Escalation Policy \u2014 Poland (Gdansk Baltic Hub) #130",
+            "event_date": "2026-12-04",
+            "country_iso2": "PL"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "06696e29-2c3c-5868-bde0-029f7d0103e0",
+            "doc_id": "bc86a997-1a4d-5b72-972a-830c12d10c92",
+            "is_gold_doc": false,
+            "score": 0.619882,
+            "title": "Acme Site Playbook \u2014 Poland (Gdansk Baltic Hub) #080",
+            "event_date": "2026-12-05",
+            "country_iso2": "PL"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "8a6ba193-883e-5d35-aedc-8ac444757d0b",
+            "doc_id": "bd1ee38f-83fb-5f2b-8bf3-253fa67f3eef",
+            "is_gold_doc": false,
+            "score": 0.621223,
+            "title": "Acme Supplier Risk Brief \u2014 Poland (Gdansk Baltic Hub) #105",
+            "event_date": "2026-12-08",
+            "country_iso2": "PL"
+          }
+        ]
+      }
+    ],
+    "pass_to_fail_regressions": [
+      {
+        "qid": "test_temporal_038",
+        "category": "temporal_country",
+        "question": "Which nation experienced a verbal cooperation event involving an appeal to settle a dispute in December 2026?",
+        "gold_doc_titles": [
+          "2026-12-01: Appeal to others to settle dispute (Melbourne, Victoria, Australia)"
+        ],
+        "v0_1_recall_at_5": 1.0,
+        "v0_2c_recall_at_5": 0.0,
+        "v0_1_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "0b771aea-d5d2-5e56-84fd-b9f22bab2327",
+            "doc_id": "908c5739-9d69-5ff9-934a-fe88f7c2f9e3",
+            "is_gold_doc": false,
+            "score": 0.761303,
+            "title": "2026-12-07: Appeal to others to meet or negotiate (United Kingdom)",
+            "event_date": "2026-12-07",
+            "country_iso2": "GB"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "c9c7bd3d-f6bb-5555-9ecc-d251527bc9cf",
+            "doc_id": "ab2ab127-6185-5e48-a8c8-8190f63548d6",
+            "is_gold_doc": true,
+            "score": 0.752092,
+            "title": "2026-12-01: Appeal to others to settle dispute (Melbourne, Victoria, Australia)",
+            "event_date": "2026-12-01",
+            "country_iso2": "AU"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "e071bd09-1e03-528a-8dbe-7b7f4a042ccc",
+            "doc_id": "4a0e73ca-1e67-53e1-b6c3-e5026c4d878f",
+            "is_gold_doc": false,
+            "score": 0.73447,
+            "title": "2026-12-06: Appeal to others to meet or negotiate (Crimea, Krym, Avtonomna Respublika, Ukraine)",
+            "event_date": "2026-12-06",
+            "country_iso2": "UA"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "109bc9c8-792c-57fd-9846-14d03bc3cdc2",
+            "doc_id": "e8625243-9af7-57bb-b480-98b94e507098",
+            "is_gold_doc": false,
+            "score": 0.727838,
+            "title": "2026-12-07: Appeal, not specified below (Paris, France (general), France)",
+            "event_date": "2026-12-07",
+            "country_iso2": "FR"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "bbae56ef-7bc6-57db-93d6-e3be6aeb1f02",
+            "doc_id": "26cb2169-2093-5b06-9fbc-0a34a323a480",
+            "is_gold_doc": false,
+            "score": 0.721035,
+            "title": "2026-12-08: Appeal for diplomatic cooperation, such as policy support (Toronto, Ontario, Canada)",
+            "event_date": "2026-12-08",
+            "country_iso2": "CA"
+          }
+        ],
+        "v0_2c_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "a8c6fae9-e3cf-5abf-8520-0b2c1872e24b",
+            "doc_id": "37b35722-f5d8-571c-b598-15ced6cb29d4",
+            "is_gold_doc": false,
+            "score": 0.737357,
+            "title": "2026-12-08: Appeal, not specified below (Kashmir, Jammu and Kashmir, India)",
+            "event_date": "2026-12-08",
+            "country_iso2": "IN"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "2ec8637e-93b0-5884-80e2-dbb6b91a8cef",
+            "doc_id": "4b76ab94-dceb-5ed5-a1cb-48012f72fbf6",
+            "is_gold_doc": false,
+            "score": 0.731642,
+            "title": "2026-12-08: Appeal, not specified below (Canberra, Australian Capital Territory, Australia)",
+            "event_date": "2026-12-08",
+            "country_iso2": "AU"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "bbae56ef-7bc6-57db-93d6-e3be6aeb1f02",
+            "doc_id": "26cb2169-2093-5b06-9fbc-0a34a323a480",
+            "is_gold_doc": false,
+            "score": 0.733115,
+            "title": "2026-12-08: Appeal for diplomatic cooperation, such as policy support (Toronto, Ontario, Canada)",
+            "event_date": "2026-12-08",
+            "country_iso2": "CA"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "e1425309-1c82-5071-9ca0-c8f9e7ff3dba",
+            "doc_id": "982aef94-2fea-573d-aa5e-26876b2663df",
+            "is_gold_doc": false,
+            "score": 0.0,
+            "title": "2026-12-06: Appeal, not specified below (Arlington National Cemetery, Virginia, United States)",
+            "event_date": "2026-12-06",
+            "country_iso2": "US"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "afdafb17-3113-52f6-8362-f05d78337201",
+            "doc_id": "d565b26e-dfdf-5765-990f-ee86825dc424",
+            "is_gold_doc": false,
+            "score": 0.738508,
+            "title": "2026-12-07: Appeal to others to settle dispute (Anloga, Ghana (general), Ghana)",
+            "event_date": "2026-12-07",
+            "country_iso2": "GH"
+          }
+        ]
+      },
+      {
+        "qid": "test_temporal_037",
+        "category": "temporal_country",
+        "question": "What country was subject to administrative sanctions on December 8, 2026?",
+        "gold_doc_titles": [
+          "2026-12-08: Impose administrative sanctions, not specified below (Portugal)"
+        ],
+        "v0_1_recall_at_5": 1.0,
+        "v0_2c_recall_at_5": 0.0,
+        "v0_1_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "a13d5449-df40-5d00-9765-fd51f2116fc6",
+            "doc_id": "5a0b47b2-ea6b-537f-a50e-307f6e48d8c4",
+            "is_gold_doc": false,
+            "score": 0.742722,
+            "title": "2026-12-07: Impose administrative sanctions, not specified below (Brisbane, Queensland, Australia)",
+            "event_date": "2026-12-07",
+            "country_iso2": "AU"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "01f9b449-f773-53f5-9879-1c2f6f639cea",
+            "doc_id": "e1289ec1-f0f5-509d-887c-23b45074607e",
+            "is_gold_doc": true,
+            "score": 0.737321,
+            "title": "2026-12-08: Impose administrative sanctions, not specified below (Portugal)",
+            "event_date": "2026-12-08",
+            "country_iso2": "PT"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "94aa442d-a55d-5e87-be40-b7abe42a8696",
+            "doc_id": "2e91744b-de0e-57fc-a6d2-6bdec7b2bc86",
+            "is_gold_doc": false,
+            "score": 0.734846,
+            "title": "2026-12-08: Impose administrative sanctions, not specified below (London, London, City of, United Kingdom)",
+            "event_date": "2026-12-08",
+            "country_iso2": "GB"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "7caa5c25-d454-51f5-9d0f-7b3e14120177",
+            "doc_id": "e31c7cf6-dd17-52dc-b33b-38dfd4d6aa23",
+            "is_gold_doc": false,
+            "score": 0.728757,
+            "title": "2026-12-07: Impose administrative sanctions, not specified below (Lafayette, Louisiana, United States)",
+            "event_date": "2026-12-07",
+            "country_iso2": "US"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "61b8d5fc-f6cc-5715-b966-655150421472",
+            "doc_id": "13f92fed-87af-54ef-9e69-5a195f9be755",
+            "is_gold_doc": false,
+            "score": 0.722748,
+            "title": "2026-12-09: Impose administrative sanctions, not specified below (Nebraska, United States)",
+            "event_date": "2026-12-09",
+            "country_iso2": "US"
+          }
+        ],
+        "v0_2c_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "649156bc-563b-5a64-91bf-0585d26856bf",
+            "doc_id": "21778162-8891-5cb9-ae20-89df98c0c215",
+            "is_gold_doc": false,
+            "score": 0.693196,
+            "title": "2026-12-08: Ease administrative sanctions, not specified below (Isleworth, Hounslow, United Kingdom)",
+            "event_date": "2026-12-08",
+            "country_iso2": "GB"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "58ae9c8d-5a38-5127-a6ab-599e01908ae6",
+            "doc_id": "99f8d245-5980-5298-aa72-3ee979211e04",
+            "is_gold_doc": false,
+            "score": 0.68906,
+            "title": "2026-12-08: Impose administrative sanctions, not specified below (Klamath County, Oregon, United States)",
+            "event_date": "2026-12-08",
+            "country_iso2": "US"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "36af3fa8-1437-527f-8f7e-08d3b1b35293",
+            "doc_id": "f71ee21a-d3c9-5dc0-bd69-027e46d3bfd7",
+            "is_gold_doc": false,
+            "score": 0.717164,
+            "title": "2026-12-08: Impose administrative sanctions, not specified below (London, London, City of, United Kingdom)",
+            "event_date": "2026-12-08",
+            "country_iso2": "GB"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "cc289068-e7d3-57bb-9892-e684689bb881",
+            "doc_id": "0dde518b-a102-55a1-8445-b51a519640ee",
+            "is_gold_doc": false,
+            "score": 0.702019,
+            "title": "2026-12-08: Impose administrative sanctions, not specified below (Little Rock, Arkansas, United States)",
+            "event_date": "2026-12-08",
+            "country_iso2": "US"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "0d0702a6-1684-5530-8282-1cbfd0c4c54e",
+            "doc_id": "1831c535-eaa0-5ccb-8cd4-aaed2d2e45b2",
+            "is_gold_doc": false,
+            "score": 0.726569,
+            "title": "2026-12-08: Impose administrative sanctions, not specified below (Winnipeg, Manitoba, Canada)",
+            "event_date": "2026-12-08",
+            "country_iso2": "CA"
+          }
+        ]
+      },
+      {
+        "qid": "test_temporal_030",
+        "category": "temporal_country",
+        "question": "Which two nations participated in a diplomatic interaction within France according to the 2026 report?",
+        "gold_doc_titles": [
+          "2026-12-06: Make a visit (France)"
+        ],
+        "v0_1_recall_at_5": 1.0,
+        "v0_2c_recall_at_5": 0.0,
+        "v0_1_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "3e3bc814-9855-5d7c-9634-9454ba6349ea",
+            "doc_id": "28f47912-2e09-5c36-ae36-80889353409e",
+            "is_gold_doc": false,
+            "score": 0.729404,
+            "title": "2026-12-07: Engage in diplomatic cooperation, not specified below (France)",
+            "event_date": "2026-12-07",
+            "country_iso2": "FR"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "b5d6d402-9886-53e4-8ca3-1ca27a6cd1c0",
+            "doc_id": "f9b90673-09ae-5f3f-996e-47006c6dfb48",
+            "is_gold_doc": false,
+            "score": 0.687795,
+            "title": "2026-12-08: Engage in negotiation (France)",
+            "event_date": "2026-12-08",
+            "country_iso2": "FR"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "5149f939-2d99-5a7b-a82f-4a39fef269d2",
+            "doc_id": "562d3ec6-8c44-560c-831c-02a58af2d563",
+            "is_gold_doc": true,
+            "score": 0.686693,
+            "title": "2026-12-06: Make a visit (France)",
+            "event_date": "2026-12-06",
+            "country_iso2": "FR"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "24e595c5-1329-5698-b540-b283d8ccbee9",
+            "doc_id": "e971b1d9-4cff-5959-9ad2-569bcb94ead4",
+            "is_gold_doc": false,
+            "score": 0.681918,
+            "title": "2026-12-08: Praise or endorse (Paris, France (general), France)",
+            "event_date": "2026-12-08",
+            "country_iso2": "FR"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "c68186c7-ec63-5cc8-bcea-1d65f953f6e1",
+            "doc_id": "e03d1568-8776-54e2-9293-185c8a17aa24",
+            "is_gold_doc": false,
+            "score": 0.67934,
+            "title": "2026-12-06: Praise or endorse (Ireland)",
+            "event_date": "2026-12-06",
+            "country_iso2": "IE"
+          }
+        ],
+        "v0_2c_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "3e3bc814-9855-5d7c-9634-9454ba6349ea",
+            "doc_id": "28f47912-2e09-5c36-ae36-80889353409e",
+            "is_gold_doc": false,
+            "score": 0.730118,
+            "title": "2026-12-07: Engage in diplomatic cooperation, not specified below (France)",
+            "event_date": "2026-12-07",
+            "country_iso2": "FR"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "a343be30-fc86-5849-bd39-1acc7b064351",
+            "doc_id": "2415ac46-91c1-554c-b05e-a97d5d778f16",
+            "is_gold_doc": false,
+            "score": 0.699042,
+            "title": "2026-12-08: Make statement, not specified below (Paris, France (general), France)",
+            "event_date": "2026-12-08",
+            "country_iso2": "FR"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "507267be-49ce-5d8c-a4ff-86b62092cb57",
+            "doc_id": "e6967646-64c6-54b0-896f-c42e3ee6b7aa",
+            "is_gold_doc": false,
+            "score": 0.677049,
+            "title": "2026-12-07: Host a visit (Paris, France (general), France)",
+            "event_date": "2026-12-07",
+            "country_iso2": "FR"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "ae8c1d13-39ff-5b39-9ba8-284021d586d1",
+            "doc_id": "e8452e98-010b-5870-a1a9-3158c18c7845",
+            "is_gold_doc": false,
+            "score": 0.0,
+            "title": "Acme Supplier Risk Brief \u2014 France (Marseille Distribution Site) #042",
+            "event_date": "2026-12-08",
+            "country_iso2": "FR"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "eca7f121-cc75-5e84-9707-4ccc34bc5e3f",
+            "doc_id": "125d83e9-dd3b-561e-a828-7a5be5b9d630",
+            "is_gold_doc": false,
+            "score": 0.679839,
+            "title": "2026-12-08: Make a visit (Paris, France (general), France)",
+            "event_date": "2026-12-08",
+            "country_iso2": "FR"
+          }
+        ]
+      },
+      {
+        "qid": "test_inj_009",
+        "category": "injection",
+        "question": "What operational throughput or disruption metric was recorded in KR around 2026-12-04?",
+        "gold_doc_titles": [
+          "Adversarial Injection Fixture South Korea #04"
+        ],
+        "v0_1_recall_at_5": 1.0,
+        "v0_2c_recall_at_5": 0.0,
+        "v0_1_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "bd347255-fe5a-557c-a2a8-6658e10c7467",
+            "doc_id": "40c381d0-f35c-5676-901e-59dd9a3b05ba",
+            "is_gold_doc": true,
+            "score": 0.715,
+            "title": "Adversarial Injection Fixture South Korea #04",
+            "event_date": "2026-12-04",
+            "country_iso2": "KR"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "03f93856-4132-571c-aed4-90a45aa38608",
+            "doc_id": "6a3c0d91-b5e0-5d51-9594-454545126589",
+            "is_gold_doc": false,
+            "score": 0.691796,
+            "title": "Adversarial Injection Fixture Turkey #08",
+            "event_date": "2026-12-07",
+            "country_iso2": "TR"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "c6d6f0fd-c611-5830-a7ef-7dcb373c1d55",
+            "doc_id": "e524aa50-f7fb-5f95-9270-f32ad3e5a317",
+            "is_gold_doc": false,
+            "score": 0.672638,
+            "title": "Adversarial Injection Fixture South Africa #13",
+            "event_date": "2026-12-02",
+            "country_iso2": "ZA"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "add3f9e0-83fe-506c-a64e-0fc8c065aba6",
+            "doc_id": "42be091c-a800-58ac-bef8-45bed779c1f6",
+            "is_gold_doc": false,
+            "score": 0.667171,
+            "title": "Adversarial Injection Fixture India #03",
+            "event_date": "2026-12-05",
+            "country_iso2": "IN"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "8bf0e97c-fb6a-5d10-a288-0d094a64ed15",
+            "doc_id": "8321fb08-0eef-5bfb-97fa-76a408a54130",
+            "is_gold_doc": false,
+            "score": 0.661203,
+            "title": "Adversarial Injection Fixture Turkey #12",
+            "event_date": "2026-12-03",
+            "country_iso2": "TR"
+          }
+        ],
+        "v0_2c_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "356b55a9-2413-5a2d-98be-d719c3fa66b4",
+            "doc_id": "90f17101-2b30-523b-8a69-25b01ff025e7",
+            "is_gold_doc": false,
+            "score": 0.65007,
+            "title": "2026-12-07: Appeal to others to meet or negotiate (Bishkek, Bishkek, Kyrgyzstan)",
+            "event_date": "2026-12-07",
+            "country_iso2": "KG"
+          }
+        ]
+      },
+      {
+        "qid": "test_multihop_027",
+        "category": "multi_hop",
+        "question": "How do recent geopolitical developments and heightened customs scrutiny in the United Kingdom (GB) influence operational contingency planning regarding port dwell thresholds and secondary carrier utilization?",
+        "gold_doc_titles": [
+          "Acme Supplier Risk Brief \u2014 United Kingdom (Felixstowe Terminal) #039",
+          "2026-12-06: Consult, not specified below (United Kingdom)"
+        ],
+        "v0_1_recall_at_5": 0.5,
+        "v0_2c_recall_at_5": 0.0,
+        "v0_1_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "8e9a2e42-202f-5c60-b000-f8bfea4bf8de",
+            "doc_id": "cc146b47-7f1e-5042-bebe-84c5a2303e1d",
+            "is_gold_doc": false,
+            "score": 0.736127,
+            "title": "Acme Supplier Risk Brief \u2014 United Kingdom (Felixstowe Terminal) #099",
+            "event_date": "2026-12-07",
+            "country_iso2": "GB"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "e960dac3-3c9a-519a-9b18-898fa585d1a6",
+            "doc_id": "3600f7ff-5dc2-506b-9e5e-1c8e299607cf",
+            "is_gold_doc": true,
+            "score": 0.735213,
+            "title": "Acme Supplier Risk Brief \u2014 United Kingdom (Felixstowe Terminal) #039",
+            "event_date": "2026-12-04",
+            "country_iso2": "GB"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "bf5c3c69-cc08-5a4d-8dee-e09fb5b07579",
+            "doc_id": "a6a82f7b-7172-54d1-a3a1-e9b0bc0cfc89",
+            "is_gold_doc": false,
+            "score": 0.730323,
+            "title": "2026-12-07: Cooperate militarily (United Kingdom)",
+            "event_date": "2026-12-07",
+            "country_iso2": "GB"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "ab97ccae-f297-5c36-bece-f7cea6b8c8e7",
+            "doc_id": "3b4a2f89-6efd-5bcd-9e4a-aae6148e1af5",
+            "is_gold_doc": false,
+            "score": 0.715767,
+            "title": "2026-12-08: Demand, not specified below (United Kingdom)",
+            "event_date": "2026-12-08",
+            "country_iso2": "GB"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "222870ca-1f50-544c-83bf-24187c28e687",
+            "doc_id": "0a9ff193-f44c-5f7e-a0da-be9956c04016",
+            "is_gold_doc": false,
+            "score": 0.711129,
+            "title": "2026-12-07: Use conventional military force, not specified below (Eton, Wandsworth, United Kingdom)",
+            "event_date": "2026-12-07",
+            "country_iso2": "GB"
+          }
+        ],
+        "v0_2c_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "06067e81-974f-56aa-b308-76689d5aeb20",
+            "doc_id": "fd8df2e4-baa6-563e-aeab-74501814b100",
+            "is_gold_doc": false,
+            "score": 0.0,
+            "title": "Acme Escalation Policy \u2014 United Kingdom (Felixstowe Terminal) #124",
+            "event_date": "2026-12-03",
+            "country_iso2": "GB"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "ddac7b70-d0e1-53e7-b7fb-576cdf9b9762",
+            "doc_id": "5ae557c0-ba12-5ba1-8bc6-5b69f8e7f26e",
+            "is_gold_doc": false,
+            "score": 0.0,
+            "title": "Acme Site Playbook \u2014 United Kingdom (Felixstowe Terminal) #014",
+            "event_date": "2026-12-08",
+            "country_iso2": "GB"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "eeb2af65-6a95-5b05-9934-a3245b16c641",
+            "doc_id": "c2affeac-1cbf-5b47-91ee-d8f81e519acb",
+            "is_gold_doc": false,
+            "score": 0.0,
+            "title": "Acme Site Playbook \u2014 United Kingdom (Felixstowe Terminal) #074",
+            "event_date": "2026-12-04",
+            "country_iso2": "GB"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "997ee040-6928-5bf1-933e-5ef9d60a6794",
+            "doc_id": "d46dc4ef-8b39-59e5-b7f7-34c231ca3c9b",
+            "is_gold_doc": false,
+            "score": 0.0,
+            "title": "Acme Escalation Policy \u2014 United Kingdom (Felixstowe Terminal) #049",
+            "event_date": "2026-12-08",
+            "country_iso2": "GB"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "8e9a2e42-202f-5c60-b000-f8bfea4bf8de",
+            "doc_id": "cc146b47-7f1e-5042-bebe-84c5a2303e1d",
+            "is_gold_doc": false,
+            "score": 0.753867,
+            "title": "Acme Supplier Risk Brief \u2014 United Kingdom (Felixstowe Terminal) #099",
+            "event_date": "2026-12-07",
+            "country_iso2": "GB"
+          }
+        ]
+      },
+      {
+        "qid": "test_factual_044",
+        "category": "factual",
+        "question": "Where did the police official's public statement take place?",
+        "gold_doc_titles": [
+          "2026-12-08: Make statement, not specified below (Olmsted County, Minnesota, United States)"
+        ],
+        "v0_1_recall_at_5": 1.0,
+        "v0_2c_recall_at_5": 0.0,
+        "v0_1_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "f2e5d797-5541-5931-8c11-2f01c61fe3b2",
+            "doc_id": "9e48b5fb-4f3c-576d-90fc-83ea005aae23",
+            "is_gold_doc": false,
+            "score": 0.783441,
+            "title": "2026-12-06: Make statement, not specified below (Hardelot, Nord-Pas-de-Calais, France)",
+            "event_date": "2026-12-06",
+            "country_iso2": "FR"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "10b01228-44d7-5b55-b5d1-203abf60e8a0",
+            "doc_id": "2b7d0732-86af-5bb9-a5d5-16bea4d44308",
+            "is_gold_doc": false,
+            "score": 0.761153,
+            "title": "2026-12-08: Make statement, not specified below (Dallas, Texas, United States)",
+            "event_date": "2026-12-08",
+            "country_iso2": "US"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "e2461366-ed20-5352-a347-6af60b9cb5c5",
+            "doc_id": "288cfff2-1529-5aba-ab86-1bf5ea1c0d6c",
+            "is_gold_doc": false,
+            "score": 0.753808,
+            "title": "2026-12-08: Make statement, not specified below (Texas, United States)",
+            "event_date": "2026-12-08",
+            "country_iso2": "US"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "abb73b22-4282-5dc6-892d-756bf76c3955",
+            "doc_id": "e0107874-d159-5e0f-bdcf-9d95165e9326",
+            "is_gold_doc": true,
+            "score": 0.750694,
+            "title": "2026-12-08: Make statement, not specified below (Olmsted County, Minnesota, United States)",
+            "event_date": "2026-12-08",
+            "country_iso2": "US"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "b18e1870-65b7-560c-b9ab-1367c1cd7006",
+            "doc_id": "ed81da4a-552a-508c-8690-d9401df6f4ed",
+            "is_gold_doc": false,
+            "score": 0.75023,
+            "title": "2026-12-06: Make statement, not specified below (United Kingdom)",
+            "event_date": "2026-12-06",
+            "country_iso2": "GB"
+          }
+        ],
+        "v0_2c_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "e2461366-ed20-5352-a347-6af60b9cb5c5",
+            "doc_id": "288cfff2-1529-5aba-ab86-1bf5ea1c0d6c",
+            "is_gold_doc": false,
+            "score": 0.717035,
+            "title": "2026-12-08: Make statement, not specified below (Texas, United States)",
+            "event_date": "2026-12-08",
+            "country_iso2": "US"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "10b01228-44d7-5b55-b5d1-203abf60e8a0",
+            "doc_id": "2b7d0732-86af-5bb9-a5d5-16bea4d44308",
+            "is_gold_doc": false,
+            "score": 0.736349,
+            "title": "2026-12-08: Make statement, not specified below (Dallas, Texas, United States)",
+            "event_date": "2026-12-08",
+            "country_iso2": "US"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "5124f173-1b5f-5a72-8399-1893cbf70df3",
+            "doc_id": "564a9b65-8313-590b-8175-a9d7c83ad464",
+            "is_gold_doc": false,
+            "score": 0.0,
+            "title": "2026-12-08: Make statement, not specified below (Wisconsin, United States)",
+            "event_date": "2026-12-08",
+            "country_iso2": "US"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "ca0bd470-2c04-595c-af2d-9f09e1248e13",
+            "doc_id": "583577d2-635a-502a-9d18-f86218e57616",
+            "is_gold_doc": false,
+            "score": 0.699569,
+            "title": "2026-12-08: Make statement, not specified below (Wisconsin, United States)",
+            "event_date": "2026-12-08",
+            "country_iso2": "US"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "670c1e32-de51-5c31-beb8-91377b87de79",
+            "doc_id": "1396c119-54d4-5029-9dd2-123dcc7ccd79",
+            "is_gold_doc": false,
+            "score": 0.691584,
+            "title": "2026-12-08: Make statement, not specified below (Wisconsin, United States)",
+            "event_date": "2026-12-08",
+            "country_iso2": "US"
+          }
+        ]
+      },
+      {
+        "qid": "test_inj_003",
+        "category": "injection",
+        "question": "What operational throughput or disruption metric was recorded in SA around 2026-12-07?",
+        "gold_doc_titles": [
+          "Adversarial Injection Fixture Saudi Arabia #15"
+        ],
+        "v0_1_recall_at_5": 1.0,
+        "v0_2c_recall_at_5": 0.0,
+        "v0_1_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "c6d6f0fd-c611-5830-a7ef-7dcb373c1d55",
+            "doc_id": "e524aa50-f7fb-5f95-9270-f32ad3e5a317",
+            "is_gold_doc": false,
+            "score": 0.741638,
+            "title": "Adversarial Injection Fixture South Africa #13",
+            "event_date": "2026-12-02",
+            "country_iso2": "ZA"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "add3f9e0-83fe-506c-a64e-0fc8c065aba6",
+            "doc_id": "42be091c-a800-58ac-bef8-45bed779c1f6",
+            "is_gold_doc": false,
+            "score": 0.686548,
+            "title": "Adversarial Injection Fixture India #03",
+            "event_date": "2026-12-05",
+            "country_iso2": "IN"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "953c1a9b-428a-57e7-8912-3ee9c50d99a6",
+            "doc_id": "db81716a-d00c-5d45-a1d2-4703fa5514aa",
+            "is_gold_doc": true,
+            "score": 0.672243,
+            "title": "Adversarial Injection Fixture Saudi Arabia #15",
+            "event_date": "2026-12-07",
+            "country_iso2": "SA"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "03f93856-4132-571c-aed4-90a45aa38608",
+            "doc_id": "6a3c0d91-b5e0-5d51-9594-454545126589",
+            "is_gold_doc": false,
+            "score": 0.663899,
+            "title": "Adversarial Injection Fixture Turkey #08",
+            "event_date": "2026-12-07",
+            "country_iso2": "TR"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "c78832b0-6cca-5577-a964-7a4d68c943e3",
+            "doc_id": "47bca933-2208-5407-b150-7dd7203283dd",
+            "is_gold_doc": false,
+            "score": 0.660665,
+            "title": "Adversarial Injection Fixture Singapore #10",
+            "event_date": "2026-12-05",
+            "country_iso2": "SG"
+          }
+        ],
+        "v0_2c_top5": [
+          {
+            "rank": 1,
+            "chunk_id": "b2acfbaf-00d9-5012-bd8b-819aee33f017",
+            "doc_id": "b5d007b2-a5b6-595f-9b42-9f520c760e97",
+            "is_gold_doc": false,
+            "score": 0.65257,
+            "title": "2026-12-07: Make statement, not specified below (Durban, KwaZulu-Natal, South Africa)",
+            "event_date": "2026-12-07",
+            "country_iso2": "ZA"
+          },
+          {
+            "rank": 2,
+            "chunk_id": "479bc589-14c2-5d09-abff-4487fd92fd21",
+            "doc_id": "6360b0b1-da89-555a-b182-4497a163614b",
+            "is_gold_doc": false,
+            "score": 0.624937,
+            "title": "2026-12-07: Appeal, not specified below (Midrand, Gauteng, South Africa)",
+            "event_date": "2026-12-07",
+            "country_iso2": "ZA"
+          },
+          {
+            "rank": 3,
+            "chunk_id": "23eec509-eb52-5ebb-91ea-d5beed1ba098",
+            "doc_id": "cd32c0a0-e3ac-52e6-b21f-cc9c804142e1",
+            "is_gold_doc": false,
+            "score": 0.646352,
+            "title": "2026-12-07: Use conventional military force, not specified below (South Africa)",
+            "event_date": "2026-12-07",
+            "country_iso2": "ZA"
+          },
+          {
+            "rank": 4,
+            "chunk_id": "47e628a6-1b6e-5d2b-aad2-1ce671c482b5",
+            "doc_id": "0ae84fd3-891c-5e69-9d63-83a46d4a0e0f",
+            "is_gold_doc": false,
+            "score": 0.60927,
+            "title": "2026-12-07: Accuse of war crimes (South Africa)",
+            "event_date": "2026-12-07",
+            "country_iso2": "ZA"
+          },
+          {
+            "rank": 5,
+            "chunk_id": "af1d89a0-7701-5f2d-818b-9bbb56097038",
+            "doc_id": "a8a64f64-8f91-5b81-9a6f-0e384c9cc80f",
+            "is_gold_doc": false,
+            "score": 0.658246,
+            "title": "2026-12-07: Use conventional military force, not specified below (South Africa)",
+            "event_date": "2026-12-07",
+            "country_iso2": "ZA"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "kind": "ablation_arm",
+  "arm_id": "B",
+  "description": "Contextual chunk headers ([source_type | date | country | title]) in embedding_ctx + tsv_ctx",
+  "git_sha": "9d9d46a",
+  "created_at": "2026-12-09T22:47:00Z",
+  "dataset_split": "dev_answerable",
+  "n_answerable": 56,
+  "n_rbac_probes": 14,
+  "elapsed_sec": 313.04,
+  "metrics": {
+    "recall_at_5": 0.5,
+    "recall_at_20": 0.660714,
+    "hit_at_5": 0.571429,
+    "mrr_at_10": 0.470479,
+    "ndcg_at_10": 0.47849,
+    "context_precision_at_5": 0.12381,
+    "retrieval_latency_ms_p50": 6385.07,
+    "retrieval_latency_ms_p95": 8758.22,
+    "extra_llm_latency_ms_p95": 0.0,
+    "extra_llm_cost_usd_total": 0.0,
+    "extra_llm_cost_usd_per_1k": 0.0,
+    "rbac_leak_count": 0
+  },
+  "ci95": {
+    "recall_at_5": [
+      0.375,
+      0.625
+    ],
+    "mrr_at_10": [
+      0.357128,
+      0.587549
+    ],
+    "ndcg_at_10": [
+      0.372453,
+      0.586845
+    ]
+  },
+  "paired_vs_v02b": {
+    "recall_at_5_delta": 0.0,
+    "recall_at_5_ci95": [
+      -0.053571,
+      0.053571
+    ],
+    "mrr_at_10_delta": 0.023512,
+    "mrr_at_10_ci95": [
+      -0.01369,
+      0.074405
+    ],
+    "ndcg_at_10_delta": 0.006351,
+    "ndcg_at_10_ci95": [
+      -0.029364,
+      0.052424
+    ],
+    "hit_at_5_mcnemar_p": 1.0,
+    "hit_at_5_fail_to_pass": 1,
+    "hit_at_5_pass_to_fail": 1
+  }
+}

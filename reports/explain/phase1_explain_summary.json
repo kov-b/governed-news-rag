@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.0",
+  "kind": "explain_plan",
+  "created_at": "2026-12-09T03:49:21Z",
+  "plans": {
+    "vector_default": {
+      "uses_hnsw_index": true,
+      "seq_scan": false,
+      "rows_requested": 20,
+      "rows_returned": 20,
+      "execution_time_ms": 1.749
+    },
+    "vector_selective_default": {
+      "uses_hnsw_index": false,
+      "rows_requested": 20,
+      "rows_returned": 16,
+      "execution_time_ms": 0.125
+    },
+    "vector_iterative_ef40": {
+      "uses_hnsw_index": true,
+      "seq_scan": false,
+      "rows_requested": 20,
+      "rows_returned": 20,
+      "execution_time_ms": 0.528
+    },
+    "vector_selective_iterative_ef40": {
+      "rows_requested": 20,
+      "rows_returned": 16
+    },
+    "vector_iterative_ef100": {
+      "uses_hnsw_index": false,
+      "seq_scan": true,
+      "rows_requested": 20,
+      "rows_returned": 20,
+      "execution_time_ms": 13.521
+    },
+    "vector_selective_iterative_ef100": {
+      "rows_requested": 20,
+      "rows_returned": 16
+    },
+    "vector_iterative_ef100_forced": {
+      "uses_hnsw_index": true,
+      "seq_scan": false,
+      "rows_requested": 20,
+      "rows_returned": 20,
+      "execution_time_ms": 0.424
+    },
+    "fts_gin": {
+      "uses_gin_index": false,
+      "uses_acl_index": false,
+      "seq_scan": true,
+      "rows_requested": 20,
+      "rows_returned": 6,
+      "execution_time_ms": 1.343,
+      "rls_barrier_note": "pg_catalog.ts_match_vq (@@) has proleakproof=false; under FORCE RLS PostgreSQL filters via RLS/ACL before evaluating @@."
+    },
+    "fts_gin_bypassrls": {
+      "uses_gin_index": true,
+      "seq_scan": false,
+      "rows_requested": 20,
+      "rows_returned": 6,
+      "execution_time_ms": 0.867
+    }
+  }
+}

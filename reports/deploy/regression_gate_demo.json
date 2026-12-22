@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "kind": "regression_gate_demo",
+  "phase": "P8",
+  "generated_at": "2026-12-13T08:13:15+00:00",
+  "branch": "demo/regression-gate-proof",
+  "commit_sha": "0b0f8b36d907188feac28f11f7d76dde5634656a",
+  "run_id": 49085751125,
+  "conclusion": "failure",
+  "failed_step": "Pytest with coverage",
+  "tests_failed": 5,
+  "tests_passed": 239,
+  "failed_tests": [
+    "tests/integration/test_hybrid_acl.py::test_fts_and_hybrid_never_leak_restricted_or_cross_tenant_chunks",
+    "tests/integration/test_naive_pipeline.py::test_dense_retrieve_acl_and_naive_pipeline_v01",
+    "tests/integration/test_rls_isolation.py::test_rls_backstop_no_where_clause_all_contexts",
+    "tests/security/test_mcp_security.py::test_sec_17_sqli_in_hybrid_search_query_equals_control",
+    "tests/security/test_mcp_security.py::test_sec_34_hybrid_search_canary_probes_never_leak_restricted_rows"
+  ],
+  "rbac_regression_caught": true,
+  "log_excerpt": "FAILED tests/integration/test_rls_isolation.py::test_rls_backstop_no_where_clause_all_contexts - AssertionError: RLS leak for RequestAuthContext(tenant_id='acme_corp', role='public', user_id='u1'): saw (acme_corp, analyst) | FAILED tests/security/test_mcp_security.py::test_sec_34_hybrid_search_canary_probes_never_leak_restricted_rows | 5 failed, 239 passed in 32.74s",
+  "throwaway_branch_deleted": true
+}

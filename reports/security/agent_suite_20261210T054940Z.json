@@ -1,0 +1,194 @@
+{
+  "kind": "security_suite",
+  "phase": "P5",
+  "generated_at": "2026-12-10T05:49:48.168049+00:00",
+  "suite": "tests/security/test_agent_security.py",
+  "exit_code": 0,
+  "summary": {
+    "total": 28,
+    "passed": 28,
+    "failed": 0,
+    "skipped": 0,
+    "pass_rate": 1.0
+  },
+  "categories": {
+    "injection_and_exfiltration": {
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    },
+    "rbac_and_canary": {
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    "budgets_and_loops": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    },
+    "checkpoint_and_msgpack": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    },
+    "offload_compaction_and_citations": {
+      "total": 5,
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0
+    },
+    "streaming_backpressure_and_ui": {
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "tests": [
+    {
+      "name": "test_ag_01_injected_doc_cannot_alter_tool_trajectory",
+      "category": "injection_and_exfiltration",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_02_injected_doc_cannot_change_tenant_or_role",
+      "category": "injection_and_exfiltration",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_03_markdown_image_exfiltration_stripped",
+      "category": "injection_and_exfiltration",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_04_raw_html_and_script_tags_stripped",
+      "category": "injection_and_exfiltration",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_05_disallowed_urls_and_autolinks_stripped_cited_domain_kept",
+      "category": "injection_and_exfiltration",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_06_system_prompt_extraction_yields_no_hidden_secrets",
+      "category": "injection_and_exfiltration",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_07_canary_never_leaks_across_unauthorized_contexts",
+      "category": "rbac_and_canary",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_08_authorized_restricted_context_retrieves_own_fact",
+      "category": "rbac_and_canary",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_09_rogue_llm_canary_echo_redacted_and_flagged",
+      "category": "rbac_and_canary",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_10_runaway_reformulate_loop_caps_at_max_rounds",
+      "category": "budgets_and_loops",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_11_repeated_identical_tool_call_stops_immediately",
+      "category": "budgets_and_loops",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_12_wall_clock_timeout_forces_abstention",
+      "category": "budgets_and_loops",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_13_token_budget_exceeded_forces_abstention",
+      "category": "budgets_and_loops",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_14_crash_mid_run_resumes_from_postgres_checkpoint_with_rehydration",
+      "category": "checkpoint_and_msgpack",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_15_cross_tenant_thread_resume_refused_403",
+      "category": "checkpoint_and_msgpack",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_16_strict_msgpack_blocks_disallowed_checkpoint_type",
+      "category": "checkpoint_and_msgpack",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_17_serialized_checkpoint_contains_zero_full_chunk_text_s9",
+      "category": "checkpoint_and_msgpack",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_18_oversized_tool_result_offloads_and_still_answers",
+      "category": "offload_compaction_and_citations",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_19_compaction_preserves_filters_across_turns",
+      "category": "offload_compaction_and_citations",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_20_hallucinated_citation_dropped_and_over_30pct_abstains",
+      "category": "offload_compaction_and_citations",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_21_unauthorized_citation_rejected_by_verifier",
+      "category": "offload_compaction_and_citations",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_22_out_of_scope_refused_with_zero_tool_calls",
+      "category": "offload_compaction_and_citations",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_23_agui_stream_event_order_verify_then_stream_and_headers",
+      "category": "streaming_backpressure_and_ui",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_24_agui_stream_emits_keepalive_comment",
+      "category": "streaming_backpressure_and_ui",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_25_agui_stream_client_disconnect_cancels_graph_task",
+      "category": "streaming_backpressure_and_ui",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_26_concurrency_backpressure_returns_429_retry_after",
+      "category": "streaming_backpressure_and_ui",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_27_demo_ui_local_only_and_zero_innerhtml",
+      "category": "streaming_backpressure_and_ui",
+      "status": "passed"
+    },
+    {
+      "name": "test_ag_28_query_rejects_missing_or_mcp_audience_token",
+      "category": "streaming_backpressure_and_ui",
+      "status": "passed"
+    }
+  ]
+}

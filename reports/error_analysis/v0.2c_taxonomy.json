@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0",
+  "kind": "error_analysis",
+  "version": "v0.2c",
+  "split": "dev",
+  "total_traces": 90,
+  "passing_traces": 56,
+  "failing_traces": 34,
+  "taxonomy_counts": {
+    "no_failure_pass": 56,
+    "retrieval_lexical_or_entity_miss": 19,
+    "retrieval_multihop_incomplete": 8,
+    "over_abstention_false_refusal": 5,
+    "generation_truncation_or_faithfulness": 2,
+    "generation_incorrect_answer": 0
+  },
+  "v0_1_baseline_counts": {
+    "no_failure_pass": 50,
+    "retrieval_lexical_or_entity_miss": 39,
+    "hallucination_or_unsupported_claim": 1,
+    "retrieval_multihop_incomplete": 7,
+    "over_abstention_false_refusal": 3
+  }
+}

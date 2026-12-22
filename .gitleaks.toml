@@ -1,0 +1,11 @@
+title = "gitleaks config for gdelt-intel-rag"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public CPython release signing PGP fingerprint from python:3.12-slim Docker base layer history"
+regexTarget = "line"
+regexes = [
+  '''ENV GPG_KEY=7169605F62C751356D054A26A821E680E5FA6305''',
+]

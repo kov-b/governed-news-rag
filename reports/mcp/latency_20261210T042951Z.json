@@ -1,0 +1,47 @@
+{
+  "kind": "mcp_benchmark",
+  "phase": "P4",
+  "protocol_version": "2026-07-28",
+  "generated_at": "2026-12-10T04:29:53.973849+00:00",
+  "database": "gdelt_rag_eval",
+  "warmup_calls_per_tool": 3,
+  "reranker_enabled": false,
+  "reranker_note": "Synchronous MCP hybrid_search omits CPU ms-marco-MiniLM-L-6-v2 reranking by default to keep warm p95 within mcp_tool_timeout_sec=5.0s on CPU hardware; full reranking remains available via create_mcp_app(reranker=CrossEncoderReranker()).",
+  "total_calls": 200,
+  "total_errors": 0,
+  "overall": {
+    "p50_ms": 19.134,
+    "p95_ms": 23.587,
+    "p99_ms": 28.01,
+    "offload_count": 66,
+    "offload_rate": 0.33
+  },
+  "tools": {
+    "hybrid_search": {
+      "count": 100,
+      "errors": 0,
+      "p50_ms": 21.58,
+      "p95_ms": 24.718,
+      "p99_ms": 29.464,
+      "mean_ms": 21.916,
+      "offload_count": 66,
+      "offload_rate": 0.66,
+      "payload_bytes_p50": 6683,
+      "payload_bytes_p95": 10290,
+      "payload_bytes_max": 10826
+    },
+    "query_event_metrics": {
+      "count": 100,
+      "errors": 0,
+      "p50_ms": 2.288,
+      "p95_ms": 2.864,
+      "p99_ms": 3.401,
+      "mean_ms": 2.622,
+      "offload_count": 0,
+      "offload_rate": 0.0,
+      "payload_bytes_p50": 369,
+      "payload_bytes_p95": 1922,
+      "payload_bytes_max": 2020
+    }
+  }
+}

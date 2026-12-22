@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "kind": "fault_test",
+  "phase": "P6",
+  "scenario": "mcp_down",
+  "generated_at": "2026-12-13T03:25:34.310393+00:00",
+  "expected_behavior": "Agent catches MCP transport failure and abstains cleanly with HTTP 200 and abstain_reason='tool_server_unavailable'.",
+  "observed_behavior": "/query=200, abstained=True, reason=tool_server_unavailable; restored /query abstained=False.",
+  "user_visible_message": "I cannot answer this request from the verified authorized corpus (tool_server_unavailable).",
+  "recovery_time_ms": 495.26,
+  "passed": true
+}

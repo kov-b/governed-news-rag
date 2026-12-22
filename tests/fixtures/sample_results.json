@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "kind": "eval_run",
+  "run_id": "sample_baseline__2026-12-09T00-00-00Z",
+  "metrics": {
+    "recall_at_5": 0.7244,
+    "latency_ms": {
+      "p50": 142.3,
+      "p95": 412.6
+    },
+    "cost_usd_per_1k_queries": 0.42,
+    "selected_docs": 3214,
+    "speedup": 2.14,
+    "delta_drop": -0.180
+  },
+  "items": [
+    {"name": "first", "score": 0.8124},
+    {"name": "second", "score": 0.7694}
+  ]
+}

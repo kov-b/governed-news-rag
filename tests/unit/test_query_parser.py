@@ -1,0 +1,145 @@
+"""Unit tests for deterministic temporal/ISO2 country query parser (§P3.1, >= 35 cases)."""
+
+from __future__ import annotations
+
+import datetime as dt
+
+import pytest
+
+from gdelt_intel.retrieval.query_parser import parse_query_filters
+
+REF = dt.date(2026, 12, 9)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("query", "expected_from", "expected_to", "expected_countries"),
+    [
+        # 1-6: Explicit ISO dates & ranges
+        ("Events on 2026-12-07 in India", dt.date(2026, 12, 7), dt.date(2026, 12, 7), ["IN"]),
+        (
+            "Protests between 2026-12-05 and 2026-12-08",
+            dt.date(2026, 12, 5),
+            dt.date(2026, 12, 8),
+            [],
+        ),
+        (
+            "Events 2026-12-05 to 2026-12-08 in Poland",
+            dt.date(2026, 12, 5),
+            dt.date(2026, 12, 8),
+            ["PL"],
+        ),
+        (
+            "Shipping delays 2026-12-06 - 2026-12-09 for Japan",
+            dt.date(2026, 12, 6),
+            dt.date(2026, 12, 9),
+            ["JP"],
+        ),
+        ("What happened on 2026-12-08?", dt.date(2026, 12, 8), dt.date(2026, 12, 8), []),
+        ("2018-02-30 bogus date policy", None, None, []),
+        # 7-14: Natural & relative date windows
+        ("Protests in the last 48 hours in Spain", dt.date(2026, 12, 7), REF, ["ES"]),
+        ("Developments over the past 24 hours in Turkey", dt.date(2026, 12, 8), REF, ["TR"]),
+        ("Alerts over the last 5 days in Mexico", dt.date(2026, 12, 4), REF, ["MX"]),
+        ("Incidents during the past 2 weeks in Brazil", dt.date(2026, 11, 25), REF, ["BR"]),
+        ("GDELT activity since 3 December in Ukraine", dt.date(2026, 12, 3), REF, ["UA"]),
+        ("Customs alerts since December 4 in Netherlands", dt.date(2026, 12, 4), REF, ["NL"]),
+        (
+            "What diplomatic talks took place yesterday in Kenya?",
+            dt.date(2026, 12, 8),
+            dt.date(2026, 12, 8),
+            ["KE"],
+        ),
+        ("Any urgent bulletins issued today in Singapore?", REF, REF, ["SG"]),
+        # 15-19: Month-day-year & Month-year
+        (
+            "Diplomatic engagement on December 7, 2026 in Chennai",
+            dt.date(2026, 12, 7),
+            dt.date(2026, 12, 7),
+            [],
+        ),
+        (
+            "Negotiations held 6 December 2026 involving Germany",
+            dt.date(2026, 12, 6),
+            dt.date(2026, 12, 6),
+            ["DE"],
+        ),
+        (
+            "Briefings effective Dec 5 2026 in France",
+            dt.date(2026, 12, 5),
+            dt.date(2026, 12, 5),
+            ["FR"],
+        ),
+        (
+            "All political events recorded in December 2026 in India",
+            dt.date(2026, 12, 1),
+            dt.date(2026, 12, 31),
+            ["IN"],
+        ),
+        (
+            "Events from November 2026 in Taiwan",
+            dt.date(2026, 11, 1),
+            dt.date(2026, 11, 30),
+            ["TW"],
+        ),
+        # 20-29: Country names, demonyms & explicit contextual uppercase ISO2
+        (
+            "Consultations targeting parliament in IN during December 2026",
+            dt.date(2026, 12, 1),
+            dt.date(2026, 12, 31),
+            ["IN"],
+        ),
+        ("Supply chain thresholds in Thailand (TH)", None, None, ["TH"]),
+        ("Strategic challenges in NL vs conflict in PK", None, None, ["NL", "PK"]),
+        ("American entities cooperating in New York", None, None, ["US"]),
+        ("British military activity reported near London", None, None, ["GB"]),
+        ("Turkish business associations issued statements", None, None, ["TR"]),
+        ("South Korea port congestion updates", None, None, ["KR"]),
+        (
+            "North Korea missile statements in Dec 2026",
+            dt.date(2026, 12, 1),
+            dt.date(2026, 12, 31),
+            ["KP"],
+        ),
+        ("United States and United Kingdom joint statement", None, None, ["GB", "US"]),
+        ("DR Congo copper export security alerts", None, None, ["CD"]),
+        # 30-35: Anti-false-positive checks ("in", "IT", "NO", "AI", Georgia/Congo/Korea)
+        ("Diplomatic cooperation in New York", None, None, []),
+        ("Port dwell thresholds in IT systems or AI pipelines", None, None, []),
+        ("No updates reported in Q4 logistics buffers", None, None, []),
+        ("Elections in Georgia yesterday", dt.date(2026, 12, 8), dt.date(2026, 12, 8), []),
+        ("Negotiations in Congo on 2026-12-07", dt.date(2026, 12, 7), dt.date(2026, 12, 7), []),
+        ("Trade policy shifts in Korea", None, None, []),
+    ],
+)
+def test_parse_query_filters_35_phrasings(
+    query: str,
+    expected_from: dt.date | None,
+    expected_to: dt.date | None,
+    expected_countries: list[str],
+) -> None:
+    parsed = parse_query_filters(query, reference_date=REF)
+    assert parsed.date_from == expected_from
+    assert parsed.date_to == expected_to
+    assert parsed.countries == expected_countries
+
+
+@pytest.mark.unit
+def test_parse_query_filters_ambiguity_notes_and_unambiguous_disambiguation() -> None:
+    georgia = parse_query_filters("Military cooperation in Georgia", reference_date=REF)
+    assert georgia.countries == []
+    assert any("Georgia" in n for n in georgia.notes)
+
+    tbilisi = parse_query_filters("Diplomatic cooperation in Tbilisi, Georgia", reference_date=REF)
+    assert tbilisi.countries == ["GE"]
+
+    congo = parse_query_filters("Consultations in Congo", reference_date=REF)
+    assert congo.countries == []
+    assert any("Congo" in n for n in congo.notes)
+
+    brazzaville = parse_query_filters("Republic of the Congo shipping alerts", reference_date=REF)
+    assert brazzaville.countries == ["CG"]
+
+    korea = parse_query_filters("Trade negotiations in Korea", reference_date=REF)
+    assert korea.countries == []
+    assert any("Korea" in n for n in korea.notes)

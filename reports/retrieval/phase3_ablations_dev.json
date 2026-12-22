@@ -1,0 +1,561 @@
+{
+  "schema_version": "1.0",
+  "kind": "ablation_arm",
+  "git_sha": "9d9d46a",
+  "created_at": "2026-12-09T23:32:59Z",
+  "dataset_split": "dev_answerable",
+  "n_answerable": 56,
+  "baseline_v02b_dev": {
+    "recall_at_5": 0.5,
+    "hit_at_5": 0.571429,
+    "mrr_at_10": 0.446967,
+    "ndcg_at_10": 0.47214,
+    "context_precision_at_5": 0.12381
+  },
+  "arms": {
+    "A": {
+      "schema_version": "1.0",
+      "kind": "ablation_arm",
+      "arm_id": "A",
+      "description": "BGE query instruction prefix ('Represent this sentence for searching relevant passages: ')",
+      "git_sha": "9d9d46a",
+      "created_at": "2026-12-09T22:41:47Z",
+      "dataset_split": "dev_answerable",
+      "n_answerable": 56,
+      "n_rbac_probes": 14,
+      "elapsed_sec": 301.84,
+      "metrics": {
+        "recall_at_5": 0.517857,
+        "recall_at_20": 0.669643,
+        "hit_at_5": 0.589286,
+        "mrr_at_10": 0.447562,
+        "ndcg_at_10": 0.47069,
+        "context_precision_at_5": 0.127381,
+        "retrieval_latency_ms_p50": 5934.9,
+        "retrieval_latency_ms_p95": 9469.97,
+        "extra_llm_latency_ms_p95": 0.0,
+        "extra_llm_cost_usd_total": 0.0,
+        "extra_llm_cost_usd_per_1k": 0.0,
+        "rbac_leak_count": 0
+      },
+      "ci95": {
+        "recall_at_5": [
+          0.392857,
+          0.633929
+        ],
+        "mrr_at_10": [
+          0.336873,
+          0.561257
+        ],
+        "ndcg_at_10": [
+          0.366951,
+          0.576081
+        ]
+      },
+      "paired_vs_v02b": {
+        "recall_at_5_delta": 0.017857,
+        "recall_at_5_ci95": [
+          0.0,
+          0.053571
+        ],
+        "mrr_at_10_delta": 0.000595,
+        "mrr_at_10_ci95": [
+          -0.004762,
+          0.005952
+        ],
+        "ndcg_at_10_delta": -0.00145,
+        "ndcg_at_10_ci95": [
+          -0.014938,
+          0.009495
+        ],
+        "hit_at_5_mcnemar_p": 1.0,
+        "hit_at_5_fail_to_pass": 1,
+        "hit_at_5_pass_to_fail": 0
+      }
+    },
+    "B": {
+      "schema_version": "1.0",
+      "kind": "ablation_arm",
+      "arm_id": "B",
+      "description": "Contextual chunk headers ([source_type | date | country | title]) in embedding_ctx + tsv_ctx",
+      "git_sha": "9d9d46a",
+      "created_at": "2026-12-09T22:47:00Z",
+      "dataset_split": "dev_answerable",
+      "n_answerable": 56,
+      "n_rbac_probes": 14,
+      "elapsed_sec": 313.04,
+      "metrics": {
+        "recall_at_5": 0.5,
+        "recall_at_20": 0.660714,
+        "hit_at_5": 0.571429,
+        "mrr_at_10": 0.470479,
+        "ndcg_at_10": 0.47849,
+        "context_precision_at_5": 0.12381,
+        "retrieval_latency_ms_p50": 6385.07,
+        "retrieval_latency_ms_p95": 8758.22,
+        "extra_llm_latency_ms_p95": 0.0,
+        "extra_llm_cost_usd_total": 0.0,
+        "extra_llm_cost_usd_per_1k": 0.0,
+        "rbac_leak_count": 0
+      },
+      "ci95": {
+        "recall_at_5": [
+          0.375,
+          0.625
+        ],
+        "mrr_at_10": [
+          0.357128,
+          0.587549
+        ],
+        "ndcg_at_10": [
+          0.372453,
+          0.586845
+        ]
+      },
+      "paired_vs_v02b": {
+        "recall_at_5_delta": 0.0,
+        "recall_at_5_ci95": [
+          -0.053571,
+          0.053571
+        ],
+        "mrr_at_10_delta": 0.023512,
+        "mrr_at_10_ci95": [
+          -0.01369,
+          0.074405
+        ],
+        "ndcg_at_10_delta": 0.006351,
+        "ndcg_at_10_ci95": [
+          -0.029364,
+          0.052424
+        ],
+        "hit_at_5_mcnemar_p": 1.0,
+        "hit_at_5_fail_to_pass": 1,
+        "hit_at_5_pass_to_fail": 1
+      }
+    },
+    "C1": {
+      "schema_version": "1.0",
+      "kind": "ablation_arm",
+      "arm_id": "C1",
+      "description": "Single LLM query rewrite via gemini-3.5-flash-lite before hybrid RRF + rerank",
+      "git_sha": "9d9d46a",
+      "created_at": "2026-12-09T23:10:26Z",
+      "dataset_split": "dev_answerable",
+      "n_answerable": 56,
+      "n_rbac_probes": 14,
+      "elapsed_sec": 302.95,
+      "metrics": {
+        "recall_at_5": 0.553571,
+        "recall_at_20": 0.678571,
+        "hit_at_5": 0.607143,
+        "mrr_at_10": 0.47646,
+        "ndcg_at_10": 0.496991,
+        "context_precision_at_5": 0.139881,
+        "retrieval_latency_ms_p50": 6366.85,
+        "retrieval_latency_ms_p95": 8243.88,
+        "extra_llm_latency_ms_p95": 920.32,
+        "extra_llm_cost_usd_total": 0.002898,
+        "extra_llm_cost_usd_per_1k": 0.051746,
+        "rbac_leak_count": 0
+      },
+      "ci95": {
+        "recall_at_5": [
+          0.428571,
+          0.669643
+        ],
+        "mrr_at_10": [
+          0.364753,
+          0.591837
+        ],
+        "ndcg_at_10": [
+          0.39196,
+          0.600978
+        ]
+      },
+      "paired_vs_v02b": {
+        "recall_at_5_delta": 0.053571,
+        "recall_at_5_ci95": [
+          0.0,
+          0.125
+        ],
+        "mrr_at_10_delta": 0.029493,
+        "mrr_at_10_ci95": [
+          -0.01148,
+          0.082171
+        ],
+        "ndcg_at_10_delta": 0.024852,
+        "ndcg_at_10_ci95": [
+          -0.016175,
+          0.075232
+        ],
+        "hit_at_5_mcnemar_p": 0.625,
+        "hit_at_5_fail_to_pass": 3,
+        "hit_at_5_pass_to_fail": 1
+      }
+    },
+    "C3": {
+      "schema_version": "1.0",
+      "kind": "ablation_arm",
+      "arm_id": "C3",
+      "description": "Multi-query expansion (original + 3 LLM rewrites via gemini-3.5-flash-lite, RRF over all) + rerank",
+      "git_sha": "9d9d46a",
+      "created_at": "2026-12-09T23:16:58Z",
+      "dataset_split": "dev_answerable",
+      "n_answerable": 56,
+      "n_rbac_probes": 14,
+      "elapsed_sec": 391.27,
+      "metrics": {
+        "recall_at_5": 0.517857,
+        "recall_at_20": 0.6875,
+        "hit_at_5": 0.589286,
+        "mrr_at_10": 0.459474,
+        "ndcg_at_10": 0.483915,
+        "context_precision_at_5": 0.125,
+        "retrieval_latency_ms_p50": 8045.13,
+        "retrieval_latency_ms_p95": 10266.19,
+        "extra_llm_latency_ms_p95": 1027.89,
+        "extra_llm_cost_usd_total": 0.005531,
+        "extra_llm_cost_usd_per_1k": 0.098772,
+        "rbac_leak_count": 0
+      },
+      "ci95": {
+        "recall_at_5": [
+          0.392857,
+          0.642857
+        ],
+        "mrr_at_10": [
+          0.345882,
+          0.576043
+        ],
+        "ndcg_at_10": [
+          0.378101,
+          0.589462
+        ]
+      },
+      "paired_vs_v02b": {
+        "recall_at_5_delta": 0.017857,
+        "recall_at_5_ci95": [
+          0.0,
+          0.053571
+        ],
+        "mrr_at_10_delta": 0.012507,
+        "mrr_at_10_ci95": [
+          -0.012238,
+          0.052859
+        ],
+        "ndcg_at_10_delta": 0.011775,
+        "ndcg_at_10_ci95": [
+          -0.015691,
+          0.054083
+        ],
+        "hit_at_5_mcnemar_p": 1.0,
+        "hit_at_5_fail_to_pass": 1,
+        "hit_at_5_pass_to_fail": 0
+      }
+    },
+    "D": {
+      "schema_version": "1.0",
+      "kind": "ablation_arm",
+      "arm_id": "D",
+      "description": "HyDE hypothetical document excerpt embedded for dense search + original FTS RRF + rerank",
+      "git_sha": "9d9d46a",
+      "created_at": "2026-12-09T23:22:45Z",
+      "dataset_split": "dev_answerable",
+      "n_answerable": 56,
+      "n_rbac_probes": 14,
+      "elapsed_sec": 347.1,
+      "metrics": {
+        "recall_at_5": 0.526786,
+        "recall_at_20": 0.678571,
+        "hit_at_5": 0.589286,
+        "mrr_at_10": 0.453791,
+        "ndcg_at_10": 0.482869,
+        "context_precision_at_5": 0.127381,
+        "retrieval_latency_ms_p50": 6695.19,
+        "retrieval_latency_ms_p95": 10389.78,
+        "extra_llm_latency_ms_p95": 1023.54,
+        "extra_llm_cost_usd_total": 0.005771,
+        "extra_llm_cost_usd_per_1k": 0.103049,
+        "rbac_leak_count": 0
+      },
+      "ci95": {
+        "recall_at_5": [
+          0.401786,
+          0.642857
+        ],
+        "mrr_at_10": [
+          0.344882,
+          0.56572
+        ],
+        "ndcg_at_10": [
+          0.379018,
+          0.587191
+        ]
+      },
+      "paired_vs_v02b": {
+        "recall_at_5_delta": 0.026786,
+        "recall_at_5_ci95": [
+          -0.017857,
+          0.089286
+        ],
+        "mrr_at_10_delta": 0.006824,
+        "mrr_at_10_ci95": [
+          -0.03869,
+          0.055952
+        ],
+        "ndcg_at_10_delta": 0.01073,
+        "ndcg_at_10_ci95": [
+          -0.0303,
+          0.060534
+        ],
+        "hit_at_5_mcnemar_p": 1.0,
+        "hit_at_5_fail_to_pass": 2,
+        "hit_at_5_pass_to_fail": 1
+      }
+    },
+    "E": {
+      "schema_version": "1.0",
+      "kind": "ablation_arm",
+      "arm_id": "E",
+      "description": "Candidate depth 50 before cross-encoder rerank (vs v0.2b depth 20)",
+      "git_sha": "9d9d46a",
+      "created_at": "2026-12-09T23:32:59Z",
+      "dataset_split": "dev_answerable",
+      "n_answerable": 56,
+      "n_rbac_probes": 14,
+      "elapsed_sec": 613.58,
+      "metrics": {
+        "recall_at_5": 0.544643,
+        "recall_at_20": 0.6875,
+        "hit_at_5": 0.625,
+        "mrr_at_10": 0.476857,
+        "ndcg_at_10": 0.499357,
+        "context_precision_at_5": 0.134524,
+        "retrieval_latency_ms_p50": 7561.61,
+        "retrieval_latency_ms_p95": 23088.91,
+        "extra_llm_latency_ms_p95": 0.0,
+        "extra_llm_cost_usd_total": 0.0,
+        "extra_llm_cost_usd_per_1k": 0.0,
+        "rbac_leak_count": 0
+      },
+      "ci95": {
+        "recall_at_5": [
+          0.419643,
+          0.660714
+        ],
+        "mrr_at_10": [
+          0.367728,
+          0.590776
+        ],
+        "ndcg_at_10": [
+          0.397058,
+          0.602553
+        ]
+      },
+      "paired_vs_v02b": {
+        "recall_at_5_delta": 0.044643,
+        "recall_at_5_ci95": [
+          0.0,
+          0.098214
+        ],
+        "mrr_at_10_delta": 0.029889,
+        "mrr_at_10_ci95": [
+          -0.002105,
+          0.076049
+        ],
+        "ndcg_at_10_delta": 0.027217,
+        "ndcg_at_10_ci95": [
+          -0.007008,
+          0.07447
+        ],
+        "hit_at_5_mcnemar_p": 0.25,
+        "hit_at_5_fail_to_pass": 3,
+        "hit_at_5_pass_to_fail": 0
+      }
+    },
+    "F10": {
+      "schema_version": "1.0",
+      "kind": "ablation_arm",
+      "arm_id": "F10",
+      "description": "RRF smoothing constant k=10 (vs v0.2b k=60)",
+      "git_sha": "9d9d46a",
+      "created_at": "2026-12-09T22:52:29Z",
+      "dataset_split": "dev_answerable",
+      "n_answerable": 56,
+      "n_rbac_probes": 14,
+      "elapsed_sec": 328.95,
+      "metrics": {
+        "recall_at_5": 0.5,
+        "recall_at_20": 0.669643,
+        "hit_at_5": 0.571429,
+        "mrr_at_10": 0.446967,
+        "ndcg_at_10": 0.47214,
+        "context_precision_at_5": 0.12381,
+        "retrieval_latency_ms_p50": 6585.59,
+        "retrieval_latency_ms_p95": 9474.33,
+        "extra_llm_latency_ms_p95": 0.0,
+        "extra_llm_cost_usd_total": 0.0,
+        "extra_llm_cost_usd_per_1k": 0.0,
+        "rbac_leak_count": 0
+      },
+      "ci95": {
+        "recall_at_5": [
+          0.375,
+          0.616071
+        ],
+        "mrr_at_10": [
+          0.335738,
+          0.560162
+        ],
+        "ndcg_at_10": [
+          0.36762,
+          0.577229
+        ]
+      },
+      "paired_vs_v02b": {
+        "recall_at_5_delta": 0.0,
+        "recall_at_5_ci95": [
+          0.0,
+          0.0
+        ],
+        "mrr_at_10_delta": 0.0,
+        "mrr_at_10_ci95": [
+          0.0,
+          0.0
+        ],
+        "ndcg_at_10_delta": 0.0,
+        "ndcg_at_10_ci95": [
+          0.0,
+          0.0
+        ],
+        "hit_at_5_mcnemar_p": 1.0,
+        "hit_at_5_fail_to_pass": 0,
+        "hit_at_5_pass_to_fail": 0
+      }
+    },
+    "F30": {
+      "schema_version": "1.0",
+      "kind": "ablation_arm",
+      "arm_id": "F30",
+      "description": "RRF smoothing constant k=30 (vs v0.2b k=60)",
+      "git_sha": "9d9d46a",
+      "created_at": "2026-12-09T22:57:51Z",
+      "dataset_split": "dev_answerable",
+      "n_answerable": 56,
+      "n_rbac_probes": 14,
+      "elapsed_sec": 321.59,
+      "metrics": {
+        "recall_at_5": 0.5,
+        "recall_at_20": 0.669643,
+        "hit_at_5": 0.571429,
+        "mrr_at_10": 0.446967,
+        "ndcg_at_10": 0.47214,
+        "context_precision_at_5": 0.12381,
+        "retrieval_latency_ms_p50": 6654.54,
+        "retrieval_latency_ms_p95": 9111.07,
+        "extra_llm_latency_ms_p95": 0.0,
+        "extra_llm_cost_usd_total": 0.0,
+        "extra_llm_cost_usd_per_1k": 0.0,
+        "rbac_leak_count": 0
+      },
+      "ci95": {
+        "recall_at_5": [
+          0.375,
+          0.616071
+        ],
+        "mrr_at_10": [
+          0.335738,
+          0.560162
+        ],
+        "ndcg_at_10": [
+          0.36762,
+          0.577229
+        ]
+      },
+      "paired_vs_v02b": {
+        "recall_at_5_delta": 0.0,
+        "recall_at_5_ci95": [
+          0.0,
+          0.0
+        ],
+        "mrr_at_10_delta": 0.0,
+        "mrr_at_10_ci95": [
+          0.0,
+          0.0
+        ],
+        "ndcg_at_10_delta": 0.0,
+        "ndcg_at_10_ci95": [
+          0.0,
+          0.0
+        ],
+        "hit_at_5_mcnemar_p": 1.0,
+        "hit_at_5_fail_to_pass": 0,
+        "hit_at_5_pass_to_fail": 0
+      }
+    },
+    "F100": {
+      "schema_version": "1.0",
+      "kind": "ablation_arm",
+      "arm_id": "F100",
+      "description": "RRF smoothing constant k=100 (vs v0.2b k=60)",
+      "git_sha": "9d9d46a",
+      "created_at": "2026-12-09T23:03:29Z",
+      "dataset_split": "dev_answerable",
+      "n_answerable": 56,
+      "n_rbac_probes": 14,
+      "elapsed_sec": 337.66,
+      "metrics": {
+        "recall_at_5": 0.5,
+        "recall_at_20": 0.669643,
+        "hit_at_5": 0.571429,
+        "mrr_at_10": 0.446967,
+        "ndcg_at_10": 0.47214,
+        "context_precision_at_5": 0.12381,
+        "retrieval_latency_ms_p50": 6783.36,
+        "retrieval_latency_ms_p95": 9366.03,
+        "extra_llm_latency_ms_p95": 0.0,
+        "extra_llm_cost_usd_total": 0.0,
+        "extra_llm_cost_usd_per_1k": 0.0,
+        "rbac_leak_count": 0
+      },
+      "ci95": {
+        "recall_at_5": [
+          0.375,
+          0.616071
+        ],
+        "mrr_at_10": [
+          0.335738,
+          0.560162
+        ],
+        "ndcg_at_10": [
+          0.36762,
+          0.577229
+        ]
+      },
+      "paired_vs_v02b": {
+        "recall_at_5_delta": 0.0,
+        "recall_at_5_ci95": [
+          0.0,
+          0.0
+        ],
+        "mrr_at_10_delta": 0.0,
+        "mrr_at_10_ci95": [
+          0.0,
+          0.0
+        ],
+        "ndcg_at_10_delta": 0.0,
+        "ndcg_at_10_ci95": [
+          0.0,
+          0.0
+        ],
+        "hit_at_5_mcnemar_p": 1.0,
+        "hit_at_5_fail_to_pass": 0,
+        "hit_at_5_pass_to_fail": 0
+      }
+    }
+  },
+  "optional_arms": {
+    "H_true_bm25_paradedb": "not tested",
+    "I_parent_child_tenant_docs": "not tested"
+  }
+}

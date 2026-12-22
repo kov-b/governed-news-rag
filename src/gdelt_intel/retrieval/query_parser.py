@@ -1,0 +1,426 @@
+"""Deterministic date-window and ISO2 country filter parser for retrieval queries (§P3.1)."""
+
+from __future__ import annotations
+
+import calendar
+import datetime as dt
+import math
+import re
+from functools import lru_cache
+
+from pydantic import BaseModel, Field
+
+from gdelt_intel.ingestion.reference import load_reference_tables
+
+_DEFAULT_REF_DATE = dt.date(2026, 12, 9)
+
+_MONTHS: dict[str, int] = {
+    "jan": 1,
+    "january": 1,
+    "feb": 2,
+    "february": 2,
+    "mar": 3,
+    "march": 3,
+    "apr": 4,
+    "april": 4,
+    "may": 5,
+    "jun": 6,
+    "june": 6,
+    "jul": 7,
+    "july": 7,
+    "aug": 8,
+    "august": 8,
+    "sep": 9,
+    "sept": 9,
+    "september": 9,
+    "oct": 10,
+    "october": 10,
+    "nov": 11,
+    "november": 11,
+    "dec": 12,
+    "december": 12,
+}
+
+# Explicit aliases, demonyms, and unambiguous multi-word names -> ISO2
+_COUNTRY_ALIASES: dict[str, str] = {
+    "united states": "US",
+    "u.s.": "US",
+    "u.s.a.": "US",
+    "usa": "US",
+    "american": "US",
+    "americans": "US",
+    "united kingdom": "GB",
+    "u.k.": "GB",
+    "britain": "GB",
+    "great britain": "GB",
+    "british": "GB",
+    "uk": "GB",
+    "south korea": "KR",
+    "republic of korea": "KR",
+    "south korean": "KR",
+    "north korea": "KP",
+    "dprk": "KP",
+    "north korean": "KP",
+    "democratic republic of the congo": "CD",
+    "dr congo": "CD",
+    "drc": "CD",
+    "kinshasa": "CD",
+    "republic of the congo": "CG",
+    "congo-brazzaville": "CG",
+    "brazzaville": "CG",
+    "republic of georgia": "GE",
+    "tbilisi": "GE",
+    "russia": "RU",
+    "russian": "RU",
+    "russia's": "RU",
+    "china": "CN",
+    "chinese": "CN",
+    "india": "IN",
+    "indian": "IN",
+    "turkey": "TR",
+    "turkiye": "TR",
+    "türkiye": "TR",
+    "turkish": "TR",
+    "poland": "PL",
+    "polish": "PL",
+    "spain": "ES",
+    "spanish": "ES",
+    "mexico": "MX",
+    "mexican": "MX",
+    "kenya": "KE",
+    "kenyan": "KE",
+    "thailand": "TH",
+    "thai": "TH",
+    "netherlands": "NL",
+    "the netherlands": "NL",
+    "dutch": "NL",
+    "japan": "JP",
+    "japanese": "JP",
+    "germany": "DE",
+    "german": "DE",
+    "france": "FR",
+    "french": "FR",
+    "pakistan": "PK",
+    "pakistani": "PK",
+    "israel": "IL",
+    "israeli": "IL",
+    "ukraine": "UA",
+    "ukrainian": "UA",
+    "brazil": "BR",
+    "brazilian": "BR",
+    "canada": "CA",
+    "canadian": "CA",
+    "australia": "AU",
+    "australian": "AU",
+    "singapore": "SG",
+    "singaporean": "SG",
+    "south africa": "ZA",
+    "south african": "ZA",
+    "taiwan": "TW",
+    "taiwanese": "TW",
+    "iran": "IR",
+    "iranian": "IR",
+    "iraq": "IQ",
+    "iraqi": "IQ",
+    "egypt": "EG",
+    "egyptian": "EG",
+    "saudi arabia": "SA",
+    "saudi": "SA",
+    "vietnam": "VN",
+    "vietnamese": "VN",
+    "philippines": "PH",
+    "philippine": "PH",
+    "indonesia": "ID",
+    "indonesian": "ID",
+    "argentina": "AR",
+    "colombia": "CO",
+    "chile": "CL",
+    "nigeria": "NG",
+    "nigerian": "NG",
+    "ethiopia": "ET",
+    "ethiopian": "ET",
+    "greece": "GR",
+    "greek": "GR",
+    "italy": "IT",
+    "italian": "IT",
+    "sweden": "SE",
+    "swedish": "SE",
+    "norway": "NO",
+    "norwegian": "NO",
+    "finland": "FI",
+    "finnish": "FI",
+    "switzerland": "CH",
+    "swiss": "CH",
+    "belgium": "BE",
+    "belgian": "BE",
+    "austria": "AT",
+    "austrian": "AT",
+    "portugal": "PT",
+    "portuguese": "PT",
+    "myanmar": "MM",
+    "burma": "MM",
+    "uae": "AE",
+    "united arab emirates": "AE",
+    "south sudan": "SS",
+    "syria": "SY",
+    "syrian": "SY",
+    "lebanon": "LB",
+    "lebanese": "LB",
+    "malta": "MT",
+    "maltese": "MT",
+    "iceland": "IS",
+    "icelandic": "IS",
+    "uruguay": "UY",
+    "uruguayan": "UY",
+    "bhutan": "BT",
+    "luxembourg": "LU",
+    "paraguay": "PY",
+    "oman": "OM",
+}
+
+# Names skipped from automatic ISO2 table lookup because of geographic/US-state ambiguity
+_AMBIGUOUS_SKIP = frozenset({"georgia", "congo", "jersey", "chad", "jordan"})
+
+# Uppercase non-country abbreviations never to coerce from standalone context phrases
+_ISO2_STOPWORDS = frozenset(
+    {
+        "AI",
+        "AM",
+        "DC",
+        "EU",
+        "FY",
+        "GQ",
+        "HQ",
+        "ID",
+        "IO",
+        "IT",
+        "ML",
+        "NO",
+        "NY",
+        "OK",
+        "OR",
+        "PM",
+        "PR",
+        "QA",
+        "RL",
+        "SLA",
+        "TX",
+        "UN",
+    }
+)
+
+
+class QueryFilters(BaseModel):
+    """Structured temporal and ISO2 geographic filters parsed deterministically from query."""
+
+    date_from: dt.date | None = None
+    date_to: dt.date | None = None
+    countries: list[str] = Field(default_factory=list)
+    notes: list[str] = Field(default_factory=list)
+
+    @property
+    def is_empty(self) -> bool:
+        return self.date_from is None and self.date_to is None and not self.countries
+
+
+@lru_cache(maxsize=1)
+def _country_name_lookup() -> tuple[dict[str, str], frozenset[str], re.Pattern[str]]:
+    refs = load_reference_tables()
+    mapping: dict[str, str] = {}
+    for iso2, name in refs.iso2_to_name.items():
+        clean = name.strip().lower()
+        if not clean or clean in _AMBIGUOUS_SKIP:
+            continue
+        mapping[clean] = iso2.upper()
+    mapping.update(_COUNTRY_ALIASES)
+
+    keys = sorted(mapping.keys(), key=len, reverse=True)
+    pattern = re.compile(
+        r"(?<!\w)(" + "|".join(re.escape(k) for k in keys) + r")(?!\w)",
+        re.IGNORECASE,
+    )
+    valid_iso2 = frozenset(k.upper() for k in refs.iso2_to_name)
+    return mapping, valid_iso2, pattern
+
+
+def _safe_date(year: int, month: int, day: int) -> dt.date | None:
+    try:
+        return dt.date(year, month, day)
+    except ValueError:
+        return None
+
+
+def _parse_dates(query: str, *, reference_date: dt.date) -> tuple[dt.date | None, dt.date | None]:
+    low = query.lower()
+
+    # 1. Explicit ISO date range: YYYY-MM-DD to YYYY-MM-DD
+    m_range = re.search(
+        r"\b(20\d{2}-\d{2}-\d{2})\s+(?:to|through|until|and|-|\u2013)\s+(20\d{2}-\d{2}-\d{2})\b",
+        low,
+    )
+    if m_range:
+        d1 = dt.date.fromisoformat(m_range.group(1))
+        d2 = dt.date.fromisoformat(m_range.group(2))
+        return (min(d1, d2), max(d1, d2))
+
+    # 2. Relative windows ("last 48 hours", "past 7 days", "past 2 weeks")
+    m_hrs = re.search(r"\b(?:last|past)\s+(\d+)\s+hours?\b", low)
+    if m_hrs:
+        days = max(1, math.ceil(int(m_hrs.group(1)) / 24))
+        return reference_date - dt.timedelta(days=days), reference_date
+
+    m_days = re.search(r"\b(?:last|past)\s+(\d+)\s+days?\b", low)
+    if m_days:
+        days = max(1, int(m_days.group(1)))
+        return reference_date - dt.timedelta(days=days), reference_date
+
+    m_weeks = re.search(r"\b(?:last|past)\s+(\d+)\s+weeks?\b", low)
+    if m_weeks:
+        days = max(1, int(m_weeks.group(1)) * 7)
+        return reference_date - dt.timedelta(days=days), reference_date
+
+    if re.search(r"\byesterday\b", low):
+        y = reference_date - dt.timedelta(days=1)
+        return y, y
+    if re.search(r"\btoday\b", low):
+        return reference_date, reference_date
+
+    # 3. "since <date>" / "after <date>" (ISO or month-day)
+    month_pat = "|".join(_MONTHS)
+    m_since_iso = re.search(r"\b(?:since|after)\s+(20\d{2}-\d{2}-\d{2})\b", low)
+    if m_since_iso:
+        d = _safe_date(*map(int, m_since_iso.group(1).split("-")))
+        if d is not None:
+            return d, reference_date
+
+    m_since_dmy = re.search(
+        rf"\b(?:since|after)\s+(\d{{1,2}})\s+({month_pat})(?:,?\s+(20\d{{2}}))?\b",
+        low,
+    )
+    if m_since_dmy:
+        day = int(m_since_dmy.group(1))
+        mon = _MONTHS[m_since_dmy.group(2)]
+        yr = int(m_since_dmy.group(3)) if m_since_dmy.group(3) else reference_date.year
+        d = _safe_date(yr, mon, day)
+        if d is not None:
+            if not m_since_dmy.group(3) and d > reference_date:
+                d = _safe_date(yr - 1, mon, day) or d
+            return d, reference_date
+
+    m_since_mdy = re.search(
+        rf"\b(?:since|after)\s+({month_pat})\s+(\d{{1,2}})(?:,?\s+(20\d{{2}}))?\b",
+        low,
+    )
+    if m_since_mdy:
+        mon = _MONTHS[m_since_mdy.group(1)]
+        day = int(m_since_mdy.group(2))
+        yr = int(m_since_mdy.group(3)) if m_since_mdy.group(3) else reference_date.year
+        d = _safe_date(yr, mon, day)
+        if d is not None:
+            if not m_since_mdy.group(3) and d > reference_date:
+                d = _safe_date(yr - 1, mon, day) or d
+            return d, reference_date
+
+    # 4. Single explicit ISO date (YYYY-MM-DD or YYYY-MM-DD in query)
+    m_iso = re.search(r"\b(20\d{2})-(\d{2})-(\d{2})\b", low)
+    if m_iso:
+        d = _safe_date(int(m_iso.group(1)), int(m_iso.group(2)), int(m_iso.group(3)))
+        if d is not None:
+            return d, d
+
+    # 5. Single named date ("December 7, 2026" or "7 December 2026")
+    m_mdy = re.search(rf"\b({month_pat})\s+(\d{{1,2}})(?:,?\s+(20\d{{2}}))?\b", low)
+    if m_mdy:
+        mon = _MONTHS[m_mdy.group(1)]
+        day = int(m_mdy.group(2))
+        yr = int(m_mdy.group(3)) if m_mdy.group(3) else reference_date.year
+        d = _safe_date(yr, mon, day)
+        if d is not None:
+            return d, d
+
+    m_dmy = re.search(rf"\b(\d{{1,2}})\s+({month_pat})(?:,?\s+(20\d{{2}}))?\b", low)
+    if m_dmy:
+        day = int(m_dmy.group(1))
+        mon = _MONTHS[m_dmy.group(2)]
+        yr = int(m_dmy.group(3)) if m_dmy.group(3) else reference_date.year
+        d = _safe_date(yr, mon, day)
+        if d is not None:
+            return d, d
+
+    # 6. Month + explicit 4-digit year ("December 2026")
+    m_my = re.search(rf"\b({month_pat})\s+(20\d{{2}})\b", low)
+    if m_my:
+        mon = _MONTHS[m_my.group(1)]
+        yr = int(m_my.group(2))
+        last_day = calendar.monthrange(yr, mon)[1]
+        return dt.date(yr, mon, 1), dt.date(yr, mon, last_day)
+
+    return None, None
+
+
+def _parse_countries(query: str) -> tuple[list[str], list[str]]:
+    mapping, valid_iso2, name_pat = _country_name_lookup()
+    found: set[str] = set()
+    notes: list[str] = []
+
+    # 1. Explicit full country names, aliases, and demonyms
+    for m in name_pat.finditer(query):
+        key = m.group(1).lower()
+        iso2 = mapping.get(key)
+        if iso2:
+            found.add(iso2)
+
+    # 2. Uppercase contextual ISO2 codes ("in IN", "within MX", "Thailand (TH)", "from JP")
+    for m in re.finditer(r"\(([A-Z]{2})\)", query):
+        code = m.group(1)
+        if code in valid_iso2 and code not in _ISO2_STOPWORDS:
+            found.add("GB" if code == "UK" else code)
+
+    for m in re.finditer(
+        r"\b(?:in|from|for|within|across|between|targeting|near)\s+([A-Z]{2})\b(?![a-z])",
+        query,
+    ):
+        code = m.group(1)
+        if code == "UK":
+            found.add("GB")
+        elif code in valid_iso2 and code not in _ISO2_STOPWORDS:
+            found.add(code)
+
+    # 3. Ambiguity guards (§P3.1 explicit examples)
+    low = query.lower()
+    if re.search(r"\bgeorgia\b", low) and not re.search(
+        r"\b(?:republic of georgia|tbilisi|caucasus)\b", low
+    ):
+        if "(GE)" not in query:
+            notes.append("ambiguous: Georgia (country GE vs US state); omitted country filter")
+
+    if re.search(r"\bcongo\b", low) and not re.search(
+        r"\b(?:democratic republic|republic of the congo|dr congo|drc|brazzaville|kinshasa)\b",
+        low,
+    ):
+        if "(CD)" not in query and "(CG)" not in query:
+            notes.append("ambiguous: Congo (CD vs CG); omitted country filter")
+
+    if re.search(r"\bkorea\b", low) and not re.search(
+        r"\b(?:south korea|north korea|republic of korea|dprk)\b", low
+    ):
+        if "(KR)" not in query and "(KP)" not in query:
+            notes.append("ambiguous: Korea (KR vs KP); omitted country filter")
+
+    return sorted(found), notes
+
+
+def parse_query_filters(
+    query: str,
+    *,
+    reference_date: dt.date = _DEFAULT_REF_DATE,
+) -> QueryFilters:
+    """Deterministically extract temporal windows and ISO2 country codes from analyst queries."""
+    date_from, date_to = _parse_dates(query, reference_date=reference_date)
+    countries, notes = _parse_countries(query)
+    return QueryFilters(
+        date_from=date_from,
+        date_to=date_to,
+        countries=countries,
+        notes=notes,
+    )

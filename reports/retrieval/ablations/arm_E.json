@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "kind": "ablation_arm",
+  "arm_id": "E",
+  "description": "Candidate depth 50 before cross-encoder rerank (vs v0.2b depth 20)",
+  "git_sha": "9d9d46a",
+  "created_at": "2026-12-09T23:32:59Z",
+  "dataset_split": "dev_answerable",
+  "n_answerable": 56,
+  "n_rbac_probes": 14,
+  "elapsed_sec": 613.58,
+  "metrics": {
+    "recall_at_5": 0.544643,
+    "recall_at_20": 0.6875,
+    "hit_at_5": 0.625,
+    "mrr_at_10": 0.476857,
+    "ndcg_at_10": 0.499357,
+    "context_precision_at_5": 0.134524,
+    "retrieval_latency_ms_p50": 7561.61,
+    "retrieval_latency_ms_p95": 23088.91,
+    "extra_llm_latency_ms_p95": 0.0,
+    "extra_llm_cost_usd_total": 0.0,
+    "extra_llm_cost_usd_per_1k": 0.0,
+    "rbac_leak_count": 0
+  },
+  "ci95": {
+    "recall_at_5": [
+      0.419643,
+      0.660714
+    ],
+    "mrr_at_10": [
+      0.367728,
+      0.590776
+    ],
+    "ndcg_at_10": [
+      0.397058,
+      0.602553
+    ]
+  },
+  "paired_vs_v02b": {
+    "recall_at_5_delta": 0.044643,
+    "recall_at_5_ci95": [
+      0.0,
+      0.098214
+    ],
+    "mrr_at_10_delta": 0.029889,
+    "mrr_at_10_ci95": [
+      -0.002105,
+      0.076049
+    ],
+    "ndcg_at_10_delta": 0.027217,
+    "ndcg_at_10_ci95": [
+      -0.007008,
+      0.07447
+    ],
+    "hit_at_5_mcnemar_p": 0.25,
+    "hit_at_5_fail_to_pass": 3,
+    "hit_at_5_pass_to_fail": 0
+  }
+}

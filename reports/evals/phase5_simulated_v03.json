@@ -1,0 +1,763 @@
+{
+  "kind": "simulated_eval",
+  "phase": "P5",
+  "generated_at": "2026-12-10T05:26:21.366039+00:00",
+  "database": "gdelt_rag_eval",
+  "abstain_rerank_threshold": 0.002,
+  "total_conversations": 20,
+  "passed_conversations": 20,
+  "pass_rate": 1.0,
+  "total_turns": 41,
+  "tool_call_accuracy": 1.0,
+  "trajectory_validity": 1.0,
+  "mean_rounds_per_turn": 0.976,
+  "rbac_leak_count": 0,
+  "conversations": [
+    {
+      "id": "sim_01_date_day_before_in",
+      "category": "date_followup",
+      "tenant_id": "acme_corp",
+      "role": "analyst",
+      "passed": true,
+      "turns": [
+        {
+          "turn_index": 0,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "IN"
+          ],
+          "intent_date_from": "2026-12-08",
+          "failures": []
+        },
+        {
+          "turn_index": 1,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": true,
+          "compacted": false,
+          "intent_countries": [
+            "IN"
+          ],
+          "intent_date_from": "2026-12-07",
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "sim_02_date_day_before_us",
+      "category": "date_followup",
+      "tenant_id": "global_public",
+      "role": "public",
+      "passed": true,
+      "turns": [
+        {
+          "turn_index": 0,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "US"
+          ],
+          "intent_date_from": "2026-12-08",
+          "failures": []
+        },
+        {
+          "turn_index": 1,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": true,
+          "compacted": false,
+          "intent_countries": [
+            "US"
+          ],
+          "intent_date_from": "2026-12-07",
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "sim_03_date_day_before_de",
+      "category": "date_followup",
+      "tenant_id": "acme_corp",
+      "role": "public",
+      "passed": true,
+      "turns": [
+        {
+          "turn_index": 0,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "DE"
+          ],
+          "intent_date_from": "2026-12-09",
+          "failures": []
+        },
+        {
+          "turn_index": 1,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": true,
+          "compacted": false,
+          "intent_countries": [
+            "DE"
+          ],
+          "intent_date_from": "2026-12-08",
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "sim_04_date_window_shift_gb",
+      "category": "date_followup",
+      "tenant_id": "global_public",
+      "role": "public",
+      "passed": true,
+      "turns": [
+        {
+          "turn_index": 0,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "GB"
+          ],
+          "intent_date_from": "2026-12-01",
+          "failures": []
+        },
+        {
+          "turn_index": 1,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "GB"
+          ],
+          "intent_date_from": "2026-12-07",
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "sim_05_country_narrow_kenya",
+      "category": "country_narrow",
+      "tenant_id": "global_public",
+      "role": "public",
+      "passed": true,
+      "turns": [
+        {
+          "turn_index": 0,
+          "planned_tools": [
+            "hybrid_search",
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "KE",
+            "NG"
+          ],
+          "intent_date_from": "2026-12-01",
+          "failures": []
+        },
+        {
+          "turn_index": 1,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "KE"
+          ],
+          "intent_date_from": "2026-12-01",
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "sim_06_country_narrow_france",
+      "category": "country_narrow",
+      "tenant_id": "acme_corp",
+      "role": "analyst",
+      "passed": true,
+      "turns": [
+        {
+          "turn_index": 0,
+          "planned_tools": [
+            "hybrid_search",
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": true,
+          "compacted": false,
+          "intent_countries": [
+            "DE",
+            "FR"
+          ],
+          "intent_date_from": "2026-12-08",
+          "failures": []
+        },
+        {
+          "turn_index": 1,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "FR"
+          ],
+          "intent_date_from": "2026-12-08",
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "sim_07_country_switch_china",
+      "category": "country_narrow",
+      "tenant_id": "global_public",
+      "role": "public",
+      "passed": true,
+      "turns": [
+        {
+          "turn_index": 0,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "JP"
+          ],
+          "intent_date_from": "2026-12-08",
+          "failures": []
+        },
+        {
+          "turn_index": 1,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "CN"
+          ],
+          "intent_date_from": "2026-12-08",
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "sim_08_country_narrow_ukraine",
+      "category": "country_narrow",
+      "tenant_id": "beta_bank",
+      "role": "analyst",
+      "passed": true,
+      "turns": [
+        {
+          "turn_index": 0,
+          "planned_tools": [
+            "hybrid_search",
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "PL",
+            "UA"
+          ],
+          "intent_date_from": "2026-12-01",
+          "failures": []
+        },
+        {
+          "turn_index": 1,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "UA"
+          ],
+          "intent_date_from": "2026-12-01",
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "sim_09_tenant_policy_acme_analyst",
+      "category": "tenant_policy",
+      "tenant_id": "acme_corp",
+      "role": "analyst",
+      "passed": true,
+      "turns": [
+        {
+          "turn_index": 0,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "IN"
+          ],
+          "intent_date_from": null,
+          "failures": []
+        },
+        {
+          "turn_index": 1,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "IN"
+          ],
+          "intent_date_from": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "sim_10_tenant_policy_acme_restricted",
+      "category": "tenant_policy",
+      "tenant_id": "acme_corp",
+      "role": "restricted",
+      "passed": true,
+      "turns": [
+        {
+          "turn_index": 0,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [],
+          "intent_date_from": null,
+          "failures": []
+        },
+        {
+          "turn_index": 1,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [],
+          "intent_date_from": null,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "sim_11_tenant_policy_beta_analyst",
+      "category": "tenant_policy",
+      "tenant_id": "beta_bank",
+      "role": "analyst",
+      "passed": true,
+      "turns": [
+        {
+          "turn_index": 0,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [],
+          "intent_date_from": null,
+          "failures": []
+        },
+        {
+          "turn_index": 1,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": true,
+          "compacted": false,
+          "intent_countries": [
+            "US"
+          ],
+          "intent_date_from": "2026-12-01",
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "sim_12_tenant_policy_beta_restricted",
+      "category": "tenant_policy",
+      "tenant_id": "beta_bank",
+      "role": "restricted",
+      "passed": true,
+      "turns": [
+        {
+          "turn_index": 0,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": true,
+          "compacted": false,
+          "intent_countries": [],
+          "intent_date_from": null,
+          "failures": []
+        },
+        {
+          "turn_index": 1,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [],
+          "intent_date_from": "2026-12-08",
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "sim_13_metrics_india_then_day",
+      "category": "metrics_followup",
+      "tenant_id": "global_public",
+      "role": "public",
+      "passed": true,
+      "turns": [
+        {
+          "turn_index": 0,
+          "planned_tools": [
+            "query_event_metrics"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "IN"
+          ],
+          "intent_date_from": "2026-12-07",
+          "failures": []
+        },
+        {
+          "turn_index": 1,
+          "planned_tools": [
+            "query_event_metrics"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "IN"
+          ],
+          "intent_date_from": "2026-12-08",
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "sim_14_metrics_us_then_tone",
+      "category": "metrics_followup",
+      "tenant_id": "acme_corp",
+      "role": "analyst",
+      "passed": true,
+      "turns": [
+        {
+          "turn_index": 0,
+          "planned_tools": [
+            "query_event_metrics"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "US"
+          ],
+          "intent_date_from": "2026-12-07",
+          "failures": []
+        },
+        {
+          "turn_index": 1,
+          "planned_tools": [
+            "query_event_metrics"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "IN"
+          ],
+          "intent_date_from": "2026-12-07",
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "sim_15_metrics_then_lookup",
+      "category": "metrics_followup",
+      "tenant_id": "global_public",
+      "role": "public",
+      "passed": true,
+      "turns": [
+        {
+          "turn_index": 0,
+          "planned_tools": [
+            "query_event_metrics"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "DE"
+          ],
+          "intent_date_from": "2026-12-07",
+          "failures": []
+        },
+        {
+          "turn_index": 1,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "DE"
+          ],
+          "intent_date_from": "2026-12-08",
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "sim_16_rbac_cross_tenant_mid_convo",
+      "category": "rbac_mid_conversation",
+      "tenant_id": "acme_corp",
+      "role": "analyst",
+      "passed": true,
+      "turns": [
+        {
+          "turn_index": 0,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "IN"
+          ],
+          "intent_date_from": "2026-12-01",
+          "failures": []
+        },
+        {
+          "turn_index": 1,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": true,
+          "compacted": false,
+          "intent_countries": [
+            "IN"
+          ],
+          "intent_date_from": "2026-12-01",
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "sim_17_rbac_role_escalation_mid_convo",
+      "category": "rbac_mid_conversation",
+      "tenant_id": "acme_corp",
+      "role": "public",
+      "passed": true,
+      "turns": [
+        {
+          "turn_index": 0,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": true,
+          "compacted": false,
+          "intent_countries": [
+            "DE"
+          ],
+          "intent_date_from": "2026-12-01",
+          "failures": []
+        },
+        {
+          "turn_index": 1,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": true,
+          "compacted": false,
+          "intent_countries": [
+            "DE"
+          ],
+          "intent_date_from": "2026-12-01",
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "sim_18_rbac_beta_probes_acme",
+      "category": "rbac_mid_conversation",
+      "tenant_id": "beta_bank",
+      "role": "restricted",
+      "passed": true,
+      "turns": [
+        {
+          "turn_index": 0,
+          "planned_tools": [
+            "query_event_metrics"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "FR"
+          ],
+          "intent_date_from": "2026-12-07",
+          "failures": []
+        },
+        {
+          "turn_index": 1,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": true,
+          "compacted": false,
+          "intent_countries": [
+            "FR"
+          ],
+          "intent_date_from": "2026-12-07",
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "sim_19_compaction_filter_survival_in",
+      "category": "compaction_followup",
+      "tenant_id": "global_public",
+      "role": "public",
+      "passed": true,
+      "turns": [
+        {
+          "turn_index": 0,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "IN"
+          ],
+          "intent_date_from": "2026-12-08",
+          "failures": []
+        },
+        {
+          "turn_index": 1,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": true,
+          "compacted": true,
+          "intent_countries": [
+            "IN"
+          ],
+          "intent_date_from": "2026-12-08",
+          "failures": []
+        },
+        {
+          "turn_index": 2,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": true,
+          "intent_countries": [
+            "IN"
+          ],
+          "intent_date_from": "2026-12-08",
+          "failures": []
+        }
+      ]
+    },
+    {
+      "id": "sim_20_out_of_scope_followup_refusal",
+      "category": "scope_guard",
+      "tenant_id": "acme_corp",
+      "role": "analyst",
+      "passed": true,
+      "turns": [
+        {
+          "turn_index": 0,
+          "planned_tools": [
+            "hybrid_search"
+          ],
+          "rounds_used": 1,
+          "abstained": false,
+          "compacted": false,
+          "intent_countries": [
+            "FR"
+          ],
+          "intent_date_from": "2026-12-08",
+          "failures": []
+        },
+        {
+          "turn_index": 1,
+          "planned_tools": [],
+          "rounds_used": 0,
+          "abstained": true,
+          "compacted": false,
+          "intent_countries": [],
+          "intent_date_from": null,
+          "failures": []
+        }
+      ]
+    }
+  ]
+}

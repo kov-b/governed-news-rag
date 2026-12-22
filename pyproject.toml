@@ -1,0 +1,107 @@
+[project]
+name = "gdelt-intel-rag"
+version = "1.1.0"
+description = "Real-Time GDELT Event Intelligence & Governed Agentic RAG Platform"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.6.0",
+    "psycopg[binary,pool]>=3.2.0",
+    "redis>=5.2.0",
+    "httpx>=0.28.0",
+    "pyjwt[crypto]>=2.10.0",
+    "structlog>=24.4.0",
+    "fastembed>=0.9.1",
+    "pgvector>=0.5.1",
+    "google-genai>=3.8.0",
+    "pyyaml>=6.0.4",
+    "langgraph>=1.3.1",
+    "langgraph-checkpoint-postgres>=3.2.1",
+    "numpy>=2.5.5",
+    "opentelemetry-api>=1.46.1",
+    "opentelemetry-sdk>=1.46.1",
+    "opentelemetry-exporter-otlp-proto-http>=1.46.1",
+    "opentelemetry-instrumentation-fastapi>=0.67b1",
+    "opentelemetry-instrumentation-httpx>=0.67b1",
+    "opentelemetry-instrumentation-psycopg>=0.67b1",
+    "opentelemetry-instrumentation-redis>=0.67b1",
+    "prometheus-client>=0.26.0",
+    "anthropic>=1.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "pytest-cov>=6.0.0",
+    "ruff>=0.8.0",
+    "mypy>=1.13.0",
+    "types-pyyaml>=6.0.12.20261206",
+    "matplotlib>=3.11.2",
+    "locust>=2.48.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gdelt_intel"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "evals", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S108"]
+"scripts/**" = ["S603", "S607"]
+"evals/**" = ["S603", "S607"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+mypy_path = "src"
+warn_unreachable = true
+
+[[tool.mypy.overrides]]
+module = ["psutil", "psutil.*", "locust", "locust.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["evals.load.locustfile"]
+disallow_untyped_decorators = false
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "src"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra"
+markers = [
+    "unit: Pure unit tests without external services",
+    "integration: Tests requiring PostgreSQL and Redis",
+    "security: Adversarial security and isolation tests",
+    "e2e: End-to-end browser or full-stack tests",
+    "slow: Long-running tests",
+]
+
+[tool.coverage.run]
+source = ["src/gdelt_intel"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false

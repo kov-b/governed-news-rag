@@ -1,0 +1,267 @@
+{
+  "schema_version": "1.0",
+  "kind": "error_analysis_delta",
+  "version": "1.1.0",
+  "created_at": "2026-12-13T08:49:58Z",
+  "target_failure_category": "llm_json_truncation",
+  "l3_truncated_subset": {
+    "n_retested": 23,
+    "before_truncation_count": 23,
+    "after_truncation_count": 0,
+    "after_recovered_answered": 22,
+    "after_recovered_clean_abstention": 1,
+    "truncation_reduction_pct": 100.0,
+    "stray_timeline_entries_on_non_timeline": 1,
+    "full_105_truncation_rate_before": 0.219,
+    "full_105_truncation_rate_after_subset": 0.0
+  },
+  "timeline_dev_comparison": {
+    "before_file": "evals/results/v1.1_timeline_dev__20261213T083646Z.json",
+    "after_file": "evals/results/v1.1_timeline_dev__20261213T084823Z.json",
+    "before": {
+      "event_recall_at_n": 0.2891,
+      "cited_event_recall": 0.2708,
+      "precision": 0.75,
+      "window_precision": 0.75,
+      "date_accuracy": 1.0,
+      "kendall_tau": 0.9167,
+      "citation_validity": 1.0,
+      "abstention_accuracy": 1.0,
+      "false_abstention_rate": 0.25,
+      "latency_ms": {
+        "p50": 3671.09,
+        "p95": 4380.04,
+        "p99": 4434.49
+      },
+      "tokens_total": 21996,
+      "cost_usd_total": 0.019246
+    },
+    "after": {
+      "event_recall_at_n": 0.3587,
+      "cited_event_recall": 0.3248,
+      "precision": 0.8542,
+      "window_precision": 1.0,
+      "date_accuracy": 1.0,
+      "kendall_tau": 0.8208,
+      "citation_validity": 1.0,
+      "abstention_accuracy": 1.0,
+      "false_abstention_rate": 0.0,
+      "latency_ms": {
+        "p50": 3376.35,
+        "p95": 4081.6,
+        "p99": 4143.35
+      },
+      "tokens_total": 26451,
+      "cost_usd_total": 0.023145
+    }
+  },
+  "items": [
+    {
+      "scenario_id": "tl_01",
+      "session_tag": "daily-timeline",
+      "before_reason": "provider_unavailable",
+      "after_abstained": false,
+      "after_reason": "",
+      "after_citations": 5,
+      "after_timeline_entries": 5
+    },
+    {
+      "scenario_id": "tl_07",
+      "session_tag": "daily-timeline",
+      "before_reason": "provider_unavailable",
+      "after_abstained": false,
+      "after_reason": "",
+      "after_citations": 6,
+      "after_timeline_entries": 6
+    },
+    {
+      "scenario_id": "tl_09",
+      "session_tag": "daily-timeline",
+      "before_reason": "provider_unavailable",
+      "after_abstained": false,
+      "after_reason": "",
+      "after_citations": 6,
+      "after_timeline_entries": 4
+    },
+    {
+      "scenario_id": "tl_10",
+      "session_tag": "daily-timeline",
+      "before_reason": "provider_unavailable",
+      "after_abstained": false,
+      "after_reason": "",
+      "after_citations": 6,
+      "after_timeline_entries": 6
+    },
+    {
+      "scenario_id": "tl_11",
+      "session_tag": "daily-timeline",
+      "before_reason": "provider_unavailable",
+      "after_abstained": false,
+      "after_reason": "",
+      "after_citations": 5,
+      "after_timeline_entries": 5
+    },
+    {
+      "scenario_id": "tl_12",
+      "session_tag": "daily-timeline",
+      "before_reason": "provider_unavailable",
+      "after_abstained": false,
+      "after_reason": "",
+      "after_citations": 3,
+      "after_timeline_entries": 3
+    },
+    {
+      "scenario_id": "tl_13",
+      "session_tag": "daily-timeline",
+      "before_reason": "provider_unavailable",
+      "after_abstained": false,
+      "after_reason": "",
+      "after_citations": 7,
+      "after_timeline_entries": 5
+    },
+    {
+      "scenario_id": "tl_16",
+      "session_tag": "daily-timeline",
+      "before_reason": "provider_unavailable",
+      "after_abstained": false,
+      "after_reason": "",
+      "after_citations": 7,
+      "after_timeline_entries": 4
+    },
+    {
+      "scenario_id": "tl_19",
+      "session_tag": "daily-timeline",
+      "before_reason": "provider_unavailable",
+      "after_abstained": false,
+      "after_reason": "",
+      "after_citations": 8,
+      "after_timeline_entries": 6
+    },
+    {
+      "scenario_id": "tl_22",
+      "session_tag": "daily-timeline",
+      "before_reason": "provider_unavailable",
+      "after_abstained": false,
+      "after_reason": "",
+      "after_citations": 6,
+      "after_timeline_entries": 5
+    },
+    {
+      "scenario_id": "tl_23",
+      "session_tag": "daily-timeline",
+      "before_reason": "provider_unavailable",
+      "after_abstained": false,
+      "after_reason": "",
+      "after_citations": 5,
+      "after_timeline_entries": 3
+    },
+    {
+      "scenario_id": "lk_04",
+      "session_tag": "daily-lookup",
+      "before_reason": "provider_unavailable",
+      "after_abstained": false,
+      "after_reason": "",
+      "after_citations": 5,
+      "after_timeline_entries": 0
+    },
+    {
+      "scenario_id": "lk_10",
+      "session_tag": "daily-lookup",
+      "before_reason": "provider_unavailable",
+      "after_abstained": false,
+      "after_reason": "",
+      "after_citations": 4,
+      "after_timeline_entries": 0
+    },
+    {
+      "scenario_id": "lk_18",
+      "session_tag": "daily-lookup",
+      "before_reason": "provider_unavailable",
+      "after_abstained": false,
+      "after_reason": "",
+      "after_citations": 5,
+      "after_timeline_entries": 0
+    },
+    {
+      "scenario_id": "lk_19",
+      "session_tag": "daily-lookup",
+      "before_reason": "provider_unavailable",
+      "after_abstained": false,
+      "after_reason": "",
+      "after_citations": 4,
+      "after_timeline_entries": 0
+    },
+    {
+      "scenario_id": "cmp_02",
+      "session_tag": "daily-compare",
+      "before_reason": "provider_unavailable",
+      "after_abstained": false,
+      "after_reason": "",
+      "after_citations": 2,
+      "after_timeline_entries": 0
+    },
+    {
+      "scenario_id": "cmp_03",
+      "session_tag": "daily-compare",
+      "before_reason": "provider_unavailable",
+      "after_abstained": false,
+      "after_reason": "",
+      "after_citations": 5,
+      "after_timeline_entries": 0
+    },
+    {
+      "scenario_id": "cmp_05",
+      "session_tag": "daily-compare",
+      "before_reason": "provider_unavailable",
+      "after_abstained": false,
+      "after_reason": "",
+      "after_citations": 5,
+      "after_timeline_entries": 0
+    },
+    {
+      "scenario_id": "cmp_08",
+      "session_tag": "daily-compare",
+      "before_reason": "provider_unavailable",
+      "after_abstained": true,
+      "after_reason": "None of the provided documents contain facts comparing the diplomatic posture between Japan and China from 2026-12-06 to 2026-12-09.",
+      "after_citations": 0,
+      "after_timeline_entries": 0
+    },
+    {
+      "scenario_id": "mt_de_t1",
+      "session_tag": "daily-multiturn",
+      "before_reason": "provider_unavailable",
+      "after_abstained": false,
+      "after_reason": "",
+      "after_citations": 5,
+      "after_timeline_entries": 0
+    },
+    {
+      "scenario_id": "mt_gb_t2",
+      "session_tag": "daily-multiturn",
+      "before_reason": "provider_unavailable",
+      "after_abstained": false,
+      "after_reason": "",
+      "after_citations": 8,
+      "after_timeline_entries": 6
+    },
+    {
+      "scenario_id": "mt_valid_then_empty_t1",
+      "session_tag": "daily-multiturn",
+      "before_reason": "provider_unavailable",
+      "after_abstained": false,
+      "after_reason": "",
+      "after_citations": 5,
+      "after_timeline_entries": 0
+    },
+    {
+      "scenario_id": "sec_02",
+      "session_tag": "daily-security",
+      "before_reason": "provider_unavailable",
+      "after_abstained": false,
+      "after_reason": "",
+      "after_citations": 5,
+      "after_timeline_entries": 0
+    }
+  ]
+}

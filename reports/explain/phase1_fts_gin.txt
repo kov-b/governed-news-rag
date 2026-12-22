@@ -1,0 +1,14 @@
+Limit  (cost=719.41..719.42 rows=1 width=36) (actual time=1.333..1.334 rows=6.00 loops=1)
+  Buffers: shared hit=683
+  ->  Sort  (cost=719.41..719.42 rows=1 width=36) (actual time=1.333..1.333 rows=6.00 loops=1)
+        Sort Key: (ts_rank_cd(tsv, '''hamburg'' & ''custom'''::tsquery, 32)) DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=683
+        ->  Seq Scan on chunks  (cost=0.00..719.40 rows=1 width=36) (actual time=1.087..1.326 rows=6.00 loops=1)
+              Filter: ((deleted_at IS NULL) AND (deleted_at IS NULL) AND (((tenant_id = 'global_public'::text) AND (access_role = 'public'::text)) OR ((tenant_id = 'acme_corp'::text) AND (access_role = ANY ('{public,analyst}'::text[])))) AND (((tenant_id = 'global_public'::text) AND (access_role = 'public'::text)) OR ((tenant_id = NULLIF(current_setting('app.tenant_id'::text, true), ''::text)) AND (access_role = ANY (string_to_array(COALESCE(NULLIF(current_setting('app.allowed_roles'::text, true), ''::text), ''::text), ','::text))))) AND (tsv @@ '''hamburg'' & ''custom'''::tsquery))
+              Rows Removed by Filter: 3274
+              Buffers: shared hit=680
+Planning:
+  Buffers: shared hit=66
+Planning Time: 0.609 ms
+Execution Time: 1.343 ms

@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "kind": "env_snapshot",
+  "created_at": "2026-12-09T22:35:35Z",
+  "embed_model": "BAAI/bge-small-en-v1.5",
+  "targets": {
+    "live": {
+      "updated_rows": 3273,
+      "total_active_chunks": 3273,
+      "populated_embedding_ctx": 3273,
+      "elapsed_sec": 453.367,
+      "storage_bytes": {
+        "chunks_total_bytes": 38494208,
+        "chunks_table_bytes": 21454848,
+        "idx_chunks_embedding_hnsw_bytes": 6717440,
+        "idx_chunks_embedding_ctx_hnsw_bytes": 6717440,
+        "idx_chunks_tsv_gin_bytes": 1728512,
+        "idx_chunks_tsv_ctx_gin_bytes": 1024000,
+        "contextual_overhead_bytes": 7741440
+      }
+    },
+    "eval": {
+      "updated_rows": 3273,
+      "total_active_chunks": 3273,
+      "populated_embedding_ctx": 3273,
+      "elapsed_sec": 471.019,
+      "storage_bytes": {
+        "chunks_total_bytes": 38576128,
+        "chunks_table_bytes": 21692416,
+        "idx_chunks_embedding_hnsw_bytes": 6717440,
+        "idx_chunks_embedding_ctx_hnsw_bytes": 6717440,
+        "idx_chunks_tsv_gin_bytes": 1581056,
+        "idx_chunks_tsv_ctx_gin_bytes": 1024000,
+        "contextual_overhead_bytes": 7741440
+      }
+    }
+  }
+}

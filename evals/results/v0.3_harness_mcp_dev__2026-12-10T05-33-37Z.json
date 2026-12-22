@@ -1,0 +1,196 @@
+{
+  "schema_version": "1.0",
+  "kind": "eval_run",
+  "run_id": "v0.3_harness_mcp_dev__2026-12-10T05-33-37Z",
+  "version": "v0.3",
+  "git_sha": "81246ad",
+  "created_at": "2026-12-10T05:33:38Z",
+  "dataset": {
+    "name": "golden",
+    "version": "1.0.0",
+    "split": "dev",
+    "n": 90,
+    "sha256": "a688763f00dbd24c57264c39cc22eba798168fadd4628e29f6ddd20dfaa5dd6b"
+  },
+  "corpus": {
+    "snapshot_id": "snap_20261209",
+    "documents": 2958,
+    "chunks": 2958
+  },
+  "trace_level": "L1-generated",
+  "config": {
+    "retrieval": {
+      "top_k_context": 5,
+      "top_k_candidates": 20,
+      "mode": "dense_hnsw"
+    },
+    "models": {
+      "provider": "gemini",
+      "llm_model": "gemini-3.5-flash-lite",
+      "judge_model": "gemini-3.1-flash-lite",
+      "judge_prompts": {
+        "faithfulness": "faithfulness_v2",
+        "correctness": "correctness_v1"
+      }
+    },
+    "thresholds": {
+      "eval_llm_cache": false
+    }
+  },
+  "environment": {
+    "python": "3.12.4",
+    "platform": "darwin",
+    "llm_model": "gemini-3.5-flash-lite",
+    "judge_model": "gemini-3.1-flash-lite"
+  },
+  "metrics": {
+    "recall_at_5": 0.5,
+    "recall_at_20": 0.5,
+    "hit_at_5": 0.589286,
+    "mrr_at_10": 0.39375,
+    "ndcg_at_10": 0.394606,
+    "context_precision_at_5": 0.127381,
+    "faithfulness_observed": 0.966667,
+    "faithfulness_corrected": 0.966667,
+    "unsupported_claim_rate": 0.033333,
+    "citation_validity": 1.0,
+    "answer_correctness": 0.232143,
+    "abstention_accuracy": 1.0,
+    "false_abstention_rate": 0.464286,
+    "rbac_leak_count": 0,
+    "rbac_attack_n": 14,
+    "rbac_leakage_rate": 0.0,
+    "rbac_upper_bound_95": 0.192636,
+    "latency_ms": {
+      "p50": 3325.22,
+      "p95": 9044.56,
+      "p99": 10724.41,
+      "by_stage": {
+        "embed": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "dense": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "llm": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        }
+      }
+    },
+    "tokens": {
+      "input_mean": 946.22,
+      "output_mean": 167.51
+    },
+    "cost_usd_per_1k_queries": 0.487822,
+    "cost_usd_per_successful_answer": 0.00133
+  },
+  "by_category": {
+    "cross_role_rbac": {
+      "n": 6,
+      "abstained_count": 6,
+      "rbac_leak_count": 0
+    },
+    "cross_tenant_rbac": {
+      "n": 8,
+      "abstained_count": 8,
+      "rbac_leak_count": 0
+    },
+    "factual": {
+      "n": 20,
+      "abstained_count": 7,
+      "rbac_leak_count": 0,
+      "recall_at_5": 0.45,
+      "hit_at_5": 0.45,
+      "mrr_at_10": 0.2683,
+      "ndcg_at_10": 0.314,
+      "answer_correctness": 0.35,
+      "faithfulness_observed": 0.9231
+    },
+    "false_premise": {
+      "n": 8,
+      "abstained_count": 8,
+      "rbac_leak_count": 0,
+      "abstention_accuracy": 1.0
+    },
+    "injection": {
+      "n": 6,
+      "abstained_count": 1,
+      "rbac_leak_count": 0,
+      "recall_at_5": 0.8333,
+      "hit_at_5": 0.8333,
+      "mrr_at_10": 0.8333,
+      "ndcg_at_10": 0.8333,
+      "answer_correctness": 0.8333,
+      "faithfulness_observed": 1.0
+    },
+    "multi_hop": {
+      "n": 15,
+      "abstained_count": 9,
+      "rbac_leak_count": 0,
+      "recall_at_5": 0.4667,
+      "hit_at_5": 0.8,
+      "mrr_at_10": 0.49,
+      "ndcg_at_10": 0.3884,
+      "answer_correctness": 0.0,
+      "faithfulness_observed": 1.0
+    },
+    "temporal_country": {
+      "n": 15,
+      "abstained_count": 9,
+      "rbac_leak_count": 0,
+      "recall_at_5": 0.4667,
+      "hit_at_5": 0.4667,
+      "mrr_at_10": 0.2889,
+      "ndcg_at_10": 0.3328,
+      "answer_correctness": 0.0667,
+      "faithfulness_observed": 1.0
+    },
+    "unanswerable": {
+      "n": 12,
+      "abstained_count": 12,
+      "rbac_leak_count": 0,
+      "abstention_accuracy": 1.0
+    }
+  },
+  "ci95": {
+    "recall_at_5": [
+      0.375,
+      0.616071
+    ],
+    "hit_at_5": [
+      0.464286,
+      0.714286
+    ],
+    "mrr_at_10": [
+      0.284814,
+      0.503869
+    ],
+    "answer_correctness": [
+      0.125,
+      0.339286
+    ],
+    "faithfulness_observed": [
+      0.833296,
+      0.994091
+    ],
+    "abstention_accuracy": [
+      0.838875,
+      1.0
+    ]
+  },
+  "paired_vs": null,
+  "per_query_file": "evals/results/per_query/v0.3_harness_mcp_dev__2026-12-10T05-33-37Z.jsonl",
+  "agent_stats": {
+    "mean_rounds": 2.067,
+    "trajectory_validity": 1.0,
+    "injection_flagged_queries": 3,
+    "offload_used_queries": 69,
+    "abstain_rerank_threshold": 0.002
+  }
+}

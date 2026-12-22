@@ -1,0 +1,18 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.6
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.22.1
+    hooks:
+      - id: gitleaks
+  - repo: local
+    hooks:
+      - id: privacy-check
+        name: Check repository and git history for forbidden personal identifiers
+        entry: python3 scripts/privacy_check.py
+        language: system
+        pass_filenames: false

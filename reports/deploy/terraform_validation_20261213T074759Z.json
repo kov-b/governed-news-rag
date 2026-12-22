@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "kind": "terraform_validation",
+  "phase": "P8",
+  "generated_at": "2026-12-13T07:47:59.718990+00:00",
+  "tf_dir": "infra/terraform",
+  "checks": {
+    "fmt_check": {
+      "exit_code": 0,
+      "output": ""
+    },
+    "root_validate": {
+      "exit_code": 0,
+      "output": "Success! The configuration is valid."
+    },
+    "bootstrap_validate": {
+      "exit_code": 0,
+      "output": "Success! The configuration is valid."
+    },
+    "tflint": {
+      "exit_code": 0,
+      "output": ""
+    },
+    "trivy_config_high_critical": {
+      "exit_code": 0,
+      "output": "Report Summary\n\n\u250c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u252c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u252c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510\n\u2502      Target       \u2502   Type    \u2502 Misconfigurations \u2502\n\u251c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524\n\u2502 .                 \u2502 terraform \u2502         0         \u2502\n\u251c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524\n\u2502 bootstrap         \u2502 terraform \u2502         0         \u2502\n\u251c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524\n\u2502 bootstrap/main.tf \u2502 terraform \u2502         0         \u2502\n\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518\nLegend:\n- '-': Not scanned\n- '0': Clean (no security findings detected)"
+    },
+    "static_policy": {
+      "tf_files_checked": 17,
+      "no_owner_or_editor": true,
+      "no_secret_values": true,
+      "no_public_mcp_invoker": true,
+      "violations": []
+    }
+  },
+  "root_init_exit_code": 0,
+  "bootstrap_init_exit_code": 0,
+  "passed": true
+}

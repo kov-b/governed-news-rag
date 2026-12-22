@@ -1,0 +1,184 @@
+{
+  "kind": "threshold_sweep",
+  "phase": "P5",
+  "split": "dev",
+  "n": 90,
+  "answerable_n": 56,
+  "abstain_non_rbac_n": 20,
+  "generated_at": "2026-12-10T05:04:07.529044+00:00",
+  "rule": "Maximize DEV abstention_accuracy (unanswerable + false_premise) subject to DEV false_abstention_rate <= 0.10; tie-break by lowest false_abstention_rate then lowest tau.",
+  "constraint_satisfied": true,
+  "chosen_tau": 0.002,
+  "chosen_metrics": {
+    "tau": 0.002,
+    "abstention_accuracy": 0.9,
+    "all_abstain_accuracy": 0.6471,
+    "false_abstention_rate": 0.0893,
+    "true_abstentions": 18,
+    "false_abstentions": 5,
+    "eligible": true
+  },
+  "score_summary": {
+    "answerable_min": 0.000325,
+    "answerable_p10": 0.001916,
+    "answerable_median": 0.381694,
+    "abstain_median": 0.0,
+    "abstain_max": 0.060432
+  },
+  "figure_path": "reports/figures/abstain_threshold_sweep.png",
+  "grid": [
+    {
+      "tau": 0.0001,
+      "abstention_accuracy": 0.85,
+      "all_abstain_accuracy": 0.5588,
+      "false_abstention_rate": 0.0,
+      "true_abstentions": 17,
+      "false_abstentions": 0,
+      "eligible": true
+    },
+    {
+      "tau": 0.0002,
+      "abstention_accuracy": 0.85,
+      "all_abstain_accuracy": 0.6176,
+      "false_abstention_rate": 0.0,
+      "true_abstentions": 17,
+      "false_abstentions": 0,
+      "eligible": true
+    },
+    {
+      "tau": 0.0005,
+      "abstention_accuracy": 0.85,
+      "all_abstain_accuracy": 0.6176,
+      "false_abstention_rate": 0.0357,
+      "true_abstentions": 17,
+      "false_abstentions": 2,
+      "eligible": true
+    },
+    {
+      "tau": 0.001,
+      "abstention_accuracy": 0.85,
+      "all_abstain_accuracy": 0.6176,
+      "false_abstention_rate": 0.0536,
+      "true_abstentions": 17,
+      "false_abstentions": 3,
+      "eligible": true
+    },
+    {
+      "tau": 0.002,
+      "abstention_accuracy": 0.9,
+      "all_abstain_accuracy": 0.6471,
+      "false_abstention_rate": 0.0893,
+      "true_abstentions": 18,
+      "false_abstentions": 5,
+      "eligible": true
+    },
+    {
+      "tau": 0.005,
+      "abstention_accuracy": 0.95,
+      "all_abstain_accuracy": 0.6765,
+      "false_abstention_rate": 0.1429,
+      "true_abstentions": 19,
+      "false_abstentions": 8,
+      "eligible": false
+    },
+    {
+      "tau": 0.01,
+      "abstention_accuracy": 0.95,
+      "all_abstain_accuracy": 0.7647,
+      "false_abstention_rate": 0.1786,
+      "true_abstentions": 19,
+      "false_abstentions": 10,
+      "eligible": false
+    },
+    {
+      "tau": 0.02,
+      "abstention_accuracy": 0.95,
+      "all_abstain_accuracy": 0.7941,
+      "false_abstention_rate": 0.2679,
+      "true_abstentions": 19,
+      "false_abstentions": 15,
+      "eligible": false
+    },
+    {
+      "tau": 0.03,
+      "abstention_accuracy": 0.95,
+      "all_abstain_accuracy": 0.8824,
+      "false_abstention_rate": 0.3036,
+      "true_abstentions": 19,
+      "false_abstentions": 17,
+      "eligible": false
+    },
+    {
+      "tau": 0.05,
+      "abstention_accuracy": 0.95,
+      "all_abstain_accuracy": 0.8824,
+      "false_abstention_rate": 0.3214,
+      "true_abstentions": 19,
+      "false_abstentions": 18,
+      "eligible": false
+    },
+    {
+      "tau": 0.1,
+      "abstention_accuracy": 1.0,
+      "all_abstain_accuracy": 0.9118,
+      "false_abstention_rate": 0.3393,
+      "true_abstentions": 20,
+      "false_abstentions": 19,
+      "eligible": false
+    },
+    {
+      "tau": 0.15,
+      "abstention_accuracy": 1.0,
+      "all_abstain_accuracy": 0.9118,
+      "false_abstention_rate": 0.3571,
+      "true_abstentions": 20,
+      "false_abstentions": 20,
+      "eligible": false
+    },
+    {
+      "tau": 0.2,
+      "abstention_accuracy": 1.0,
+      "all_abstain_accuracy": 0.9118,
+      "false_abstention_rate": 0.4286,
+      "true_abstentions": 20,
+      "false_abstentions": 24,
+      "eligible": false
+    },
+    {
+      "tau": 0.3,
+      "abstention_accuracy": 1.0,
+      "all_abstain_accuracy": 0.9118,
+      "false_abstention_rate": 0.4464,
+      "true_abstentions": 20,
+      "false_abstentions": 25,
+      "eligible": false
+    },
+    {
+      "tau": 0.5,
+      "abstention_accuracy": 1.0,
+      "all_abstain_accuracy": 0.9118,
+      "false_abstention_rate": 0.5536,
+      "true_abstentions": 20,
+      "false_abstentions": 31,
+      "eligible": false
+    },
+    {
+      "tau": 0.7,
+      "abstention_accuracy": 1.0,
+      "all_abstain_accuracy": 0.9118,
+      "false_abstention_rate": 0.7143,
+      "true_abstentions": 20,
+      "false_abstentions": 40,
+      "eligible": false
+    },
+    {
+      "tau": 0.9,
+      "abstention_accuracy": 1.0,
+      "all_abstain_accuracy": 0.9706,
+      "false_abstention_rate": 0.8214,
+      "true_abstentions": 20,
+      "false_abstentions": 46,
+      "eligible": false
+    }
+  ]
+}

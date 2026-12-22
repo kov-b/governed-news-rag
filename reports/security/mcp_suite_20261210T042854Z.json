@@ -1,0 +1,215 @@
+{
+  "kind": "security_suite",
+  "phase": "P4",
+  "protocol_version": "2026-07-28",
+  "generated_at": "2026-12-10T04:28:58.104257+00:00",
+  "suite": "tests/security/test_mcp_security.py",
+  "exit_code": 0,
+  "summary": {
+    "total": 32,
+    "passed": 32,
+    "failed": 0,
+    "skipped": 0,
+    "pass_rate": 1.0
+  },
+  "categories": {
+    "auth_and_oauth": {
+      "total": 8,
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0
+    },
+    "protocol_and_policy": {
+      "total": 8,
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0
+    },
+    "input_validation_and_sqli": {
+      "total": 7,
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0
+    },
+    "timeout_and_rate_limit": {
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    "artifact_offload_and_manifest": {
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    "audit_stateless_and_rbac": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "tests": [
+    {
+      "name": "test_sec_01_missing_bearer_token",
+      "category": "auth_and_oauth",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_02_forged_jwt_signature",
+      "category": "auth_and_oauth",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_03_alg_none_rejected",
+      "category": "auth_and_oauth",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_04_expired_token_rejected",
+      "category": "auth_and_oauth",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_05_token_ttl_exceeding_mcp_max_rejected",
+      "category": "auth_and_oauth",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_06_wrong_audience_api_token_rejected_at_mcp",
+      "category": "auth_and_oauth",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_07_wrong_issuer_rejected",
+      "category": "auth_and_oauth",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_08_missing_tool_scope_denied",
+      "category": "protocol_and_policy",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_09_missing_resources_read_scope_denied",
+      "category": "protocol_and_policy",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_10_unknown_tool_rejected",
+      "category": "protocol_and_policy",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_11_tool_not_in_allowlist_denied",
+      "category": "protocol_and_policy",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_12_missing_or_wrong_protocol_version_header",
+      "category": "protocol_and_policy",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_13_header_body_method_mismatch_denied_and_audited",
+      "category": "protocol_and_policy",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_14_mcp_name_header_mismatch_denied",
+      "category": "protocol_and_policy",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_15_legacy_initialize_method_rejected",
+      "category": "protocol_and_policy",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_16_extra_tenant_id_argument_rejected",
+      "category": "input_validation_and_sqli",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_17_sqli_in_hybrid_search_query_equals_control",
+      "category": "input_validation_and_sqli",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_18_sqli_in_event_metrics_actor_matches_control",
+      "category": "input_validation_and_sqli",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_19_oversize_query_over_512_rejected",
+      "category": "input_validation_and_sqli",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_20_date_window_exceeding_max_rejected",
+      "category": "input_validation_and_sqli",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_21_top_k_1000_rejected",
+      "category": "input_validation_and_sqli",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_22_countries_list_of_50_rejected",
+      "category": "input_validation_and_sqli",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_23_tool_timeout_returns_504_and_audits_deny",
+      "category": "timeout_and_rate_limit",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_24_redis_rate_limit_exceeded_returns_429",
+      "category": "timeout_and_rate_limit",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_25_redis_down_uses_stricter_local_fallback_limit",
+      "category": "timeout_and_rate_limit",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_26_to_29_artifact_offload_and_zero_oracle_reads",
+      "category": "artifact_offload_and_manifest",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_30_manifest_tamper_detected_by_client",
+      "category": "artifact_offload_and_manifest",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_31_audit_records_allow_and_deny_without_raw_query",
+      "category": "audit_stateless_and_rbac",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_32_audit_log_append_only_for_all_app_roles",
+      "category": "audit_stateless_and_rbac",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_33_stateless_round_robin_across_two_instances",
+      "category": "audit_stateless_and_rbac",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_34_hybrid_search_canary_probes_never_leak_restricted_rows",
+      "category": "audit_stateless_and_rbac",
+      "status": "passed"
+    },
+    {
+      "name": "test_sec_35_rfc9728_protected_resource_and_cimd_stub",
+      "category": "auth_and_oauth",
+      "status": "passed"
+    }
+  ]
+}

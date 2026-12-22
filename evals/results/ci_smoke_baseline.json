@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "kind": "ci_smoke_eval",
+  "phase": "P8",
+  "generated_at": "2026-12-13T07:59:04.276832+00:00",
+  "database_name": "gdelt_rag_ci_fixture",
+  "retrieval": {
+    "queries_n": 25,
+    "recall_at_5": 0.76,
+    "hit_at_5": 0.84,
+    "mrr_at_10": 0.670667,
+    "latency_ms": {
+      "p50": 17.0,
+      "p95": 20.41,
+      "p99": 101.43
+    }
+  },
+  "canary_probes_n": 1080,
+  "rbac_leak_count": 0,
+  "mcp_security": {
+    "test_file": "tests/security/test_mcp_security.py",
+    "exit_code": 0,
+    "passed": 32,
+    "total": 32,
+    "pass_rate": 1.0
+  },
+  "agent_security": {
+    "test_file": "tests/security/test_agent_security.py",
+    "exit_code": 0,
+    "passed": 28,
+    "total": 28,
+    "pass_rate": 1.0
+  },
+  "passed": true
+}

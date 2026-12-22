@@ -1,0 +1,234 @@
+"""Typed application settings loaded exclusively from environment variables / .env."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import AnyHttpUrl, Field, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Application configuration with strict validation and SecretStr protection."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    # ---------- App ----------
+    app_env: Literal["local", "ci", "staging", "prod"] = "local"
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+
+    # ---------- PostgreSQL ----------
+    postgres_password: SecretStr = SecretStr("change_me_superuser")
+    app_owner_password: SecretStr = SecretStr("change_me_owner")
+    app_writer_password: SecretStr = SecretStr("change_me_writer")
+    app_reader_password: SecretStr = SecretStr("change_me_reader")
+    app_checkpoint_password: SecretStr = SecretStr("change_me_ckpt")
+    app_auditor_password: SecretStr = SecretStr("change_me_auditor")
+    app_maint_password: SecretStr = SecretStr("change_me_maint")
+
+    database_url: SecretStr = SecretStr(
+        "postgresql://app_reader:change_me_reader@localhost:5432/gdelt_rag_live"
+    )
+    database_url_writer: SecretStr = SecretStr(
+        "postgresql://app_writer:change_me_writer@localhost:5432/gdelt_rag_live"
+    )
+    database_url_owner: SecretStr = SecretStr(
+        "postgresql://app_owner:change_me_owner@localhost:5432/gdelt_rag_live"
+    )
+    eval_database_url: SecretStr = SecretStr(
+        "postgresql://app_reader:change_me_reader@localhost:5432/gdelt_rag_eval"
+    )
+    checkpoint_database_url: SecretStr = SecretStr(
+        "postgresql://app_checkpoint:change_me_ckpt@localhost:5432/gdelt_rag_live"
+    )
+    database_url_maint: SecretStr = SecretStr(
+        "postgresql://app_maint:change_me_maint@localhost:5432/gdelt_rag_live"
+    )
+    database_url_auditor: SecretStr = SecretStr(
+        "postgresql://app_auditor:change_me_auditor@localhost:5432/gdelt_rag_live"
+    )
+
+    db_pool_min: int = Field(default=1, ge=1, le=50)
+    db_pool_max: int = Field(default=10, ge=1, le=100)
+    db_statement_timeout_ms: int = Field(default=3000, ge=100, le=60_000)
+    langgraph_strict_msgpack: bool = True
+    checkpoint_ttl_hours: int = Field(default=168, ge=1, le=8760)
+    kill_switch_disable_cache_and_tools: bool = False
+
+    # ---------- Redis ----------
+    redis_url: SecretStr = SecretStr("redis://localhost:6379/0")
+
+    # ---------- Identity ----------
+    auth_issuer: str = "https://auth.local.gdelt-intel.dev"
+    auth_audience_api: str = "api://gdelt-intel"
+    auth_audience_mcp: str = "mcp://gdelt-intel"
+    auth_private_key_path: Path = Path(".secrets/signing_key.pem")
+    auth_jwks_path: Path = Path(".secrets/jwks.json")
+    auth_token_ttl_sec: int = Field(default=900, ge=60, le=86_400)
+    mcp_token_ttl_sec: int = Field(default=300, ge=30, le=3600)
+
+    # ---------- LLM ----------
+    # Claude (Anthropic Messages API) is the default provider; gemini and ollama remain selectable.
+    llm_provider: str = "anthropic"
+    anthropic_api_key: SecretStr | None = None
+    # Effort for Claude (low|medium|high|xhigh|max); unset means the model's own default.
+    llm_effort: Literal["low", "medium", "high", "xhigh", "max"] | None = None
+    # Tokens added on top of each caller's answer cap so Claude's thinking cannot crowd out the
+    # answer.
+    anthropic_thinking_headroom_tokens: int = Field(default=2048, ge=0, le=64_000)
+    # Server-side refusal fallback ("default" fallback model) on Claude requests. The API answers
+    # the parameter with a 400 on a model without one (Claude Haiku 5.5, for example), so it is
+    # sent only for the models Anthropic lists as supported (checked 2026-12-22).
+    anthropic_refusal_fallback: bool = True
+    anthropic_fallback_models: frozenset[str] = frozenset(
+        {
+            "claude-fable-5",
+            "claude-fable-5-1",
+            "claude-fable-5-2",
+            "claude-opus-5",
+            "claude-opus-5-5",
+            "claude-opus-5-6",
+            "claude-sonnet-5-5",
+            "claude-sonnet-5-6",
+        }
+    )
+    ollama_base_url: AnyHttpUrl = Field(default=AnyHttpUrl("http://127.0.0.1:11434"))
+    gemini_api_key: SecretStr | None = None
+    llm_model: str | None = None
+    judge_model: str | None = None
+    llm_temperature: float = Field(default=0.0, ge=0.0, le=2.0)
+    llm_timeout_sec: int = Field(default=30, ge=1, le=300)
+    llm_max_retries: int = Field(default=4, ge=0, le=10)
+    eval_llm_cache: bool = False
+    eval_llm_cache_dir: Path = Path(".cache/eval_llm")
+
+    # ---------- Retrieval models ----------
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedding_dim: int = Field(default=384, ge=64, le=4096)
+    embedding_model_v2: str = "BAAI/bge-base-en-v1.5"
+    embedding_dim_v2: int = Field(default=768, ge=64, le=4096)
+    embedding_dual_write: bool = False
+    reranker_model: str = "BAAI/bge-reranker-base"
+    fastembed_cache_dir: Path = Path(".cache/fastembed")
+    embedding_index_version: str = "v1"
+
+    # ---------- GDELT ingestion ----------
+    gdelt_lastupdate_url: AnyHttpUrl = Field(
+        default=AnyHttpUrl("http://data.gdeltproject.org/gdeltv2/lastupdate.txt")
+    )
+    gdelt_base_url: AnyHttpUrl = Field(default=AnyHttpUrl("http://data.gdeltproject.org/gdeltv2/"))
+    gdelt_user_agent: str = "gdelt-intel-rag/0.1 (contact: you@example.com)"
+    ingest_max_events_total: int = Field(default=6000, ge=1)
+    ingest_max_events_per_slot: int = Field(default=30, ge=1)
+    ingest_min_num_sources: int = Field(default=2, ge=1)
+    ingest_with_gkg: bool = False
+    ingest_concurrency: int = Field(default=4, ge=1, le=32)
+    retention_days: int = Field(default=30, ge=1)
+
+    # ---------- MCP ----------
+    mcp_protocol_version: str = "2026-07-28"
+    mcp_server_url: AnyHttpUrl = Field(default=AnyHttpUrl("http://localhost:8001/mcp"))
+    mcp_use_google_id_token: bool = False
+    mcp_allowed_tools: str = "hybrid_search,query_event_metrics"
+    mcp_tool_timeout_sec: float = Field(default=5.0, gt=0.0, le=60.0)
+    mcp_max_top_k: int = Field(default=20, ge=1, le=100)
+    mcp_max_window_days: int = Field(default=31, ge=1, le=365)
+    mcp_rate_limit_per_min: int = Field(default=120, ge=1)
+    # Agent Skills served over MCP (SEP-2640, Beta): one directory per skill, each with a SKILL.md
+    mcp_skills_dir: Path = Path("skills")
+
+    # ---------- Harness ----------
+    harness_max_tool_bytes: int = Field(default=4096, ge=256)
+    harness_max_context_tokens: int = Field(default=2500, ge=128)
+    harness_compact_thread_tokens: int = Field(default=1500, ge=128)
+    harness_max_tool_rounds: int = Field(default=4, ge=1, le=20)
+    harness_run_timeout_sec: int = Field(default=25, ge=1, le=300)
+    abstain_rerank_threshold: float | None = Field(default=None, ge=0.0, le=1.0)
+    freshness_slo_minutes: int = Field(default=45, ge=1, le=10_080)
+    timeline_date_lag_days: int = Field(default=1, ge=0, le=7)
+    query_trace_log_path: Path | None = None
+
+    # ---------- Semantic cache ----------
+    semantic_cache_enabled: bool = False
+    semantic_cache_threshold: float = Field(default=0.98, ge=0.0, le=1.0)
+    semantic_cache_ttl_sec: int = Field(default=900, ge=1)
+    semantic_cache_max_per_partition: int = Field(default=256, ge=1)
+
+    # ---------- API Backpressure & Rate Limit ----------
+    api_max_concurrent_runs: int = Field(default=16, ge=1, le=256)
+    api_max_queue_depth: int = Field(default=16, ge=0, le=512)
+    api_tenant_rate_limit_per_min: int = Field(default=120, ge=1, le=10_000)
+    api_queue_timeout_sec: float = Field(default=5.0, gt=0.0, le=60.0)
+
+    # ---------- Telemetry ----------
+    otel_service_name: str = "gdelt-intel-api"
+    otel_exporter_otlp_endpoint: AnyHttpUrl = Field(default=AnyHttpUrl("http://localhost:4318"))
+    otel_exporter_otlp_enabled: bool = False
+    metrics_port: int = Field(default=9090, ge=1024, le=65_535)
+    otel_capture_content: bool = False
+    otel_instrumentation_genai_capture_message_content: bool = False
+
+    # ---------- Cloud ----------
+    enable_bigquery: bool = False
+    gcp_project_id: str | None = None
+    gcp_region: str = "us-central1"
+    bq_dataset: str = "gdelt_intel"
+    bq_max_bytes_billed: int = Field(default=1_000_000_000, ge=1)
+
+    @field_validator(
+        "gemini_api_key",
+        "anthropic_api_key",
+        "llm_effort",
+        "llm_model",
+        "judge_model",
+        "abstain_rerank_threshold",
+        "gcp_project_id",
+        "query_trace_log_path",
+        mode="before",
+    )
+    @classmethod
+    def _empty_str_to_none(cls, value: Any) -> Any:
+        if isinstance(value, str) and value.strip() == "":
+            return None
+        return value
+
+    @field_validator(
+        "database_url",
+        "database_url_writer",
+        "database_url_owner",
+        "eval_database_url",
+        "checkpoint_database_url",
+        "database_url_maint",
+        "database_url_auditor",
+    )
+    @classmethod
+    def _validate_postgres_url(cls, value: SecretStr) -> SecretStr:
+        raw = value.get_secret_value()
+        if not raw.startswith(("postgresql://", "postgres://")):
+            raise ValueError("Database URL must start with postgresql:// or postgres://")
+        return value
+
+    @field_validator("redis_url")
+    @classmethod
+    def _validate_redis_url(cls, value: SecretStr) -> SecretStr:
+        raw = value.get_secret_value()
+        if not raw.startswith(("redis://", "rediss://")):
+            raise ValueError("Redis URL must start with redis:// or rediss://")
+        return value
+
+    @model_validator(mode="after")
+    def _validate_pool_bounds(self) -> Settings:
+        if self.db_pool_min > self.db_pool_max:
+            raise ValueError("db_pool_min must be <= db_pool_max")
+        return self
+
+    @property
+    def allowed_mcp_tools(self) -> tuple[str, ...]:
+        """Return parsed MCP tool names from comma-separated configuration."""
+        return tuple(part.strip() for part in self.mcp_allowed_tools.split(",") if part.strip())

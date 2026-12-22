@@ -1,0 +1,132 @@
+name: Deploy to Cloud Run (Canary Rollout)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Immutable container tag to build & promote (defaults to git SHA)"
+        required: false
+        default: ""
+      skip_traffic_promote:
+        description: "Deploy no-traffic canary revision without shifting 100% traffic"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      GCP_REGION: ${{ vars.GCP_REGION || 'us-central1' }}
+      ARTIFACT_REGISTRY_REPO: ${{ vars.ARTIFACT_REGISTRY_REPO }}
+      SERVICE_PREFIX: ${{ vars.SERVICE_PREFIX || 'gdelt-intel' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Authenticate to Google Cloud via Workload Identity Federation
+        id: auth
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
+        with:
+          workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+          service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2
+
+      - name: Configure Artifact Registry Docker auth
+        run: gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
+
+      - name: Build and push immutable container image
+        id: build
+        run: |
+          TAG="${{ inputs.image_tag || github.ref_name }}"
+          IMAGE="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${ARTIFACT_REGISTRY_REPO}/gdelt-intel-rag:${TAG}"
+          docker build -t "${IMAGE}" .
+          docker push "${IMAGE}"
+          echo "image=${IMAGE}" >> "${GITHUB_OUTPUT}"
+
+      - name: Update and run one-off database migration Cloud Run Job
+        run: |
+          gcloud run jobs update "${SERVICE_PREFIX}-migrate" \
+            --region="${GCP_REGION}" \
+            --image="${{ steps.build.outputs.image }}"
+          gcloud run jobs execute "${SERVICE_PREFIX}-migrate" \
+            --region="${GCP_REGION}" \
+            --wait
+
+      - name: Update scheduled ingestion job image
+        run: |
+          gcloud run jobs update "${SERVICE_PREFIX}-ingest" \
+            --region="${GCP_REGION}" \
+            --image="${{ steps.build.outputs.image }}"
+
+      - name: Deploy internal MCP service
+        run: |
+          gcloud run deploy "${SERVICE_PREFIX}-mcp" \
+            --region="${GCP_REGION}" \
+            --image="${{ steps.build.outputs.image }}" \
+            --quiet
+
+      - name: Deploy API service as zero-traffic canary revision
+        id: canary
+        run: |
+          PREV_REV="$(gcloud run services describe "${SERVICE_PREFIX}-api" --region="${GCP_REGION}" --format='value(status.latestReadyRevisionName)')"
+          echo "prev_revision=${PREV_REV}" >> "${GITHUB_OUTPUT}"
+          gcloud run deploy "${SERVICE_PREFIX}-api" \
+            --region="${GCP_REGION}" \
+            --image="${{ steps.build.outputs.image }}" \
+            --no-traffic \
+            --tag=canary \
+            --quiet
+          CANARY_URL="$(gcloud run services describe "${SERVICE_PREFIX}-api" --region="${GCP_REGION}" --format='value(status.traffic[?tag=="canary"].url)')"
+          MCP_URL="$(gcloud run services describe "${SERVICE_PREFIX}-mcp" --region="${GCP_REGION}" --format='value(status.uri)')"
+          echo "canary_url=${CANARY_URL}" >> "${GITHUB_OUTPUT}"
+          echo "mcp_url=${MCP_URL}" >> "${GITHUB_OUTPUT}"
+
+      - name: Set up uv and verify canary revision smoke + private MCP check
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Run cloud smoke tests against canary URL
+        env:
+          GCP_AUTH_PRIVATE_KEY_TMP: /tmp/canary_key.pem
+          GCP_AUTH_JWKS_TMP: /tmp/canary_jwks.json
+        run: |
+          uv sync --frozen --no-dev
+          gcloud secrets versions access latest --secret="${SERVICE_PREFIX}-jwt-private-key" > "${GCP_AUTH_PRIVATE_KEY_TMP}"
+          gcloud secrets versions access latest --secret="${SERVICE_PREFIX}-jwt-jwks" > "${GCP_AUTH_JWKS_TMP}"
+          PYTHONPATH=. uv run python scripts/cloud_smoke.py \
+            --api-url "${{ steps.canary.outputs.canary_url }}" \
+            --mcp-url "${{ steps.canary.outputs.mcp_url }}" \
+            --expect-mcp-blocked \
+            --private-key-path "${GCP_AUTH_PRIVATE_KEY_TMP}" \
+            --jwks-path "${GCP_AUTH_JWKS_TMP}" \
+            --output-prefix cloud_smoke
+          rm -f "${GCP_AUTH_PRIVATE_KEY_TMP}" "${GCP_AUTH_JWKS_TMP}"
+
+      - name: Shift canary traffic 10% -> 100%
+        if: ${{ !inputs.skip_traffic_promote }}
+        run: |
+          NEW_REV="$(gcloud run services describe "${SERVICE_PREFIX}-api" --region="${GCP_REGION}" --format='value(status.latestReadyRevisionName)')"
+          PREV_REV="${{ steps.canary.outputs.prev_revision }}"
+          if [[ -n "${PREV_REV}" && "${PREV_REV}" != "${NEW_REV}" ]]; then
+            gcloud run services update-traffic "${SERVICE_PREFIX}-api" \
+              --region="${GCP_REGION}" \
+              --to-revisions="${NEW_REV}=10,${PREV_REV}=90"
+            sleep 30
+          fi
+          gcloud run services update-traffic "${SERVICE_PREFIX}-api" \
+            --region="${GCP_REGION}" \
+            --to-latest
+          echo "Rollback command if needed: gcloud run services update-traffic ${SERVICE_PREFIX}-api --region=${GCP_REGION} --to-revisions=${PREV_REV}=100" >> "${GITHUB_STEP_SUMMARY}"

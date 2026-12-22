@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "kind": "cache_quality_report",
+  "phase": "P6",
+  "generated_at": "2026-12-13T03:50:05.969015+00:00",
+  "nocache_run_id": "v0.4_nocache__2026-12-13T03-39-30Z",
+  "cache_warm_run_id": "v0.4_cache_warm__2026-12-13T03-50-04Z",
+  "seeded_answer_count": 78,
+  "cache_hits": 61,
+  "cache_misses": 149,
+  "answerable_cache_hit_rate": 0.7821,
+  "identical_hit_count": 61,
+  "identity_match_rate": 1.0,
+  "rbac_leak_count": 0,
+  "cache_hit_latency_ms": {
+    "p50": 811.02,
+    "p95": 986.31,
+    "p99": 1133.73
+  },
+  "cache_miss_latency_ms": {
+    "p50": 3256.33,
+    "p95": 7272.21,
+    "p99": 7904.04
+  },
+  "cold_cost_usd_per_1k_queries": 0.47423,
+  "warm_hit_cost_usd_per_1k_queries": 0.071029,
+  "effective_cost_usd_per_1k_30pct_repeat": 0.35327,
+  "cost_reduction_30pct_repeat_pct": 25.51,
+  "reused_identical_cache_hit_verdicts": 61,
+  "nocache_vs_v03_paired": {
+    "baseline_file": "evals/results/per_query/v0.3_harness_mcp__2026-12-10T05-48-55Z.jsonl",
+    "matched_answerable_n": 130,
+    "recall_at_5_delta": -0.003846,
+    "recall_at_5_ci95": [
+      -0.019231,
+      0.007692
+    ],
+    "mrr_at_10_delta": 0.004231,
+    "mrr_at_10_ci95": [
+      -0.007308,
+      0.023077
+    ],
+    "answer_correctness_delta": 0.0,
+    "answer_correctness_ci95": [
+      -0.023077,
+      0.023077
+    ],
+    "hit_at_5_mcnemar_p": 1.0,
+    "hit_at_5_fail_to_pass_count": 1,
+    "hit_at_5_pass_to_fail_count": 2,
+    "hit_at_5_fail_to_pass_qids": [
+      "test_multihop_020"
+    ],
+    "hit_at_5_pass_to_fail_qids": [
+      "test_multihop_027",
+      "test_multihop_022"
+    ]
+  }
+}
