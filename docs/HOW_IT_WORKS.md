@@ -31,7 +31,7 @@ flowchart LR
 | Tool | For | Example |
 |---|---|---|
 | `hybrid_search` | what happened, what a document says | "What does ACM-2048 say?" |
-| `query_event_metrics` | how many, how much, trends | "How many protests were there in France last week?" |
+| `query_event_metrics` | how many, how much, trends, and all events of a kind | "How many protests were there in France last week?" |
 
 They live in an [MCP server](../src/gdelt_intel/mcp_server) that keeps no session. The list of tools is pinned by a hash, so a
 changed description is noticed before it is used. The server also hands out a

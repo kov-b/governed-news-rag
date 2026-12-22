@@ -15,6 +15,7 @@ from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.config import default_mcp_protocol_version
 from gdelt_intel.db.rls import tenant_tx
 from gdelt_intel.ingestion.embedder import EmbedderProtocol
+from gdelt_intel.ingestion.reference import load_reference_tables
 from gdelt_intel.observability.telemetry import get_tracer
 from gdelt_intel.retrieval.excerpt import best_excerpt
 from gdelt_intel.retrieval.hybrid import hybrid_retrieve
@@ -23,6 +24,8 @@ from gdelt_intel.retrieval.query_parser import QueryFilters
 MCP_PROTOCOL_VERSION = default_mcp_protocol_version()
 _BGE_QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 _SNIPPET_MAX_CHARS = 900
+#: Up to this many matching events are listed one by one next to their count.
+_LISTED_EVENTS_MAX = 20
 
 
 class HybridSearchInput(BaseModel):
@@ -159,16 +162,51 @@ class EventMetricBucket(BaseModel):
     mean_tone: float | None = None
 
 
+class CountedEvents(BaseModel):
+    """What was counted. Without it a model can't tell a filtered number from an unfiltered one:
+    Claude had the right count and rightly refused to vouch for it (5 of 10 practice questions)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    date_from: dt.date
+    date_to: dt.date
+    country: str = Field(description="Two-letter code, or 'all countries'.")
+    event_type: str = Field(description="CAMEO root code and its meaning, or 'all types'.")
+    # The text itself is not repeated: it is the caller's, and nothing free-form goes back out.
+    actor: Literal["all actors", "only actors matching your `actor` text"]
+
+
+class ListedEvent(BaseModel):
+    """One matching event, with the `source_id` of its card."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    source_id: str
+    doc_id: str
+    tenant_id: str
+    access_role: str
+    cluster_id: str
+    event_date: str
+    title: str
+
+
 class QueryEventMetricsOutput(BaseModel):
     """Structured output returned by `query_event_metrics`."""
 
     model_config = ConfigDict(extra="forbid")
 
+    counted: CountedEvents = Field(description="The filters behind every number here.")
     group_by: Literal["day", "root_code", "country"]
     buckets: list[EventMetricBucket]
     total_events: int = Field(description="All matching events, including buckets not listed.")
     total_mentions: int = Field(description="Media mentions of all matching events.")
     more_buckets: bool = Field(description="True if `limit` left out some buckets.")
+    events: list[ListedEvent] = Field(
+        description=(
+            f"Every matching event in order of date, when there are at most {_LISTED_EVENTS_MAX}. "
+            "Empty when there are more."
+        )
+    )
 
 
 # Static parameterized SQL templates keyed by Literal group_by (zero SQL string formatting).
@@ -237,6 +275,24 @@ _METRICS_SQL_BY_GROUP: dict[str, str] = {
         LIMIT %s
     """,
 }
+
+
+# Event cards are public. The rule is in the query all the same, as in every other one (S2).
+_LISTED_EVENTS_SQL = """
+    SELECT c.chunk_id::text AS source_id, c.doc_id::text, c.tenant_id, c.access_role,
+           e.cluster_id, e.event_date::text, c.title
+    FROM events e
+    JOIN documents d ON d.cluster_id = e.cluster_id AND d.deleted_at IS NULL
+    JOIN chunks c ON c.doc_id = d.doc_id AND c.chunk_index = 0 AND c.deleted_at IS NULL
+    WHERE c.tenant_id = 'global_public' AND c.access_role = 'public'
+      AND e.event_date >= %s::date
+      AND e.event_date <= %s::date
+      AND (%s::text IS NULL OR TRIM(e.action_country_iso2) = %s::text)
+      AND (%s::text IS NULL OR e.actor1_name ILIKE %s OR e.actor2_name ILIKE %s)
+      AND (%s::text IS NULL OR e.root_code = %s::text)
+    ORDER BY e.event_date ASC, e.cluster_id ASC
+    LIMIT %s
+"""
 
 
 async def execute_hybrid_search(
@@ -341,6 +397,11 @@ async def execute_query_event_metrics(
                 await cur.execute("SET LOCAL statement_timeout = 3000")
                 await cur.execute(sql, sql_params)
                 rows = await cur.fetchall()
+                total_events = int(rows[0][6]) if rows else 0
+                listed: list[Any] = []
+                if 0 < total_events <= _LISTED_EVENTS_MAX:
+                    await cur.execute(_LISTED_EVENTS_SQL, (*sql_params[:-1], _LISTED_EVENTS_MAX))
+                    listed = await cur.fetchall()
         span.set_attribute("gdelt.returned_count", len(rows))
 
     buckets = [
@@ -354,12 +415,26 @@ async def execute_query_event_metrics(
         )
         for r in rows
     ]
+    meaning = load_reference_tables().root_description(params.root_code)
     out = QueryEventMetricsOutput(
+        counted=CountedEvents(
+            date_from=params.date_from,
+            date_to=params.date_to,
+            country=params.country or "all countries",
+            event_type=f"{params.root_code} ({(meaning or 'unknown code').capitalize()})"
+            if params.root_code
+            else "all types",
+            actor="only actors matching your `actor` text" if params.actor else "all actors",
+        ),
         group_by=params.group_by,
         buckets=buckets,
-        total_events=int(rows[0][6]) if rows else 0,
+        total_events=total_events,
         total_mentions=int(rows[0][7]) if rows else 0,
         more_buckets=bool(rows) and int(rows[0][8]) > len(rows),
+        # Only a complete list is given: a partial one would read as if it were everything.
+        events=[ListedEvent(**dict(zip(ListedEvent.model_fields, r, strict=True))) for r in listed]
+        if len(listed) == total_events
+        else [],
     )
     return out.model_dump(mode="json")
 
@@ -387,8 +462,10 @@ def _tool_definitions(allowed_tools: Sequence[str] | None = None) -> list[dict[s
             "description": (
                 "Count public events and their media mentions in a date range, grouped by day, "
                 "event type (root_code) or country. `total_events` and `total_mentions` cover "
-                "every matching event, even when `limit` shortens the list. Use it for how many, "
-                "how much or trend questions. It never covers company documents."
+                "every matching event, even when `limit` shortens the list. When at most "
+                f"{_LISTED_EVENTS_MAX} events match, `events` lists each of them with a source_id "
+                "to cite. Use it for how many, how much or trend questions, and to list all events "
+                "of a kind. It never covers company documents."
             ),
             "inputSchema": QueryEventMetricsInput.model_json_schema(),
             "outputSchema": QueryEventMetricsOutput.model_json_schema(),

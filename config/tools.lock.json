@@ -239,7 +239,7 @@
         "readOnlyHint": true,
         "openWorldHint": false
       },
-      "description": "Count public events and their media mentions in a date range, grouped by day, event type (root_code) or country. `total_events` and `total_mentions` cover every matching event, even when `limit` shortens the list. Use it for how many, how much or trend questions. It never covers company documents.",
+      "description": "Count public events and their media mentions in a date range, grouped by day, event type (root_code) or country. `total_events` and `total_mentions` cover every matching event, even when `limit` shortens the list. When at most 20 events match, `events` lists each of them with a source_id to cite. Use it for how many, how much or trend questions, and to list all events of a kind. It never covers company documents.",
       "inputSchema": {
         "additionalProperties": false,
         "description": "Input schema for `query_event_metrics` (zero identity fields allowed; extra forbidden).",
@@ -328,6 +328,49 @@
       },
       "outputSchema": {
         "$defs": {
+          "CountedEvents": {
+            "additionalProperties": false,
+            "description": "What was counted. Without it a model can't tell a filtered number from an unfiltered one:\nClaude had the right count and rightly refused to vouch for it (5 of 10 practice questions).",
+            "properties": {
+              "date_from": {
+                "format": "date",
+                "title": "Date From",
+                "type": "string"
+              },
+              "date_to": {
+                "format": "date",
+                "title": "Date To",
+                "type": "string"
+              },
+              "country": {
+                "description": "Two-letter code, or 'all countries'.",
+                "title": "Country",
+                "type": "string"
+              },
+              "event_type": {
+                "description": "CAMEO root code and its meaning, or 'all types'.",
+                "title": "Event Type",
+                "type": "string"
+              },
+              "actor": {
+                "enum": [
+                  "all actors",
+                  "only actors matching your `actor` text"
+                ],
+                "title": "Actor",
+                "type": "string"
+              }
+            },
+            "required": [
+              "date_from",
+              "date_to",
+              "country",
+              "event_type",
+              "actor"
+            ],
+            "title": "CountedEvents",
+            "type": "object"
+          },
           "EventMetricBucket": {
             "additionalProperties": false,
             "description": "Single aggregated GDELT event metric bucket.",
@@ -381,11 +424,60 @@
             ],
             "title": "EventMetricBucket",
             "type": "object"
+          },
+          "ListedEvent": {
+            "additionalProperties": false,
+            "description": "One matching event, with the `source_id` of its card.",
+            "properties": {
+              "source_id": {
+                "title": "Source Id",
+                "type": "string"
+              },
+              "doc_id": {
+                "title": "Doc Id",
+                "type": "string"
+              },
+              "tenant_id": {
+                "title": "Tenant Id",
+                "type": "string"
+              },
+              "access_role": {
+                "title": "Access Role",
+                "type": "string"
+              },
+              "cluster_id": {
+                "title": "Cluster Id",
+                "type": "string"
+              },
+              "event_date": {
+                "title": "Event Date",
+                "type": "string"
+              },
+              "title": {
+                "title": "Title",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source_id",
+              "doc_id",
+              "tenant_id",
+              "access_role",
+              "cluster_id",
+              "event_date",
+              "title"
+            ],
+            "title": "ListedEvent",
+            "type": "object"
           }
         },
         "additionalProperties": false,
         "description": "Structured output returned by `query_event_metrics`.",
         "properties": {
+          "counted": {
+            "$ref": "#/$defs/CountedEvents",
+            "description": "The filters behind every number here."
+          },
           "group_by": {
             "enum": [
               "day",
@@ -416,14 +508,24 @@
             "description": "True if `limit` left out some buckets.",
             "title": "More Buckets",
             "type": "boolean"
+          },
+          "events": {
+            "description": "Every matching event in order of date, when there are at most 20. Empty when there are more.",
+            "items": {
+              "$ref": "#/$defs/ListedEvent"
+            },
+            "title": "Events",
+            "type": "array"
           }
         },
         "required": [
+          "counted",
           "group_by",
           "buckets",
           "total_events",
           "total_mentions",
-          "more_buckets"
+          "more_buckets",
+          "events"
         ],
         "title": "QueryEventMetricsOutput",
         "type": "object"
@@ -432,7 +534,7 @@
   ],
   "tool_hashes": {
     "hybrid_search": "065faff8cdd0686e0005fad6f6dc3060fc6ccca5105596305e5e42ed72ad927d",
-    "query_event_metrics": "93576038816d1f768ce7da1a57aa1b613a28837b02ed6a58b3ff597bfc7153a0"
+    "query_event_metrics": "8fcab3197b34d4e3a8bff2ee4c94f9397c615c1616eb86b1701aed8a6ade7820"
   },
-  "manifest_sha256": "1c67a9ae57d38a5de9bf2ee5950e0ffcbf9ad46653c17dd16a0078a9c3d2851f"
+  "manifest_sha256": "78bd0f970a8d1b01bdb6f1c07811c692842ad76f7eb0d64621ebf5336f80af18"
 }

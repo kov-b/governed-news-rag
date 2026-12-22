@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -290,6 +291,69 @@ async def test_timeline_graph_plans_metrics_then_day_searches_and_emits_agui_ent
         if ev.get("type") == "CUSTOM" and ev.get("name") == "timeline_entry"
     )
     assert first_entry_idx > verify_idx
+
+
+class _ListingMCP(_TimelineStubMCP):
+    """A count tool that also names every event it counted."""
+
+    async def call_tool(self, name: str, arguments: dict[str, Any], **kw: Any) -> dict[str, Any]:
+        self.calls.append((name, arguments))
+        assert name == "query_event_metrics", "the list is complete, so nothing is searched for"
+        events = [
+            {
+                "source_id": f"00000000-0000-0000-0000-{n:012d}",
+                "doc_id": f"10000000-0000-0000-0000-{n:012d}",
+                "tenant_id": "global_public",
+                "access_role": "public",
+                "cluster_id": f"cls_{n:016d}",
+                "event_date": f"2026-12-{7 + n // 5:02d}",
+                "title": f"Talks number {n}",
+            }
+            for n in range(12)
+        ]
+        return {"group_by": "day", "buckets": [], "total_events": 12, "events": events}
+
+
+async def test_a_complete_list_reaches_the_answer_whole(tmp_path: Path) -> None:
+    prompts: list[tuple[str, str]] = []
+
+    class _ListsAll:
+        model_name = "fake"
+
+        async def generate_structured(
+            self, *, prompt: str, schema: Any, system_instruction: str = "", **kw: Any
+        ) -> Any:
+            prompts.append((prompt, system_instruction))
+            found = re.findall(
+                r'id="(0{8}-[^"]+)" source_type="gdelt_event" date="([^"]+)"', prompt
+            )
+            entries = [
+                {"date": d, "text": "Talks took place.", "source_ids": [i]} for i, d in found
+            ]
+            return schema(timeline_entries=entries), LLMUsage(model="fake")
+
+    mcp = _ListingMCP(items=[])
+    deps = AgentDeps(
+        auth_ctx=RequestAuthContext(tenant_id="acme_corp", role="analyst", user_id="u-1"),
+        mcp_client=mcp,
+        settings=Settings(fastembed_cache_dir=tmp_path / "no_tok"),
+        llm_client=_ListsAll(),
+        reference_date=dt.date(2026, 12, 9),
+    )
+    for n in range(12):
+        deps.text_cache[f"00000000-0000-0000-0000-{n:012d}"] = f"Talks number {n} in Berlin. " * 12
+    question = (
+        "List in chronological order all events in DE under CAMEO root code 04 Dec 7 to Dec 9 2026"
+    )
+    res = await build_agent_graph().ainvoke(
+        {"question": question}, config={"configurable": {"deps": deps}}
+    )
+    cited = [e["source_ids"][0][-2:] for e in res["answer"]["timeline_entries"]]
+    assert cited == [f"{n:02d}" for n in range(12)]
+    assert [c[0] for c in mcp.calls] == ["query_event_metrics"]
+    prompt, instruction = prompts[-1]
+    assert "EVERY gdelt_event document" in instruction and "at most 6" not in instruction
+    assert '"events"' not in prompt  # each event is there once, as its own passage
 
 
 async def test_freshness_stale_warning_and_empty_timeline_abstention(tmp_path: Path) -> None:

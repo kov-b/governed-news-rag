@@ -14,6 +14,7 @@ come from their token. There is no field for them, and asking differently doesn'
 |---|---|
 | what happened, who was involved, what a document or record says | `hybrid_search` |
 | how many events, how many media mentions, a trend over time | `query_event_metrics` |
+| for all events of a kind, one by one | `query_event_metrics`: up to 20 are listed in `events` |
 | for one record **and** one event | `hybrid_search` once for each |
 
 A question like "how many mentions did cluster cls_... get" is about one event. Its card has the number, so use `hybrid_search`.
@@ -33,7 +34,9 @@ A question like "how many mentions did cluster cls_... get" is about one event. 
 - Use `total_events` and `total_mentions`. They cover every matching event, even when `more_buckets` is true.
 - For one kind of event, set `root_code` to its two digits: `03` intent to cooperate, `04` talks, `13` threats, `14` protests,
   `17` coercion, `18` assaults, `19` fighting.
-- Give the dates and filters you used along with the number.
+- `counted` says what the numbers are about. Give those dates and filters along with the number.
+- For a list, name every entry in `events`, in the order given. If `events` is empty although `total_events` is not, there are
+  more than 20: say how many, and offer a shorter period. `hybrid_search` never finds all of them.
 
 ## Write the answer
 

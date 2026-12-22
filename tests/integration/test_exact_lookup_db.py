@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 import hashlib
 import uuid
@@ -161,3 +162,69 @@ async def test_totals_cover_every_event_even_when_the_list_is_cut() -> None:
     assert counted["total_events"] == len(protests) == 6
     assert counted["total_mentions"] == sum(r[3] for r in protests)
     assert len(counted["buckets"]) == 2 and counted["more_buckets"] is True
+    # The numbers say what they are about, or a careful model won't vouch for them.
+    assert counted["counted"] == {
+        "date_from": "2031-06-01",
+        "date_to": "2031-06-06",
+        "country": "FR",
+        "event_type": "14 (Protest)",
+        "actor": "all actors",
+    }
+    # These events have no cards. A list that can't be complete is not given.
+    assert counted["events"] == []
+
+
+async def _count_with_cards(events: int) -> dict[str, Any]:
+    """Protests in France on alternating days, each with its card: counted, then undone."""
+    day = dt.date(2031, 7, 1)
+    async with await psycopg.AsyncConnection.connect(
+        Settings().database_url_writer.get_secret_value()
+    ) as conn:
+        for n in range(events):
+            cluster, date = f"cls_test{n:012d}", day + dt.timedelta(days=n % 2)
+            card = dataclasses.replace(
+                _record(7000 + n, "global_public", "public"),
+                source_type="gdelt_event",
+                title=f"Protest {n}",
+                event_date=date,
+                cluster_id=cluster,
+            )
+            await upsert_documents_and_chunks(
+                conn,
+                records=[card],
+                embeddings_by_chunk=[[1.0] + [0.0] * 383],
+                embed_model="test",
+                embed_version="v1",
+            )
+            await conn.execute(
+                """
+                INSERT INTO events (
+                    event_id, event_date, date_added, is_root_event, event_code, base_code,
+                    root_code, quad_class, goldstein, avg_tone, num_mentions, num_sources,
+                    num_articles, action_country_iso2, source_url, cluster_id
+                ) VALUES (%s, %s, %s, true, '140', '140', '14', 1, 1, 1, 1, 1, 1, 'FR',
+                          'test://event', %s)
+                """,
+                (890_000_000 + n, date, date, cluster),
+            )
+        asked = QueryEventMetricsInput(
+            date_from=day, date_to=day + dt.timedelta(days=5), country="FR", root_code="14"
+        )
+        who = RequestAuthContext(tenant_id="acme_corp", role="analyst", user_id="t")
+        counted = await execute_query_event_metrics(conn, params=asked, auth_ctx=who)
+        await conn.rollback()
+    return counted
+
+
+async def test_a_few_events_are_all_listed_in_order_of_date() -> None:
+    counted = await _count_with_cards(5)
+    assert counted["total_events"] == 5
+    assert [e["title"] for e in counted["events"]] == [f"Protest {n}" for n in (0, 2, 4, 1, 3)]
+    assert {(e["tenant_id"], e["access_role"]) for e in counted["events"]} == {
+        ("global_public", "public")
+    }
+
+
+async def test_a_long_list_is_not_given_in_part() -> None:
+    counted = await _count_with_cards(21)
+    assert counted["total_events"] == 21 and counted["events"] == []
