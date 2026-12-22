@@ -170,6 +170,8 @@ class RunReport(BaseModel):
     data: dict[str, Any]
     models: dict[str, str]
     config_hash: str
+    #: Parts of the app that were turned off to measure what they add.
+    switched_off: list[str] = Field(default_factory=list)
     systems: dict[str, dict[str, Any]]
     versus_plain: dict[str, dict[str, Any]] = Field(default_factory=dict)
     judge_agreement: dict[str, Any] = Field(default_factory=dict)

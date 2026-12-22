@@ -508,6 +508,7 @@ async def evaluate(args: argparse.Namespace) -> tuple[RunReport, list[Record]]:
             "judge_prompts": JUDGE_PROMPT_VERSION,
         },
         config_hash=compute_config_hash(settings),
+        switched_off=[] if settings.exact_lookup_enabled else ["exact record lookup"],
         systems={n: summarize(r, search_only=args.search_only) for n, r in by_system.items()},
         versus_plain={}
         if args.search_only or not plain
