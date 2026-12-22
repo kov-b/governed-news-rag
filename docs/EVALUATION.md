@@ -69,7 +69,8 @@ It shows why the failures are worth reading before anything is changed. A bolder
   tool that lists events, not better search.
 - **The questions are made by code,** so they are more regular than real ones. They nearly always name a record or an event, which
   is exactly what the new lookup is good at. Real questions will do less well.
-- **Nobody has reviewed all of them.** `reviewed_by` in the files says who checked what. So far that is an AI agent, not a person.
+- **A person has checked only some of them.** So far that is 22<!--[src:evals/datasets/questions/manifest.json#reviewed_by.test.human]--> of the 292
+  test questions, and all 22 were fine. `reviewed_by` in the files says who checked what.
 - **The older runs used Gemini** and an older set of questions. They are kept in
   [`evals/results/history`](../evals/results/history) and can't be compared with these.
 
