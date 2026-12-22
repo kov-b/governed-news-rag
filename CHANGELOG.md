@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A "For reviewers" section at the top of `README.md`.
 - The eval runners refuse to bias-correct a judge with another judge's validation report (`load_judge_rates` in `evals/judges/faithfulness.py`).
 ### Fixed
+- The scheduled evaluation workflow passed options its runner never had and compared against files that do not exist, so it could not have run. It now measures the agent on Claude through `scripts/claude_eval.sh`, by hand unless the schedule is switched on, and a unit test checks every evaluation command's options.
 - `make demo` started the MCP server from a name that does not exist, so every demo question failed; it now uses the same factory as production.
 ### Changed
 - Personal notes are not part of the public repository; CI and the claims workflows no longer list them (`DEV-006`).

@@ -341,6 +341,10 @@ uv run python scripts/snapshot.py restore snap_20261209
 uv run python -m evals.run_v04_eval --split dev
 uv run python -m evals.run_timeline_eval --split dev
 
+# 2b. The agent on Claude, start to finish (costs money): DEV first, then TEST once per model
+export ANTHROPIC_API_KEY=... LLM_MODEL=claude-haiku-5-5 JUDGE_MODEL=claude-sonnet-5-6
+scripts/claude_eval.sh dev
+
 # 3. Verify claim provenance & measurement discipline across all Markdown reports
 uv run python scripts/claims.py verify README.md BENCHMARKS.md
 uv run python scripts/claims.py lint README.md BENCHMARKS.md

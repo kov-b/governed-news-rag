@@ -12,3 +12,13 @@
 3. **Personal interview preparation:** not part of the public repository (`DEV-006`).
 4. **Release Gate, Entry #11 & Gate P10 (`A10.4`):**
    - Completed `docs/release_gate.md` (`15` Diamond release-gate items verified), appended `Entry #11` in `docs/engineering_log.md`, updated `docs/progress.md` (`P0`–`P10` complete) and `CHANGELOG.md`, expanded CI Markdown verification/lint in `.github/workflows/ci.yml`, created `scripts/gates/phase_10.sh`, passed `make gate P=10`, passed CI on GitHub, and released tagged `v1.1.0`.
+
+## Step note, `2026-12-22`: one command to measure the agent on Claude
+- **Why:** the Claude numbers are still missing, and the steps to get them were ten commands long.
+- **What:** `scripts/claude_eval.sh dev|test` restores the frozen data (checked against its SHA-256), checks the judge on the
+  labelled examples, runs one split and then `scripts/check_eval_run.py`. That check fails on a leak, on a run that
+  answered nothing, and on a drop against the same model's last run. It also refuses a second TEST run for a model.
+- **Difficulty:** `nightly-eval.yml` could never have run: it passed options that `evals.run_v03_eval` does not have. It was
+  switched off, so nothing showed it. `tests/unit/test_eval_commands.py` now compares every command with its runner.
+- **Not done:** no run on the real Claude API yet. The script was rehearsed against a local stand-in, whose results were
+  thrown away.

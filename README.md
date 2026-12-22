@@ -40,12 +40,14 @@ used Gemini; **Claude hasn't been measured yet**, and its results will sit besid
 | Plus keyword search and reranking | 0.504<!--[src:evals/results/v0.2b_hybrid_rerank__2026-12-09T22-18-02Z.json#metrics.recall_at_5]--> | 95.7%<!--[src:evals/results/v0.2b_hybrid_rerank__2026-12-09T22-18-02Z.json#metrics.faithfulness_corrected]--> | 0<!--[src:evals/results/v0.2b_hybrid_rerank__2026-12-09T22-18-02Z.json#metrics.rbac_leak_count]--> |
 | Plus the agent and MCP | 0.454<!--[src:evals/results/v0.3_harness_mcp__2026-12-10T05-48-55Z.json#metrics.recall_at_5]--> | 96.2%<!--[src:evals/results/v0.3_harness_mcp__2026-12-10T05-48-55Z.json#metrics.faithfulness_corrected]--> | 0<!--[src:evals/results/v0.3_harness_mcp__2026-12-10T05-48-55Z.json#metrics.rbac_leak_count]--> |
 
-Two things in there are worth saying out loud:
+Three things are worth saying out loud:
 
 - Adding the agent made search slightly worse, not better.
 - It is too cautious. It declined 39.2%<!--[src:evals/results/v0.3_harness_mcp__2026-12-10T05-48-55Z.json#metrics.false_abstention_rate]-->
   of the questions it had the evidence to answer, and only 26.2%<!--[src:evals/results/v0.3_harness_mcp__2026-12-10T05-48-55Z.json#metrics.answer_correctness]-->
   of them got an answer judged correct. It rarely makes things up, but it says "not enough evidence" too often.
+- The plain vector search version did better on that last score, 33.1%<!--[src:evals/results/v0.1_naive_dense__2026-12-09T21-32-11Z.json#metrics.answer_correctness]-->. The
+  two confidence ranges overlap, so it may be chance, but the agent hasn't earned its extra steps on correctness yet.
 
 Every number here is checked against its results file by [a script](scripts/claims.py), which fails the build if they
 disagree. More in [BENCHMARKS.md](BENCHMARKS.md).
@@ -62,6 +64,9 @@ make demo              # a small sample of data, then http://localhost:8000/ui
 
 The first start takes about a minute. Try the same confidential question as `acme_corp` and then as `beta_bank`.
 `make check` runs the tests.
+
+To measure it on Claude yourself (it costs money): add your key as the repository secret `ANTHROPIC_API_KEY`, then run
+**Actions → Eval on Claude**. The same run on your machine is [`scripts/claude_eval.sh`](scripts/claude_eval.sh).
 
 ## What it doesn't do
 
