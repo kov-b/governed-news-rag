@@ -12,7 +12,7 @@ on:
         default: dev
       max_usd:
         description: "Stop above this many dollars"
-        default: "5"
+        default: "6"
 
 concurrency:
   group: eval-on-claude

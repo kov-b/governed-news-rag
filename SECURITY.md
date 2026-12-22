@@ -35,7 +35,8 @@ return the record.
 ## Checking it yourself
 
 `make access` tries to reach all 60 restricted documents, as six kinds of people who may not read them, with six kinds of
-question each. It needs no model and no key. It runs on every change, and one leak fails the build.
+question each. It needs no model and no key. Against the full data that is 2,160<!--[src:evals/results/access__2026-12-22T14-44-37Z.json#probes]--> tries, with
+0<!--[src:evals/results/access__2026-12-22T14-44-37Z.json#leaks]--> leaks. A smaller set runs on every change, and one leak fails the build.
 
 ## What this doesn't cover
 

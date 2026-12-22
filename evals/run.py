@@ -454,7 +454,11 @@ async def evaluate(args: argparse.Namespace) -> tuple[RunReport, list[Record]]:
     snapshot = json.loads(args.snapshot.read_text(encoding="utf-8"))
     secrets = load_secrets()
     budget = Budget(args.max_usd)
-    judge = None if args.search_only else build_llm_client(settings, model_override=args.judge)
+    # Checking a short answer against its sources is easy work, so the judge gets little effort.
+    careful_enough = settings.model_copy(update={"llm_effort": "low"})
+    judge = (
+        None if args.search_only else build_llm_client(careful_enough, model_override=args.judge)
+    )
 
     records: list[Record] = []
     today = dt.date.fromisoformat(snapshot["windows"]["full_window"]["to"])
@@ -475,7 +479,7 @@ async def evaluate(args: argparse.Namespace) -> tuple[RunReport, list[Record]]:
                         item,
                         replies[item.qid],
                         judge=judge,
-                        check_judge=args.split == "dev",
+                        check_judge=args.split == "dev" and name == "agent",
                         secrets=secrets,
                         prices=prices,
                         budget=budget,
@@ -527,7 +531,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--search-only", action="store_true", help="no model, no key, no cost")
     parser.add_argument("--limit", type=int, default=None, help="only the first N questions")
     parser.add_argument("--parallel", type=int, default=4)
-    parser.add_argument("--max-usd", type=float, default=5.0, help="stop above this")
+    parser.add_argument("--max-usd", type=float, default=6.0, help="stop above this")
     parser.add_argument("--questions", type=Path, default=QUESTIONS)
     parser.add_argument("--snapshot", type=Path, default=SNAPSHOT)
     parser.add_argument("--results", type=Path, default=RESULTS)

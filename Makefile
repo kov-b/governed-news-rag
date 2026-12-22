@@ -42,6 +42,6 @@ eval-search:
 access:
 	uv run python -m evals.access
 
-# This one calls Claude and costs money. It stops at five dollars.
+# This one calls Claude and costs money. It stops at six dollars.
 eval:
 	uv run python -m evals.run --split $(SPLIT)

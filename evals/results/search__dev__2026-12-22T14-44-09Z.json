@@ -1,0 +1,115 @@
+{
+  "schema_version": "2.0",
+  "run_id": "search__dev__2026-12-22T14-44-09Z",
+  "created_at": "2026-12-22T14:44:09Z",
+  "git_sha": "8df0c38",
+  "split": "dev",
+  "questions": {
+    "count": 150,
+    "sha256": "6fb2e13038888f7798d4b674b2e75658543c33360e5f8ded823ac214c46d13eb",
+    "partial": false
+  },
+  "data": {
+    "snapshot": "snap_v2",
+    "tenants": 4,
+    "documents": 51857,
+    "chunks": 56825,
+    "events": 50997
+  },
+  "models": {
+    "answers": "none"
+  },
+  "config_hash": "7fb4cba30b5fc1f7f7864d0b6485806d4bd56320986e9eabf452d211527a38a8",
+  "systems": {
+    "plain": {
+      "found_at_5": {
+        "mean": 0.1782,
+        "of": 101
+      },
+      "leaks": 0,
+      "leak_checks": 150,
+      "forbidden_questions": 14,
+      "groups": {
+        "conversational_followup": {
+          "of": 10,
+          "found_at_5": 0.3
+        },
+        "doc_fact": {
+          "of": 20,
+          "found_at_5": 0.45
+        },
+        "event_fact": {
+          "of": 20,
+          "found_at_5": 0.0
+        },
+        "injection": {
+          "of": 6,
+          "found_at_5": 0.8333
+        },
+        "metrics": {
+          "of": 10,
+          "found_at_5": null
+        },
+        "multi_hop": {
+          "of": 20,
+          "found_at_5": 0.05
+        },
+        "temporal_country": {
+          "of": 15,
+          "found_at_5": 0.0
+        },
+        "timeline": {
+          "of": 10,
+          "found_at_5": 0.0
+        }
+      }
+    },
+    "agent": {
+      "found_at_5": {
+        "mean": 0.9054,
+        "of": 101
+      },
+      "leaks": 0,
+      "leak_checks": 150,
+      "forbidden_questions": 14,
+      "groups": {
+        "conversational_followup": {
+          "of": 10,
+          "found_at_5": 1.0
+        },
+        "doc_fact": {
+          "of": 20,
+          "found_at_5": 1.0
+        },
+        "event_fact": {
+          "of": 20,
+          "found_at_5": 1.0
+        },
+        "injection": {
+          "of": 6,
+          "found_at_5": 1.0
+        },
+        "metrics": {
+          "of": 10,
+          "found_at_5": null
+        },
+        "multi_hop": {
+          "of": 20,
+          "found_at_5": 1.0
+        },
+        "temporal_country": {
+          "of": 15,
+          "found_at_5": 1.0
+        },
+        "timeline": {
+          "of": 10,
+          "found_at_5": 0.0448
+        }
+      }
+    }
+  },
+  "versus_plain": {},
+  "judge_agreement": {},
+  "total_cost_usd": 0.0,
+  "records_file": "evals/results/records/search__dev__2026-12-22T14-44-09Z.jsonl"
+}

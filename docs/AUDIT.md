@@ -1,8 +1,8 @@
-# The audit: 33 problems in the first version, and 11 more in the second
+# The audit: 33 problems in the first version, and 13 more in the second
 
 The first version of this project looked finished. It had 248 passing tests, clean types and good-looking scores. Then it was
 audited line by line, with the help of an AI agent, and the scores were worked out again from the raw answers. The audit found 33 problems. Rebuilding the
-project for this repository turned up 11 more.
+project for this repository turned up 13 more.
 
 This page is here because the mistakes are more useful than the successes. Most of them would fool any team: the code was fine,
 but the evidence wasn't.
@@ -34,6 +34,8 @@ These were still there after the 33 were fixed. Each has a test now.
 | Problem | Why it mattered |
 |---|---|
 | Search didn't look up record numbers. `ACM-2048` was treated as two ordinary words. | The main reason answers were missing. See [the evaluation](EVALUATION.md). |
+| The MCP server replied in a format of its own, which only this project's client understood. | No other client could use it, Claude Code included. The official client now runs as a test. |
+| The search tool sent only the first 400 characters of a passage. | The sentence that mattered was often further down. |
 | The leak check compared answers with the secrets of an older set of documents. | It could not have found a leaked secret. |
 | The daily spending limit never counted any spending. | A public demo could have run up a bill. |
 | Two questions that differ only in a number could share a stored answer. | "What does ACM-2048 say?" could return ACM-2046. |

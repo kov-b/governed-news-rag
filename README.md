@@ -16,16 +16,30 @@ make demo        # then open http://localhost:8000/ui
 
 Press **"A secret, asked by both companies"**. Acme Corp gets its answer. Beta Bank gets "not enough evidence".
 
-To use the same tools from Claude Code while the demo runs:
+To use the same tools from Claude Code, start the demo with tokens that last an hour instead of five minutes:
 
 ```bash
+export MCP_TOKEN_TTL_SEC=3600
+make demo        # and in a second terminal, with the same export:
 claude mcp add --transport http news http://localhost:8001/mcp --header \
   "Authorization: Bearer $(uv run python -m scripts.mint_token --tenant acme_corp --role analyst --user me --aud mcp)"
 ```
 
 ## Results
 
-Being measured.
+How often the right source is among the first five results, for 101 practice questions:
+
+| | |
+|---|---:|
+| Plain search by meaning | 18%<!--[src:evals/results/search__dev__2026-12-22T14-44-09Z.json#systems.plain.found_at_5.mean]--> |
+| This app, before | 36%<!--[src:evals/results/search__dev__2026-12-22T14-50-36Z.json#systems.agent.found_at_5.mean]--> |
+| This app, now | **91%<!--[src:evals/results/search__dev__2026-12-22T14-44-09Z.json#systems.agent.found_at_5.mean]-->** |
+
+The jump came from one fix. The app looked too cautious, because it kept saying "not enough evidence". Reading the failures showed
+that it was right: search never found the record. Questions name things like `ACM-2048`, and search didn't look numbers up.
+
+How often Claude's *answers* are right is measured next, against plain search, and against Claude working freely with the same tools,
+with and without the Skill. What is measured, how, and what is still weak: [Does it work?](docs/EVALUATION.md)
 
 ## How it works
 
