@@ -1,6 +1,6 @@
 # Benchmarks — `gdelt-intel-rag`
 
-Reproducible evaluation metrics across frozen corpus snapshots (`snap_20261209`, 3,273<!--[src:data/snapshots/snap_20261209.manifest.json#table_counts.documents]--> documents / chunks). Every reported metric carries a machine-verified `[src:...]` tag checked by `scripts/claims.py verify` and `scripts/claims.py lint`.
+Reproducible evaluation metrics across frozen corpus snapshots (`snap_20261209`, 3,273<!--[src:data/snapshots/snap_20261209.manifest.json#table_counts.documents]--> documents / chunks). Every reported metric carries a machine-verified `[src:...]` tag (in a hidden comment, visible in the page source) checked by `scripts/claims.py verify` and `scripts/claims.py lint`.
 
 ---
 

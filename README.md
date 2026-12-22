@@ -43,8 +43,9 @@ used Gemini; **Claude hasn't been measured yet**, and its results will sit besid
 Two things in there are worth saying out loud:
 
 - Adding the agent made search slightly worse, not better.
-- The weak spot is completeness. Only 26.2%<!--[src:evals/results/v0.3_harness_mcp__2026-12-10T05-48-55Z.json#metrics.answer_correctness]-->
-  of answers were judged fully correct. It rarely makes things up, but it often leaves part of the question unanswered.
+- It is too cautious. It declined 39.2%<!--[src:evals/results/v0.3_harness_mcp__2026-12-10T05-48-55Z.json#metrics.false_abstention_rate]-->
+  of the questions it had the evidence to answer, and only 26.2%<!--[src:evals/results/v0.3_harness_mcp__2026-12-10T05-48-55Z.json#metrics.answer_correctness]-->
+  of them got an answer judged correct. It rarely makes things up, but it says "not enough evidence" too often.
 
 Every number here is checked against its results file by [a script](scripts/claims.py), which fails the build if they
 disagree. More in [BENCHMARKS.md](BENCHMARKS.md).
