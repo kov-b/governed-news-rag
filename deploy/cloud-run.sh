@@ -5,6 +5,7 @@
 #   bash deploy/cloud-run.sh
 #
 # Safe to run again: it then updates what is there. It never deletes anything.
+# Without a chosen project it makes one, and asks before it does.
 #   NEW_KEY=1        ask for another Claude key
 #   ALWAYS_ON=0      sleep while nobody visits: almost free, but the first visitor waits
 #   REGION=...       another place than us-west1
@@ -33,19 +34,45 @@ patiently() {
 }
 
 command -v gcloud >/dev/null || stop "Please run this in Google's Cloud Shell: https://shell.cloud.google.com"
+# The demo gets a project of its own. That keeps it apart from everything else you have at Google, and
+# deleting that one project later removes all of it.
+own_project() {
+  local accounts account me
+  me=$(gcloud config get-value account 2>/dev/null || true)
+  accounts=$(gcloud billing accounts list --filter="open=true" \
+    --format="value[separator='  '](name.basename(),displayName)" "${quiet[@]}") ||
+    stop "Google didn't say who can pay. Copy the lines above and send them to whoever helps you."
+  [ -n "$accounts" ] || stop "There is no credit in this Google account ($me).
+  Is it in another one of yours? Then open Cloud Shell with that one.
+  Otherwise switch it on here, and run this again: https://console.cloud.google.com/freetrial"
+  account=$accounts
+  if [ "$(wc -l <<<"$accounts")" -gt 1 ]; then
+    printf 'These can pay:\n%s\n' "$accounts"
+    read -rp "Paste the number at the beginning of the right line: " account
+  fi
+  project=$name-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')
+  printf '\nThe demo gets a project of its own:  %s\nPaid by:  %s\n' "$project" "$account"
+  read -rp "Press Enter to go on, or Ctrl+C to stop. "
+  gcloud projects create "$project" --name="News demo" --labels="app=$name" "${quiet[@]}" ||
+    stop "Google didn't make the project. Copy the lines above and send them to whoever helps you."
+  patiently gcloud billing projects link "$project" --billing-account="${account%% *}" "${quiet[@]}" >/dev/null ||
+    stop "The project $project isn't connected to your credit yet. Do it here, and run this again:
+  https://console.cloud.google.com/billing/projects"
+}
+
 project=$(gcloud config get-value project 2>/dev/null || true)
-if [ -z "$project" ] || [ "$project" = "(unset)" ]; then
-  mapfile -t projects < <(gcloud projects list --format="value(projectId)" 2>/dev/null)
-  [ "${#projects[@]}" = 1 ] || stop "Choose a project first, then run this again:
-  gcloud config set project PROJECT-ID
-Your projects: ${projects[*]:-none yet, make one at https://console.cloud.google.com/projectcreate}"
-  project=${projects[0]}
+[ "$project" != "(unset)" ] || project=""
+if [ -z "$project" ]; then # one that this script made before?
+  project=$(gcloud projects list --filter="labels.app=$name AND lifecycleState=ACTIVE" --limit=1 \
+    --format="value(projectId)" "${quiet[@]}" 2>/dev/null || true)
 fi
+[ -n "$project" ] || own_project
+gcloud config set project "$project" "${quiet[@]}" 2>/dev/null || true
 export CLOUDSDK_CORE_PROJECT=$project
 say "Project: $project, place: $region"
 
 say "1 of 5  Switching on the services (about a minute)"
-gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
+patiently gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
   secretmanager.googleapis.com iam.googleapis.com "${quiet[@]}" ||
   stop "Google refused. Usually the project isn't connected to your credit yet. Open
   https://console.cloud.google.com/billing/projects

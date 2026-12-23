@@ -22,20 +22,20 @@ everything new would be gone after a restart.
 
 ## Put it online
 
-You need a Google Cloud project with billing and a Claude API key. In [Cloud Shell](https://shell.cloud.google.com), with this
+You need a Google Cloud account with billing and a Claude API key. In [Cloud Shell](https://shell.cloud.google.com), with this
 repository cloned:
 
 ```bash
 bash deploy/cloud-run.sh
 ```
 
-It asks for the key once, builds, deploys, and then checks the result from outside, as a visitor: that nobody can fake their
+It makes a project of its own unless you have chosen one, asks for the key once, builds, deploys, and then checks the result from outside, as a visitor: that nobody can fake their
 address, that Acme finds its secret and Beta doesn't, and that Claude answers. Run it again to update. Nothing is ever deleted.
 
 - **Cost:** about US$26 a month when it is always awake (`ALWAYS_ON=1`), by Google's prices in December 2026 for 2 processors and
   2 GB. With `ALWAYS_ON=0` it sleeps while nobody visits and costs next to nothing, but the first visitor waits. Claude comes on
   top, and is limited to US$1 a day.
-- **To take it down:** `gcloud run services delete governed-news-rag --region us-west1`
+- **To take it down:** `gcloud run services delete governed-news-rag --region us-west1`, or delete its project
 
 On your own computer: `docker build -f deploy/Dockerfile -t demo .` and `docker run --rm -p 8080:8080 -e ANTHROPIC_API_KEY demo`
 
