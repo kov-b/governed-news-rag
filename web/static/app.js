@@ -88,22 +88,35 @@ function showPerson() {
 // ---------- talking to the demo ----------
 // Limits explain themselves. Anything else is not for a visitor to puzzle over.
 const broken = "Something isn't working on our side right now. It isn't your question. Please try again in a minute.";
+const isFull = (reply) => reply.status === 429 || reply.status === 503;
 async function problem(reply) {
-  const body = reply.status === 429 || reply.status === 503 ? await reply.json().catch(() => ({})) : {};
-  return new Error(typeof body.detail === "string" ? body.detail : broken);
+  if (!isFull(reply)) return new Error(broken);
+  const { detail } = await reply.json().catch(() => ({}));
+  return new Error(typeof detail === "string" ? detail : "Many people are asking right now. Please try again in a moment.");
 }
-const post = (path, token, body) =>
-  fetch(path, {
+/** In a rush there is no room for a moment. Google then says "Rate exceeded.", as plain text, and our own queue says in
+ *  how many seconds to come back. Both pass, so the page waits and asks again, for up to a minute. */
+async function call(path, options, waiting = () => {}) {
+  for (let turn = 1; ; turn++) {
+    const reply = await fetch(path, options).catch(() => { throw new Error("The demo can't be reached. Are you online?"); });
+    const ours = /json/.test(reply.headers.get("Content-Type") || "");
+    if (turn === 7 || !isFull(reply) || (ours && !(reply.headers.get("Retry-After") <= 10))) return reply;
+    waiting();
+    await wait(turn * 1000 + Math.random() * 2000);
+  }
+}
+const post = (path, token, body, waiting) =>
+  call(path, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }) },
     body: JSON.stringify(body),
-  }).catch(() => { throw new Error("The demo can't be reached. Are you online?"); });
+  }, waiting);
 
 const tokens = new Map();
-async function signIn(who) {
+async function signIn(who, waiting) {
   const known = tokens.get(who);
   if (known && known.until > Date.now()) return known.token;
-  const reply = await post("/demo/token", null, { identity: who });
+  const reply = await post("/demo/token", null, { identity: who }, waiting);
   if (!reply.ok) throw await problem(reply);
   const token = (await reply.json()).access_token;
   tokens.set(who, { token, until: Date.now() + 10 * 60_000 });
@@ -146,12 +159,13 @@ async function ask(sheet, who, question) {
     now = text ? line(text) : null;
     now?.lastChild.classList.add("now");
   };
+  const waiting = () => doing("Many people are asking right now. Waiting for a place");
   doing("Signing in");
 
   let answer = "", citations = [], summary = {}, run = {};
   try {
-    const token = await signIn(who);
-    const reply = await post("/stream", token, { question });
+    const token = await signIn(who, waiting);
+    const reply = await post("/stream", token, { question }, waiting);
     if (!reply.ok) throw await problem(reply);
     for await (const event of events(reply.body)) {
       const step = steps[event.stepName];
@@ -451,7 +465,7 @@ function paint(id, ink, target) {
   requestAnimationFrame(frame);
 }
 
-fetch("/demo/library").then((reply) => (reply.ok ? reply.json() : null)).then((counts) => {
+call("/demo/library").then((reply) => (reply.ok ? reply.json() : null)).then((counts) => {
   if (!counts) return;
   library = counts;
   // wait until somebody looks

@@ -14,6 +14,8 @@ from typing import Any
 import certifi
 import httpx
 import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi import FastAPI, HTTPException
 from pydantic import ValidationError
 from starlette.datastructures import Headers
@@ -22,6 +24,7 @@ from starlette.types import Message, Receive, Scope, Send
 from gdelt_intel.api.demo import IDENTITIES
 from gdelt_intel.api.main import HeldStream, create_app
 from gdelt_intel.api.rate_limit import (
+    ConcurrencyGate,
     DailyRequestCap,
     DailySpendKillSwitch,
     ScopedTokenBucket,
@@ -45,9 +48,12 @@ class MemoryRedis:
     def __init__(self) -> None:
         self.values: dict[str, float] = {}
 
-    async def incr(self, key: str) -> int:
-        self.values[key] = self.values.get(key, 0) + 1
+    async def incr(self, key: str, amount: int = 1) -> int:
+        self.values[key] = self.values.get(key, 0) + amount
         return int(self.values[key])
+
+    async def decr(self, key: str) -> int:
+        return await self.incr(key, -1)
 
     async def incrbyfloat(self, key: str, amount: float) -> float:
         self.values[key] = self.values.get(key, 0) + amount
@@ -175,6 +181,58 @@ async def test_a_visitor_who_leaves_before_the_first_byte_gives_the_place_back()
     scope: Scope = {"type": "http", "asgi": {"spec_version": "2.3"}, "method": "POST"}
     await HeldStream(body(), release=lambda: released.append(True))(scope, gone, send)
     assert released and not started
+
+
+# ---------- a rush ----------
+
+
+async def test_a_question_that_finds_no_room_does_not_count(tmp_path: Path) -> None:
+    """The page then asks again by itself. That mustn't use up the visitor's day, or everybody's."""
+    app = demo_app(tmp_path)
+    redis: Any = MemoryRedis()
+    state = app.state
+    state.spend_kill_switch = DailySpendKillSwitch(redis_client=redis, limit_usd=1)
+    state.ip_bucket = state.identity_bucket = state.tenant_bucket = ScopedTokenBucket(
+        redis_client=redis, scope="t", key_prefix="t", detail="Too many", limit_per_min=50
+    )
+    state.visitor_cap = DailyRequestCap(redis_client=redis, limit_per_day=3, key_prefix="visitor")
+    state.daily_cap = DailyRequestCap(redis_client=redis, limit_per_day=3, key_prefix="everybody")
+    state.concurrency_gate = ConcurrencyGate(max_concurrent=1, max_queue_depth=0)
+    state.active_runs = 0
+    await state.concurrency_gate.acquire()  # somebody else is being answered
+    async with client(app) as web:
+        signed_in = await web.post("/demo/token", json={"identity": "acme_corp:analyst"})
+        badge = {"Authorization": f"Bearer {signed_in.json()['access_token']}"}
+        for _ in range(5):
+            reply = await web.post("/query", json={"question": "Any news?"}, headers=badge)
+            assert reply.status_code == 429 and "right now" in reply.json()["detail"]
+            assert int(reply.headers["retry-after"]) <= 10  # a short wait, so the page waits
+    counted = {k.split(":")[0]: v for k, v in redis.values.items() if "202" in k}
+    assert counted == {"visitor": 0, "everybody": 0}
+
+
+def test_containers_with_one_signing_key_accept_each_others_badges(tmp_path: Path) -> None:
+    """In a rush there are several, and a visitor may sign in at one and ask at another."""
+    here, there = tmp_path / "here", tmp_path / "there"
+    first = ensure_keypair(here / "key.pem", here / "jwks.json")
+    there.mkdir()
+    (there / "key.pem").write_bytes((here / "key.pem").read_bytes())
+    assert ensure_keypair(there / "key.pem", there / "jwks.json") == first
+    assert (there / "jwks.json").read_text() == (here / "jwks.json").read_text()
+    assert (there / "key.pem").read_bytes() == (here / "key.pem").read_bytes()
+    assert "SIGNING_KEY=$signing:latest" in Path("deploy/cloud-run.sh").read_text()
+
+
+def test_a_signing_key_of_another_kind_is_refused(tmp_path: Path) -> None:
+    other = ec.generate_private_key(ec.SECP384R1()).private_bytes(
+        serialization.Encoding.PEM,
+        serialization.PrivateFormat.PKCS8,
+        serialization.NoEncryption(),
+    )
+    (tmp_path / "key.pem").write_bytes(other)
+    with pytest.raises(ValueError, match="P-256"):
+        ensure_keypair(tmp_path / "key.pem", tmp_path / "jwks.json")
+    assert (tmp_path / "key.pem").read_bytes() == other
 
 
 # ---------- what is there, and what isn't ----------

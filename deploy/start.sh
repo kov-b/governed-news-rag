@@ -9,6 +9,10 @@ new_secret() { head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9'; }
 # Only the app talks to Claude, so only the app will get the key.
 claude_key=${ANTHROPIC_API_KEY:?Set ANTHROPIC_API_KEY}
 unset ANTHROPIC_API_KEY
+# In a rush there is more than one of these containers. With the same signing key each of them accepts
+# the badges the others gave out. Without one, a new key is made below.
+if [ -n "${SIGNING_KEY:-}" ]; then (umask 077 && printf '%s\n' "$SIGNING_KEY" >"$run/signing_key.pem"); fi
+unset SIGNING_KEY
 
 trap 'exit 0' TERM INT
 trap 'kill $(jobs -p) 2>/dev/null || true; wait' EXIT
@@ -22,7 +26,7 @@ postgres -k "$run" -c listen_addresses=127.0.0.1 -c max_connections=40 -c shared
 redis-server --bind 127.0.0.1 --port 6379 --dir "$run" --save "" --appendonly no \
   --maxmemory 64mb --maxmemory-policy noeviction --loglevel warning &
 
-# A new signing key and new passwords every time. None of them is in the image.
+# New passwords every time, and a signing key if none was given. None of them is in the image.
 export AUTH_PRIVATE_KEY_PATH="$run/signing_key.pem" AUTH_JWKS_PATH="$run/jwks.json"
 python -c "from gdelt_intel.auth.tokens import ensure_keypair as new; from gdelt_intel.config import Settings
 s = Settings(); new(s.auth_private_key_path, s.auth_jwks_path)"

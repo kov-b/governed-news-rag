@@ -1,4 +1,4 @@
-# The audit: 33 problems in the first version, 13 more in the second, and 10 on the way online
+# The audit: 33 problems in the first version, 13 more in the second, and 12 on the way online
 
 The first version of this project looked finished. It had 248 passing tests, clean types and good-looking scores. Then it was
 audited line by line, with the help of an AI agent, and the scores were worked out again from the raw answers. The audit found 33 problems. Rebuilding the
@@ -63,6 +63,8 @@ visitors. Each of these was shown to be real first and has a test now.
 | The first question after a start failed, because loading everything took longer than a search may take. | The first two of twelve test questions got no answer, the same two worked a minute later. | It opens its door after a first search of its own. |
 | "Last week" was ignored without a word, and the answer came from any week. | Asked what strangers ask, not what the test asks. | Weeks, months and weekdays are understood, and Claude is told what day it is. For the 442 questions of the evaluation nothing changes, and [a test](../tests/unit/test_query_parser.py) makes sure of it. |
 | The container could reach nobody, so online every question was declined. | The check from outside, on the first deployment. At home a stand-in answered instead of Claude, over a connection without encryption. | The slim image has a list of certificate authorities, and GitHub opens that connection after every change. The page also says when a fault is ours, and no longer calls it "not enough evidence". |
+| "Between 20 and 26 November" was read as the 26th alone, so the count of a week was that of a day. | Asked the live demo one of its own examples in other words. | Ranges of named dates are read as such, and [a test](../tests/unit/test_query_parser.py) goes through the ways to say them. |
+| With eight questions at once, Google turned visitors away. | Sent strangers' questions to the real address, eight at a time. Google sends nobody to a container whose processor is busy, and ranking keeps ours busy. | Google may add two containers, and each accepts the others' badges. A ranking that was done once isn't done again. The page waits and asks again, and a question that found no room doesn't count. |
 | The search models' library reported its use to its maker. | The build machine's firewall refused a connection nobody had asked for. | Switched off. |
 
 ## The 33, in short

@@ -15,6 +15,7 @@ cd "$(dirname "$0")/.."
 name=governed-news-rag
 region=${REGION:-us-west1}
 secret=$name-claude-key
+signing=$name-signing-key
 quiet=(--quiet --verbosity=error)
 
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
@@ -95,17 +96,26 @@ else
   unset key
   echo "It works, and is saved in Google's Secret Manager."
 fi
+# In a rush there are several containers. They sign with one key, so each accepts the others' badges.
+if ! gcloud secrets versions describe latest --secret="$signing" "${quiet[@]}" >/dev/null 2>&1; then
+  gcloud secrets describe "$signing" "${quiet[@]}" >/dev/null 2>&1 ||
+    gcloud secrets create "$signing" --replication-policy=automatic "${quiet[@]}"
+  openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 2>/dev/null |
+    gcloud secrets versions add "$signing" --data-file=- "${quiet[@]}" >/dev/null
+fi
 
 say "3 of 5  Two accounts with as few rights as possible"
 account() { # name, what it is for
   gcloud iam service-accounts describe "$1@$project.iam.gserviceaccount.com" "${quiet[@]}" >/dev/null 2>&1 ||
     gcloud iam service-accounts create "$1" --display-name="$2" "${quiet[@]}"
 }
-account "$name-run" "Runs the demo. May read one secret, the Claude key."
+account "$name-run" "Runs the demo. May read its two keys and nothing else."
 account "$name-build" "Builds the demo's image."
-patiently gcloud secrets add-iam-policy-binding "$secret" "${quiet[@]}" --condition=None \
-  --member="serviceAccount:$name-run@$project.iam.gserviceaccount.com" \
-  --role=roles/secretmanager.secretAccessor >/dev/null || stop "The demo's account didn't get its right."
+for key in "$secret" "$signing"; do
+  patiently gcloud secrets add-iam-policy-binding "$key" "${quiet[@]}" --condition=None \
+    --member="serviceAccount:$name-run@$project.iam.gserviceaccount.com" \
+    --role=roles/secretmanager.secretAccessor >/dev/null || stop "The demo's account didn't get its rights."
+done
 patiently gcloud projects add-iam-policy-binding "$project" "${quiet[@]}" --condition=None \
   --member="serviceAccount:$name-build@$project.iam.gserviceaccount.com" \
   --role=roles/cloudbuild.builds.builder >/dev/null || stop "The build's account didn't get its rights."
@@ -134,12 +144,14 @@ in_the_cloud || {
   right_here
 } || stop "The build failed. Copy the lines above and send them to whoever helps you."
 
+# One container is always awake. Google adds up to two when many people ask at once, because it sends
+# nobody to a container whose processor is busy, and turns visitors away when there is no other.
 say "5 of 5  Going online (about a minute)"
 patiently gcloud run deploy "$name" --image="$image" --region="$region" "${quiet[@]}" \
   --service-account="$name-run@$project.iam.gserviceaccount.com" \
-  --set-secrets="ANTHROPIC_API_KEY=$secret:latest" --set-env-vars=API_TRUSTED_PROXIES=1 \
+  --set-secrets="ANTHROPIC_API_KEY=$secret:latest,SIGNING_KEY=$signing:latest" --set-env-vars=API_TRUSTED_PROXIES=1 \
   --allow-unauthenticated --port=8080 --execution-environment=gen2 --cpu=2 --memory=2Gi --cpu-boost \
-  --min-instances="${ALWAYS_ON:-1}" --max-instances=1 --concurrency=40 --timeout=120 \
+  --min-instances="${ALWAYS_ON:-1}" --max-instances=3 --concurrency=20 --timeout=120 \
   --startup-probe=httpGet.path=/health,httpGet.port=8080,periodSeconds=5,timeoutSeconds=4,failureThreshold=40 ||
   stop "Google didn't start the demo. Copy the lines above and send them to whoever helps you."
 address=$(gcloud run services describe "$name" --region="$region" --format="value(status.url)" "${quiet[@]}")

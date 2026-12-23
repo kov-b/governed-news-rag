@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import time
 from collections.abc import Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -29,10 +30,14 @@ class CrossEncoderReranker:
         model_name: str = "Xenova/ms-marco-MiniLM-L-12-v2",
         cache_dir: Path | None = None,
         batch_size: int = 4,
+        remember: int = 0,
         model: _CrossEncoderModelProtocol | None = None,
     ) -> None:
+        """`remember` is how many scores to keep, so that the same question isn't computed twice."""
         self.model_name = model_name
         self._batch_size = batch_size
+        self._remember = remember
+        self._known: dict[bytes, float] = {}
         # One ranking at a time. The model uses every core as it is, and each ranking needs some
         # hundred megabytes: six at once needed more than 2 GB, and the whole container was killed.
         self._worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="rerank")
@@ -49,7 +54,19 @@ class CrossEncoderReranker:
             )
 
     def _score_sync(self, query: str, docs: list[str]) -> list[float]:
-        return [float(s) for s in self._model.rerank(query, docs, batch_size=self._batch_size)]
+        keys = [
+            hashlib.blake2b(f"{query}\0{doc}".encode(), digest_size=16).digest() for doc in docs
+        ]
+        known = {key: self._known[key] for key in keys if key in self._known}
+        new = [i for i, key in enumerate(keys) if key not in known]
+        if new:
+            scores = self._model.rerank(query, [docs[i] for i in new], batch_size=self._batch_size)
+            known |= {keys[i]: float(score) for i, score in zip(new, scores, strict=True)}
+        if self._remember:
+            self._known |= known
+            while len(self._known) > self._remember:
+                del self._known[next(iter(self._known))]  # the oldest
+        return [known[key] for key in keys]
 
     async def rerank(
         self,

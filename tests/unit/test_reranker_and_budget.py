@@ -66,6 +66,34 @@ async def test_cross_encoder_reranker_sorts_top_k_with_deterministic_tiebreak() 
 
 
 @pytest.mark.unit
+async def test_the_same_ranking_is_done_once_where_that_is_switched_on() -> None:
+    ranked: list[int] = []
+
+    class Counting(_FakeCrossEncoder):
+        def rerank(self, query: str, documents: Iterable[str], **kwargs: Any) -> list[float]:
+            texts = list(documents)
+            ranked.append(len(texts))
+            return super().rerank(query, texts, **kwargs)
+
+    chunks = [_mk_chunk(f"m{i}", "Spain " + "customs " * i) for i in range(4)]
+    thrifty = CrossEncoderReranker(model=Counting(), remember=5)
+    first, _ = await thrifty.rerank(query="Spain customs", chunks=chunks, top_k=4)
+    again, _ = await thrifty.rerank(query="Spain customs", chunks=chunks[::-1], top_k=4)
+    assert ranked == [4] and first == again
+    more = [*chunks, _mk_chunk("new", "Spain port")]  # only the new passage is left to do
+    await thrifty.rerank(query="Spain customs", chunks=more, top_k=4)
+    await thrifty.rerank(query="Spain", chunks=chunks[:3], top_k=3)  # and another question
+    assert ranked == [4, 1, 3]
+    assert len(thrifty._known) == 5
+
+    ranked.clear()
+    usual = CrossEncoderReranker(model=Counting())  # off, unless somebody switches it on
+    for _ in range(2):
+        await usual.rerank(query="Spain", chunks=chunks, top_k=4)
+    assert ranked == [4, 4]
+
+
+@pytest.mark.unit
 def test_context_budget_packer_truncates_at_sentence_boundary() -> None:
     packer = ContextBudgetPacker(
         max_tokens=85,

@@ -59,6 +59,7 @@ COPY deploy/start.sh ./deploy/start.sh
 # What makes it a public demo. The app refuses to start without the three daily limits.
 ENV APP_ENV=demo \
     WARM_UP=true \
+    RERANKER_REMEMBER=20000 \
     LLM_PROVIDER=anthropic \
     LLM_MODEL=claude-haiku-5-5 \
     EVAL_REFERENCE_DATE=2026-12-13 \

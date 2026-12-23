@@ -300,6 +300,7 @@ def create_app(
             active_reranker = CrossEncoderReranker(
                 model_name=cfg.reranker_model,
                 cache_dir=cfg.fastembed_cache_dir,
+                remember=cfg.reranker_remember,
             )
         else:
             active_reranker = None
@@ -480,11 +481,16 @@ def create_app(
         def _dec() -> None:
             state.active_runs = max(0, int(state.active_runs) - 1)
 
-        release: Callable[[], None] = await state.concurrency_gate.acquire(
-            active_override=int(state.active_runs),
-            on_acquire=_inc,
-            on_release=_dec,
-        )
+        try:
+            release: Callable[[], None] = await state.concurrency_gate.acquire(
+                active_override=int(state.active_runs),
+                on_acquire=_inc,
+                on_release=_dec,
+            )
+        except HTTPException:  # no room, which isn't the visitor's doing
+            await state.visitor_cap.give_back(visitor)
+            await state.daily_cap.give_back()
+            raise
         try:
             thread_id = await _resolve_thread_id(req_body, ctx)
             await state.spend_kill_switch.reserve()

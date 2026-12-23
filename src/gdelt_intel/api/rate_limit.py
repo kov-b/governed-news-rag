@@ -395,12 +395,27 @@ class DailyRequestCap:
         self._detail = detail
         self._mem_counts: dict[str, int] = {}
 
+    def _key(self, subject: str) -> str:
+        day_key = dt.datetime.now(dt.UTC).date().isoformat()
+        return ":".join(part for part in (self._key_prefix, day_key, subject) if part)
+
+    async def give_back(self, subject: str = "") -> None:
+        """Take back what `consume` counted, for a question that nobody got to answer."""
+        if self._limit_per_day <= 0:
+            return
+        redis_key = self._key(subject)
+        try:
+            async with asyncio.timeout(self._redis_timeout_sec):
+                await self._redis.decr(redis_key)
+        except (RedisError, TimeoutError, OSError) as exc:
+            _logger.warning("daily_cap_redis_fallback", scope=self._scope, error=str(exc))
+            self._mem_counts[redis_key] = self._mem_counts.get(redis_key, 0) - 1
+
     async def consume(self, subject: str = "") -> int:
         """Consume 1 request against today's cap; returns count (`0` when disabled)."""
         if self._limit_per_day <= 0:
             return 0
-        day_key = dt.datetime.now(dt.UTC).date().isoformat()
-        redis_key = ":".join(part for part in (self._key_prefix, day_key, subject) if part)
+        redis_key = self._key(subject)
         try:
             async with asyncio.timeout(self._redis_timeout_sec):
                 count = int(await self._redis.incr(redis_key))
@@ -410,7 +425,6 @@ class DailyRequestCap:
             _logger.warning("daily_cap_redis_fallback", scope=self._scope, error=str(exc))
             count = self._mem_counts.get(redis_key, 0) + 1
             self._mem_counts[redis_key] = count
-
         if count > self._limit_per_day:
             record_rate_limit_rejection(self._scope)
             raise HTTPException(

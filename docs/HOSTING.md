@@ -1,7 +1,7 @@
 # The public demo
 
-The demo runs in one container on Google Cloud Run. This page says what is in it, what protects it, how to put your own copy
-online, and what a real customer would need instead.
+All of the demo is in one container on Google Cloud Run. One of them is always awake, and Google adds up to two more in a rush.
+This page says what is in it, what protects it, how to put your own copy online, and what a real customer would need instead.
 
 ```mermaid
 flowchart LR
@@ -34,7 +34,7 @@ address, that Acme finds its secret and Beta doesn't, and that Claude answers. R
 
 - **Cost:** about US$26 a month when it is always awake (`ALWAYS_ON=1`), by Google's prices in December 2026 for 2 processors and
   2 GB. With `ALWAYS_ON=0` it sleeps while nobody visits and costs next to nothing, but the first visitor waits. Claude comes on
-  top, and is limited to US$1 a day.
+  top, and each container may spend US$1 a day on it.
 - **To take it down:** `gcloud run services delete governed-news-rag --region us-west1`, or delete its project
 
 On your own computer: `docker build -f deploy/Dockerfile -t demo .` and `docker run --rm -p 8080:8080 -e ANTHROPIC_API_KEY demo`
@@ -45,15 +45,15 @@ It is open to strangers and paid by one person. With `APP_ENV=demo` the app does
 
 | What could go wrong | What happens instead |
 |---|---|
-| Somebody runs up the bill | US$1 and 1,000 questions a day for everyone, 100 for one visitor. Each question is counted before Claude is asked, so breaking it off doesn't make it free. |
+| Somebody runs up the bill | US$1 and 1,000 questions a day for everyone, 100 for one visitor. Every container counts on its own, and there are never more than three. Each question is counted before Claude is asked, so breaking it off doesn't make it free. |
 | Somebody fakes their address to get more | Only the address that Google saw counts. What a visitor writes into the header is ignored. |
 | One visitor uses up everybody's day | Their own limit is checked first. |
-| A crowd comes at once | Six questions run at a time, twelve wait, the rest are asked to come back in a moment. |
+| A crowd comes at once | Each container answers six questions at a time, and twelve wait. Google adds up to two containers. Whoever still finds no room is told so, and the page asks again by itself for half a minute. |
 | Somebody signs in as an administrator | There is no way to. The routes that write don't exist in the demo. |
 | A visitor sees another visitor's questions | Nothing is saved. Each visitor is a new person in the company they chose. |
 | Code gets into an answer | The page may only run its own script, and shows answers as plain text. |
 | Claude can't be reached | The page says that the fault is ours. It never passes for "not enough evidence". |
-| Someone breaks into one part | New passwords and a new signing key at every start. Only the app has the Claude key. |
+| Someone breaks into one part | New passwords at every start. Only the app has the Claude key. |
 
 Tests: [`test_public_demo.py`](../tests/unit/test_public_demo.py). What going public brought to light is in
 [the audit](AUDIT.md#what-going-public-brought-to-light).
@@ -68,5 +68,5 @@ Same code, other surroundings. The two services are separate programs already, a
 | Both services in one container | One service each, so that they can grow separately. The MCP server isn't reachable from outside. |
 | Visitors pick who they are | The company's own sign-in issues the tokens |
 | Nothing is kept | Conversations, feedback and the audit log are kept as long as the contract says |
-| One place, one instance | Several instances. The limits already live in Redis, so they hold for all of them. |
+| Up to three containers, each with limits of its own | As many as needed. The limits already live in Redis, so with one Redis for all they hold for all. |
 | `APP_ENV=demo` | `APP_ENV=prod`: no page for picking a person, admin routes for the customer's administrators |

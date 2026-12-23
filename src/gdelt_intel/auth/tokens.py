@@ -53,7 +53,11 @@ def _compute_kid(public_key: ec.EllipticCurvePublicKey) -> str:
 
 
 def ensure_keypair(private_key_path: Path, jwks_path: Path) -> str:
-    """Create an ES256 signing keypair and JWKS file if missing; return active kid."""
+    """Create an ES256 signing keypair and JWKS file if missing; return active kid.
+
+    A private key that is there already is kept: several copies of the app share one, so that each
+    accepts the badges the others gave out.
+    """
     if private_key_path.exists() and jwks_path.exists():
         jwks = json.loads(jwks_path.read_text(encoding="utf-8"))
         keys = jwks.get("keys", [])
@@ -63,18 +67,23 @@ def ensure_keypair(private_key_path: Path, jwks_path: Path) -> str:
     private_key_path.parent.mkdir(parents=True, exist_ok=True)
     jwks_path.parent.mkdir(parents=True, exist_ok=True)
 
-    private_key = ec.generate_private_key(ec.SECP256R1())
+    if private_key_path.exists():
+        found = serialization.load_pem_private_key(private_key_path.read_bytes(), password=None)
+        if not isinstance(found, ec.EllipticCurvePrivateKey) or found.curve.name != "secp256r1":
+            raise ValueError("The signing key must be an EC key on the curve P-256")
+        private_key = found
+    else:
+        private_key = ec.generate_private_key(ec.SECP256R1())
+        pem = private_key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption(),
+        )
+        private_key_path.write_bytes(pem)
+        private_key_path.chmod(0o600)
     public_key = private_key.public_key()
     numbers = public_key.public_numbers()
     kid = _compute_kid(public_key)
-
-    pem = private_key.private_bytes(
-        encoding=serialization.Encoding.PEM,
-        format=serialization.PrivateFormat.PKCS8,
-        encryption_algorithm=serialization.NoEncryption(),
-    )
-    private_key_path.write_bytes(pem)
-    private_key_path.chmod(0o600)
 
     jwk = {
         "kty": "EC",

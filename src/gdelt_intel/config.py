@@ -136,6 +136,10 @@ class Settings(BaseSettings):
     embedding_dual_write: bool = False
     reranker_enabled: bool = True
     reranker_model: str = "Xenova/ms-marco-MiniLM-L-12-v2"
+    #: How many scores to keep, so that a question asked again needs no new ranking. For the public
+    #: demo, where most visitors press the same button. Elsewhere it stays off: a faster answer
+    #: would tell one company that somebody at another had asked the same thing.
+    reranker_remember: int = Field(default=0, ge=0, le=1_000_000)
     fastembed_cache_dir: Path = Path(".cache/fastembed")
     embedding_index_version: str = "v1"
     #: Look up record numbers as written (retrieval/exact.py). Off only to measure what it adds.
