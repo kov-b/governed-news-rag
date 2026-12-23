@@ -1,4 +1,4 @@
-# The audit: 33 problems in the first version, 13 more in the second, and 9 on the way online
+# The audit: 33 problems in the first version, 13 more in the second, and 10 on the way online
 
 The first version of this project looked finished. It had 248 passing tests, clean types and good-looking scores. Then it was
 audited line by line, with the help of an AI agent, and the scores were worked out again from the raw answers. The audit found 33 problems. Rebuilding the
@@ -62,6 +62,7 @@ visitors. Each of these was shown to be real first and has a test now.
 | Six questions at once needed more than 2 GB, and the whole container was stopped. | Sixteen questions at the same moment. | One ranking at a time, in small portions that give their memory back. On 880 passages every score is the same as before. The worst crowd we tried now needs half of the 2 GB. |
 | The first question after a start failed, because loading everything took longer than a search may take. | The first two of twelve test questions got no answer, the same two worked a minute later. | It opens its door after a first search of its own. |
 | "Last week" was ignored without a word, and the answer came from any week. | Asked what strangers ask, not what the test asks. | Weeks, months and weekdays are understood, and Claude is told what day it is. For the 442 questions of the evaluation nothing changes, and [a test](../tests/unit/test_query_parser.py) makes sure of it. |
+| The container could reach nobody, so online every question was declined. | The check from outside, on the first deployment. At home a stand-in answered instead of Claude, over a connection without encryption. | The slim image has a list of certificate authorities, and GitHub opens that connection after every change. The page also says when a fault is ours, and no longer calls it "not enough evidence". |
 | The search models' library reported its use to its maker. | The build machine's firewall refused a connection nobody had asked for. | Switched off. |
 
 ## The 33, in short

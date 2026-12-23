@@ -109,7 +109,8 @@ def main(site: str, *, local: bool) -> int:
         report(right, f"Claude answers correctly (after {seconds:.0f} seconds)")
         if code == 200 and not right:
             reason = json.loads(reply).get("abstain_reason_type")
-            print(f"      It declined ({reason}). Is there credit left at Anthropic?")
+            cause = "Claude can't be reached: no credit, or a key that has expired?"
+            print(f"      It declined. {cause if reason == 'tool_error' else reason}")
 
     if problems:
         print(f"\n{problems} of these need a look before you share the address:\n\n  {site}\n")

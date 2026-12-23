@@ -156,6 +156,7 @@ def _build_citations_metadata(
                 "country": meta.get("country"),
                 "source_type": str(meta.get("source_type", "")),
                 "source_uri": str(meta.get("source_uri", "")),
+                "access_role": str(meta.get("access_role", "")),
             }
         )
     return num_by_id, citations_meta

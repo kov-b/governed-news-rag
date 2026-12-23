@@ -52,6 +52,7 @@ It is open to strangers and paid by one person. With `APP_ENV=demo` the app does
 | Somebody signs in as an administrator | There is no way to. The routes that write don't exist in the demo. |
 | A visitor sees another visitor's questions | Nothing is saved. Each visitor is a new person in the company they chose. |
 | Code gets into an answer | The page may only run its own script, and shows answers as plain text. |
+| Claude can't be reached | The page says that the fault is ours. It never passes for "not enough evidence". |
 | Someone breaks into one part | New passwords and a new signing key at every start. Only the app has the Claude key. |
 
 Tests: [`test_public_demo.py`](../tests/unit/test_public_demo.py). What going public brought to light is in

@@ -21,10 +21,11 @@ from pydantic import BaseModel, ConfigDict
 from gdelt_intel.api.dependencies import extract_raw_bearer
 from gdelt_intel.api.rate_limit import extract_client_ip
 from gdelt_intel.api.web import page
-from gdelt_intel.auth.context import Role
+from gdelt_intel.auth.context import RequestAuthContext, Role
 from gdelt_intel.auth.exchange import exchange_api_to_mcp_token
 from gdelt_intel.auth.tokens import AuthError, mint_token
 from gdelt_intel.config import Settings
+from gdelt_intel.db.rls import tenant_tx
 
 PAGE = Path(__file__).resolve().parents[3] / "web" / "index.html"
 
@@ -33,6 +34,7 @@ IDENTITIES: dict[str, tuple[str, Role, str]] = {
     "acme_corp:public": ("acme_corp", "public", "demo-acme-public"),
     "acme_corp:analyst": ("acme_corp", "analyst", "demo-acme-analyst"),
     "acme_corp:restricted": ("acme_corp", "restricted", "demo-acme-restricted"),
+    "beta_bank:public": ("beta_bank", "public", "demo-beta-public"),
     "beta_bank:analyst": ("beta_bank", "analyst", "demo-beta-analyst"),
     "beta_bank:restricted": ("beta_bank", "restricted", "demo-beta-restricted"),
 }
@@ -78,19 +80,41 @@ def demo_routes(cfg: Settings, ui_path: Path | None = None) -> APIRouter:
     index = ui_path or PAGE
     places = asyncio.Semaphore(_PLACES)
 
-    def show(path: Path) -> HTMLResponse:
+    counted: dict[str, dict[str, int]] = {}
+
+    def show(request: Request, path: Path) -> HTMLResponse:
         if not path.is_file():
             raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Demo UI not found")
-        return page(path, hosted=hosted)
+        return page(path, hosted=hosted, host=request.headers.get("host", ""))
 
     @router.get("/", response_class=HTMLResponse)
     @router.get("/ui", response_class=HTMLResponse)
-    async def demo_page() -> HTMLResponse:
-        return show(index)
+    async def demo_page(request: Request) -> HTMLResponse:
+        return show(request, index)
 
     @router.get("/about", response_class=HTMLResponse)
-    async def about_page() -> HTMLResponse:
-        return show(index.with_name("about.html"))
+    async def about_page(request: Request) -> HTMLResponse:
+        return show(request, index.with_name("about.html"))
+
+    @router.get("/demo/library")
+    async def library(request: Request) -> JSONResponse:
+        """How many documents each person can read, for the picture on the page.
+
+        There is no rule in this query on purpose. The database's own row security decides what
+        there is to count (rule S3), so the picture shows what really happens. The data of the demo
+        doesn't change, so it is counted once.
+        """
+        if not counted:
+            async with request.app.state.db_pools.reader.connection() as conn:
+                for identity, (tenant_id, role, user_id) in IDENTITIES.items():
+                    person = RequestAuthContext(tenant_id=tenant_id, role=role, user_id=user_id)
+                    async with tenant_tx(conn, person):
+                        rows = await conn.execute(
+                            "SELECT tenant_id || ':' || access_role, count(*) FROM documents"
+                            " GROUP BY 1 ORDER BY 1"
+                        )
+                        counted[identity] = dict(await rows.fetchall())
+        return JSONResponse(counted)
 
     @router.post("/demo/token")
     async def sign_in(request: Request, body: DemoTokenRequest) -> JSONResponse:

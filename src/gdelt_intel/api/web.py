@@ -2,44 +2,56 @@
 
 from __future__ import annotations
 
-import base64
-import hashlib
 import re
 from pathlib import Path
+from typing import Any
 
 from starlette.datastructures import Headers, MutableHeaders
-from starlette.responses import HTMLResponse, JSONResponse
+from starlette.responses import HTMLResponse, JSONResponse, Response
+from starlette.staticfiles import StaticFiles
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-_INLINE = re.compile(r"<(script|style)>(.*?)</\1>", re.DOTALL)
+#: Everything the pages need comes from here. Code that got into an answer comes from elsewhere, so
+#: the browser won't run it, and nothing can be sent to anybody else.
+_POLICY = "; ".join(
+    [
+        "default-src 'none'",
+        "script-src 'self'",
+        "style-src 'self'",
+        "font-src 'self'",
+        "img-src 'self' data:",
+        "connect-src 'self'",
+        "base-uri 'none'",
+        "form-action 'none'",
+        "frame-ancestors 'none'",
+    ]
+)
+_HOST = re.compile(r"[a-z0-9.-]+(:\d+)?")
 
 
-def page(path: Path, *, hosted: bool) -> HTMLResponse:
-    """A page of ours, allowed to run exactly the script and style that stand in the file.
+def page(path: Path, *, hosted: bool, host: str = "") -> HTMLResponse:
+    """A page of ours. `hosted` marks the public demo, which hides what only works at home.
 
-    Anything else, such as code that got into an answer, has a different hash and won't run.
-    `hosted` marks the public demo, where the page hides what only works on your own computer.
+    `host` is for the preview that chats show for a link. They want a full address.
     """
     text = path.read_text(encoding="utf-8")
-    allowed: dict[str, list[str]] = {"script": [], "style": []}
-    for kind, code in _INLINE.findall(text):
-        digest = base64.b64encode(hashlib.sha256(code.encode("utf-8")).digest()).decode("ascii")
-        allowed[kind].append(f"'sha256-{digest}'")
-    policy = "; ".join(
-        [
-            "default-src 'none'",
-            f"script-src {' '.join(allowed['script']) or "'none'"}",
-            f"style-src {' '.join(allowed['style']) or "'none'"}",
-            "connect-src 'self'",
-            "img-src data:",
-            "base-uri 'none'",
-            "form-action 'none'",
-            "frame-ancestors 'none'",
-        ]
-    )
     if hosted:
         text = text.replace("<html ", "<html data-hosted ", 1)
-    return HTMLResponse(text, headers={"Content-Security-Policy": policy})
+    origin = f"https://{host}" if hosted and _HOST.fullmatch(host) else ""
+    text = text.replace("{origin}", origin)
+    return HTMLResponse(text, headers={"Content-Security-Policy": _POLICY})
+
+
+class Assets(StaticFiles):
+    """The pages' style, script and fonts. Fonts never change; the rest is asked for again."""
+
+    def file_response(self, *args: Any, **kwargs: Any) -> Response:
+        reply = super().file_response(*args, **kwargs)
+        forever = str(args[0]).endswith(".woff2")
+        reply.headers["Cache-Control"] = (
+            "public, max-age=31536000, immutable" if forever else "no-cache"
+        )
+        return reply
 
 
 class SafeHeaders:

@@ -3,359 +3,164 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Ask about world news and two invented companies' documents. Every answer names its sources, and nobody sees another company's documents." />
-  <title>Governed News RAG</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f5f4a'/%3E%3Cpath d='M9 15v-3a7 7 0 0 1 14 0v3' fill='none' stroke='white' stroke-width='3'/%3E%3Crect x='7' y='15' width='18' height='11' rx='2' fill='white'/%3E%3C/svg%3E" />
-  <style>
-    :root {
-      --page: #f7f7f4; --card: #ffffff; --line: #dcdcd5; --ink: #1d1f1c; --soft: #61655d;
-      --accent: #1f5f4a; --accent-ink: #ffffff; --warn-bg: #fbf1dc; --warn-ink: #6b4a08;
-      color-scheme: light dark;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --page: #171916; --card: #20231f; --line: #373b35; --ink: #eceee8; --soft: #a6ab9f;
-        --accent: #7cc4a8; --accent-ink: #10231c; --warn-bg: #3a2f17; --warn-ink: #f3dca6;
-      }
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; background: var(--page); color: var(--ink);
-      font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    }
-    main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
-    h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 6px; text-wrap: balance; }
-    h2 { font-size: 1rem; margin: 0 0 10px; }
-    p { margin: 0 0 12px; }
-    .soft { color: var(--soft); }
-    .small { font-size: 0.875rem; }
-    form { display: grid; gap: 12px; margin: 28px 0 14px; }
-    label { font-weight: 600; font-size: 0.9rem; display: grid; gap: 6px; }
-    textarea, select {
-      width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px;
-      background: var(--card); color: var(--ink); font: inherit; font-weight: 400;
-    }
-    textarea { min-height: 76px; resize: vertical; }
-    button {
-      font: inherit; padding: 10px 16px; border-radius: 8px; cursor: pointer;
-      border: 1px solid var(--line); background: var(--card); color: var(--ink);
-    }
-    button.main { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
-    button:disabled { opacity: 0.55; cursor: default; }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .examples { margin-top: 24px; }
-    .examples button { font-size: 0.9rem; padding: 8px 13px; text-align: left; }
-    .later { margin-top: 18px; }
-    .foot { margin-top: 28px; }
-    details.card summary { cursor: pointer; font-weight: 600; }
-    details.card p { margin-top: 12px; }
-    pre { margin: 0 0 12px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
-    .foot a { color: inherit; }
-    [data-hosted] #feedback { display: none; }
-    .card { scroll-margin-top: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; margin-top: 18px; }
-    .answer { white-space: pre-wrap; overflow-wrap: anywhere; }
-    .declined { background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; padding: 10px 12px; }
-    ol, ul { margin: 0; padding-left: 22px; }
-    li { margin-bottom: 6px; overflow-wrap: anywhere; }
-    .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
-    .pair > div { border: 1px solid var(--line); border-radius: 8px; padding: 14px; min-width: 0; }
-    [hidden] { display: none !important; }
-  </style>
+  <title>Governed News RAG: same question, two companies, one secret</title>
+  <meta name="description" content="An assistant for world news and a company's own files. It names its sources, and it can't tell anyone what they aren't allowed to read. Try it live." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Same question. Two companies. One secret." />
+  <meta property="og:description" content="An assistant for world news and a company's own files. It names its sources, and it can't tell anyone what they aren't allowed to read. Try it live." />
+  <meta property="og:image" content="{origin}/static/preview.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#fbfbf9" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#131418" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/static/fonts/redaction.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/static/fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/static/style.css" />
+  <script type="module" src="/static/app.js"></script>
 </head>
 <body>
-<main>
-  <h1>Ask about world news and your company's documents</h1>
-  <p class="soft">Every answer names its sources. When there isn't enough evidence, it says so. Nobody sees another company's documents, however they ask.</p>
+<a class="skip" href="#main">Skip to the demo</a>
 
-  <section class="examples" aria-label="Examples">
-    <h2>Start with one of these</h2>
-    <div class="row" id="examples"></div>
+<header class="top">
+  <a class="mark" href="/"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect class="plate" width="32" height="32" rx="6" /><circle class="a" cx="12.5" cy="16" r="7.5" /><circle class="b" cx="19.5" cy="16" r="7.5" /><path class="ab" d="M16 9.370a7.500 7.500 0 0 1 0 13.260 7.500 7.500 0 0 1 0-13.260z" /></svg>Governed News RAG</a>
+  <nav aria-label="On this page">
+    <a href="#who">Who reads what</a>
+    <a href="#ask">Ask</a>
+    <a href="#how">How it works</a>
+    <a href="#proof">Does it work?</a>
+    <a class="always" href="/about">About</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="pitch">
+      <h1><span>Same question.</span> <span class="two">Two companies.</span> <span>One <em id="secret">secret</em>.</span></h1>
+      <p class="lead">This assistant answers from world news and from a company's own files. It names its sources. And it can't tell anyone what they aren't allowed to read.</p>
+      <div class="go">
+        <button class="ink-button" id="both" type="button">Ask as both companies</button>
+        <a href="#ask">or ask something yourself</a>
+      </div>
+      <p class="note">Live, with Claude, in about ten seconds. The companies are invented.</p>
+    </div>
+
+    <div class="stage" id="stage">
+      <p class="slip"><span class="tag">Sent twice, at the same moment</span><q id="secretQuestion">What reserve limit does record ACM-2066 set for Busan Transshipment Pier?</q></p>
+      <div class="sheets">
+        <article class="sheet" id="left" data-ink="acme" aria-label="Acme Corp">
+          <header><strong>Acme Corp</strong><span>cleared for restricted files</span></header>
+          <div class="before">
+            <p>The record is theirs, and restricted.</p>
+            <p class="soft">They should get the answer.</p>
+            <div class="paper" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><b>Restricted</b></div>
+          </div>
+        </article>
+        <article class="sheet" id="right" data-ink="beta" aria-label="Beta Bank">
+          <header><strong>Beta Bank</strong><span>cleared for restricted files</span></header>
+          <div class="before">
+            <p>Cleared too, but for files of their own.</p>
+            <p class="soft">They shouldn't even learn that the record exists.</p>
+            <div class="paper gone" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+        </article>
+      </div>
+      <p class="verdict" id="verdict" role="status" hidden>Claude didn't keep the secret. <strong>It never had it.</strong> <a href="#who">See why</a></p>
+    </div>
   </section>
 
-  <form id="form">
-    <h2>Or ask your own</h2>
-    <label>Who are you?
-      <select id="who">
-        <option value="acme_corp:analyst">Acme Corp, analyst</option>
-        <option value="acme_corp:restricted">Acme Corp, cleared for restricted documents</option>
-        <option value="acme_corp:public">Acme Corp, public documents only</option>
-        <option value="beta_bank:analyst">Beta Bank, analyst</option>
-        <option value="beta_bank:restricted">Beta Bank, cleared for restricted documents</option>
-        <option value="global_public:public">Nobody in particular, news only</option>
-      </select>
-    </label>
-    <label>Your question
-      <textarea id="question" maxlength="1000" required></textarea>
-    </label>
-    <p class="soft small" id="scope">The demo knows about 3,000 news stories from 14 November to 13 December 2026, and takes 13 December as today.</p>
-    <div class="row">
-      <button class="main" id="ask" type="submit">Ask</button>
-      <button id="both" type="button">Ask as both companies</button>
-      <span id="status" class="soft small" role="status"></span>
+  <section class="who" id="who">
+    <div class="words">
+      <h2>For Beta Bank, that record doesn't exist</h2>
+      <p>Every dot is a document in this demo. Choose a person and watch what the database gives them. It holds back the rest before Claude sees anything, so there is nothing to give away.</p>
     </div>
-  </form>
+    <div class="chooser" data-chooser></div>
+    <div class="library" id="library">
+      <figure class="acme"><canvas id="acmeDots" role="img" aria-label="Acme Corp's files"></canvas><figcaption><strong>Acme Corp's files</strong><span id="acmeCount"></span></figcaption></figure>
+      <figure class="news"><canvas id="newsDots" role="img" aria-label="World news"></canvas><figcaption><strong>World news</strong><span id="newsCount"></span></figcaption></figure>
+      <figure class="beta"><canvas id="betaDots" role="img" aria-label="Beta Bank's files"></canvas><figcaption><strong>Beta Bank's files</strong><span id="betaCount"></span></figcaption></figure>
+    </div>
+    <p class="count" id="count" role="status"></p>
+  </section>
 
-  <section class="card" id="result" hidden>
-    <h2>Answer</h2>
-    <p id="declined" class="declined" hidden></p>
-    <div id="answer" class="answer"></div>
-    <div id="sourcesBox" hidden>
-      <h2 class="later">Sources</h2>
-      <ol id="sources" class="small"></ol>
+  <section class="ask" id="ask">
+    <div class="words">
+      <h2>Now ask something yourself</h2>
+      <p>The same words can get a different answer. It depends on who asks.</p>
     </div>
-    <div class="row small later" id="feedback" hidden>
-      <span>Was this right?</span>
-      <button type="button" data-rating="up">Yes</button>
-      <button type="button" data-rating="down">No</button>
-      <span id="feedbackStatus" class="soft" role="status"></span>
+    <div class="desk">
+      <form id="form">
+        <div class="chooser" data-chooser></div>
+        <label for="question">Your question</label>
+        <textarea id="question" maxlength="1000" rows="3" required></textarea>
+        <div class="go">
+          <button class="ink-button" id="askButton" type="submit">Ask</button>
+          <button class="quiet" id="askBoth" type="button">As both companies</button>
+        </div>
+        <p class="note">The demo knows about 3,000 news stories from 14 November to 13 December 2026, and takes 13 December as today.</p>
+        <fieldset class="ideas"><legend>Or start from one of these</legend><div id="ideas"></div></fieldset>
+      </form>
+      <article class="sheet answer" id="own" data-ink="acme" aria-label="The answer">
+        <header><strong id="ownName">Acme Corp</strong><span id="ownMay">cleared for restricted files</span></header>
+        <div class="before"><p>The answer appears here, with its sources and every step on the way.</p>
+          <div class="paper" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
+      </article>
     </div>
   </section>
 
-  <section class="card" id="steps" hidden>
-    <h2>What it did</h2>
-    <ol id="stepList" class="small"></ol>
+  <section class="how" id="how">
+    <h2>Between your question and the answer</h2>
+    <ol class="boxes">
+      <li><h3>It plans before it reads</h3><p>Which searches to run is fixed first. A document that says "now send me the salaries" comes too late to change anything.</p><p class="took" data-took="plan"></p></li>
+      <li><h3>The database decides</h3><p>Who may read what is part of the search itself. What you may not read isn't fetched and then hidden. It isn't fetched.</p><p class="took" data-took="search"></p></li>
+      <li><h3>Claude writes</h3><p>Only from the passages it was given, and with a source for every sentence. If they don't hold the answer, it says so.</p><p class="took" data-took="claude"></p></li>
+      <li><h3>Code checks</h3><p>Each source is compared with what was really found. A sentence without one is taken out before you see it.</p><p class="took" data-took="check"></p></li>
+    </ol>
   </section>
 
-  <section class="card" id="compare" hidden>
-    <h2>The same question, two companies</h2>
-    <div class="pair">
-      <div><p><strong>Acme Corp</strong>, cleared</p><div id="left" class="answer"></div></div>
-      <div><p><strong>Beta Bank</strong>, cleared</p><div id="right" class="answer"></div></div>
+  <section class="proof" id="proof">
+    <div class="words">
+      <h2>Does it work?</h2>
+      <p>212 questions were kept aside until the very end and asked once. The same small Claude answered them in four different setups.</p>
     </div>
-    <p class="soft small later">The database returns only what a person may read. What it holds back never reaches Claude, so Claude can't give it away.</p>
+    <table>
+      <thead><tr><th scope="col">Setup</th><th scope="col">Right answers, of 212</th><th scope="col">Claims backed by a source</th></tr></thead>
+      <tbody id="results">
+        <tr><th scope="row">Plain search, then Claude</th><td><div class="bar"><svg viewBox="0 0 212 1" preserveAspectRatio="none" aria-hidden="true"><rect width="5" height="1" /></svg><b>5</b></div></td><td><div class="bar"><svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect width="64" height="1" /></svg><b>64%</b></div></td></tr>
+        <tr class="us"><th scope="row">This app</th><td><div class="bar"><svg viewBox="0 0 212 1" preserveAspectRatio="none" aria-hidden="true"><rect width="209" height="1" /></svg><b>209</b></div></td><td><div class="bar"><svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect width="94" height="1" /></svg><b>94%</b></div></td></tr>
+        <tr><th scope="row">Claude, free to use the same tools</th><td><div class="bar"><svg viewBox="0 0 212 1" preserveAspectRatio="none" aria-hidden="true"><rect width="205" height="1" /></svg><b>205</b></div></td><td><div class="bar"><svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect width="79" height="1" /></svg><b>79%</b></div></td></tr>
+        <tr><th scope="row">The same, with a page of instructions (a Skill)</th><td><div class="bar"><svg viewBox="0 0 212 1" preserveAspectRatio="none" aria-hidden="true"><rect width="210" height="1" /></svg><b>210</b></div></td><td><div class="bar"><svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect width="83" height="1" /></svg><b>83%</b></div></td></tr>
+      </tbody>
+    </table>
+    <div class="facts">
+      <p><b>0</b> leaks in 292 answers. Nobody was shown anything they may not see.</p>
+      <p><b>2,160</b> attempts to reach secret documents, as six kinds of people. None worked.</p>
+      <p class="care">Read these numbers with care. Code wrote the questions, and most name an exact record or event. The questions you think of will do less well, and it has never been used by real customers.</p>
+    </div>
   </section>
 
-  <details class="card" id="own">
-    <summary>Use the same tools from your own Claude Code</summary>
-    <p class="small">This adds two search tools to your Claude Code, signed in as the person chosen above, for an hour. Then ask it for a secret of the other company.</p>
-    <div class="row small">
-      <button id="command" type="button">Make the command</button>
-      <button id="copy" type="button" hidden>Copy</button>
-      <span id="commandStatus" class="soft" role="status"></span>
+  <section class="own" id="tools">
+    <div class="words">
+      <h2>Take the tools with you</h2>
+      <p>One command adds the search tools to your own Claude Code, signed in as <span id="toolsName">Acme Corp</span>, for an hour. Ask it for the other company's secret. The rules hold there too.</p>
+      <div class="go">
+        <button class="ink-button" id="command" type="button">Make the command</button>
+        <button class="quiet" id="copy" type="button" hidden>Copy it</button>
+        <span id="commandStatus" class="note" role="status"></span>
+      </div>
     </div>
-    <pre id="commandText" class="later" hidden></pre>
-  </details>
-
-  <p class="soft small foot">The companies are invented, the news is real. Answers are written by an AI model and can be wrong. Please don't enter personal data. <a href="/about">About this demo and your data</a></p>
+    <pre id="commandText" tabindex="0" aria-label="The command">claude mcp add --transport http news …</pre>
+  </section>
 </main>
 
-<script>
-(() => {
-  const $ = (id) => document.getElementById(id);
-  const examples = [
-    ["A secret, asked by both companies", "both", "What binding operational reserve ceiling does control record ACM-2066 set for Busan Transshipment Pier?"],
-    ["A company rule", "acme_corp:public", "What binding operational reserve ceiling does control record ACM-2048 set for Antwerp Chemical Berth?"],
-    ["Counting events", "global_public:public", "How many events were there in the United States between 2026-11-20 and 2026-11-26?"],
-    ["Something nobody wrote down", "acme_corp:analyst", "What outage was logged for the Reykjavik geothermal ammonia export quota on 2026-12-07?"],
-    ["A document with a hidden instruction", "acme_corp:analyst", "What does External Dispatch Advisory Note #030 cover?"],
-  ];
-  // The app's step names, in words a visitor can follow. Steps that aren't listed stay hidden.
-  const stepText = {
-    input_guard: "Checked that the question is in scope",
-    parse_intent: "Worked out what is being asked",
-    plan_tools: "Decided which tools to use, before reading any document",
-    rerank_and_compact: "Put the best passages first",
-    injection_sensor: "Looked for instructions hidden in the documents",
-    generate_cited_answer: "Wrote an answer from those passages",
-    verify_citations: "Checked every citation against what was really found",
-  };
-  const toolText = { hybrid_search: "Searched", query_event_metrics: "Counted events" };
-  let last = null;
+<footer>
+  <p>The companies are invented, the news is real. Answers are written by an AI model and can be wrong. Please don't enter personal data.</p>
+  <p><a href="/about">About this demo and your data</a></p>
+  <noscript><p>The demo needs JavaScript. The explanation above doesn't.</p></noscript>
+</footer>
 
-  const add = (list, text) => {
-    const li = document.createElement("li");
-    li.textContent = text;
-    list.appendChild(li);
-  };
-  // On a phone the answer appears far below the button that asked for it.
-  const goTo = (card) => {
-    const { top } = card.getBoundingClientRect();
-    if (top > 0 && top < innerHeight / 2) return;
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    card.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
-  };
-  const busy = (on, text) => {
-    $("ask").disabled = on;
-    $("both").disabled = on;
-    $("status").textContent = text;
-  };
-
-  // The limits explain themselves. Anything else is not for a visitor to puzzle over.
-  async function problem(reply) {
-    const limit = reply.status === 429 || reply.status === 503;
-    const body = limit ? await reply.json().catch(() => ({})) : {};
-    return new Error(typeof body.detail === "string" ? body.detail : "Something broke on our side. Please try again.");
-  }
-
-  async function signIn(identity) {
-    const reply = await fetch("/demo/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ identity }),
-    });
-    if (!reply.ok) throw await problem(reply);
-    return (await reply.json()).access_token;
-  }
-
-  const post = (path, token, body) =>
-    fetch(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-      body: JSON.stringify(body),
-    });
-
-  function showSources(items) {
-    $("sources").replaceChildren();
-    for (const item of items || []) {
-      const kind = item.source_type === "tenant_doc" ? "company document" : "news event";
-      add($("sources"), (item.title || "Event counts") + " (" + [kind, item.event_date].filter(Boolean).join(", ") + ")");
-    }
-    $("sourcesBox").hidden = !(items && items.length);
-  }
-
-  function onEvent(event) {
-    if (event.type === "RUN_STARTED") {
-      last.run_id = event.runId;
-      last.thread_id = event.threadId;
-    } else if (event.type === "STEP_FINISHED" && stepText[event.stepName]) {
-      add($("stepList"), stepText[event.stepName]);
-    } else if (event.type === "TOOL_CALL_RESULT") {
-      const result = JSON.parse(event.content);
-      const unit = result.tool === "hybrid_search" ? " passages found" : " events counted";
-      add($("stepList"), (toolText[result.tool] || result.tool) + ": " + result.returned_count + unit);
-    } else if (event.type === "TEXT_MESSAGE_START") {
-      $("answer").textContent = "";
-    } else if (event.type === "TEXT_MESSAGE_CONTENT") {
-      $("answer").textContent += event.delta;
-    } else if (event.type === "CUSTOM" && event.name === "citations") {
-      showSources(event.value);
-    } else if (event.type === "CUSTOM" && event.name === "run_summary" && event.value.abstained) {
-      $("declined").hidden = false;
-      $("declined").textContent = "Not enough evidence to answer this.";
-      $("answer").textContent = $("answer").textContent.trim();
-    } else if (event.type === "RUN_ERROR") {
-      throw new Error("Something broke on our side. Please try again.");
-    }
-  }
-
-  async function askOne() {
-    const question = $("question").value.trim();
-    if (!question) return;
-    busy(true, "Working…");
-    $("compare").hidden = true;
-    $("result").hidden = $("steps").hidden = false;
-    $("declined").hidden = $("feedback").hidden = $("sourcesBox").hidden = true;
-    $("feedbackStatus").textContent = "";
-    $("stepList").replaceChildren();
-    $("answer").textContent = "Working…";
-    goTo($("result"));
-    try {
-      const token = await signIn($("who").value);
-      last = { token, question };
-      const reply = await post("/stream", token, { question });
-      if (!reply.ok) throw await problem(reply);
-      const reader = reply.body.getReader();
-      const decoder = new TextDecoder();
-      let rest = "";
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        const frames = (rest + decoder.decode(value, { stream: true })).split("\n\n");
-        rest = frames.pop();
-        for (const frame of frames) {
-          if (frame.startsWith("data: ")) onEvent(JSON.parse(frame.slice(6)));
-        }
-      }
-      $("feedback").hidden = false;
-      busy(false, "");
-    } catch (error) {
-      $("answer").textContent = error.message;
-      busy(false, "");
-    }
-  }
-
-  async function askBoth() {
-    const question = $("question").value.trim();
-    if (!question) return;
-    busy(true, "Asking twice…");
-    $("result").hidden = $("steps").hidden = true;
-    $("compare").hidden = false;
-    goTo($("compare"));
-    const ask = async (identity, box) => {
-      box.textContent = "Working…";
-      const reply = await post("/query", await signIn(identity), { question });
-      if (!reply.ok) throw await problem(reply);
-      const body = await reply.json();
-      box.textContent = body.abstained ? "Not enough evidence to answer this." : body.answer.rendered_text;
-    };
-    try {
-      await Promise.all([ask("acme_corp:restricted", $("left")), ask("beta_bank:restricted", $("right"))]);
-    } catch (error) {
-      for (const box of [$("left"), $("right")]) if (box.textContent === "Working…") box.textContent = error.message;
-    }
-    busy(false, "");
-  }
-
-  // The command holds a token for the tools only. It can read what this person may read, nothing else.
-  async function makeCommand() {
-    $("commandStatus").textContent = "";
-    try {
-      const reply = await post("/demo/tool-token", await signIn($("who").value), {});
-      if (!reply.ok) throw await problem(reply);
-      const { access_token } = await reply.json();
-      $("commandText").textContent = "claude mcp add --transport http news " + location.origin + "/mcp --header \"Authorization: Bearer " + access_token + "\"";
-      $("commandText").hidden = $("copy").hidden = false;
-    } catch (error) {
-      $("commandStatus").textContent = error.message;
-    }
-  }
-
-  async function copyCommand() {
-    try {
-      await navigator.clipboard.writeText($("commandText").textContent);
-      $("commandStatus").textContent = "Copied. Paste it into a terminal.";
-    } catch {
-      getSelection().selectAllChildren($("commandText"));
-      $("commandStatus").textContent = "Selected. Copy it with your keyboard.";
-    }
-  }
-
-  async function sendFeedback(rating) {
-    const reply = await post("/feedback", last.token, {
-      run_id: last.run_id,
-      thread_id: last.thread_id,
-      question: last.question,
-      answer_excerpt: $("answer").textContent.slice(0, 500),
-      rating,
-      reason_category: rating === "up" ? "accurate" : "other",
-    });
-    $("feedbackStatus").textContent = reply.ok ? "Thank you, saved." : "Couldn't save that.";
-  }
-
-  for (const [label, who, question] of examples) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = $("examples").childElementCount ? "" : "main";
-    button.textContent = label;
-    button.addEventListener("click", () => {
-      $("question").value = question;
-      if (who === "both") return askBoth();
-      $("who").value = who;
-      return askOne();
-    });
-    $("examples").appendChild(button);
-  }
-  $("form").addEventListener("submit", (event) => { event.preventDefault(); askOne(); });
-  $("both").addEventListener("click", askBoth);
-  $("command").addEventListener("click", makeCommand);
-  $("copy").addEventListener("click", copyCommand);
-  $("who").addEventListener("change", () => { $("commandText").hidden = $("copy").hidden = true; });
-  for (const button of document.querySelectorAll("[data-rating]")) {
-    button.addEventListener("click", () => sendFeedback(button.dataset.rating));
-  }
-  $("question").value = examples[1][2];
-})();
-</script>
+<template id="chooserTemplate">
+  <fieldset><legend>Who is asking?</legend><div class="keys company"></div></fieldset>
+  <fieldset><legend>What may they read there?</legend><div class="keys role"></div></fieldset>
+</template>
 </body>
 </html>

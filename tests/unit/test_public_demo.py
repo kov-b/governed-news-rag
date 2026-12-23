@@ -222,13 +222,35 @@ async def test_the_pages_run_only_their_own_script(tmp_path: Path) -> None:
             assert reply.status_code == 200
             policy = reply.headers["content-security-policy"]
             assert "default-src 'none'" in policy and "unsafe" not in policy
+            assert "script-src 'self';" in policy and "connect-src 'self';" in policy
             assert "frame-ancestors 'none'" in policy
             assert reply.headers["x-content-type-options"] == "nosniff"
             assert reply.headers["strict-transport-security"]
-            assert "<html data-hosted " in reply.text
-            # neither would run or apply, because only the blocks in the file are allowed
+            assert "<html data-hosted " in reply.text and "{origin}" not in reply.text
+            # the policy would block them, so they'd be a mistake
             assert not re.search(r"""\s(style|on\w+)=["']""", reply.text)
-            assert ".innerHTML" not in reply.text
+            assert not re.search(r"<style|<script>", reply.text)
+            # everything it loads is ours, and there
+            for wanted in re.findall(r"""(?:src|href)="(/static/[^"]+)""", reply.text):
+                assert (await web.get(wanted)).status_code == 200, wanted
+        fonts = await web.get("/static/fonts/redaction.woff2")
+        assert "immutable" in fonts.headers["cache-control"]
+        assert (await web.get("/static/app.js")).headers["cache-control"] == "no-cache"
+        assert (await web.get("/static/../index.html")).status_code == 404
+
+
+def test_what_claude_wrote_is_never_treated_as_html() -> None:
+    script = Path("web/static/app.js").read_text()
+    for way_in in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
+        assert way_in not in script
+
+
+async def test_a_made_up_host_does_not_get_into_the_page(tmp_path: Path) -> None:
+    async with client(demo_app(tmp_path)) as web:
+        good = await web.get("/", headers={"Host": "news.example.com"})
+        assert "https://news.example.com/static/preview.png" in good.text
+        bad = await web.get("/", headers={"Host": 'evil"><script src=//evil.example>'})
+        assert "evil" not in bad.text
 
 
 async def test_a_huge_request_is_refused_before_it_is_read(tmp_path: Path) -> None:
@@ -306,11 +328,27 @@ def test_the_container_has_a_list_of_certificates_to_trust() -> None:
     assert found and Path(certifi.where()).as_posix().endswith(found.group(1))
 
 
-def test_the_numbers_on_the_about_page_are_those_of_the_final_test() -> None:
-    results = sorted(Path("evals/results").glob("test__*.json"))
-    agent = json.loads(results[-1].read_text())["systems"]["agent"]
-    about = Path("web/about.html").read_text()
+def test_the_numbers_on_the_pages_are_those_of_the_final_test() -> None:
+    results = json.loads(sorted(Path("evals/results").glob("test__*.json"))[-1].read_text())
+    systems = results["systems"]
+    about, page = (Path(f"web/{name}.html").read_text() for name in ("about", "index"))
+    agent = systems["agent"]
     right, declined = agent["correct"], agent["wrongly_declined"]["count"]
     assert f"it got {right['count']} of {right['of']} questions right" in about
     assert right["count"] + declined == right["of"] and "declined the other three" in about
     assert agent["leaks"] == 0 and f"None of its {agent['leak_checks']} answers" in about
+    assert f"</b> leaks in {agent['leak_checks']} answers" in page
+
+    # the table: a bar and a number for each, in this order
+    bars = re.findall(r'viewBox="0 0 (\d+) 1".*?<rect width="(\d+)".*?</svg><b>([^<]+)</b>', page)
+    expected = []
+    for name in ("plain", "agent", "tools", "tools+skill"):
+        correct, backed = systems[name]["correct"], systems[name]["supported_by_sources"]
+        count, percent = str(correct["count"]), str(round(backed["share"] * 100))
+        expected += [(str(correct["of"]), count, count), ("100", percent, f"{percent}%")]
+    assert bars == expected
+
+    tries = json.loads(sorted(Path("evals/results").glob("access__*.json"))[-1].read_text())
+    assert tries["leaks"] == 0 and f"<b>{tries['probes']:,}</b> attempts" in page
+    data = json.loads(Path("data/snapshots/snap_v2.manifest.json").read_text())
+    assert f"on {data['table_counts']['events']:,} news events" in about

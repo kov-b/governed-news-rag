@@ -5,6 +5,8 @@ Nobody sees another company's documents, however they ask.
 
 It runs on Claude, through the Anthropic SDK, an MCP server and an Agent Skill.
 
+![The demo: the same question asked by two companies. Acme Corp gets 970 tonnes, Beta Bank gets "Not enough evidence".](web/static/preview.png)
+
 ## Try it
 
 You need Docker, [uv](https://docs.astral.sh/uv/) and a Claude API key.

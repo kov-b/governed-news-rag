@@ -33,7 +33,7 @@ from gdelt_intel.agent.graph import build_agent_graph
 from gdelt_intel.agent.state import AgentDeps, AgentState
 from gdelt_intel.api.admin import router as admin_router
 from gdelt_intel.api.agui_stream import stream_agent_run
-from gdelt_intel.api.demo import demo_routes, door_to_tools
+from gdelt_intel.api.demo import PAGE, demo_routes, door_to_tools
 from gdelt_intel.api.dependencies import extract_raw_bearer as _extract_raw_bearer
 from gdelt_intel.api.dependencies import get_auth_context
 from gdelt_intel.api.feedback import router as feedback_router
@@ -45,7 +45,7 @@ from gdelt_intel.api.rate_limit import (
     TenantTokenBucket,
     extract_client_ip,
 )
-from gdelt_intel.api.web import BodyLimit, SafeHeaders
+from gdelt_intel.api.web import Assets, BodyLimit, SafeHeaders
 from gdelt_intel.auth.context import RequestAuthContext, Role
 from gdelt_intel.auth.exchange import exchange_api_to_mcp_token
 from gdelt_intel.auth.tokens import TokenVerifier, ensure_keypair
@@ -830,6 +830,7 @@ def create_app(
 
     if cfg.app_env in ("local", "demo"):
         app.include_router(demo_routes(cfg, ui_path))
+        app.mount("/static", Assets(directory=(ui_path or PAGE).with_name("static")))
     if not hosted:
         # Both write to the database, and feedback shows one person of a company what another wrote.
         app.include_router(admin_router)
