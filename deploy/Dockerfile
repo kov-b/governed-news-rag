@@ -14,6 +14,7 @@ ENV PATH=/app/.venv/bin:/usr/lib/postgresql/18/bin:/usr/local/bin:/usr/bin:/bin 
     PYTHONPATH=/app/src:/app \
     PYTHONUNBUFFERED=1 \
     FASTEMBED_CACHE_DIR=/opt/models \
+    ORT_DISABLE_TELEMETRY=1 \
     PGDATA=/data/pg
 
 # ---------- build: libraries, search models, and the loaded database ----------
