@@ -23,6 +23,8 @@ ENV UV_PYTHON_INSTALL_DIR=/opt/python UV_PYTHON_PREFERENCE=only-managed UV_PROJE
     UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1 UV_NO_CACHE=1
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project --python 3.12
+# The plain way to download. The faster one (Xet) needs certificates that this slim image doesn't have.
+ENV HF_HUB_DISABLE_XET=1
 RUN python -c "\
 from fastembed import TextEmbedding; \
 from fastembed.rerank.cross_encoder import TextCrossEncoder; \

@@ -63,7 +63,7 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - name: Build it
-        run: docker build --quiet --file deploy/Dockerfile --tag demo .
+        run: docker build --progress plain --file deploy/Dockerfile --tag demo .
       - name: Start it
         run: |
           docker run --detach --name demo --publish 8080:8080 --cpus 2 --memory 2g --env ANTHROPIC_API_KEY=none demo
