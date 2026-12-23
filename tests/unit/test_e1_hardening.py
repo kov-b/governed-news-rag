@@ -13,7 +13,6 @@ from redis.exceptions import RedisError
 from gdelt_intel.api.rate_limit import (
     DailySpendKillSwitch,
     ScopedTokenBucket,
-    extract_client_ip,
 )
 
 
@@ -112,24 +111,6 @@ async def test_daily_spend_kill_switch_trips_and_snapshots() -> None:
 
 
 @pytest.mark.unit
-def test_extract_client_ip_prefers_valid_forwarded_for() -> None:
-    req1 = SimpleNamespace(
-        headers={"x-forwarded-for": "198.51.100.7, 10.0.0.1"},
-        client=SimpleNamespace(host="127.0.0.1"),
-    )
-    assert extract_client_ip(req1) == "198.51.100.7"  # type: ignore[arg-type]
-
-    req2 = SimpleNamespace(
-        headers={"x-forwarded-for": "not-an-ip"},
-        client=SimpleNamespace(host="192.0.2.9"),
-    )
-    assert extract_client_ip(req2) == "192.0.2.9"  # type: ignore[arg-type]
-
-    req3 = SimpleNamespace(headers={}, client=None)
-    assert extract_client_ip(req3) == "unknown"  # type: ignore[arg-type]
-
-
-@pytest.mark.unit
 @pytest.mark.asyncio
 async def test_status_endpoints_report_notices_and_kill_switch_state(
     monkeypatch: pytest.MonkeyPatch,
@@ -162,7 +143,7 @@ async def test_status_endpoints_report_notices_and_kill_switch_state(
 
         page = await client.get("/status/page")
         assert page.status_code == 200
-        assert "GDELT Intel RAG — Status" in page.text
+        assert "Governed News RAG" in page.text
         assert "AI Content Notice" in page.text
 
         await app.state.spend_kill_switch.record_spend(2.5)

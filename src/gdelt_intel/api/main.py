@@ -1,4 +1,4 @@
-"""FastAPI gateway with health checks, JWT identity, /query, AG-UI /stream, and local Demo UI."""
+"""FastAPI gateway with health checks, JWT identity, /query, AG-UI /stream, and the demo page."""
 
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ import redis.asyncio as aioredis
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.types import Receive, Scope, Send
 
 from gdelt_intel.agent.checkpoint import (
     create_thread,
@@ -32,6 +33,7 @@ from gdelt_intel.agent.graph import build_agent_graph
 from gdelt_intel.agent.state import AgentDeps, AgentState
 from gdelt_intel.api.admin import router as admin_router
 from gdelt_intel.api.agui_stream import stream_agent_run
+from gdelt_intel.api.demo import demo_routes, door_to_tools
 from gdelt_intel.api.dependencies import extract_raw_bearer as _extract_raw_bearer
 from gdelt_intel.api.dependencies import get_auth_context
 from gdelt_intel.api.feedback import router as feedback_router
@@ -43,9 +45,10 @@ from gdelt_intel.api.rate_limit import (
     TenantTokenBucket,
     extract_client_ip,
 )
+from gdelt_intel.api.web import BodyLimit, SafeHeaders
 from gdelt_intel.auth.context import RequestAuthContext, Role
 from gdelt_intel.auth.exchange import exchange_api_to_mcp_token
-from gdelt_intel.auth.tokens import TokenVerifier, ensure_keypair, mint_token
+from gdelt_intel.auth.tokens import TokenVerifier, ensure_keypair
 from gdelt_intel.cache.semantic_cache import SemanticCache
 from gdelt_intel.clock import FixedClock, SystemClock
 from gdelt_intel.config import Settings
@@ -65,16 +68,31 @@ from gdelt_intel.observability.telemetry import (
 from gdelt_intel.retrieval.budget import ContextBudgetPacker
 from gdelt_intel.retrieval.reranker import CrossEncoderReranker
 
-_DEMO_IDENTITIES: dict[str, tuple[str, Role, str]] = {
-    "global_public:public": ("global_public", "public", "demo-public"),
-    "acme_corp:public": ("acme_corp", "public", "demo-acme-public"),
-    "acme_corp:analyst": ("acme_corp", "analyst", "demo-acme-analyst"),
-    "acme_corp:restricted": ("acme_corp", "restricted", "demo-acme-restricted"),
-    "beta_bank:analyst": ("beta_bank", "analyst", "demo-beta-analyst"),
-    "beta_bank:restricted": ("beta_bank", "restricted", "demo-beta-restricted"),
-}
 
-_DEFAULT_UI_PATH = Path(__file__).resolve().parents[3] / "web" / "index.html"
+class HeldStream(StreamingResponse):
+    """A stream that gives its place back however it ends.
+
+    If the visitor is gone before the first byte, the generator never starts, and then the
+    `finally` inside it never runs either. A few of those would close the service for everyone.
+    """
+
+    def __init__(self, content: AsyncIterator[str], *, release: Callable[[], None]) -> None:
+        super().__init__(
+            content,
+            media_type="text/event-stream",
+            headers={
+                "X-Accel-Buffering": "no",
+                "Cache-Control": "no-cache",
+                "Connection": "keep-alive",
+            },
+        )
+        self._release = release
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            self._release()
 
 
 class HealthResponse(BaseModel):
@@ -140,14 +158,6 @@ class QueryResponse(BaseModel):
     retrieved: list[dict[str, Any]]
     artifact_handles: list[str] = Field(default_factory=list)
     flags: dict[str, Any]
-
-
-class DevTokenRequest(BaseModel):
-    """Local-only demo identity selector (`APP_ENV=local`)."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    identity: str = "acme_corp:analyst"
 
 
 async def _check_postgres(pools: DatabasePools) -> str:
@@ -262,7 +272,7 @@ def create_app(
         instrument_fastapi_app(application)
         logger = get_logger("gdelt_intel.api")
 
-        if cfg.app_env in ("local", "ci") and not cfg.auth_jwks_path.exists():
+        if cfg.app_env in ("local", "ci", "demo") and not cfg.auth_jwks_path.exists():
             ensure_keypair(cfg.auth_private_key_path, cfg.auth_jwks_path)
 
         application.state.settings = cfg
@@ -296,11 +306,9 @@ def create_app(
         application.state.checkpointer = checkpointer
         ContextBudgetPacker.preload_tokenizer(cfg.fastembed_cache_dir)
         ckpt_stack = contextlib.AsyncExitStack()
-        active_saver = (
-            checkpointer
-            if checkpointer is not None
-            else await ckpt_stack.enter_async_context(open_pooled_checkpointer(cfg))
-        )
+        active_saver = checkpointer
+        if active_saver is None and cfg.save_conversations:
+            active_saver = await ckpt_stack.enter_async_context(open_pooled_checkpointer(cfg))
         application.state.active_checkpointer = active_saver
         application.state.compiled_graph = build_agent_graph(checkpointer=active_saver)
         active_embedder: EmbedderProtocol = embedder or FastEmbedder(
@@ -375,15 +383,39 @@ def create_app(
             redis_client=redis_client,
             scope="api_ip",
             key_prefix="tb_ip:v1",
-            detail="IP request rate limit exceeded.",
+            detail="That was a lot at once. Please try again in a minute.",
             limit_per_min=resolved_ip_rpm,
         )
         application.state.identity_bucket = ScopedTokenBucket(
             redis_client=redis_client,
             scope="api_identity",
             key_prefix="tb_id:v1",
-            detail="Identity request rate limit exceeded.",
+            detail="That was a lot at once. Please try again in a minute.",
             limit_per_min=resolved_identity_rpm,
+        )
+        application.state.sign_in_bucket = ScopedTokenBucket(
+            redis_client=redis_client,
+            scope="demo_sign_in",
+            key_prefix="tb_in:v1",
+            detail="That was a lot at once. Please try again in a minute.",
+            limit_per_min=resolved_ip_rpm,
+        )
+        application.state.tool_bucket = ScopedTokenBucket(
+            redis_client=redis_client,
+            scope="demo_tools",
+            key_prefix="tb_mcp:v1",
+            detail="That was a lot at once. Please try again in a minute.",
+            limit_per_min=cfg.api_tool_rate_limit_per_min,
+        )
+        application.state.visitor_cap = DailyRequestCap(
+            redis_client=redis_client,
+            limit_per_day=cfg.api_daily_visitor_cap,
+            scope="api_visitor_cap",
+            key_prefix="visitor_cap:v1",
+            detail=(
+                f"You've asked {cfg.api_daily_visitor_cap} questions today, which is all this demo "
+                "can give one visitor. Please come back tomorrow."
+            ),
         )
         application.state.daily_cap = DailyRequestCap(
             redis_client=redis_client,
@@ -392,8 +424,10 @@ def create_app(
         application.state.spend_kill_switch = DailySpendKillSwitch(
             redis_client=redis_client,
             limit_usd=resolved_daily_spend_usd,
+            reserve_usd=cfg.api_spend_reserve_usd,
         )
         application.state.keepalive_interval_sec = keepalive_interval_sec
+        application.state.tools = await ckpt_stack.enter_async_context(door_to_tools(cfg))
         logger.info("api_started", app_env=cfg.app_env)
         try:
             yield
@@ -403,46 +437,67 @@ def create_app(
             await pools.close()
             logger.info("api_stopped")
 
+    hosted = cfg.app_env == "demo"
     app = FastAPI(
         title="Governed News RAG",
         version="2.0.0",
         lifespan=lifespan,
+        # the public demo has a page for people and no use for a list of its addresses
+        openapi_url=None if hosted else "/openapi.json",
     )
+    app.add_middleware(BodyLimit, max_bytes=cfg.api_max_body_bytes)
+    app.add_middleware(SafeHeaders, https_only=hosted)
     app.state.settings = cfg
     app.state.active_checkpointer = checkpointer
     app.state.compiled_graph = build_agent_graph(checkpointer=checkpointer)
 
-    async def _try_acquire_slot(
+    def _visitor(request: Request) -> str:
+        return extract_client_ip(request, cfg.api_trusted_proxies)
+
+    async def _admit(
+        request: Request,
+        req_body: QueryRequest,
         ctx: RequestAuthContext,
-        *,
-        client_ip: str = "unknown",
-    ) -> Callable[[], None]:
-        kill_switch: DailySpendKillSwitch = app.state.spend_kill_switch
-        await kill_switch.check_allowed()
-        daily_cap: DailyRequestCap = app.state.daily_cap
-        await daily_cap.consume()
-        ip_bucket: ScopedTokenBucket = app.state.ip_bucket
-        await ip_bucket.consume(client_ip)
-        identity_bucket: ScopedTokenBucket = app.state.identity_bucket
-        await identity_bucket.consume(f"{ctx.tenant_id}:{ctx.user_id}")
-        bucket: TenantTokenBucket = app.state.tenant_bucket
-        await bucket.consume(ctx.tenant_id)
-        gate: ConcurrencyGate = app.state.concurrency_gate
+    ) -> tuple[str, Callable[[], None]]:
+        """Check every limit, then open the conversation. Returns its ID and the way out.
+
+        A visitor's own limits come first, so that whoever is over them can't use up what is there
+        for everybody. Nothing is written to the database before the last check.
+        """
+        state = app.state
+        visitor = _visitor(request)
+        await state.spend_kill_switch.check_allowed()
+        await state.ip_bucket.consume(visitor)
+        await state.visitor_cap.consume(visitor)
+        await state.identity_bucket.consume(f"{ctx.tenant_id}:{ctx.user_id}")
+        await state.tenant_bucket.consume(ctx.tenant_id)
+        await state.daily_cap.consume()
 
         def _inc() -> None:
-            app.state.active_runs = int(app.state.active_runs) + 1
+            state.active_runs = int(state.active_runs) + 1
 
         def _dec() -> None:
-            app.state.active_runs = max(0, int(app.state.active_runs) - 1)
+            state.active_runs = max(0, int(state.active_runs) - 1)
 
-        return await gate.acquire(
-            active_override=int(app.state.active_runs),
+        release: Callable[[], None] = await state.concurrency_gate.acquire(
+            active_override=int(state.active_runs),
             on_acquire=_inc,
             on_release=_dec,
         )
+        try:
+            thread_id = await _resolve_thread_id(req_body, ctx)
+            await state.spend_kill_switch.reserve()
+        except BaseException:
+            release()
+            raise
+        return thread_id, release
 
     async def _resolve_thread_id(req_body: QueryRequest, ctx: RequestAuthContext) -> str:
         pools: DatabasePools = app.state.db_pools
+        if not cfg.save_conversations:
+            if req_body.thread_id:
+                raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Thread not found")
+            return str(uuid.uuid4())
         if req_body.thread_id:
             async with (
                 pools.reader.connection() as rconn,
@@ -571,9 +626,7 @@ def create_app(
                 result=dict(result),  # type: ignore[arg-type]
             )
             spent_usd = float((result.get("budgets") or {}).get("cost_usd", 0.0) or 0.0)
-            kill_switch: DailySpendKillSwitch | None = getattr(app.state, "spend_kill_switch", None)
-            if kill_switch is not None and spent_usd > 0.0:
-                await kill_switch.record_spend(spent_usd)
+            await app.state.spend_kill_switch.settle(spent_usd)
             return dict(result)  # type: ignore[return-value]
         except (psycopg.Error, psycopg_pool.PoolTimeout, OSError) as exc:
             raise HTTPException(
@@ -666,12 +719,12 @@ def create_app(
         payload, code = await _build_status_payload(request)
         body = (
             "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'/>"
-            "<title>GDELT Intel RAG — Service Status</title>"
-            "<style>body{font-family:system-ui,sans-serif;background:#0b1220;color:#eef2ff;"
-            "max-width:760px;margin:40px auto;padding:0 20px;line-height:1.5}"
-            ".card{background:#131c31;border:1px solid #2c3d63;border-radius:10px;padding:18px}"
-            "code{background:#1a2640;padding:2px 6px;border-radius:4px}</style></head><body>"
-            "<h1>GDELT Intel RAG — Status</h1><div class='card'>"
+            "<meta name='viewport' content='width=device-width, initial-scale=1'/>"
+            "<title>Governed News RAG, status</title>"
+            "<style>:root{color-scheme:light dark}body{font:16px/1.55 system-ui,sans-serif;"
+            "max-width:760px;margin:40px auto;padding:0 20px}"
+            "code{padding:2px 6px;border:1px solid #8888;border-radius:4px}</style></head><body>"
+            "<h1>Status</h1><div>"
             f"<p><strong>Status:</strong> <code>{html.escape(payload.status)}</code></p>"
             f"<p><strong>Version:</strong> <code>{html.escape(payload.version)}</code> "
             f"(<code>{html.escape(payload.config_hash)}</code>)</p>"
@@ -706,9 +759,8 @@ def create_app(
                 detail="Service in incident containment mode",
             )
         raw_token = _extract_raw_bearer(authorization)
-        thread_id = await _resolve_thread_id(body, ctx)
+        thread_id, release = await _admit(request, body, ctx)
         run_id = f"run_{uuid.uuid4().hex[:12]}"
-        release = await _try_acquire_slot(ctx, client_ip=extract_client_ip(request))
         try:
             result = await _run_agent(
                 req_body=body,
@@ -749,9 +801,8 @@ def create_app(
                 detail="Service in incident containment mode",
             )
         raw_token = _extract_raw_bearer(authorization)
-        thread_id = await _resolve_thread_id(body, ctx)
+        thread_id, release = await _admit(request, body, ctx)
         run_id = f"run_{uuid.uuid4().hex[:12]}"
-        release = await _try_acquire_slot(ctx, client_ip=extract_client_ip(request))
 
         def _factory(
             sink: Callable[[dict[str, Any]], Coroutine[Any, Any, None]],
@@ -765,7 +816,7 @@ def create_app(
                 event_sink=sink,
             )
 
-        return StreamingResponse(
+        return HeldStream(
             stream_agent_run(
                 request=request,
                 thread_id=thread_id,
@@ -774,51 +825,15 @@ def create_app(
                 release_slot=release,
                 keepalive_interval_sec=float(app.state.keepalive_interval_sec),
             ),
-            media_type="text/event-stream",
-            headers={
-                "X-Accel-Buffering": "no",
-                "Cache-Control": "no-cache",
-                "Connection": "keep-alive",
-            },
+            release=release,
         )
 
-    if cfg.app_env == "local":
-        resolved_ui = ui_path or _DEFAULT_UI_PATH
-
-        @app.get("/ui", response_class=HTMLResponse)
-        async def demo_ui() -> HTMLResponse:
-            if not resolved_ui.is_file():
-                raise HTTPException(status_code=404, detail="Demo UI not found")
-            return HTMLResponse(content=resolved_ui.read_text(encoding="utf-8"))
-
-        @app.post("/dev/token")
-        async def dev_token(body: DevTokenRequest) -> JSONResponse:
-            spec = _DEMO_IDENTITIES.get(body.identity)
-            if spec is None:
-                raise HTTPException(status_code=400, detail="Unknown demo identity")
-            tenant_id, role, user_id = spec
-            tok = mint_token(
-                tenant_id=tenant_id,
-                role=role,
-                user_id=user_id,
-                audience=cfg.auth_audience_api,
-                issuer=cfg.auth_issuer,
-                private_key_path=cfg.auth_private_key_path,
-                jwks_path=cfg.auth_jwks_path,
-                ttl_sec=cfg.auth_token_ttl_sec,
-            )
-            return JSONResponse(
-                content={
-                    "access_token": tok,
-                    "token_type": "Bearer",
-                    "tenant_id": tenant_id,
-                    "role": role,
-                    "user_id": user_id,
-                }
-            )
-
-    app.include_router(admin_router)
-    app.include_router(feedback_router)
+    if cfg.app_env in ("local", "demo"):
+        app.include_router(demo_routes(cfg, ui_path))
+    if not hosted:
+        # Both write to the database, and feedback shows one person of a company what another wrote.
+        app.include_router(admin_router)
+        app.include_router(feedback_router)
     return app
 
 

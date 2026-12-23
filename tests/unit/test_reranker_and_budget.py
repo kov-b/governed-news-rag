@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import time
 import uuid
 from collections.abc import Iterable
 from pathlib import Path
@@ -90,3 +92,26 @@ def test_context_budget_packer_truncates_at_sentence_boundary() -> None:
     assert "coastal shipping lanes" not in packed[1].text
     assert packed[1].text.endswith(".")
     assert packer.count_tokens(packed[0].text) + packer.count_tokens(packed[1].text) < 85
+
+
+@pytest.mark.unit
+async def test_only_one_ranking_runs_at_a_time() -> None:
+    """Six at once needed more memory than the container has, and it was killed for everybody."""
+    running: list[int] = []
+    most = 0
+
+    class SlowModel:
+        def rerank(
+            self, query: str, documents: Iterable[str], batch_size: int = 64, **kwargs: Any
+        ) -> list[float]:
+            nonlocal most
+            running.append(1)
+            most = max(most, len(running))
+            time.sleep(0.02)
+            running.pop()
+            return [0.5 for _ in documents]
+
+    ranker = CrossEncoderReranker(model=SlowModel())
+    chunk = _mk_chunk("one", "A single passage.")
+    await asyncio.gather(*(ranker.rerank(query="q", chunks=[chunk]) for _ in range(5)))
+    assert most == 1

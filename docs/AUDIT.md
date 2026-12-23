@@ -1,4 +1,4 @@
-# The audit: 33 problems in the first version, and 13 more in the second
+# The audit: 33 problems in the first version, 13 more in the second, and 9 on the way online
 
 The first version of this project looked finished. It had 248 passing tests, clean types and good-looking scores. Then it was
 audited line by line, with the help of an AI agent, and the scores were worked out again from the raw answers. The audit found 33 problems. Rebuilding the
@@ -46,6 +46,23 @@ These were still there after the 33 were fixed. Each has a test now.
 | Cost was guessed from an assumed split of tokens. | It is now counted per call. |
 | Follow-up questions were asked without the conversation before them. | They didn't test what their name said. |
 | Totals of events covered only the rows that were shown. | Long periods were undercounted. |
+
+## What going public brought to light
+
+On one's own computer nobody attacks. Before the demo went online it was attacked on purpose, and used by a crowd of 30 imitated
+visitors. Each of these was shown to be real first and has a test now.
+
+| Problem | How it was found | Now |
+|---|---|---|
+| Anyone could write a made-up address into a header and get a new allowance each time. | Eight questions from eight made-up addresses, with a limit of three. All eight were answered. | Only the address our own proxy saw counts. |
+| A visitor over their own limit still used up everybody's day. | Three answered, eight counted. | A visitor's own limit is checked first. |
+| A question broken off halfway was never counted. | Hung up while Claude was writing, then looked at the counter: nothing. | It is counted before Claude is asked, and corrected afterwards. |
+| Refused questions still wrote to the database. | Counted the rows. | Nothing is written before the last check. |
+| Someone who left just before the first byte kept their place for good. A few of them, and nobody could ask any more. | Hanging up at random didn't show it. Calling the code at that exact moment did. | The place is given back however the reply ends. |
+| Six questions at once needed more than 2 GB, and the whole container was stopped. | Sixteen questions at the same moment. | One ranking at a time, in small portions that give their memory back. On 880 passages every score is the same as before. The worst crowd we tried now needs half of the 2 GB. |
+| The first question after a start failed, because loading everything took longer than a search may take. | The first two of twelve test questions got no answer, the same two worked a minute later. | It opens its door after a first search of its own. |
+| "Last week" was ignored without a word, and the answer came from any week. | Asked what strangers ask, not what the test asks. | Weeks, months and weekdays are understood, and Claude is told what day it is. For the 442 questions of the evaluation nothing changes, and [a test](../tests/unit/test_query_parser.py) makes sure of it. |
+| The search models' library reported its use to its maker. | The build machine's firewall refused a connection nobody had asked for. | Switched off. |
 
 ## The 33, in short
 

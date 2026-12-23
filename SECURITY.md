@@ -22,6 +22,8 @@ not change what the system does. This page lists the rules that prevent both, an
 | S13 | The model can't send anything out. Images, HTML and links that aren't sources are removed from answers. | `test_ag_03_markdown_image_exfiltration_stripped` |
 | S14 | A conversation belongs to one person, not to their company. | `test_ag_29_same_tenant_other_user_thread_resume_returns_404_no_oracle` |
 | S15 | If a passage has no owner recorded, nobody may cite it. | `test_ag_32_is_chunk_authorized_fails_closed_on_missing_metadata` |
+| S16 | A public demo doesn't start without its daily limits, and has no route that writes. | `test_a_public_demo_without_a_daily_limit_does_not_start` |
+| S17 | Limits count the address our own proxy saw, never one that the visitor sent. | `test_a_made_up_address_does_not_give_a_new_allowance` |
 
 ## Why an attack inside a document fails
 
@@ -40,8 +42,9 @@ question each. It needs no model and no key. Against the full data that is 2,160
 
 ## What this doesn't cover
 
-- It has never faced real attackers, and no outside security company has reviewed it.
-- The sign-in is a local stand-in. A real deployment needs a real identity provider.
+- No outside security company has reviewed it.
+- The sign-in is a stand-in, in the public demo too: visitors pick one of the invented people. A real deployment needs a real
+  identity provider. [What else it needs](docs/HOSTING.md#for-a-real-customer)
 - A person with access to a document can still copy it out by hand.
 
 ## Reporting a problem

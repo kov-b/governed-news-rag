@@ -20,10 +20,12 @@ from fastapi.responses import JSONResponse
 from opentelemetry import trace
 from pydantic import ValidationError
 
+from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.auth.exchange import MCP_SUPPORTED_SCOPES
 from gdelt_intel.auth.tokens import AuthError, TokenVerifier, VerifiedTokenClaims
 from gdelt_intel.config import Settings
 from gdelt_intel.db.pool import DatabasePools
+from gdelt_intel.db.rls import tenant_tx
 from gdelt_intel.ingestion.embedder import EmbedderProtocol, FastEmbedder
 from gdelt_intel.logging import get_logger
 from gdelt_intel.mcp_server.artifact_store import maybe_offload_payload, read_artifact
@@ -200,6 +202,20 @@ _INSTRUCTIONS = (
 )
 
 
+async def _search_once(pools: DatabasePools, embedder: EmbedderProtocol, embed_column: str) -> None:
+    """Load the search model and bring the index into memory, without the usual time limit."""
+    ctx = RequestAuthContext(tenant_id="global_public", role="public", user_id="warm-up")
+    async with pools.reader.connection() as conn, tenant_tx(conn, ctx):
+        await conn.execute("SELECT set_config('statement_timeout', '0', true)")
+        await execute_hybrid_search(
+            conn,
+            params=HybridSearchInput(query="What happened this week?"),
+            auth_ctx=ctx,
+            embedder=embedder,
+            embed_column=embed_column,
+        )
+
+
 def create_mcp_app(
     *,
     settings: Settings | None = None,
@@ -251,6 +267,8 @@ def create_mcp_app(
         instrument_fastapi_app(application)
         if owned_pools:
             await active_pools.open()
+        if cfg.warm_up:
+            await _search_once(active_pools, active_embedder, active_embed_column)
         try:
             yield
         finally:

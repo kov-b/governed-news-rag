@@ -56,6 +56,24 @@ jobs:
       - name: Nobody can find a document they may not see
         run: uv run python -m evals.access
 
+  # The container that goes online, with the memory it has there. Without Claude, so without a key.
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Build it
+        run: docker build --quiet --file deploy/Dockerfile --tag demo .
+      - name: Start it
+        run: |
+          docker run --detach --name demo --publish 8080:8080 --cpus 2 --memory 2g --env ANTHROPIC_API_KEY=none demo
+          for _ in $(seq 60); do curl --silent --fail localhost:8080/health && break; sleep 1; done
+      - name: Acme finds its secret, Beta doesn't
+        run: python3 deploy/check.py --local http://localhost:8080
+      - name: What it said
+        if: ${{ failure() }}
+        run: docker logs demo
+
   scans:
     runs-on: ubuntu-latest
     timeout-minutes: 15

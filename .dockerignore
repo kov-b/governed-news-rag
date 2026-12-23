@@ -8,5 +8,11 @@
 !db
 !web
 !data/reference
+!data/demo
+!data/sample
+!data/tenant_docs_v2
 !scripts/container_entrypoint.sh
+!scripts/build_data.py
+!deploy/load.sh
+!deploy/start.sh
 **/__pycache__

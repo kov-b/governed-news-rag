@@ -1,0 +1,71 @@
+# The public demo
+
+The demo runs in one container on Google Cloud Run. This page says what is in it, what protects it, how to put your own copy
+online, and what a real customer would need instead.
+
+```mermaid
+flowchart LR
+    V[Visitor] -- https --> G[Google's front door]
+    M[Visitor's own<br/>Claude Code] -- https --> G
+    G --> A
+    subgraph one container
+        A[App and page] -- "short-lived token" --> T[MCP server]
+        T --> P[(PostgreSQL<br/>data loaded<br/>while building)]
+        A --> R[(Redis<br/>limits only)]
+    end
+    A --> C[Claude]
+```
+
+**Why one container.** The demo's data never changes and nothing a visitor does is kept. So the database is filled while the image
+is built, and every start is the same clean start. For an app that people work with it would be wrong, because
+everything new would be gone after a restart.
+
+## Put it online
+
+You need a Google Cloud project with billing and a Claude API key. In [Cloud Shell](https://shell.cloud.google.com), with this
+repository cloned:
+
+```bash
+bash deploy/cloud-run.sh
+```
+
+It asks for the key once, builds, deploys, and then checks the result from outside, as a visitor: that nobody can fake their
+address, that Acme finds its secret and Beta doesn't, and that Claude answers. Run it again to update. Nothing is ever deleted.
+
+- **Cost:** about US$26 a month when it is always awake (`ALWAYS_ON=1`), by Google's prices in December 2026 for 2 processors and
+  2 GB. With `ALWAYS_ON=0` it sleeps while nobody visits and costs next to nothing, but the first visitor waits. Claude comes on
+  top, and is limited to US$1 a day.
+- **To take it down:** `gcloud run services delete governed-news-rag --region us-west1`
+
+On your own computer: `docker build -f deploy/Dockerfile -t demo .` and `docker run --rm -p 8080:8080 -e ANTHROPIC_API_KEY demo`
+
+## What protects it
+
+It is open to strangers and paid by one person. With `APP_ENV=demo` the app doesn't even start unless all three daily limits are set.
+
+| What could go wrong | What happens instead |
+|---|---|
+| Somebody runs up the bill | US$1 and 1,000 questions a day for everyone, 40 for one visitor. Each question is counted before Claude is asked, so breaking it off doesn't make it free. |
+| Somebody fakes their address to get more | Only the address that Google saw counts. What a visitor writes into the header is ignored. |
+| One visitor uses up everybody's day | Their own limit is checked first. |
+| A crowd comes at once | Six questions run at a time, twelve wait, the rest are asked to come back in a moment. |
+| Somebody signs in as an administrator | There is no way to. The routes that write don't exist in the demo. |
+| A visitor sees another visitor's questions | Nothing is saved. Each visitor is a new person in the company they chose. |
+| Code gets into an answer | The page may only run its own script, and shows answers as plain text. |
+| Someone breaks into one part | New passwords and a new signing key at every start. Only the app has the Claude key. |
+
+Tests: [`test_public_demo.py`](../tests/unit/test_public_demo.py). What going public brought to light is in
+[the audit](AUDIT.md#what-going-public-brought-to-light).
+
+## For a real customer
+
+Same code, other surroundings. The two services are separate programs already, and each reads its addresses from the environment.
+
+| Here | There |
+|---|---|
+| PostgreSQL and Redis inside the container | Managed ones (such as Cloud SQL and Memorystore), with backups, in a private network |
+| Both services in one container | One service each, so that they can grow separately. The MCP server isn't reachable from outside. |
+| Visitors pick who they are | The company's own sign-in issues the tokens |
+| Nothing is kept | Conversations, feedback and the audit log are kept as long as the contract says |
+| One place, one instance | Several instances. The limits already live in Redis, so they hold for all of them. |
+| `APP_ENV=demo` | `APP_ENV=prod`: no page for picking a person, admin routes for the customer's administrators |

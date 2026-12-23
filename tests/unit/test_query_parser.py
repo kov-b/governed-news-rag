@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
+import json
+from pathlib import Path
 
 import pytest
 
-from gdelt_intel.retrieval.query_parser import parse_query_filters
+from gdelt_intel.retrieval.query_parser import calendar_note, parse_query_filters
 
 REF = dt.date(2026, 12, 9)
 
@@ -143,3 +146,50 @@ def test_parse_query_filters_ambiguity_notes_and_unambiguous_disambiguation() ->
     korea = parse_query_filters("Trade negotiations in Korea", reference_date=REF)
     assert korea.countries == []
     assert any("Korea" in n for n in korea.notes)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("question", "first", "last"),
+    [
+        ("What happened in France last week?", (12, 6), (12, 13)),
+        ("What happened in Gaza this week?", (12, 6), (12, 13)),
+        ("What did the president do in December?", (12, 1), (12, 31)),
+        ("How many protests were there last month?", (11, 1), (11, 30)),
+        ("What happened this month?", (12, 1), (12, 13)),
+        ("Floods since November", (11, 1), (12, 13)),
+        ("What happened on Monday in Paris?", (12, 7), (12, 7)),
+        ("What happened on Sunday?", (12, 13), (12, 13)),
+    ],
+)
+def test_dates_as_people_say_them(
+    question: str, first: tuple[int, int], last: tuple[int, int]
+) -> None:
+    """ "Last week" was ignored without a word, and the answer came from any week."""
+    sunday = dt.date(2026, 12, 13)
+    found = parse_query_filters(question, reference_date=sunday)
+    assert (found.date_from, found.date_to) == (dt.date(2026, *first), dt.date(2026, *last))
+    note = calendar_note(question, reference_date=sunday)
+    assert "Today is 2026-12-13" in note and str(found.date_from) in note
+
+
+@pytest.mark.unit
+def test_a_month_that_has_not_come_yet_is_last_years() -> None:
+    found = parse_query_filters("floods in March", reference_date=dt.date(2027, 1, 5))
+    assert found.date_from == dt.date(2026, 3, 1)
+
+
+@pytest.mark.unit
+def test_the_questions_of_the_final_test_are_read_as_they_were() -> None:
+    """Otherwise its numbers would describe another program. Change this only with a new test."""
+    read = hashlib.sha256()
+    day = dt.date(2026, 12, 13)
+    for split in ("dev", "test"):
+        path = Path(f"evals/datasets/questions/{split}.jsonl")
+        for row in map(json.loads, path.read_text(encoding="utf-8").splitlines()):
+            for text in (row["question"], *(turn["question"] for turn in row["prior_turns"] or [])):
+                assert calendar_note(text, reference_date=day) == ""
+                p = parse_query_filters(text, reference_date=day)
+                seen = [str(p.date_from), str(p.date_to), p.countries, p.root_code]
+                read.update(json.dumps(seen).encode())
+    assert read.hexdigest() == "b9abf5a1439337062406618dd644d855d93f70d99bc74b42ab4bec38b8e8502d"

@@ -11,19 +11,12 @@ You need Docker, [uv](https://docs.astral.sh/uv/) and a Claude API key.
 
 ```bash
 export ANTHROPIC_API_KEY=...
-make demo        # a few minutes the first time, then open http://localhost:8000/ui
+make demo        # a few minutes the first time, then open http://localhost:8000
 ```
 
 Press **"A secret, asked by both companies"**. Acme Corp gets its answer. Beta Bank gets "not enough evidence".
 
-To use the same tools from Claude Code, start the demo with tokens that last an hour instead of five minutes:
-
-```bash
-export MCP_TOKEN_TTL_SEC=3600
-make demo        # and in a second terminal, with the same export:
-claude mcp add --transport http news http://localhost:8001/mcp --header \
-  "Authorization: Bearer $(uv run python -m scripts.mint_token --tenant acme_corp --role analyst --user me --aud mcp)"
-```
+At the bottom of the page is a command that adds the same tools to your own Claude Code. The rules hold there too.
 
 ## Results
 
@@ -74,7 +67,7 @@ All of it is written down in [The audit](docs/AUDIT.md), with what was changed a
 
 - Acme Corp, Beta Bank and their memos are invented. The news events are real, from [GDELT](https://www.gdeltproject.org/).
   [About the data](data/README.md)
-- It has never been used by real customers or tested by outside attackers.
+- It has never been used by real customers or tested by a security company.
 - It was built with AI coding agents: Google Antigravity, Cursor and Claude Code.
 - The code is free to use under the [MIT License](LICENSE). The data keeps the licences listed in [About the data](data/README.md).
 - `make check` runs every test. [CLAUDE.md](CLAUDE.md) has the rules for working on it.

@@ -357,7 +357,65 @@ def _parse_dates(query: str, *, reference_date: dt.date) -> tuple[dt.date | None
         last_day = calendar.monthrange(yr, mon)[1]
         return dt.date(yr, mon, 1), dt.date(yr, mon, last_day)
 
+    # 7. The way people talk: "last week", "this month", "in December", "on Monday"
+    return _spoken_dates(low, reference_date)
+
+
+_WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+
+
+def _spoken_dates(low: str, today: dt.date) -> tuple[dt.date | None, dt.date | None]:
+    """Dates that only make sense when you know what day it is.
+
+    "Last week" is taken as the seven days up to today, so that a question asked on a Sunday isn't
+    answered with news that is up to two weeks old. "Last month" is the calendar month before.
+    """
+    first_of_month = today.replace(day=1)
+    if re.search(r"\b(?:last|past|this) week\b", low):
+        return today - dt.timedelta(days=7), today
+    if re.search(r"\bpast month\b", low):
+        return today - dt.timedelta(days=30), today
+    if re.search(r"\bthis month\b", low):
+        return first_of_month, today
+    if re.search(r"\blast month\b", low):
+        end = first_of_month - dt.timedelta(days=1)
+        return end.replace(day=1), end
+    if re.search(r"\bthis year\b", low):
+        return today.replace(month=1, day=1), today
+    if re.search(r"\blast year\b", low):
+        return dt.date(today.year - 1, 1, 1), dt.date(today.year - 1, 12, 31)
+
+    named = re.search(rf"\b(in|during|since|throughout)\s+({'|'.join(_MONTHS)})\b(?!\s+\d)", low)
+    if named:
+        month = _MONTHS[named.group(2)]
+        year = today.year if month <= today.month else today.year - 1
+        start = dt.date(year, month, 1)
+        end = start.replace(day=calendar.monthrange(year, month)[1])
+        return start, today if named.group(1) == "since" else end
+
+    weekday = re.search(rf"\b(?:on|last|this)\s+({'|'.join(_WEEKDAYS)})\b", low)
+    if weekday:
+        back = (today.weekday() - _WEEKDAYS.index(weekday.group(1))) % 7
+        day = today - dt.timedelta(days=back)
+        return day, day
     return None, None
+
+
+_NEEDS_A_CALENDAR = re.compile(r"\b(?:yesterday|today)\b|\b(?:last|past)\s+\d+\s+(?:hour|day|week)")
+
+
+def calendar_note(question: str, *, reference_date: dt.date) -> str:
+    """Tell Claude which days a question like "last week" means, because it has no calendar.
+
+    Empty for every other question, so that their prompts stay exactly as they were tested.
+    """
+    low = question.lower()
+    start, end = _parse_dates(question, reference_date=reference_date)
+    spoken = _spoken_dates(low, reference_date) == (start, end) or _NEEDS_A_CALENDAR.search(low)
+    if start is None or end is None or not spoken:
+        return ""
+    days = f"{start}" if start == end else f"{start} to {end}"
+    return f"\n(Today is {reference_date}. The question is about {days}.)"
 
 
 def _parse_countries(query: str) -> tuple[list[str], list[str]]:

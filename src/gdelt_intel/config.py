@@ -34,8 +34,12 @@ class Settings(BaseSettings):
     )
 
     # ---------- App ----------
-    app_env: Literal["local", "ci", "staging", "prod"] = "local"
+    # demo is open to strangers, who sign in as the invented companies: `_a_public_demo_has_limits`
+    app_env: Literal["local", "ci", "staging", "prod", "demo"] = "local"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    #: Take the first question only when it can be answered: models loaded, tool server ready. From
+    #: a cold disk the first search is slower than a search may be, and its visitor saw an error.
+    warm_up: bool = False
 
     # ---------- PostgreSQL ----------
     postgres_password: SecretStr = SecretStr("change_me_superuser")
@@ -72,6 +76,8 @@ class Settings(BaseSettings):
     db_pool_max: int = Field(default=10, ge=1, le=100)
     db_statement_timeout_ms: int = Field(default=3000, ge=100, le=60_000)
     langgraph_strict_msgpack: bool = True
+    #: Off means questions and answers are never written down, and nobody can continue one later.
+    save_conversations: bool = True
     checkpoint_ttl_hours: int = Field(default=168, ge=1, le=8760)
     kill_switch_disable_cache_and_tools: bool = False
 
@@ -185,9 +191,19 @@ class Settings(BaseSettings):
     api_tenant_rate_limit_per_min: int = Field(default=120, ge=1, le=10_000)
     api_ip_rate_limit_per_min: int = Field(default=60, ge=1, le=10_000)
     api_identity_rate_limit_per_min: int = Field(default=60, ge=1, le=10_000)
+    #: For a visitor's own Claude Code, which asks the tools directly (api/demo.py).
+    api_tool_rate_limit_per_min: int = Field(default=30, ge=1, le=10_000)
     api_queue_timeout_sec: float = Field(default=5.0, gt=0.0, le=60.0)
     api_daily_request_cap: int = Field(default=0, ge=0, le=1_000_000)
+    api_daily_visitor_cap: int = Field(default=0, ge=0, le=1_000_000)
     api_daily_spend_limit_usd: float = Field(default=0.0, ge=0.0, le=10_000.0)
+    #: Counted when a question starts and corrected when its real cost is known, so a question that
+    #: is broken off halfway still counts. More than the dearest question of the final test cost.
+    api_spend_reserve_usd: float = Field(default=0.003, ge=0.0, le=10.0)
+    #: How many proxies of ours stand in front and add to X-Forwarded-For. With 0 the header is
+    #: ignored, because then only the visitor could have written it.
+    api_trusted_proxies: int = Field(default=0, ge=0, le=5)
+    api_max_body_bytes: int = Field(default=1_000_000, ge=1_024, le=50_000_000)
     api_demo_privacy_notice: str = (
         "Demo environment: do not submit confidential personal data; "
         "queries are rate-limited and logged in redacted form."
@@ -264,6 +280,23 @@ class Settings(BaseSettings):
     def _validate_pool_bounds(self) -> Settings:
         if self.db_pool_min > self.db_pool_max:
             raise ValueError("db_pool_min must be <= db_pool_max")
+        return self
+
+    @model_validator(mode="after")
+    def _a_public_demo_has_limits(self) -> Settings:
+        """Open to everyone and paid by one person: without every daily limit it doesn't start.
+
+        Two more things are not a choice there. Only the invented companies exist, and nothing a
+        visitor writes is kept.
+        """
+        if self.app_env != "demo":
+            return self
+        limits = ("api_daily_spend_limit_usd", "api_daily_request_cap", "api_daily_visitor_cap")
+        missing = [name.upper() for name in limits if not getattr(self, name)]
+        if missing:
+            raise ValueError(f"APP_ENV=demo needs {', '.join(missing)}")
+        self.demo_identities_only = True
+        self.save_conversations = False
         return self
 
     @property

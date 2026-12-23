@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>About this demo | Governed News RAG</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f5f4a'/%3E%3Cpath d='M9 15v-3a7 7 0 0 1 14 0v3' fill='none' stroke='white' stroke-width='3'/%3E%3Crect x='7' y='15' width='18' height='11' rx='2' fill='white'/%3E%3C/svg%3E" />
+  <style>
+    :root { --page: #f7f7f4; --line: #dcdcd5; --ink: #1d1f1c; --soft: #61655d; --accent: #1f5f4a; color-scheme: light dark; }
+    @media (prefers-color-scheme: dark) {
+      :root { --page: #171916; --line: #373b35; --ink: #eceee8; --soft: #a6ab9f; --accent: #7cc4a8; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    main { max-width: 700px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { font-size: 1.6rem; line-height: 1.25; margin: 14px 0 6px; }
+    h2 { font-size: 1.1rem; margin: 30px 0 8px; }
+    p, ul { margin: 0 0 12px; }
+    ul { padding-left: 22px; }
+    li { margin-bottom: 7px; }
+    a { color: var(--accent); }
+    .soft { color: var(--soft); }
+  </style>
+</head>
+<body>
+<main>
+  <a href="/">Back to the demo</a>
+  <h1>About this demo</h1>
+  <p class="soft">It shows how an assistant can answer from the news and from a company's own documents, name its sources, and respect who may read what.</p>
+
+  <h2>What is real and what isn't</h2>
+  <ul>
+    <li>Acme Corp and Beta Bank don't exist. Their memos are invented, with all record numbers and limits in them.</li>
+    <li>The government notices and World Bank reports are real, and used as if a company had collected them.</li>
+    <li>The news events are real: the 100 most reported stories of each day from 14 November to 13 December 2026, and some others. The demo takes 13 December 2026 as today. Reports about arrests and trials were left out as far as a word filter can find them.</li>
+    <li>For a news event you see the headline and the facts GDELT recorded, not the article.</li>
+  </ul>
+
+  <h2>What happens to your question</h2>
+  <ul>
+    <li>It is sent to Anthropic in the United States, whose AI model Claude writes the answer. Anthropic normally deletes it <a href="https://privacy.anthropic.com/en/articles/7996866-how-long-do-you-store-personal-data">within 30 days</a>, and its <a href="https://www.anthropic.com/legal/commercial-terms">terms</a> say it may not train its models on it.</li>
+    <li>This demo doesn't save it, and doesn't save the answer.</li>
+    <li>Your internet address is counted in memory for up to a day, so that everybody gets a turn.</li>
+    <li>Google Cloud in the United States runs the demo and keeps a record of visits for 30 days: time, internet address, browser and page.</li>
+    <li>There are no cookies, no accounts and no trackers. Please don't enter personal data or secrets all the same.</li>
+  </ul>
+
+  <h2>How far you can trust it</h2>
+  <ul>
+    <li>Answers are written by an AI model, not by a person, and can be wrong. Check the source before you rely on one.</li>
+    <li>In its final test it got 209 of 212 questions right and declined the other three. None of its 292 answers showed anyone something they may not see.</li>
+    <li>Code made those questions, and most name an exact record or event. The questions people think of themselves will do less well.</li>
+    <li>The demo is free, comes without any guarantee, and can be switched off at any time. Each visitor gets 40 questions a day.</li>
+  </ul>
+
+  <h2>Credits</h2>
+  <ul>
+    <li>News events: <a href="https://www.gdeltproject.org/">the GDELT Project</a></li>
+    <li>Government notices: <a href="https://www.federalregister.gov/">US Federal Register</a>. Economic reports: <a href="https://documents.worldbank.org/">World Bank</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></li>
+    <li>Search models: BGE small (MIT licence) and MS MARCO MiniLM (Apache 2.0)</li>
+    <li>Built with AI coding agents</li>
+  </ul>
+</main>
+</body>
+</html>

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import time
 from collections.abc import Iterable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -27,11 +28,14 @@ class CrossEncoderReranker:
         *,
         model_name: str = "Xenova/ms-marco-MiniLM-L-12-v2",
         cache_dir: Path | None = None,
-        batch_size: int = 16,
+        batch_size: int = 4,
         model: _CrossEncoderModelProtocol | None = None,
     ) -> None:
         self.model_name = model_name
         self._batch_size = batch_size
+        # One ranking at a time. The model uses every core as it is, and each ranking needs some
+        # hundred megabytes: six at once needed more than 2 GB, and the whole container was killed.
+        self._worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="rerank")
         if model is not None:
             self._model: _CrossEncoderModelProtocol = model
         else:
@@ -39,6 +43,9 @@ class CrossEncoderReranker:
                 model_name=model_name,
                 cache_dir=str(cache_dir) if cache_dir is not None else None,
                 providers=["CPUExecutionProvider"],
+                # Give memory back after each ranking. Kept for next time, together with batches
+                # of 16, it was 800 MB more. The scores are the same.
+                enable_cpu_mem_arena=False,
             )
 
     def _score_sync(self, query: str, docs: list[str]) -> list[float]:
@@ -63,7 +70,9 @@ class CrossEncoderReranker:
 
         docs = [f"{ch.title}\n{ch.text}" if ch.title else ch.text for ch in chunks]
         t0 = time.perf_counter()
-        scores = await asyncio.to_thread(self._score_sync, query, docs)
+        scores = await asyncio.get_running_loop().run_in_executor(
+            self._worker, self._score_sync, query, docs
+        )
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
         scored: list[RetrievedChunk] = [

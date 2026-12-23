@@ -46,7 +46,7 @@ from gdelt_intel.observability.telemetry import get_tracer
 from gdelt_intel.retrieval.budget import ContextBudgetPacker
 from gdelt_intel.retrieval.dense import RetrievedChunk
 from gdelt_intel.retrieval.exact import extract_identifiers
-from gdelt_intel.retrieval.query_parser import parse_query_filters
+from gdelt_intel.retrieval.query_parser import calendar_note, parse_query_filters
 
 _logger = get_logger("gdelt_intel.agent.nodes")
 
@@ -1651,7 +1651,8 @@ async def generate_cited_answer_node(state: AgentState, config: RunnableConfig) 
         return {"abstained": True, "abstain_reason": "empty_document_context"}
 
     question = str(state.get("question", ""))
-    prompt = f"Question: {question}\n\nEvidence:\n" + "\n\n".join(doc_blocks)
+    note = calendar_note(question, reference_date=_effective_ref_date(deps))
+    prompt = f"Question: {question}{note}\n\nEvidence:\n" + "\n\n".join(doc_blocks)
     budgets = dict(state.get("budgets") or {})
     task = str((state.get("intent") or {}).get("task", "lookup"))
     if full_list:

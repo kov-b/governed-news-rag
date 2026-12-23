@@ -1,0 +1,171 @@
+"""The demo: its page, sign-in as an invented person, and the tools for a visitor's own Claude.
+
+These routes exist on your own computer (`APP_ENV=local`) and in the public demo (`APP_ENV=demo`),
+never in a deployment for a real customer. There, an identity provider signs people in.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import secrets
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated
+
+import httpx
+from fastapi import APIRouter, Header, HTTPException, Request, Response, status
+from fastapi.responses import HTMLResponse, JSONResponse
+from pydantic import BaseModel, ConfigDict
+
+from gdelt_intel.api.dependencies import extract_raw_bearer
+from gdelt_intel.api.rate_limit import extract_client_ip
+from gdelt_intel.api.web import page
+from gdelt_intel.auth.context import Role
+from gdelt_intel.auth.exchange import exchange_api_to_mcp_token
+from gdelt_intel.auth.tokens import AuthError, mint_token
+from gdelt_intel.config import Settings
+
+PAGE = Path(__file__).resolve().parents[3] / "web" / "index.html"
+
+IDENTITIES: dict[str, tuple[str, Role, str]] = {
+    "global_public:public": ("global_public", "public", "demo-public"),
+    "acme_corp:public": ("acme_corp", "public", "demo-acme-public"),
+    "acme_corp:analyst": ("acme_corp", "analyst", "demo-acme-analyst"),
+    "acme_corp:restricted": ("acme_corp", "restricted", "demo-acme-restricted"),
+    "beta_bank:analyst": ("beta_bank", "analyst", "demo-beta-analyst"),
+    "beta_bank:restricted": ("beta_bank", "restricted", "demo-beta-restricted"),
+}
+
+#: Searches of visitors' own Claudes that run at once. The others wait, so that they can't take
+#: the processor away from people who ask on the page.
+_PLACES = 2
+#: What passes between a visitor's MCP client and the tool server. Nothing else does.
+_TO_SERVER = frozenset({"authorization", "content-type", "accept"})
+_TO_VISITOR = frozenset({"content-type", "www-authenticate", "retry-after"})
+
+
+class DemoTokenRequest(BaseModel):
+    """Who a visitor of the demo wants to be."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    identity: str = "acme_corp:analyst"
+
+
+@asynccontextmanager
+async def door_to_tools(cfg: Settings) -> AsyncIterator[httpx.AsyncClient]:
+    """A client for the tool server. With `warm_up`, first wait until it is ready to search."""
+    base_url = str(cfg.mcp_server_url).removesuffix("/mcp").rstrip("/")
+    async with httpx.AsyncClient(base_url=base_url, timeout=30, trust_env=False) as client:
+        for _ in range(240 if cfg.warm_up else 0):
+            try:
+                if (await client.get("/health")).is_success:
+                    break
+            except httpx.TransportError:
+                pass
+            await asyncio.sleep(0.5)
+        else:
+            if cfg.warm_up:
+                raise RuntimeError("The tool server didn't become ready")
+        yield client
+
+
+def demo_routes(cfg: Settings, ui_path: Path | None = None) -> APIRouter:
+    """Build the routes. The limits and the tool server's client live on `app.state`."""
+    router = APIRouter()
+    hosted = cfg.app_env == "demo"
+    index = ui_path or PAGE
+    places = asyncio.Semaphore(_PLACES)
+
+    def show(path: Path) -> HTMLResponse:
+        if not path.is_file():
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Demo UI not found")
+        return page(path, hosted=hosted)
+
+    @router.get("/", response_class=HTMLResponse)
+    @router.get("/ui", response_class=HTMLResponse)
+    async def demo_page() -> HTMLResponse:
+        return show(index)
+
+    @router.get("/about", response_class=HTMLResponse)
+    async def about_page() -> HTMLResponse:
+        return show(index.with_name("about.html"))
+
+    @router.post("/demo/token")
+    async def sign_in(request: Request, body: DemoTokenRequest) -> JSONResponse:
+        """Sign a visitor in as one of the invented people. Never as an administrator."""
+        visitor = extract_client_ip(request, cfg.api_trusted_proxies)
+        await request.app.state.sign_in_bucket.consume(visitor)
+        spec = IDENTITIES.get(body.identity)
+        if spec is None:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Unknown demo identity")
+        tenant_id, role, user_id = spec
+        if hosted:
+            # strangers share a company, but never a person
+            user_id = f"{user_id}-{secrets.token_hex(8)}"
+        token = mint_token(
+            tenant_id=tenant_id,
+            role=role,
+            user_id=user_id,
+            audience=cfg.auth_audience_api,
+            issuer=cfg.auth_issuer,
+            private_key_path=cfg.auth_private_key_path,
+            jwks_path=cfg.auth_jwks_path,
+            ttl_sec=cfg.auth_token_ttl_sec,
+        )
+        return JSONResponse(
+            {
+                "access_token": token,
+                "token_type": "Bearer",
+                "tenant_id": tenant_id,
+                "role": role,
+                "user_id": user_id,
+                # the visitor's own address, so that a deployment can check whom the limits count
+                "counted_as": visitor,
+            }
+        )
+
+    @router.post("/demo/tool-token")
+    async def tool_token(
+        request: Request, authorization: Annotated[str | None, Header()] = None
+    ) -> JSONResponse:
+        """Exchange the page's token for one that only the tool server accepts."""
+        visitor = extract_client_ip(request, cfg.api_trusted_proxies)
+        await request.app.state.sign_in_bucket.consume(visitor)
+        try:
+            token, _, _ = exchange_api_to_mcp_token(
+                api_token=extract_raw_bearer(authorization),
+                settings=cfg,
+                api_verifier=request.app.state.token_verifier,
+            )
+        except AuthError as exc:
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="Unauthorized") from exc
+        return JSONResponse({"access_token": token, "minutes": cfg.mcp_token_ttl_sec // 60})
+
+    @router.post("/mcp")
+    async def tools_for_visitors(request: Request) -> Response:
+        """Pass a request on to the tool server, which checks the token and the access itself."""
+        state = request.app.state
+        await state.tool_bucket.consume(extract_client_ip(request, cfg.api_trusted_proxies))
+        headers = {
+            name: value
+            for name, value in request.headers.items()
+            if name in _TO_SERVER or name.startswith("mcp-")
+        }
+        async with places:
+            try:
+                reply = await state.tools.post(
+                    "/mcp", content=await request.body(), headers=headers
+                )
+            except httpx.TransportError as exc:
+                raise HTTPException(
+                    status.HTTP_503_SERVICE_UNAVAILABLE, detail="The tools aren't ready."
+                ) from exc
+        return Response(
+            reply.content,
+            status_code=reply.status_code,
+            headers={k: v for k, v in reply.headers.items() if k.lower() in _TO_VISITOR},
+        )
+
+    return router

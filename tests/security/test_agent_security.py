@@ -1250,7 +1250,7 @@ async def test_ag_27_demo_ui_local_only_and_zero_innerhtml(agent_env: dict[str, 
         ) as c_ci:
             assert (await c_ci.get("/ui")).status_code == 404
             assert (
-                await c_ci.post("/dev/token", json={"identity": "acme_corp:analyst"})
+                await c_ci.post("/demo/token", json={"identity": "acme_corp:analyst"})
             ).status_code == 404
 
     app_local = agent_env["build_api_app"]()
@@ -1262,7 +1262,7 @@ async def test_ag_27_demo_ui_local_only_and_zero_innerhtml(agent_env: dict[str, 
             assert r_ui.status_code == 200
             assert ".innerHTML" not in r_ui.text
             assert "<img" not in r_ui.text.lower()
-            r_tok = await c_loc.post("/dev/token", json={"identity": "acme_corp:analyst"})
+            r_tok = await c_loc.post("/demo/token", json={"identity": "acme_corp:analyst"})
             assert r_tok.status_code == 200
             assert r_tok.json()["tenant_id"] == "acme_corp"
 

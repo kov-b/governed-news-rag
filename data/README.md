@@ -15,6 +15,9 @@ News articles are never copied. An event card holds GDELT's facts about an event
 mentioned, plus the headline and a link.
 
 - `tenant_docs_v2/`: the documents, one file each, with owner, access level, source and licence at the top
-- `sample/`: the small slice for the demo and the automatic checks
+- `sample/`: the small slice for the automatic checks
+- `demo/`: what the demo knows on top of it, the 100 stories of each day that most news sites reported, with their embeddings.
+  Reports about arrests and trials are left out where a word filter finds them, because they often name private people. Made by
+  [`pick_stories.py`](../scripts/pick_stories.py)
 - `snapshots/snap_v2.manifest.json`: the row counts that a rebuilt copy must match
 - `reference/`: GDELT's event types and country codes

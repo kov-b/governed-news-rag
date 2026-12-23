@@ -70,6 +70,7 @@ python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
 mypy_path = ["src", "."]
+explicit_package_bases = true
 warn_unreachable = true
 
 [[tool.mypy.overrides]]

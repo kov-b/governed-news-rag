@@ -1,6 +1,7 @@
 """Load the news events and the company documents into PostgreSQL.
 
-    uv run python -m scripts.build_data --sample    # a small slice for the demo, a few minutes
+    uv run python -m scripts.build_data --demo      # what the demo knows, less than a minute
+    uv run python -m scripts.build_data --sample    # a small slice for the automatic checks
     uv run python -m scripts.build_data             # all the evaluation data, about 45 minutes
 
 The full data is rebuilt from public files: 30 days of GDELT events, plus the documents in
@@ -14,6 +15,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import datetime as dt
+import gzip
 import hashlib
 import json
 import os
@@ -52,6 +54,9 @@ CACHE = Path(".cache")
 DOCUMENTS = Path("data/tenant_docs_v2")
 MANIFEST = Path("data/snapshots/snap_v2.manifest.json")
 SAMPLE = Path("data/sample")
+# Chosen and embedded by scripts/pick_stories.py.
+STORIES = Path("data/demo/stories.jsonl.gz")
+VECTORS = Path("data/demo/vectors.npz")
 
 SLOT_HOURS = range(0, 24, 4)
 EXTRA_SLOTS = (1, 7, 13, 19)  # half past, when a day has too few events
@@ -191,11 +196,20 @@ def _embed(texts: list[str]) -> np.ndarray[Any, Any]:
     return np.asarray(vectors / np.linalg.norm(vectors, axis=1, keepdims=True), dtype=np.float32)
 
 
-def embed_all(texts: Sequence[str], settings: Settings) -> dict[str, list[float]]:
+def ready_made(path: Path) -> dict[str, list[float]]:
+    """Embeddings that came with the repository, by the hash of their text."""
+    with np.load(path) as saved:
+        keys = [bytes(key).hex() for key in saved["keys"]]
+        return dict(zip(keys, saved["vectors"].astype(np.float32).tolist(), strict=True))
+
+
+def embed_all(
+    texts: Sequence[str], settings: Settings, ready: dict[str, list[float]] | None = None
+) -> dict[str, list[float]]:
     """Embed every distinct text, one core per worker, saving each finished batch."""
     store = CACHE / "embeddings" / settings.embedding_model.replace("/", "__")
     store.mkdir(parents=True, exist_ok=True)
-    known: dict[str, list[float]] = {}
+    known: dict[str, list[float]] = dict(ready or {})
     for part in store.glob("*.npz"):
         with np.load(part) as saved:
             known.update(zip(saved["keys"].tolist(), saved["vectors"].tolist(), strict=True))
@@ -324,9 +338,26 @@ def without_repeats(documents: Sequence[DocumentRecord]) -> list[DocumentRecord]
     return list(kept.values())
 
 
+def read_sample(chunker: TokenChunker) -> tuple[list[dict[str, Any]], list[DocumentRecord]]:
+    """The slice in data/sample: some news events, and some documents of both companies."""
+    lines = (SAMPLE / "events.jsonl").read_text(encoding="utf-8").splitlines()
+    chosen = set((SAMPLE / "documents.txt").read_text(encoding="utf-8").split())
+    owned = load_tenant_document_records(DOCUMENTS, chunker)
+    return [json.loads(line) for line in lines], [d for d in owned if str(d.doc_id) in chosen]
+
+
+def with_stories(cards: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Add the stories of the demo. One that is in the sample already stays as it is there."""
+    lines = gzip.decompress(STORIES.read_bytes()).decode("utf-8").splitlines()
+    known = {card["cluster_id"] for card in cards}
+    return [*cards, *(s for s in map(json.loads, lines) if s["cluster_id"] not in known)]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    parser.add_argument("--sample", action="store_true", help="a small slice, for the demo")
+    size = parser.add_mutually_exclusive_group()
+    size.add_argument("--demo", action="store_true", help="what the demo knows")
+    size.add_argument("--sample", action="store_true", help="a small slice, for the checks")
     parser.add_argument(
         "--database", default=None, help="defaults to the demo or the evaluation database"
     )
@@ -338,24 +369,26 @@ def main(argv: list[str] | None = None) -> int:
         dim=settings.embedding_dim,
     )
     chunker = TokenChunker(embedder.get_tokenizer())
-    owned = load_tenant_document_records(DOCUMENTS, chunker)
+    small = args.sample or args.demo
 
-    if args.sample:
-        cards = [
-            json.loads(line)
-            for line in (SAMPLE / "events.jsonl").read_text(encoding="utf-8").splitlines()
-        ]
-        chosen = set((SAMPLE / "documents.txt").read_text(encoding="utf-8").split())
-        owned = [d for d in owned if str(d.doc_id) in chosen]
+    if small:
+        cards, owned = read_sample(chunker)
+        if args.demo:
+            cards = with_stories(cards)
     else:
+        owned = load_tenant_document_records(DOCUMENTS, chunker)
         manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
         window = manifest["windows"]["full_window"]
         first, last = (dt.date.fromisoformat(window[k]) for k in ("from", "to"))
         cards = [event_card(c) for c in asyncio.run(collect_events(first, last))]
 
     documents = without_repeats([*(event_document(c, chunker) for c in cards), *owned])
-    vectors = embed_all([c.text for d in documents for c in d.chunks], settings)
-    default = settings.database_url if args.sample else settings.eval_database_url
+    vectors = embed_all(
+        [c.text for d in documents for c in d.chunks],
+        settings,
+        ready_made(VECTORS) if args.demo else None,
+    )
+    default = settings.database_url if small else settings.eval_database_url
     database = args.database or urlparse(default.get_secret_value()).path.lstrip("/")
     if not re.fullmatch(r"\w+", database):
         parser.error("--database takes a plain name")
@@ -364,7 +397,7 @@ def main(argv: list[str] | None = None) -> int:
     counts = asyncio.run(load(dsn, cards, documents, vectors, settings.embedding_model))
     print(f"{database}: {counts}")
 
-    if not args.sample:
+    if not small:
         expected = {k: manifest["table_counts"][k] for k in counts}
         if counts != expected:
             print(f"This is not the data the results were measured on: expected {expected}")

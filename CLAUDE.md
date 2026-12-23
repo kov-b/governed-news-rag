@@ -5,7 +5,8 @@ Read `docs/HOW_IT_WORKS.md` first. It takes five minutes.
 
 ## Commands
 
-- `make demo`: databases, sample data and the page at http://localhost:8000/ui
+- `make demo`: databases, the demo's data and the page at http://localhost:8000
+- `python3 deploy/check.py URL`: is a demo that is online all right? Costs one question
 - `make check`: everything the automatic checks run. Run it before you say something works.
 - `uv run pytest tests/unit -q`: fast, needs no database
 - `make eval-search`: does search find the right source? Free, needs `make data` once

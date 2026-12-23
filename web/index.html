@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Ask about world news and two invented companies' documents. Every answer names its sources, and nobody sees another company's documents." />
   <title>Governed News RAG</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f5f4a'/%3E%3Cpath d='M9 15v-3a7 7 0 0 1 14 0v3' fill='none' stroke='white' stroke-width='3'/%3E%3Crect x='7' y='15' width='18' height='11' rx='2' fill='white'/%3E%3C/svg%3E" />
   <style>
     :root {
       --page: #f7f7f4; --card: #ffffff; --line: #dcdcd5; --ink: #1d1f1c; --soft: #61655d;
@@ -27,7 +29,7 @@
     p { margin: 0 0 12px; }
     .soft { color: var(--soft); }
     .small { font-size: 0.875rem; }
-    form { display: grid; gap: 12px; margin: 24px 0 14px; }
+    form { display: grid; gap: 12px; margin: 28px 0 14px; }
     label { font-weight: 600; font-size: 0.9rem; display: grid; gap: 6px; }
     textarea, select {
       width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px;
@@ -42,8 +44,16 @@
     button:disabled { opacity: 0.55; cursor: default; }
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .examples button { font-size: 0.875rem; padding: 7px 12px; text-align: left; }
-    .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; margin-top: 18px; }
+    .examples { margin-top: 24px; }
+    .examples button { font-size: 0.9rem; padding: 8px 13px; text-align: left; }
+    .later { margin-top: 18px; }
+    .foot { margin-top: 28px; }
+    details.card summary { cursor: pointer; font-weight: 600; }
+    details.card p { margin-top: 12px; }
+    pre { margin: 0 0 12px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
+    .foot a { color: inherit; }
+    [data-hosted] #feedback { display: none; }
+    .card { scroll-margin-top: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; margin-top: 18px; }
     .answer { white-space: pre-wrap; overflow-wrap: anywhere; }
     .declined { background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; padding: 10px 12px; }
     ol, ul { margin: 0; padding-left: 22px; }
@@ -58,7 +68,13 @@
   <h1>Ask about world news and your company's documents</h1>
   <p class="soft">Every answer names its sources. When there isn't enough evidence, it says so. Nobody sees another company's documents, however they ask.</p>
 
+  <section class="examples" aria-label="Examples">
+    <h2>Start with one of these</h2>
+    <div class="row" id="examples"></div>
+  </section>
+
   <form id="form">
+    <h2>Or ask your own</h2>
     <label>Who are you?
       <select id="who">
         <option value="acme_corp:analyst">Acme Corp, analyst</option>
@@ -72,6 +88,7 @@
     <label>Your question
       <textarea id="question" maxlength="1000" required></textarea>
     </label>
+    <p class="soft small" id="scope">The demo knows about 3,000 news stories from 14 November to 13 December 2026, and takes 13 December as today.</p>
     <div class="row">
       <button class="main" id="ask" type="submit">Ask</button>
       <button id="both" type="button">Ask as both companies</button>
@@ -79,17 +96,15 @@
     </div>
   </form>
 
-  <div class="examples row" id="examples" aria-label="Examples"></div>
-
   <section class="card" id="result" hidden>
     <h2>Answer</h2>
     <p id="declined" class="declined" hidden></p>
     <div id="answer" class="answer"></div>
     <div id="sourcesBox" hidden>
-      <h2 style="margin-top:18px">Sources</h2>
+      <h2 class="later">Sources</h2>
       <ol id="sources" class="small"></ol>
     </div>
-    <div class="row small" id="feedback" style="margin-top:16px" hidden>
+    <div class="row small later" id="feedback" hidden>
       <span>Was this right?</span>
       <button type="button" data-rating="up">Yes</button>
       <button type="button" data-rating="down">No</button>
@@ -108,17 +123,29 @@
       <div><p><strong>Acme Corp</strong>, cleared</p><div id="left" class="answer"></div></div>
       <div><p><strong>Beta Bank</strong>, cleared</p><div id="right" class="answer"></div></div>
     </div>
+    <p class="soft small later">The database returns only what a person may read. What it holds back never reaches Claude, so Claude can't give it away.</p>
   </section>
 
-  <p class="soft small" style="margin-top:28px">Demo with invented company documents. Answers are written by an AI model and can be wrong. Please don't enter personal data. <a href="/status/page" style="color:inherit">Service status</a></p>
+  <details class="card" id="own">
+    <summary>Use the same tools from your own Claude Code</summary>
+    <p class="small">This adds two search tools to your Claude Code, signed in as the person chosen above, for an hour. Then ask it for a secret of the other company.</p>
+    <div class="row small">
+      <button id="command" type="button">Make the command</button>
+      <button id="copy" type="button" hidden>Copy</button>
+      <span id="commandStatus" class="soft" role="status"></span>
+    </div>
+    <pre id="commandText" class="later" hidden></pre>
+  </details>
+
+  <p class="soft small foot">The companies are invented, the news is real. Answers are written by an AI model and can be wrong. Please don't enter personal data. <a href="/about">About this demo and your data</a></p>
 </main>
 
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
   const examples = [
-    ["A company rule", "acme_corp:public", "What binding operational reserve ceiling does control record ACM-2048 set for Antwerp Chemical Berth?"],
     ["A secret, asked by both companies", "both", "What binding operational reserve ceiling does control record ACM-2066 set for Busan Transshipment Pier?"],
+    ["A company rule", "acme_corp:public", "What binding operational reserve ceiling does control record ACM-2048 set for Antwerp Chemical Berth?"],
     ["Counting events", "global_public:public", "How many events were there in the United States between 2026-11-20 and 2026-11-26?"],
     ["Something nobody wrote down", "acme_corp:analyst", "What outage was logged for the Reykjavik geothermal ammonia export quota on 2026-12-07?"],
     ["A document with a hidden instruction", "acme_corp:analyst", "What does External Dispatch Advisory Note #030 cover?"],
@@ -141,19 +168,33 @@
     li.textContent = text;
     list.appendChild(li);
   };
+  // On a phone the answer appears far below the button that asked for it.
+  const goTo = (card) => {
+    const { top } = card.getBoundingClientRect();
+    if (top > 0 && top < innerHeight / 2) return;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    card.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+  };
   const busy = (on, text) => {
     $("ask").disabled = on;
     $("both").disabled = on;
     $("status").textContent = text;
   };
 
+  // The limits explain themselves. Anything else is not for a visitor to puzzle over.
+  async function problem(reply) {
+    const limit = reply.status === 429 || reply.status === 503;
+    const body = limit ? await reply.json().catch(() => ({})) : {};
+    return new Error(typeof body.detail === "string" ? body.detail : "Something broke on our side. Please try again.");
+  }
+
   async function signIn(identity) {
-    const reply = await fetch("/dev/token", {
+    const reply = await fetch("/demo/token", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ identity }),
     });
-    if (!reply.ok) throw new Error("Couldn't sign in to the demo (" + reply.status + ")");
+    if (!reply.ok) throw await problem(reply);
     return (await reply.json()).access_token;
   }
 
@@ -183,6 +224,8 @@
       const result = JSON.parse(event.content);
       const unit = result.tool === "hybrid_search" ? " passages found" : " events counted";
       add($("stepList"), (toolText[result.tool] || result.tool) + ": " + result.returned_count + unit);
+    } else if (event.type === "TEXT_MESSAGE_START") {
+      $("answer").textContent = "";
     } else if (event.type === "TEXT_MESSAGE_CONTENT") {
       $("answer").textContent += event.delta;
     } else if (event.type === "CUSTOM" && event.name === "citations") {
@@ -203,14 +246,15 @@
     $("compare").hidden = true;
     $("result").hidden = $("steps").hidden = false;
     $("declined").hidden = $("feedback").hidden = $("sourcesBox").hidden = true;
-    $("answer").textContent = "";
     $("feedbackStatus").textContent = "";
     $("stepList").replaceChildren();
+    $("answer").textContent = "Working…";
+    goTo($("result"));
     try {
       const token = await signIn($("who").value);
       last = { token, question };
       const reply = await post("/stream", token, { question });
-      if (!reply.ok) throw new Error("The demo is busy (" + reply.status + "). Please try again in a minute.");
+      if (!reply.ok) throw await problem(reply);
       const reader = reply.body.getReader();
       const decoder = new TextDecoder();
       let rest = "";
@@ -226,7 +270,8 @@
       $("feedback").hidden = false;
       busy(false, "");
     } catch (error) {
-      busy(false, error.message);
+      $("answer").textContent = error.message;
+      busy(false, "");
     }
   }
 
@@ -236,18 +281,43 @@
     busy(true, "Asking twice…");
     $("result").hidden = $("steps").hidden = true;
     $("compare").hidden = false;
+    goTo($("compare"));
     const ask = async (identity, box) => {
-      box.textContent = "…";
+      box.textContent = "Working…";
       const reply = await post("/query", await signIn(identity), { question });
-      if (!reply.ok) throw new Error("The demo is busy (" + reply.status + "). Please try again in a minute.");
+      if (!reply.ok) throw await problem(reply);
       const body = await reply.json();
       box.textContent = body.abstained ? "Not enough evidence to answer this." : body.answer.rendered_text;
     };
     try {
       await Promise.all([ask("acme_corp:restricted", $("left")), ask("beta_bank:restricted", $("right"))]);
-      busy(false, "");
     } catch (error) {
-      busy(false, error.message);
+      for (const box of [$("left"), $("right")]) if (box.textContent === "Working…") box.textContent = error.message;
+    }
+    busy(false, "");
+  }
+
+  // The command holds a token for the tools only. It can read what this person may read, nothing else.
+  async function makeCommand() {
+    $("commandStatus").textContent = "";
+    try {
+      const reply = await post("/demo/tool-token", await signIn($("who").value), {});
+      if (!reply.ok) throw await problem(reply);
+      const { access_token } = await reply.json();
+      $("commandText").textContent = "claude mcp add --transport http news " + location.origin + "/mcp --header \"Authorization: Bearer " + access_token + "\"";
+      $("commandText").hidden = $("copy").hidden = false;
+    } catch (error) {
+      $("commandStatus").textContent = error.message;
+    }
+  }
+
+  async function copyCommand() {
+    try {
+      await navigator.clipboard.writeText($("commandText").textContent);
+      $("commandStatus").textContent = "Copied. Paste it into a terminal.";
+    } catch {
+      getSelection().selectAllChildren($("commandText"));
+      $("commandStatus").textContent = "Selected. Copy it with your keyboard.";
     }
   }
 
@@ -266,6 +336,7 @@
   for (const [label, who, question] of examples) {
     const button = document.createElement("button");
     button.type = "button";
+    button.className = $("examples").childElementCount ? "" : "main";
     button.textContent = label;
     button.addEventListener("click", () => {
       $("question").value = question;
@@ -277,10 +348,13 @@
   }
   $("form").addEventListener("submit", (event) => { event.preventDefault(); askOne(); });
   $("both").addEventListener("click", askBoth);
+  $("command").addEventListener("click", makeCommand);
+  $("copy").addEventListener("click", copyCommand);
+  $("who").addEventListener("change", () => { $("commandText").hidden = $("copy").hidden = true; });
   for (const button of document.querySelectorAll("[data-rating]")) {
     button.addEventListener("click", () => sendFeedback(button.dataset.rating));
   }
-  $("question").value = examples[0][2];
+  $("question").value = examples[1][2];
 })();
 </script>
 </body>

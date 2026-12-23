@@ -1,0 +1,9 @@
+# Builds the demo's image on Google's machines. deploy/cloud-run.sh starts it.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    env: [DOCKER_BUILDKIT=1]
+    args: [build, --file=deploy/Dockerfile, "--tag=$_IMAGE", "--build-arg=GIT_SHA=$_GIT_SHA", .]
+images: ["$_IMAGE"]
+timeout: 2400s
+options:
+  logging: CLOUD_LOGGING_ONLY

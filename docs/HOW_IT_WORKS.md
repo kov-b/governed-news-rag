@@ -55,6 +55,9 @@ larger one checks it, because a model shouldn't grade its own work.
 **Saying no is a feature.** The agent declines when the search finds nothing close, when the model says the evidence is missing,
 and when no cited source holds up. The reason is recorded each time, so a cautious system can be told apart from a broken one.
 
+**The public demo is one container.** Its data never changes and nothing is kept, so it needs no servers around it.
+[What protects it, and what a customer would need instead](HOSTING.md)
+
 ## Working with customers
 
 [`onboarding/`](../onboarding) is what you'd use on the first day with a new customer: read their files (Markdown, HTML, Word,

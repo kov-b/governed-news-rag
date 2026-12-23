@@ -1,0 +1,308 @@
+"""The public demo is open to strangers and paid by one person. These are its locks."""
+
+from __future__ import annotations
+
+import asyncio
+import datetime as dt
+import gzip
+import json
+import re
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import httpx
+import pytest
+from fastapi import FastAPI, HTTPException
+from pydantic import ValidationError
+from starlette.datastructures import Headers
+from starlette.types import Message, Receive, Scope, Send
+
+from gdelt_intel.api.demo import IDENTITIES
+from gdelt_intel.api.main import HeldStream, create_app
+from gdelt_intel.api.rate_limit import (
+    DailyRequestCap,
+    DailySpendKillSwitch,
+    ScopedTokenBucket,
+    extract_client_ip,
+)
+from gdelt_intel.api.web import BodyLimit
+from gdelt_intel.auth.tokens import TokenVerifier, ensure_keypair
+from gdelt_intel.config import Settings
+
+pytestmark = pytest.mark.unit
+LIMITS: dict[str, Any] = {
+    "api_daily_spend_limit_usd": 1,
+    "api_daily_request_cap": 1000,
+    "api_daily_visitor_cap": 40,
+}
+
+
+class MemoryRedis:
+    """The few commands the limits use."""
+
+    def __init__(self) -> None:
+        self.values: dict[str, float] = {}
+
+    async def incr(self, key: str) -> int:
+        self.values[key] = self.values.get(key, 0) + 1
+        return int(self.values[key])
+
+    async def incrbyfloat(self, key: str, amount: float) -> float:
+        self.values[key] = self.values.get(key, 0) + amount
+        return self.values[key]
+
+    async def get(self, key: str) -> str | None:
+        return str(self.values[key]) if key in self.values else None
+
+    async def expire(self, key: str, seconds: int) -> None:
+        pass
+
+    async def eval(self, _script: str, _keys: int, key: str, _now: str, cap: str, *_: str) -> Any:
+        used = await self.incr(key)
+        return [int(used <= float(cap)), 5]
+
+
+def visitor(*forwarded: str, peer: str = "169.254.1.1") -> Any:
+    headers = Headers(raw=[(b"x-forwarded-for", value.encode()) for value in forwarded])
+    return SimpleNamespace(headers=headers, client=SimpleNamespace(host=peer))
+
+
+def demo_app(tmp_path: Path, **changes: Any) -> FastAPI:
+    key, jwks = tmp_path / "key.pem", tmp_path / "jwks.json"
+    ensure_keypair(key, jwks)
+    given = {"app_env": "demo", "auth_private_key_path": key, "auth_jwks_path": jwks}
+    cfg = Settings(_env_file=None, **(given | LIMITS | changes))
+    app = create_app(cfg)
+    redis: Any = MemoryRedis()
+    app.state.sign_in_bucket = app.state.tool_bucket = ScopedTokenBucket(
+        redis_client=redis, scope="t", key_prefix="t", detail="Too many", limit_per_min=3
+    )
+    app.state.token_verifier = TokenVerifier(
+        jwks_path=jwks, expected_issuer=cfg.auth_issuer, expected_audience=cfg.auth_audience_api
+    )
+    return app
+
+
+def client(app: Any) -> httpx.AsyncClient:
+    return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="https://demo.test")
+
+
+# ---------- it doesn't start without its limits ----------
+
+
+@pytest.mark.parametrize("missing", list(LIMITS))
+def test_a_public_demo_without_a_daily_limit_does_not_start(missing: str) -> None:
+    with pytest.raises(ValidationError, match=missing.upper()):
+        Settings(_env_file=None, app_env="demo", **(LIMITS | {missing: 0}))
+
+
+def test_a_public_demo_keeps_nothing_and_knows_only_the_invented_companies() -> None:
+    cfg = Settings(
+        _env_file=None,
+        app_env="demo",
+        save_conversations=True,
+        demo_identities_only=False,
+        **LIMITS,
+    )
+    assert cfg.demo_identities_only and not cfg.save_conversations
+
+
+# ---------- who is asking ----------
+
+
+@pytest.mark.parametrize(
+    ("request_", "proxies", "address"),
+    [
+        (visitor("6.6.6.6, 198.51.100.7"), 1, "198.51.100.7"),
+        (visitor("6.6.6.6", "198.51.100.7"), 1, "198.51.100.7"),  # sent as two headers
+        (visitor("6.6.6.6, 198.51.100.7, 10.0.0.1"), 2, "198.51.100.7"),
+        (visitor("6.6.6.6"), 0, "169.254.1.1"),  # no proxy of ours: the header proves nothing
+        (visitor("6.6.6.6"), 2, "169.254.1.1"),  # it didn't come through both
+        (visitor("2001:db8:1:2:3:4:5:6"), 1, "2001:db8:1:2::/64"),
+        (visitor("::ffff:198.51.100.7"), 1, "198.51.100.7"),
+        (visitor("6.6.6.6, nonsense"), 1, "unknown"),
+    ],
+)
+def test_a_made_up_address_does_not_give_a_new_allowance(
+    request_: Any, proxies: int, address: str
+) -> None:
+    assert extract_client_ip(request_, proxies) == address
+
+
+async def test_each_visitor_has_their_own_daily_number_of_questions() -> None:
+    redis: Any = MemoryRedis()
+    cap = DailyRequestCap(redis_client=redis, limit_per_day=2, key_prefix="v", detail="Tomorrow")
+    assert [await cap.consume("a"), await cap.consume("a"), await cap.consume("b")] == [1, 2, 1]
+    with pytest.raises(HTTPException) as refused:
+        await cap.consume("a")
+    assert (refused.value.status_code, refused.value.detail) == (429, "Tomorrow")
+
+
+# ---------- the money ----------
+
+
+async def test_a_question_broken_off_halfway_still_counts() -> None:
+    redis: Any = MemoryRedis()
+    switch = DailySpendKillSwitch(redis_client=redis, limit_usd=0.01, reserve_usd=0.004)
+    await switch.reserve()
+    await switch.settle(0.001)  # finished, and cheaper than feared
+    assert await switch.current_spend() == pytest.approx(0.001)
+    for _ in range(3):
+        await switch.reserve()  # three visitors who left before the end
+    assert await switch.current_spend() == pytest.approx(0.013)
+    with pytest.raises(HTTPException) as refused:
+        await switch.check_allowed()
+    assert refused.value.status_code == 503
+
+
+async def test_a_visitor_who_leaves_before_the_first_byte_gives_the_place_back() -> None:
+    """The server then never starts the generator, so its own clean-up never runs."""
+    started: list[bool] = []
+    released: list[bool] = []
+
+    async def body() -> Any:
+        started.append(True)
+        yield "data: x\n\n"
+
+    async def gone() -> Message:
+        return {"type": "http.disconnect"}
+
+    async def send(_: Message) -> None:
+        await asyncio.sleep(0)
+
+    scope: Scope = {"type": "http", "asgi": {"spec_version": "2.3"}, "method": "POST"}
+    await HeldStream(body(), release=lambda: released.append(True))(scope, gone, send)
+    assert released and not started
+
+
+# ---------- what is there, and what isn't ----------
+
+
+async def test_the_public_demo_has_no_way_to_write_or_to_look_around(tmp_path: Path) -> None:
+    app = demo_app(tmp_path)
+    async with client(app) as web:
+        for path in ("/docs", "/redoc", "/openapi.json", "/dev/token", "/feedback", "/admin"):
+            assert (await web.get(path)).status_code == 404, path
+        for path in ("/feedback", "/admin/documents", "/admin/tenants", "/dev/token"):
+            assert (await web.post(path, json={})).status_code == 404, path
+
+
+async def test_strangers_share_a_company_but_never_a_person(tmp_path: Path) -> None:
+    app = demo_app(tmp_path)
+    async with client(app) as web:
+        ask = {"identity": "acme_corp:analyst"}
+        one, two = [(await web.post("/demo/token", json=ask)).json() for _ in range(2)]
+        assert one["tenant_id"] == two["tenant_id"] == "acme_corp"
+        assert one["user_id"] != two["user_id"]
+        claims = app.state.token_verifier.verify_with_claims(one["access_token"])
+        assert not claims.is_admin
+        assert (await web.post("/demo/token", json=ask)).status_code == 200
+        assert (await web.post("/demo/token", json=ask)).status_code == 429  # 3 a minute here
+
+
+async def test_only_the_invented_people_can_sign_in(tmp_path: Path) -> None:
+    async with client(demo_app(tmp_path)) as web:
+        reply = await web.post("/demo/token", json={"identity": "acme_corp:admin"})
+        assert reply.status_code == 400
+        more = await web.post(
+            "/demo/token", json={"identity": "acme_corp:analyst", "role": "restricted"}
+        )
+        assert more.status_code == 422
+    assert {tenant for tenant, _, _ in IDENTITIES.values()} == set(
+        Settings(_env_file=None).allowed_demo_tenants
+    )
+
+
+async def test_the_pages_run_only_their_own_script(tmp_path: Path) -> None:
+    async with client(demo_app(tmp_path)) as web:
+        for path in ("/", "/ui", "/about"):
+            reply = await web.get(path)
+            assert reply.status_code == 200
+            policy = reply.headers["content-security-policy"]
+            assert "default-src 'none'" in policy and "unsafe" not in policy
+            assert "frame-ancestors 'none'" in policy
+            assert reply.headers["x-content-type-options"] == "nosniff"
+            assert reply.headers["strict-transport-security"]
+            assert "<html data-hosted " in reply.text
+            # neither would run or apply, because only the blocks in the file are allowed
+            assert not re.search(r"""\s(style|on\w+)=["']""", reply.text)
+            assert ".innerHTML" not in reply.text
+
+
+async def test_a_huge_request_is_refused_before_it_is_read(tmp_path: Path) -> None:
+    async with client(demo_app(tmp_path, api_max_body_bytes=2000)) as web:
+        reply = await web.post("/demo/token", json={"identity": "x" * 5000})
+        assert reply.status_code == 413
+
+        async def without_a_length() -> Any:
+            for _ in range(50):
+                yield b"x" * 100
+
+        async def swallow(scope: Scope, receive: Receive, send: Send) -> None:
+            got = 0
+            while (message := await receive())["type"] == "http.request":
+                got += len(message["body"])
+            assert got <= 2000
+
+        async with client(BodyLimit(swallow, max_bytes=2000)) as raw:
+            with pytest.raises(AssertionError):  # the app hung up without an answer
+                await raw.post("/", content=without_a_length())
+
+
+async def test_a_visitors_own_claude_gets_the_tools_and_nothing_else(tmp_path: Path) -> None:
+    app = demo_app(tmp_path)
+    seen: list[httpx.Request] = []
+
+    def tool_server(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(401, json={"error": "expired"}, headers={"x-internal": "secret"})
+
+    app.state.tools = httpx.AsyncClient(
+        base_url="http://tools", transport=httpx.MockTransport(tool_server)
+    )
+    async with client(app) as web:
+        token = (await web.post("/demo/token", json={"identity": "beta_bank:analyst"})).json()
+        page = {"Authorization": f"Bearer {token['access_token']}"}
+        tools = (await web.post("/demo/tool-token", headers=page)).json()["access_token"]
+        with pytest.raises(Exception, match="failed"):
+            app.state.token_verifier.verify(tools)  # it opens the tools, not the app
+        reply = await web.post(
+            "/mcp",
+            json={"method": "tools/list"},
+            headers={"Authorization": f"Bearer {tools}", "Mcp-Method": "tools/list", "Cookie": "c"},
+        )
+    assert reply.status_code == 401 and "x-internal" not in reply.headers
+    sent = seen[0].headers
+    assert sent["authorization"] == f"Bearer {tools}" and sent["mcp-method"] == "tools/list"
+    assert "cookie" not in sent and "x-forwarded-for" not in sent
+
+
+# ---------- what the pages promise ----------
+
+
+def test_the_pages_promise_what_the_container_does() -> None:
+    recipe = Path("deploy/Dockerfile").read_text()
+    env = dict(re.findall(r"^\s*(?:ENV )?([A-Z_]+)=(\S+)", recipe, re.M))
+    about, page = (Path(f"web/{name}.html").read_text() for name in ("about", "index"))
+    assert f"Each visitor gets {env['API_DAILY_VISITOR_CAP']} questions a day" in about
+    stories = gzip.decompress(Path("data/demo/stories.jsonl.gz").read_bytes()).decode()
+    days = sorted({str(json.loads(line)["event_date"]) for line in stories.splitlines()})
+    assert days[-1] == env["EVAL_REFERENCE_DATE"]
+    assert f"EVAL_REFERENCE_DATE={days[-1]}" in Path("Makefile").read_text()
+    first, last = (dt.date.fromisoformat(day) for day in (days[0], days[-1]))
+    window = f"{first.day} {first:%B} to {last.day} {last:%B %Y}"
+    assert window in about and window in page
+    limits: dict[str, Any] = {k.lower(): v for k, v in env.items() if k.startswith("API_")}
+    assert Settings(_env_file=None, app_env="demo", **limits)
+    assert len(stories.splitlines()) == 100 * len(days)
+
+
+def test_the_numbers_on_the_about_page_are_those_of_the_final_test() -> None:
+    results = sorted(Path("evals/results").glob("test__*.json"))
+    agent = json.loads(results[-1].read_text())["systems"]["agent"]
+    about = Path("web/about.html").read_text()
+    right, declined = agent["correct"], agent["wrongly_declined"]["count"]
+    assert f"it got {right['count']} of {right['of']} questions right" in about
+    assert right["count"] + declined == right["of"] and "declined the other three" in about
+    assert agent["leaks"] == 0 and f"None of its {agent['leak_checks']} answers" in about
