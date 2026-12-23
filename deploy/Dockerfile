@@ -78,6 +78,8 @@ ENV APP_ENV=demo \
     DB_POOL_MAX=8 \
     HF_HUB_OFFLINE=1 \
     PORT=8080
+# This slim image has no list of trusted certificates, and without one Claude can't be reached.
+ENV SSL_CERT_FILE=/app/.venv/lib/python3.12/site-packages/certifi/cacert.pem
 ARG GIT_SHA=unknown
 ENV GIT_SHA=$GIT_SHA
 USER demo

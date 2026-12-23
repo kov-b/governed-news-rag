@@ -11,6 +11,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import certifi
 import httpx
 import pytest
 from fastapi import FastAPI, HTTPException
@@ -296,6 +297,13 @@ def test_the_pages_promise_what_the_container_does() -> None:
     limits: dict[str, Any] = {k.lower(): v for k, v in env.items() if k.startswith("API_")}
     assert Settings(_env_file=None, app_env="demo", **limits)
     assert len(stories.splitlines()) == 100 * len(days)
+
+
+def test_the_container_has_a_list_of_certificates_to_trust() -> None:
+    """Without it, the first public version could reach nobody and declined every question."""
+    recipe = Path("deploy/Dockerfile").read_text()
+    found = re.search(r"SSL_CERT_FILE=/app/\.venv/(\S+)", recipe)
+    assert found and Path(certifi.where()).as_posix().endswith(found.group(1))
 
 
 def test_the_numbers_on_the_about_page_are_those_of_the_final_test() -> None:

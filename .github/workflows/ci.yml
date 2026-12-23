@@ -70,6 +70,9 @@ jobs:
           for _ in $(seq 60); do curl --silent --fail localhost:8080/health && break; sleep 1; done
       - name: Acme finds its secret, Beta doesn't
         run: python3 deploy/check.py --local http://localhost:8080
+      # It has no key here, so Claude refuses it. That is the proof that Claude was reached.
+      - name: It can reach Claude
+        run: docker exec --interactive demo python - < deploy/reach.py
       - name: What it said
         if: ${{ failure() }}
         run: docker logs demo
