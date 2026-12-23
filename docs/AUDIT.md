@@ -1,4 +1,4 @@
-# The audit: 33 problems in the first version, 13 more in the second, and 12 on the way online
+# The audit: 33 problems in the first version, 13 more in the second, and 13 on the way online
 
 The first version of this project looked finished. It had 248 passing tests, clean types and good-looking scores. Then it was
 audited line by line, with the help of an AI agent, and the scores were worked out again from the raw answers. The audit found 33 problems. Rebuilding the
@@ -65,6 +65,7 @@ visitors. Each of these was shown to be real first and has a test now.
 | The container could reach nobody, so online every question was declined. | The check from outside, on the first deployment. At home a stand-in answered instead of Claude, over a connection without encryption. | The slim image has a list of certificate authorities, and GitHub opens that connection after every change. The page also says when a fault is ours, and no longer calls it "not enough evidence". |
 | "Between 20 and 26 November" was read as the 26th alone, so the count of a week was that of a day. | Asked the live demo one of its own examples in other words. | Ranges of named dates are read as such, and [a test](../tests/unit/test_query_parser.py) goes through the ways to say them. |
 | With eight questions at once, Google turned visitors away. | Sent strangers' questions to the real address, eight at a time. Google sends nobody to a container whose processor is busy, and ranking keeps ours busy. | Google may add two containers, and each accepts the others' badges. A ranking that was done once isn't done again. The page waits and asks again, and a question that found no room doesn't count. |
+| A singer's wedding photo came up as news from Japan. | Asked what strangers ask first: "What happened in Japan last week?" GDELT often gets the place wrong. Of the demo's 3,000 headlines, 1,309 didn't bear theirs out. | The demo takes stories whose headline fits the place. The evaluation still runs on everything. |
 | The search models' library reported its use to its maker. | The build machine's firewall refused a connection nobody had asked for. | Switched off. |
 
 ## The 33, in short

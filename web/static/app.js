@@ -139,11 +139,13 @@ const steps = {
 async function ask(sheet, who, question) {
   const header = sheet.querySelector("header");
   const log = make("ol", { className: "log" });
+  sheet.style.minHeight = `${sheet.offsetHeight}px`; // the page mustn't jump while an answer is on its way
   sheet.replaceChildren(header, log);
   const start = performance.now();
   const at = {}; // when each step was over
   // Once there is an answer, the steps fold away below it.
   const fold = () => {
+    sheet.style.minHeight = "";
     if (!log.children.length) return log.remove();
     const seconds = ((performance.now() - start) / 1000).toFixed(1);
     sheet.append(make("details", { className: "steps" }, make("summary", { textContent: `${log.children.length} steps in ${seconds} seconds` }), log));

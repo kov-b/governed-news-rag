@@ -16,8 +16,9 @@ mentioned, plus the headline and a link.
 
 - `tenant_docs_v2/`: the documents, one file each, with owner, access level, source and licence at the top
 - `sample/`: the small slice for the automatic checks
-- `demo/`: what the demo knows on top of it, the 100 stories of each day that most news sites reported, with their embeddings.
-  Reports about arrests and trials are left out where a word filter finds them, because they often name private people. Made by
-  [`pick_stories.py`](../scripts/pick_stories.py)
+- `demo/`: what the demo knows on top of it, 100 stories of each day, with their embeddings. Of those that most news sites
+  reported it has the ones whose headline fits the place they are filed under. GDELT often gets that wrong: in the first choice
+  not even half of the headlines bore it out. Reports about arrests, trials and suicides are left out where a word filter finds
+  them, because they often name private people. Made by [`pick_stories.py`](../scripts/pick_stories.py)
 - `snapshots/snap_v2.manifest.json`: the row counts that a rebuilt copy must match
 - `reference/`: GDELT's event types and country codes
