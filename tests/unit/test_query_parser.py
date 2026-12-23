@@ -160,6 +160,11 @@ def test_parse_query_filters_ambiguity_notes_and_unambiguous_disambiguation() ->
         ("Floods since November", (11, 1), (12, 13)),
         ("What happened on Monday in Paris?", (12, 7), (12, 7)),
         ("What happened on Sunday?", (12, 13), (12, 13)),
+        ("What happened this weekend?", (12, 12), (12, 13)),
+        ("What happened last weekend?", (12, 5), (12, 6)),
+        ("What happened three days ago?", (12, 10), (12, 10)),
+        ("Storms in early December", (12, 1), (12, 10)),
+        ("Strikes in late November", (11, 21), (11, 30)),
     ],
 )
 def test_dates_as_people_say_them(
@@ -171,6 +176,35 @@ def test_dates_as_people_say_them(
     assert (found.date_from, found.date_to) == (dt.date(2026, *first), dt.date(2026, *last))
     note = calendar_note(question, reference_date=sunday)
     assert "Today is 2026-12-13" in note and str(found.date_from) in note
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("question", "first", "last"),
+    [
+        ("How many events between 20 and 26 November 2026?", (2026, 11, 20), (2026, 11, 26)),
+        ("How many events between 20 and 26 November?", (2026, 11, 20), (2026, 11, 26)),
+        ("news from 28 November to 3 December", (2026, 11, 28), (2026, 12, 3)),
+        ("news from November 28 to December 3, 2026", (2026, 11, 28), (2026, 12, 3)),
+        ("November 20-26, 2026", (2026, 11, 20), (2026, 11, 26)),
+        ("between the 20th and 26th of November", (2026, 11, 20), (2026, 11, 26)),
+        ("between November 20th and November 26th", (2026, 11, 20), (2026, 11, 26)),
+        ("from 28 December 2025 to 3 January 2026", (2025, 12, 28), (2026, 1, 3)),
+        ("from 28 December to 3 January", (2025, 12, 28), (2026, 1, 3)),
+        ("on December 5th", (2026, 12, 5), (2026, 12, 5)),
+        ("on the 5th of December", (2026, 12, 5), (2026, 12, 5)),
+        # not a range: one date, and a number that has nothing to do with it
+        ("7 people and 3 dogs on 5 December", (2026, 12, 5), (2026, 12, 5)),
+        ("ACM-2048 to 5 December", (2026, 12, 5), (2026, 12, 5)),
+    ],
+)
+def test_named_dates_and_the_time_between_them(
+    question: str, first: tuple[int, int, int], last: tuple[int, int, int]
+) -> None:
+    """ "Between 20 and 26 November" was read as the 26th alone, so a week's count was a day's."""
+    found = parse_query_filters(question, reference_date=dt.date(2026, 12, 13))
+    assert (found.date_from, found.date_to) == (dt.date(*first), dt.date(*last))
+    assert calendar_note(question, reference_date=dt.date(2026, 12, 13)) == ""
 
 
 @pytest.mark.unit

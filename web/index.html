@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Governed News RAG: same question, two companies, one secret</title>
   <meta name="description" content="An assistant for world news and a company's own files. It names its sources, and it can't tell anyone what they aren't allowed to read. Try it live." />
+  <meta name="robots" content="noindex" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Same question. Two companies. One secret." />
   <meta property="og:description" content="An assistant for world news and a company's own files. It names its sources, and it can't tell anyone what they aren't allowed to read. Try it live." />
@@ -64,8 +65,8 @@
           </div>
         </article>
       </div>
-      <p class="verdict" id="verdict" role="status" hidden>Claude didn't keep the secret. <strong>It never had it.</strong> <a href="#who">See why</a></p>
     </div>
+    <p class="verdict" id="verdict" role="status" hidden>Claude didn't keep the secret. <strong>It never had it.</strong> <a href="#who">See why</a></p>
   </section>
 
   <section class="who" id="who">
@@ -120,10 +121,10 @@
   <section class="proof" id="proof">
     <div class="words">
       <h2>Does it work?</h2>
-      <p>212 questions were kept aside until the very end and asked once. The same small Claude answered them in four different setups.</p>
+      <p>292 questions were kept aside until the very end and asked once. The data answers 212 of them. The same small Claude tried in four different setups.</p>
     </div>
     <table>
-      <thead><tr><th scope="col">Setup</th><th scope="col">Right answers, of 212</th><th scope="col">Claims backed by a source</th></tr></thead>
+      <thead><tr><th scope="col">Setup</th><th scope="col">Right answers, of 212</th><th scope="col">Answers with every claim backed</th></tr></thead>
       <tbody id="results">
         <tr><th scope="row">Plain search, then Claude</th><td><div class="bar"><svg viewBox="0 0 212 1" preserveAspectRatio="none" aria-hidden="true"><rect width="5" height="1" /></svg><b>5</b></div></td><td><div class="bar"><svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect width="64" height="1" /></svg><b>64%</b></div></td></tr>
         <tr class="us"><th scope="row">This app</th><td><div class="bar"><svg viewBox="0 0 212 1" preserveAspectRatio="none" aria-hidden="true"><rect width="209" height="1" /></svg><b>209</b></div></td><td><div class="bar"><svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect width="94" height="1" /></svg><b>94%</b></div></td></tr>

@@ -128,11 +128,15 @@ button:disabled { cursor: progress; }
 .sources li.lit { background: var(--wash); }
 .sources b { font: 600 0.82rem/1.75 var(--mono); color: var(--ink); }
 .sources small { display: block; color: var(--soft); font-size: 0.86rem; }
-.why { font-size: 0.96rem; color: var(--soft); }
+.why { font-size: 0.92rem; color: var(--soft); }
+blockquote { margin: 0; padding-left: 0.95rem; border-left: 2px solid var(--ink); font-size: 1rem; line-height: 1.5; overflow-wrap: anywhere; }
+.aside { background: var(--wash); padding: 0.9rem 1rem; border-radius: 3px; font-size: 0.96rem; line-height: 1.5; }
+.aside q { font: 0.86rem/1.5 var(--mono); quotes: none; background: var(--sheet); padding: 0.1rem 0.3rem; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .rate { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; font-size: 0.92rem; }
 .rate button { border: 1px solid var(--line); background: none; border-radius: 3px; padding: 0.3rem 0.8rem; }
 [data-hosted] .rate { display: none; }
-.verdict { font-family: var(--display); font-size: clamp(1.6rem, 1.1rem + 2.1vw, 2.5rem); line-height: 1.12; padding: 0.7rem 0.25rem 0.35rem; }
+.verdict { font-family: var(--display); font-size: clamp(1.9rem, 1.2rem + 2.3vw, 2.7rem); line-height: 1.1; text-wrap: balance; }
+.whole { white-space: nowrap; }
 .verdict strong { font-weight: 400; }
 .verdict a { font: 1rem "Public Sans", sans-serif; white-space: nowrap; margin-left: 0.3rem; }
 
@@ -221,7 +225,7 @@ footer { border-top: 1px solid var(--line); padding-block: 1.8rem 3rem; display:
   th, td { border: 0; padding: 0.15rem 0; }
   tbody th { width: auto; }
   td:nth-child(2)::before { content: "Right answers, of 212"; }
-  td:nth-child(3)::before { content: "Claims backed by a source"; }
+  td:nth-child(3)::before { content: "Answers with every claim backed"; }
   td::before { display: block; font-size: 0.85rem; color: var(--soft); }
   .keys button { font-size: 0.92rem; padding: 0.7rem 0.35rem; }
 }
@@ -241,7 +245,10 @@ footer { border-top: 1px solid var(--line); padding-block: 1.8rem 3rem; display:
 @media (min-width: 1020px) {
   .hero { grid-template-columns: minmax(0, 5.2fr) minmax(0, 6.8fr); align-items: start; }
   .hero h1 { font-size: clamp(3.9rem, 0.4rem + 5.5vw, 5.15rem); white-space: nowrap; }
-  .pitch { position: sticky; top: 2rem; }
+  /* the point of it all stands beside the answers, not below them */
+  .hero { grid-template-rows: auto 1fr; }
+  .stage { grid-area: 1 / 2 / 3 / 3; }
+  .verdict { grid-area: 2 / 1; border-top: 1px solid var(--toner); padding-top: 1.3rem; }
   .desk { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; }
   .desk .chooser { grid-template-columns: 1fr; }
   .boxes { grid-template-columns: repeat(4, 1fr); }

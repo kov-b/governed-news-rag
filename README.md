@@ -9,16 +9,18 @@ It runs on Claude, through the Anthropic SDK, an MCP server and an Agent Skill.
 
 ## Try it
 
-You need Docker, [uv](https://docs.astral.sh/uv/) and a Claude API key.
+**Live: https://governed-news-rag-rhlixkdzga-uw.a.run.app**. Press **"Ask as both companies"**. Acme Corp gets its answer, Beta Bank gets "not
+enough evidence", and you see every step.
+
+On your own computer you need Docker, [uv](https://docs.astral.sh/uv/) and a Claude API key.
 
 ```bash
 export ANTHROPIC_API_KEY=...
 make demo        # a few minutes the first time, then open http://localhost:8000
 ```
 
-Press **"A secret, asked by both companies"**. Acme Corp gets its answer. Beta Bank gets "not enough evidence".
-
-At the bottom of the page is a command that adds the same tools to your own Claude Code. The rules hold there too.
+At the bottom of the page is a command that adds the same tools to your own Claude Code. The rules hold there too. How the demo is hosted and
+protected: [The public demo](docs/HOSTING.md)
 
 ## Results
 

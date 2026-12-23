@@ -45,7 +45,7 @@ It is open to strangers and paid by one person. With `APP_ENV=demo` the app does
 
 | What could go wrong | What happens instead |
 |---|---|
-| Somebody runs up the bill | US$1 and 1,000 questions a day for everyone, 40 for one visitor. Each question is counted before Claude is asked, so breaking it off doesn't make it free. |
+| Somebody runs up the bill | US$1 and 1,000 questions a day for everyone, 100 for one visitor. Each question is counted before Claude is asked, so breaking it off doesn't make it free. |
 | Somebody fakes their address to get more | Only the address that Google saw counts. What a visitor writes into the header is ignored. |
 | One visitor uses up everybody's day | Their own limit is checked first. |
 | A crowd comes at once | Six questions run at a time, twelve wait, the rest are asked to come back in a moment. |

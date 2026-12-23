@@ -252,8 +252,50 @@ def _safe_date(year: int, month: int, day: int) -> dt.date | None:
         return None
 
 
+def _plain_dates(query: str) -> str:
+    """ "The 5th of December" and "December 5th" become "5 december" and "december 5"."""
+    low = re.sub(r"\b(?:the )?(\d{1,2})(?:st|nd|rd|th)\b", r"\1", query.lower())
+    return re.sub(rf"\b(\d{{1,2}}) of ({'|'.join(_MONTHS)})\b", r"\1 \2", low)
+
+
+def _named_range(low: str, today: dt.date) -> tuple[dt.date, dt.date] | None:
+    """ "Between 20 and 26 November" and "November 28 to December 3".
+
+    It used to find only the last date, and counted one day where a week was asked for.
+    """
+    month = f"(?:{'|'.join(_MONTHS)})"
+    link = r"\s*(?:to|until|till|through|-|\u2013)\s*"
+    day_first = (
+        rf"(\d{{1,2}})(?:\s+({month}))?(?:,?\s+(20\d{{2}}))?",
+        rf"(\d{{1,2}})\s+({month})(?:,?\s+(20\d{{2}}))?\b",
+    )
+    month_first = (
+        rf"({month})\s+(\d{{1,2}})(?:,?\s+(20\d{{2}}))?",
+        rf"(?:({month})\s+)?(\d{{1,2}})\b(?:,?\s+(20\d{{2}})\b)?",
+    )
+    for order, (first, second) in (("day", day_first), ("month", month_first)):
+        found = re.search(rf"\bbetween\s+{first}\s+and\s+{second}", low) or re.search(
+            rf"\b{first}{link}{second}", low
+        )
+        if not found:
+            continue
+        a, b, year_1, c, d, year_2 = found.groups()
+        (day_1, month_1), (day_2, month_2) = (
+            ((a, b), (c, d)) if order == "day" else ((b, a), (d, c))
+        )
+        end_month = _MONTHS[month_2 or month_1]
+        start_month = _MONTHS[month_1 or month_2]
+        end_year = int(year_2 or year_1 or today.year)
+        start_year = int(year_1 or end_year - (start_month > end_month))
+        start = _safe_date(start_year, start_month, int(day_1))
+        end = _safe_date(end_year, end_month, int(day_2))
+        if start is not None and end is not None and start <= end:
+            return start, end
+    return None
+
+
 def _parse_dates(query: str, *, reference_date: dt.date) -> tuple[dt.date | None, dt.date | None]:
-    low = query.lower()
+    low = _plain_dates(query)
 
     # 1. Explicit ISO date range: YYYY-MM-DD to YYYY-MM-DD
     m_range = re.search(
@@ -323,14 +365,19 @@ def _parse_dates(query: str, *, reference_date: dt.date) -> tuple[dt.date | None
                 d = _safe_date(yr - 1, mon, day) or d
             return d, reference_date
 
-    # 4. Single explicit ISO date (YYYY-MM-DD or YYYY-MM-DD in query)
+    # 4. A range of named dates ("between 20 and 26 November"), before the single ones below
+    named_range = _named_range(low, reference_date)
+    if named_range is not None:
+        return named_range
+
+    # 5. Single explicit ISO date (YYYY-MM-DD or YYYY-MM-DD in query)
     m_iso = re.search(r"\b(20\d{2})-(\d{2})-(\d{2})\b", low)
     if m_iso:
         d = _safe_date(int(m_iso.group(1)), int(m_iso.group(2)), int(m_iso.group(3)))
         if d is not None:
             return d, d
 
-    # 5. Single named date ("December 7, 2026" or "7 December 2026")
+    # 6. Single named date ("December 7, 2026" or "7 December 2026")
     m_mdy = re.search(rf"\b({month_pat})\s+(\d{{1,2}})(?:,?\s+(20\d{{2}}))?\b", low)
     if m_mdy:
         mon = _MONTHS[m_mdy.group(1)]
@@ -349,7 +396,7 @@ def _parse_dates(query: str, *, reference_date: dt.date) -> tuple[dt.date | None
         if d is not None:
             return d, d
 
-    # 6. Month + explicit 4-digit year ("December 2026")
+    # 7. Month + explicit 4-digit year ("December 2026")
     m_my = re.search(rf"\b({month_pat})\s+(20\d{{2}})\b", low)
     if m_my:
         mon = _MONTHS[m_my.group(1)]
@@ -357,7 +404,7 @@ def _parse_dates(query: str, *, reference_date: dt.date) -> tuple[dt.date | None
         last_day = calendar.monthrange(yr, mon)[1]
         return dt.date(yr, mon, 1), dt.date(yr, mon, last_day)
 
-    # 7. The way people talk: "last week", "this month", "in December", "on Monday"
+    # 8. The way people talk: "last week", "this month", "in December", "on Monday"
     return _spoken_dates(low, reference_date)
 
 
@@ -385,6 +432,26 @@ def _spoken_dates(low: str, today: dt.date) -> tuple[dt.date | None, dt.date | N
     if re.search(r"\blast year\b", low):
         return dt.date(today.year - 1, 1, 1), dt.date(today.year - 1, 12, 31)
 
+    weekend = re.search(r"\b(last|past|this|the) weekend\b", low)
+    if weekend:
+        saturday = today - dt.timedelta(days=(today.weekday() - 5) % 7)
+        if weekend.group(1) == "last" and today.weekday() >= 5:
+            saturday -= dt.timedelta(days=7)
+        return saturday, min(saturday + dt.timedelta(days=1), today)
+    ago = re.search(r"\b(\d{1,2}|two|three|four|five) days ago\b", low)
+    if ago:
+        words = {"two": 2, "three": 3, "four": 4, "five": 5}
+        day = today - dt.timedelta(days=words.get(ago.group(1)) or int(ago.group(1)))
+        return day, day
+
+    part = re.search(rf"\b(early|mid|late)[ -]({'|'.join(_MONTHS)})\b(?!\s+\d)", low)
+    if part:
+        month = _MONTHS[part.group(2)]
+        year = today.year if month <= today.month else today.year - 1
+        length = calendar.monthrange(year, month)[1]
+        first, last = {"early": (1, 10), "mid": (11, 20), "late": (21, length)}[part.group(1)]
+        return dt.date(year, month, first), dt.date(year, month, last)
+
     named = re.search(rf"\b(in|during|since|throughout)\s+({'|'.join(_MONTHS)})\b(?!\s+\d)", low)
     if named:
         month = _MONTHS[named.group(2)]
@@ -409,7 +476,7 @@ def calendar_note(question: str, *, reference_date: dt.date) -> str:
 
     Empty for every other question, so that their prompts stay exactly as they were tested.
     """
-    low = question.lower()
+    low = _plain_dates(question)
     start, end = _parse_dates(question, reference_date=reference_date)
     spoken = _spoken_dates(low, reference_date) == (start, end) or _NEEDS_A_CALENDAR.search(low)
     if start is None or end is None or not spoken:

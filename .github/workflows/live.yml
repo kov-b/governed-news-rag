@@ -1,0 +1,26 @@
+name: The demo is awake
+
+# Once a day, as a visitor: does the page open, do the rules hold, does Claude answer? If not, GitHub
+# sends an e-mail. It costs one question a day, a tenth of a cent.
+on:
+  schedule:
+    - cron: "17 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The demo's Claude key runs out on this day. After it, there is nothing left to check.
+  UNTIL: "2027-02-28"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Ask as a visitor would
+        run: |
+          if [[ "$(date +%F)" > "$UNTIL" ]]; then echo "The demo has done its work."; exit 0; fi
+          python3 deploy/check.py "$(grep -oE 'https://governed-news-rag-[a-z0-9.-]+\.run\.app' README.md | head -1)"

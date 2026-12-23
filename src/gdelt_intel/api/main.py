@@ -20,6 +20,7 @@ import redis.asyncio as aioredis
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.types import Receive, Scope, Send
 
 from gdelt_intel.agent.checkpoint import (
@@ -830,7 +831,8 @@ def create_app(
 
     if cfg.app_env in ("local", "demo"):
         app.include_router(demo_routes(cfg, ui_path))
-        app.mount("/static", Assets(directory=(ui_path or PAGE).with_name("static")))
+        assets = Assets(directory=(ui_path or PAGE).with_name("static"))
+        app.mount("/static", GZipMiddleware(assets, minimum_size=1000))
     if not hosted:
         # Both write to the database, and feedback shows one person of a company what another wrote.
         app.include_router(admin_router)

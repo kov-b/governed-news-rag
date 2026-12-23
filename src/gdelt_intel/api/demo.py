@@ -87,7 +87,8 @@ def demo_routes(cfg: Settings, ui_path: Path | None = None) -> APIRouter:
             raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Demo UI not found")
         return page(path, hosted=hosted, host=request.headers.get("host", ""))
 
-    @router.get("/", response_class=HTMLResponse)
+    # HEAD, because chats and uptime checks ask for it before they show or trust a link
+    @router.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
     @router.get("/ui", response_class=HTMLResponse)
     async def demo_page(request: Request) -> HTMLResponse:
         return show(request, index)

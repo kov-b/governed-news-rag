@@ -67,6 +67,8 @@ class SafeHeaders:
         }
         if https_only:
             self._headers["Strict-Transport-Security"] = "max-age=31536000"
+            # whoever has the link may come, but search engines needn't list it
+            self._headers["X-Robots-Tag"] = "noindex"
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         async def send_with_headers(message: Message) -> None:

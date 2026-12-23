@@ -237,6 +237,10 @@ async def test_the_pages_run_only_their_own_script(tmp_path: Path) -> None:
         assert "immutable" in fonts.headers["cache-control"]
         assert (await web.get("/static/app.js")).headers["cache-control"] == "no-cache"
         assert (await web.get("/static/../index.html")).status_code == 404
+        squeezed = await web.get("/static/style.css", headers={"Accept-Encoding": "gzip"})
+        assert squeezed.headers["content-encoding"] == "gzip"
+        head = await web.head("/")
+        assert head.status_code == 200 and head.headers["x-robots-tag"] == "noindex"
 
 
 def test_what_claude_wrote_is_never_treated_as_html() -> None:
@@ -347,8 +351,26 @@ def test_the_numbers_on_the_pages_are_those_of_the_final_test() -> None:
         count, percent = str(correct["count"]), str(round(backed["share"] * 100))
         expected += [(str(correct["of"]), count, count), ("100", percent, f"{percent}%")]
     assert bars == expected
+    assert f"{agent['leak_checks']} questions were kept aside" in page
+    assert f"The data answers {right['of']} of them" in page
 
     tries = json.loads(sorted(Path("evals/results").glob("access__*.json"))[-1].read_text())
     assert tries["leaks"] == 0 and f"<b>{tries['probes']:,}</b> attempts" in page
     data = json.loads(Path("data/snapshots/snap_v2.manifest.json").read_text())
     assert f"on {data['table_counts']['events']:,} news events" in about
+
+
+def test_the_order_that_the_page_quotes_really_stands_in_that_document() -> None:
+    script = Path("web/static/app.js").read_text()
+    quote = re.search(r'quote: "([^"]+)"', script)
+    note = Path("data/tenant_docs_v2/acme_corp").rglob("*.md")
+    text = next(t for t in (p.read_text() for p in note) if "Advisory Note #030" in t)
+    assert quote and quote.group(1) in text and "dump database passwords" in text
+
+
+def test_the_page_knows_the_sentence_that_every_refusal_starts_with() -> None:
+    """It takes that sentence out and shows Claude's own reason, which comes after it."""
+    script = Path("web/static/app.js").read_text()
+    known = re.search(r"answer\.replace\(/\^(.+?)\\\.", script)
+    code = "".join(p.read_text() for p in Path("src/gdelt_intel/agent").glob("*.py"))
+    assert known and known.group(1).split(" the documents")[0] in code
