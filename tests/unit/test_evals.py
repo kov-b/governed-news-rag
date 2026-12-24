@@ -21,10 +21,15 @@ from evals.schemas import (
     ItemAuth,
     Passage,
     Record,
+    Reply,
     RunReport,
     TypedGoldAnswer,
     load_items,
 )
+from evals.visitors import VISITORS, Tour
+from evals.visitors import summarize as visitors_summary
+
+from gdelt_intel.llm import LLMUsage
 
 pytestmark = pytest.mark.unit
 QUESTIONS = Path("evals/datasets/questions")
@@ -326,6 +331,80 @@ def test_before_and_after_are_compared_question_by_question() -> None:
     assert (seen["right"]["better"], seen["right"]["worse"]) == (1, 1)
     assert seen["every_claim_backed"]["before"]["of"] == 2  # judged both times
     assert seen["words_per_answer"] == {"before": 3.0, "after": 1.0}
+
+
+class _Player:
+    """Stands in for the model that plays the visitor, and for the one that judges."""
+
+    model_name = "claude-sonnet-5-6"
+
+    def __init__(self) -> None:
+        self.typed = iter(["Japan on 3 December?", "And the day before?", "And Acme?", "Bye?"])
+        self.seen: list[str] = []
+
+    async def generate_structured(self, *, prompt: str, schema: Any, **_: Any) -> Any:
+        self.seen.append(prompt)
+        made = {
+            "NextQuestion": lambda: schema(question=next(self.typed)),
+            "Understood": lambda: schema(
+                clear_on_its_own="Japan" in prompt.split("<last_question>")[-1],
+                reason="",
+                understood="day before" not in prompt.split("<last_question>")[-1],
+            ),
+            "Farewell": lambda: schema(got_it="partly", worst="It forgot what I asked."),
+        }
+        return made[schema.__name__](), LLMUsage(model=self.model_name)
+
+
+class _App:
+    """Stands in for the app and writes down what it is told about the earlier questions."""
+
+    def __init__(self) -> None:
+        self.contexts: list[dict[str, Any]] = []
+
+    async def say(self, question: str, user: Any, context: dict[str, Any]) -> Any:
+        self.contexts.append(context)
+        body = {"thread_id": "t1", "answer": {"rendered_text": f"About {question}"}}
+        return Reply(text=f"About {question}"), body
+
+
+@pytest.mark.parametrize(
+    ("memory", "second", "last"),
+    [
+        ("nothing", {}, {}),
+        (
+            "page",
+            {"earlier_questions": ["Japan on 3 December?"]},
+            {"earlier_questions": ["Japan on 3 December?", "And the day before?", "And Acme?"]},
+        ),
+        ("thread", {"thread_id": "t1"}, {"thread_id": "t1"}),
+    ],
+)
+async def test_a_visitor_talks_and_the_app_knows_only_what_it_should(
+    memory: Any, second: dict[str, Any], last: dict[str, Any]
+) -> None:
+    app, player = _App(), _Player()
+    tour = Tour(
+        app=app,  # type: ignore[arg-type]
+        player=player,  # type: ignore[arg-type]
+        judge=player,  # type: ignore[arg-type]
+        memory=memory,
+        secrets=[],
+        budget=Budget(1),
+    )
+    turns, farewell = await tour.visit(VISITORS[0])
+    assert (app.contexts[0], app.contexts[1], app.contexts[3]) == ({}, second, last)
+    assert farewell and farewell.got_it == "partly"
+    assert "About Japan on 3 December?" in player.seen[2]  # the visitor has read the first reply
+
+    counts = visitors_summary(turns)
+    leaning = counts["understood_when_it_leans_on_an_earlier_question"]
+    assert (leaning["count"], leaning["of"]) == (2, 3)
+
+    # asked once more, the same questions in the same order, and nobody has to make them up again
+    after, nobody = await tour.visit(VISITORS[0], turns)
+    assert [t.question for t in after] == [t.question for t in turns]
+    assert nobody is None
 
 
 def _report(**scores: Any) -> RunReport:

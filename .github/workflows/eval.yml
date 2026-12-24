@@ -28,8 +28,13 @@ on:
         description: "Off: Claude is told to connect documents with events, as in the final test"
         type: boolean
         default: true
+      visitors:
+        description: "Instead: simulated visitors. What does the app know of their earlier questions?"
+        type: choice
+        options: ["no visitors", nothing, page, thread]
+        default: "no visitors"
       again:
-        description: "No new answers: only judge the saved ones of this run again, by its name"
+        description: "A saved run, by its name: judge its answers again, or let its visitors ask the same again"
         default: ""
 
 concurrency:
@@ -48,6 +53,7 @@ jobs:
       SPLIT: ${{ inputs.split }}
       MAX_USD: ${{ inputs.max_usd }}
       AGAIN: ${{ inputs.again }}
+      VISITORS: ${{ inputs.visitors }}
       SYSTEMS: ${{ inputs.systems }}
       QUESTIONS: evals/datasets/${{ inputs.questions }}
       ONLY: ${{ inputs.only }}
@@ -90,7 +96,10 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          if [[ -n "${AGAIN}" ]]; then
+          if [[ "${VISITORS}" != "no visitors" ]]; then
+            uv run python -m evals.visitors --memory "${VISITORS}" --max-usd "${MAX_USD}" \
+              ${AGAIN:+--again "${AGAIN}"} --summary "${GITHUB_STEP_SUMMARY}"
+          elif [[ -n "${AGAIN}" ]]; then
             uv run python -m evals.judge_again "${AGAIN}" --max-usd "${MAX_USD}" --summary "${GITHUB_STEP_SUMMARY}"
           else
             uv run python -m evals.run --split "${SPLIT}" --max-usd "${MAX_USD}" --questions "${QUESTIONS}" \

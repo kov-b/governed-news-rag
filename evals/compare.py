@@ -28,9 +28,9 @@ def compare(before: Sequence[Record], after: Sequence[Record]) -> dict[str, Any]
     judged = [(a, b) for a, b in pairs if a.supported is not None and b.supported is not None]
     return {
         "questions": len(pairs),
-        "right": _then_and_now([(bool(a.correct), bool(b.correct)) for a, b in pairs]),
-        "answered": _then_and_now([(not a.declined, not b.declined) for a, b in pairs]),
-        "every_claim_backed": _then_and_now(
+        "right": then_and_now([(bool(a.correct), bool(b.correct)) for a, b in pairs]),
+        "answered": then_and_now([(not a.declined, not b.declined) for a, b in pairs]),
+        "every_claim_backed": then_and_now(
             [(bool(a.supported), bool(b.supported)) for a, b in judged]
         ),
         "words_per_answer": {
@@ -44,7 +44,8 @@ def compare(before: Sequence[Record], after: Sequence[Record]) -> dict[str, Any]
     }
 
 
-def _then_and_now(pairs: list[tuple[bool, bool]]) -> dict[str, Any]:
+def then_and_now(pairs: list[tuple[bool, bool]]) -> dict[str, Any]:
+    """Two shares, and how many questions went from wrong to right and from right to wrong."""
     before, after = [a for a, _ in pairs], [b for _, b in pairs]
     return {
         "before": share(before),

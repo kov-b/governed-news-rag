@@ -106,20 +106,25 @@ class Agent:
 
     async def ask(self, item: GoldenItem) -> Reply:
         user = as_user(item.auth, item.qid)
-        headers = {"Authorization": f"Bearer {self._token_for(user)}"}
-        thread: dict[str, str] = {}
+        thread: dict[str, Any] = {}
         for turn in item.prior_turns:
-            body = await self._post(turn.question, headers, thread)
+            body = await self._post(turn.question, user, thread)
             thread = {"thread_id": body["thread_id"]}
+        reply, _ = await self.say(item.question, user, thread)
+        return reply
 
+    async def say(
+        self, question: str, user: RequestAuthContext, context: dict[str, Any]
+    ) -> tuple[Reply, dict[str, Any]]:
+        """One question, with whatever ties it to the earlier ones. Also returns what came back."""
         started = time.perf_counter()
-        body = await self._post(item.question, headers, thread)
+        body = await self._post(question, user, context)
         seconds = round(time.perf_counter() - started, 3)
 
         spent = body["budgets"]
         reason = str(body.get("abstain_reason") or body.get("abstain_reason_type") or "")
         broken = next((b for b in _BROKEN if b in reason), "")
-        return Reply(
+        reply = Reply(
             text="" if body["abstained"] else str(body["answer"].get("rendered_text", "")),
             declined=bool(body["abstained"]) and not broken,
             decline_reason=reason[:200],
@@ -132,12 +137,14 @@ class Agent:
             cost_usd=float(spent.get("cost_usd", 0.0)),
             seconds=seconds,
         )
+        return reply, body
 
     async def _post(
-        self, question: str, headers: dict[str, str], thread: dict[str, str]
+        self, question: str, user: RequestAuthContext, context: dict[str, Any]
     ) -> dict[str, Any]:
+        headers = {"Authorization": f"Bearer {self._token_for(user)}"}
         resp = await self._http.post(
-            "/query", json={"question": question, **thread}, headers=headers
+            "/query", json={"question": question, **context}, headers=headers
         )
         if resp.status_code != 200:
             raise RuntimeError(f"/query returned {resp.status_code}: {resp.text[:200]}")
