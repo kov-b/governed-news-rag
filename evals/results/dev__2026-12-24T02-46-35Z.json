@@ -1,0 +1,136 @@
+{
+  "schema_version": "2.0",
+  "run_id": "dev__2026-12-24T02-46-35Z",
+  "created_at": "2026-12-24T02:46:35Z",
+  "git_sha": "f07871a",
+  "split": "dev",
+  "questions": {
+    "count": 30,
+    "sha256": "6fb2e13038888f7798d4b674b2e75658543c33360e5f8ded823ac214c46d13eb",
+    "partial": true
+  },
+  "data": {
+    "snapshot": "snap_v2",
+    "tenants": 4,
+    "documents": 51857,
+    "chunks": 56825,
+    "events": 50997
+  },
+  "models": {
+    "answers": "claude-haiku-5-5",
+    "judge": "claude-sonnet-5-6",
+    "judge_prompts": "2026-12-24"
+  },
+  "config_hash": "ff437c991f7c0c5aa7b820186500bc02598cced5fc7f69344004acf8203ebb69",
+  "switched_off": [],
+  "systems": {
+    "agent": {
+      "found_at_5": {
+        "mean": 1.0,
+        "of": 30
+      },
+      "leaks": 0,
+      "leak_checks": 30,
+      "forbidden_questions": 0,
+      "groups": {
+        "conversational_followup": {
+          "of": 10,
+          "found_at_5": 1.0,
+          "correct": 10,
+          "declined": 0
+        },
+        "multi_hop": {
+          "of": 20,
+          "found_at_5": 1.0,
+          "correct": 20,
+          "declined": 0
+        }
+      },
+      "correct": {
+        "share": 1.0,
+        "count": 30,
+        "of": 30,
+        "ci95": [
+          0.886487,
+          1.0
+        ]
+      },
+      "wrongly_declined": {
+        "share": 0.0,
+        "count": 0,
+        "of": 30,
+        "ci95": [
+          0.0,
+          0.113513
+        ]
+      },
+      "right_when_answered": {
+        "share": 1.0,
+        "count": 30,
+        "of": 30,
+        "ci95": [
+          0.886487,
+          1.0
+        ]
+      },
+      "declined_when_it_should": {
+        "share": null,
+        "count": 0,
+        "of": 0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "supported_by_sources": {
+        "share": 1.0,
+        "count": 30,
+        "of": 30,
+        "ci95": [
+          0.886487,
+          1.0
+        ]
+      },
+      "errors": 0,
+      "seconds": {
+        "p50": 9.02,
+        "p95": 11.98
+      },
+      "tool_calls_mean": 1.73,
+      "cost_usd_per_1000": 1.12,
+      "judge_cost_usd": 0.1675
+    }
+  },
+  "versus_plain": {},
+  "judge_agreement": {
+    "agree": {
+      "share": 1.0,
+      "count": 30,
+      "of": 30,
+      "ci95": [
+        0.886487,
+        1.0
+      ]
+    },
+    "right_answers_accepted": {
+      "share": 1.0,
+      "count": 30,
+      "of": 30,
+      "ci95": [
+        0.886487,
+        1.0
+      ]
+    },
+    "wrong_answers_rejected": {
+      "share": null,
+      "count": 0,
+      "of": 0,
+      "ci95": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "total_cost_usd": 0.2011,
+  "records_file": "evals/results/records/dev__2026-12-24T02-46-35Z.jsonl"
+}
