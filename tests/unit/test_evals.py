@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 from evals.access import Secret, find_leaks, load_secrets
+from evals.compare import compare as compare_runs
 from evals.grading import find_dates, grade_exactly
 from evals.judge_again import Verdict, compare
 from evals.metrics import found_at_k
@@ -304,6 +305,27 @@ def test_the_new_questions_share_no_record_and_no_event_with_the_old_ones() -> N
     pairs = [item for item in new if item.category == "multi_hop"]
     assert (len(new), len(pairs)) == (120, 80)
     assert sum(item.notes == "same day" for item in pairs) == 70  # where a link is most tempting
+
+
+def test_before_and_after_are_compared_question_by_question() -> None:
+    """Two shares can be the same while other questions went wrong."""
+    before = [
+        _record("1", correct=True, supported=True, answer="one two"),
+        _record("2", correct=False, supported=False, answer="one two three four"),
+        _record("3", correct=True, supported=None, answer="one two three"),
+        _record("only before", correct=True, supported=True),
+    ]
+    after = [
+        _record("1", correct=False, supported=False, answer="one"),
+        _record("2", correct=True, supported=True, answer="one"),
+        _record("3", correct=True, supported=True, answer="one"),
+    ]
+    seen = compare_runs(before, after)
+    assert seen["questions"] == 3
+    assert seen["right"]["before"]["count"] == seen["right"]["after"]["count"] == 2
+    assert (seen["right"]["better"], seen["right"]["worse"]) == (1, 1)
+    assert seen["every_claim_backed"]["before"]["of"] == 2  # judged both times
+    assert seen["words_per_answer"] == {"before": 3.0, "after": 1.0}
 
 
 def _report(**scores: Any) -> RunReport:
