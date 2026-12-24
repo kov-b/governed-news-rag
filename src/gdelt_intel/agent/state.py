@@ -72,11 +72,44 @@ class ReformulatedQuery(BaseModel):
     date_to: str | None = None
 
 
+_UUID = r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
+_HOP = r"hop_\d+"
+_HOPS = rf"{_HOP}(?:\s*(?:,|and|or|/)\s*{_HOP})*"
+#: Our names for the halves of a question, and IDs. Claude needs them, a reader doesn't. Every one
+#: of these stood in a saved answer. "Hops" alone stays: it is also a plant that makes the news.
+_INTERNAL_NAMES = (
+    (rf"\s*\(\s*{_HOPS}\s*\)", ""),
+    (
+        rf"\s+in\s+{_HOP}(?:\s+(?:document|source|record|passage)\s+{_UUID})?"
+        r"(?=\s+(?!documents|sources|records|passages)[a-z]+s\b)",
+        "",
+    ),
+    (rf"\b{_HOPS}\s+", ""),
+    (rf"\s*\b(?:(?:document|source|record|passage)\s+)?{_UUID}", ""),
+    (r"\b(two|both|these|provided|separate) hops\b", r"\1 sources"),
+    (r"\b(Combining|Connecting) the hops\b", r"\1 the sources"),
+    (r"\b(policy|event) hop\b", r"\1 source"),
+)
+
+
+def plain_words(text: str) -> str:
+    """Take our internal names out of what a visitor reads: "Combining the two hops, ..."."""
+    plain = text
+    for pattern, instead in _INTERNAL_NAMES:
+        plain = re.sub(pattern, instead, plain)
+    plain = plain.strip()
+    if text.startswith("hop_"):
+        plain = plain[:1].upper() + plain[1:]
+    return plain or text
+
+
 class CitedSentence(BaseModel):
     """Single factual sentence bound to retrieved source chunk UUIDs."""
 
     text: str = Field(min_length=1)
     source_ids: list[str] = Field(default_factory=list)
+
+    _plain = field_validator("text")(plain_words)
 
 
 class TimelineEntry(BaseModel):
@@ -85,6 +118,8 @@ class TimelineEntry(BaseModel):
     date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
     text: str = Field(min_length=1)
     source_ids: list[str] = Field(default_factory=list)
+
+    _plain = field_validator("text")(plain_words)
 
 
 #: Brackets after the last full stop, with a square or curly one among them.
@@ -101,9 +136,9 @@ class CitationResponse(BaseModel):
 
     @field_validator("abstain_reason")
     @classmethod
-    def _ends_with_its_last_sentence(cls, reason: str | None) -> str | None:
+    def _for_readers(cls, reason: str | None) -> str | None:
         """Now and then a stray "](}" follows the last full stop. Visitors read this text."""
-        return _STRAY_END.sub("", reason) if reason else reason
+        return _STRAY_END.sub("", plain_words(reason)) if reason else reason
 
 
 @dataclass

@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from gdelt_intel.agent.guardrails import point_at_the_right_part, verify_citations
 from gdelt_intel.agent.nodes import (
     _SYSTEM_MULTIHOP_ANSWER,
     _ingest_tool_results,
@@ -458,3 +459,91 @@ async def test_a_question_about_one_named_event_is_never_a_list(tmp_path: Path) 
 )
 def test_a_reason_ends_with_its_last_sentence(written: str, read: str) -> None:
     assert CitationResponse(abstained=True, abstain_reason=written).abstain_reason == read
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("written", "read"),
+    [
+        (
+            "Combining the two hops, the ceiling is 531.",
+            "Combining the two sources, the ceiling is 531.",
+        ),
+        ("The hop_1 memo sets 435 hours.", "The memo sets 435 hours."),
+        ("hop_1 memo (BTB-2051) sets 330.1.", "Memo (BTB-2051) sets 330.1."),
+        ("The plan (hop_1) names no event.", "The plan names no event."),
+        ("None of the hop_1 or hop_2 documents mention it.", "None of the documents mention it."),
+        ("The annex in hop_2 mandates 289.4 USD.", "The annex mandates 289.4 USD."),
+        (
+            "The annex in hop_1 document 20ff7217-882c-5d0d-ac85-3cf3dde3d450 states 330.1.",
+            "The annex states 330.1.",
+        ),
+        (
+            "The policy hop and the event hop agree.",
+            "The policy source and the event source agree.",
+        ),
+        # nothing of ours in these
+        ("German farmers sold fewer hops this year.", "German farmers sold fewer hops this year."),
+        ("cls_6bdc69069d508deb has 8 mentions.", "cls_6bdc69069d508deb has 8 mentions."),
+    ],
+)
+def test_our_internal_names_never_reach_a_reader(written: str, read: str) -> None:
+    said = CitationResponse(sentences=[CitedSentence(text=written)], abstain_reason=written)
+    assert said.sentences[0].text == said.abstain_reason == read
+
+
+def _parts() -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
+    meta = {"title": "Escalation memo (ACM-2013)", "event_date": "2026-11-20"}
+    passages = {
+        "intro": {"doc_id": "memo", **meta},
+        "annex": {"doc_id": "memo", **meta},
+        "other": {"doc_id": "elsewhere", "title": "Another memo (ACM-2099)", "event_date": None},
+    }
+    texts = {
+        "intro": "On 2026-12-07 a dependency was flagged. It concerns 4,200 units.",
+        "annex": "Record ACM-2013 sets a reserve ceiling of 423.7 USD, effective 2026-11-26.",
+        "other": "Record ACM-2099 sets a reserve ceiling of 88.5 USD.",
+    }
+    return passages, texts
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("sentence", "named", "right"),
+    [
+        # as a person found it: the right document, the wrong part of it
+        ("ACM-2013 sets 423.7 USD, effective 2026-11-26.", ["intro"], ["annex"]),
+        # both parts are needed
+        ("It concerns 4,200 units, and the ceiling is 423.7 USD.", ["intro"], ["intro", "annex"]),
+        ("ACM-2013 sets 423.7 USD.", ["annex"], ["annex"]),  # right already
+        ("A dependency was flagged.", ["intro"], ["intro"]),  # nothing to look up
+        ("The memo was written in 2026.", ["intro"], ["intro"]),  # a year says too little
+        # another document has the figure. Claude didn't name it, so it is not for code to add
+        ("The ceiling is 88.5 USD.", ["intro"], ["intro"]),
+        ("The ceiling is 999.9 USD.", ["intro"], ["intro"]),  # it stands nowhere
+    ],
+)
+def test_a_source_points_at_the_part_that_has_the_figure(
+    sentence: str, named: list[str], right: list[str]
+) -> None:
+    passages, texts = _parts()
+    assert point_at_the_right_part(sentence, named, passages, texts) == right
+
+
+@pytest.mark.unit
+def test_the_pointer_never_moves_to_what_the_person_may_not_read() -> None:
+    passages, texts = _parts()
+    found = [
+        {"chunk_id": key, "tenant_id": "acme_corp", "access_role": "analyst", **meta}
+        for key, meta in passages.items()
+    ]
+    found[1]["access_role"] = "restricted"  # the part that has the figure
+    said = CitationResponse(
+        sentences=[CitedSentence(text="ACM-2013 sets 423.7 USD.", source_ids=["intro"])]
+    )
+    for role, cited in (("analyst", "intro"), ("restricted", "annex")):
+        asker = RequestAuthContext(tenant_id="acme_corp", role=role, user_id="u")
+        checked = verify_citations(said, found, asker, texts=texts)
+        assert [c["chunk_id"] for c in checked.citations] == [cited], role
+        assert checked.moved_sources == int(role == "restricted")
+        assert checked.rendered_text == "ACM-2013 sets 423.7 USD. [1]"

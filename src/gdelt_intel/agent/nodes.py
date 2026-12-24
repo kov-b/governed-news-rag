@@ -1718,12 +1718,14 @@ async def verify_citations_node(state: AgentState, config: RunnableConfig) -> di
         max_date_lag_days=deps.settings.timeline_date_lag_days,
         drop_policy=deps.settings.citation_drop_policy,
         question=str(state.get("question", "")),
+        texts=deps.text_cache,
     )
 
     flags = dict(state.get("flags") or {})
     flags["dropped_sentences"] = verified.dropped_sentence_count
     flags["dropped_timeline_entries"] = verified.dropped_timeline_entries
     flags["rejected_source_ids"] = verified.rejected_source_ids
+    flags["moved_sources"] = verified.moved_sources
     flags["citation_support_ratio"] = verified.citation_support_ratio
     if verified.abstained and verified.abstain_reason_type:
         flags["abstain_reason_type"] = verified.abstain_reason_type

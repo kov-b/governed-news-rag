@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any, Literal
@@ -87,6 +89,68 @@ class VerifiedCitationResult:
     dropped_sentence_count: int = 0
     dropped_timeline_entries: int = 0
     rejected_source_ids: list[str] = field(default_factory=list)
+    moved_sources: int = 0
+
+
+#: What can be looked up word for word: record numbers, dates, and figures of three digits or more.
+#: A year alone says too little, and a small number stands in too many places.
+_FACT = re.compile(
+    r"\b[A-Z]{3}-\d{4}\b|\b\d{4}-\d{2}-\d{2}\b|\b\d[\d,]*\.\d+\b"
+    r"|\b(?!(?:19|20)\d\d\b)\d[\d,]{2,}\b"
+)
+
+
+def facts_in(text: str) -> set[str]:
+    """The record numbers, dates and figures of a text."""
+    return {fact.replace(",", "") for fact in _FACT.findall(text)}
+
+
+def facts_held(meta: Mapping[str, Any], text: str) -> set[str]:
+    """The facts a reader finds in a passage: in its title, its date or its words."""
+    return facts_in(f"{meta.get('title', '')} {meta.get('event_date') or ''} {text}")
+
+
+def point_at_the_right_part(
+    sentence: str,
+    source_ids: list[str],
+    passages: Mapping[str, Mapping[str, Any]],
+    texts: Mapping[str, str],
+) -> list[str]:
+    """Claude names the right document, but now and then the wrong part of it.
+
+    A person who checked answers by hand found five faulty ones from this app. In all five the
+    figure stood in another part of the same document, which Claude had been given as well. The
+    sentence stays as it is. Only the pointer moves, within a document that was named already, and
+    only for a fact that the named parts don't hold.
+    """
+    claimed = facts_in(sentence)
+    held = {sid: claimed & facts_held(m, texts.get(sid, "")) for sid, m in passages.items()}
+    ids = list(source_ids)
+    for fact in sorted(claimed):
+        if any(fact in held[sid] for sid in ids):
+            continue
+        named = {passages[sid].get("doc_id") for sid in ids}
+        others = [
+            sid
+            for sid, meta in passages.items()
+            if sid not in ids and meta.get("doc_id") in named and fact in held[sid]
+        ]
+        if not others:
+            continue
+        best = max(others, key=lambda sid: len(held[sid]))
+        # It takes the place of a part that adds nothing to it. Any other part stays beside it.
+        spare = [
+            sid
+            for sid in ids
+            if passages[sid].get("doc_id") == passages[best].get("doc_id")
+            and held[sid] <= held[best]
+        ]
+        if spare:
+            ids[ids.index(spare[0])] = best
+            ids = [sid for sid in ids if sid not in spare]
+        else:
+            ids.append(best)
+    return ids
 
 
 def is_chunk_authorized(meta: dict[str, Any], auth_ctx: RequestAuthContext) -> bool:
@@ -283,12 +347,15 @@ def verify_citations(
     max_date_lag_days: int = GDELT_TIMELINE_LAG_DAYS_DEFAULT,
     drop_policy: Literal["keep_supported", "legacy_ratio"] = "keep_supported",
     question: str = "",
+    texts: Mapping[str, str] | None = None,
 ) -> VerifiedCitationResult:
     """Enforce deterministic ID-based citation grounding against authorized retrieved chunks.
 
     Every sentence must retain at least one `source_id` that exists in `retrieved_meta` and passes
     `is_chunk_authorized`. For timeline runs, every `TimelineEntry` must additionally match its
     cited chunk `event_date` within `±max_date_lag_days` and entries are sorted chronologically.
+    With `texts`, what the passages say, a sentence's figures must stand in the parts it names, or
+    the pointer moves to the part that has them.
     """
     del question
     if response.abstained:
@@ -321,6 +388,7 @@ def verify_citations(
 
     kept: list[CitedSentence] = []
     dropped = 0
+    moved = 0
     rejected_ids: list[str] = []
 
     for sentence in response.sentences:
@@ -339,6 +407,10 @@ def verify_citations(
         if not valid_ids:
             dropped += 1
             continue
+        if texts is not None:
+            right_ids = point_at_the_right_part(text, valid_ids, authorized_by_id, texts)
+            moved += right_ids != valid_ids
+            valid_ids = right_ids
         kept.append(CitedSentence(text=text, source_ids=valid_ids))
 
     total = len(response.sentences)
@@ -388,4 +460,5 @@ def verify_citations(
         citation_support_ratio=support_ratio,
         dropped_sentence_count=dropped,
         rejected_source_ids=rejected_ids,
+        moved_sources=moved,
     )
