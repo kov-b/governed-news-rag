@@ -504,8 +504,6 @@ def against(before: Sequence[Turn], after: Sequence[Turn]) -> dict[str, Any]:
         "every_claim_backed": then_and_now(
             [(bool(a.supported), bool(b.supported)) for a, b in judged]
         ),
-            [(bool(a.supported), bool(b.supported)) for a, b in judged]
-        ),
         "understood": then_and_now([(a.understood, b.understood) for a, b in pairs]),
         "leaning_on_an_earlier_question": then_and_now(
             [(a.understood, b.understood) for a, b in leaning]
