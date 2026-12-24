@@ -199,6 +199,10 @@ Practice questions, 111 with an answer in the data. They were used to find fault
 |---|---:|
 | First run on Claude | 96<!--[src:evals/results/dev__2026-12-22T21-43-29Z.json#systems.agent.correct.count]--> |
 | Second run, after one fix | 106<!--[src:evals/results/dev__2026-12-22T22-19-41Z.json#systems.agent.correct.count]--> |
+| On 24 December, after everything on this page | 111<!--[src:evals/results/dev__2026-12-24T06-09-01Z.json#systems.agent.correct.count]--> |
+
+**The last run shows that the changes broke nothing.** It is no new test, because these questions were known. The app also declined all
+25<!--[src:evals/results/dev__2026-12-24T06-09-01Z.json#systems.agent.declined_when_it_should.count]--> of the 25<!--[src:evals/results/dev__2026-12-24T06-09-01Z.json#systems.agent.declined_when_it_should.of]--> questions without an answer and showed nothing forbidden. Only answers that code can grade were graded.
 
 **The fix.** Asked how many events of a kind there were, Claude had the right number and wouldn't vouch for it, because the tool never
 said which country and kind it had counted. It was right to be careful, and the tool was at fault. Now the tool gives its filters, and
