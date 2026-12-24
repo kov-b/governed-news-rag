@@ -12,9 +12,11 @@ from typing import Any
 import psycopg
 import pytest
 import pytest_asyncio
+from evals.systems import passage_reader
 
 from gdelt_intel.auth.context import RequestAuthContext, Role
 from gdelt_intel.config import Settings
+from gdelt_intel.db.pool import DatabasePools
 from gdelt_intel.ingestion.chunker import TextChunk
 from gdelt_intel.ingestion.loaders import DocumentRecord, upsert_documents_and_chunks
 from gdelt_intel.mcp_server.tools import QueryEventMetricsInput, execute_query_event_metrics
@@ -228,3 +230,33 @@ async def test_a_few_events_are_all_listed_in_order_of_date() -> None:
 async def test_a_long_list_is_not_given_in_part() -> None:
     counted = await _count_with_cards(21)
     assert counted["total_events"] == 21 and counted["events"] == []
+
+
+async def test_the_judge_is_told_all_that_the_search_tells_claude(
+    connection: psycopg.AsyncConnection[Any],
+) -> None:
+    """Otherwise it calls true remarks such as "this note belongs to Acme" unsupported. In the final
+    test that made the setups that say more look worse than they are."""
+    hits, _ = await hybrid_retrieve(
+        connection,
+        query="TST-9999",
+        embedder=OneDirectionEmbedder(),
+        auth_ctx=RequestAuthContext(tenant_id="acme_corp", role="restricted", user_id="t"),
+        top_k=1,
+    )
+    pools = DatabasePools(Settings())
+    await pools.open()
+    try:
+        read = passage_reader(pools)
+        found = [{"chunk_id": str(hits[0].chunk_id), "tenant_id": "acme_corp"}]
+        may, may_not = [
+            await read(found, RequestAuthContext(tenant_id=t, role="restricted", user_id="t"))
+            for t in ("acme_corp", "beta_bank")
+        ]
+    finally:
+        await pools.close()
+    told = may[0].about
+    for part in ("(TST-9999)", "2031-05-01", "DE", "tenant_doc", "acme_corp", "restricted"):
+        assert part in told, part
+    assert "test://exact/TST-9999" in told
+    assert may_not[0].text == may_not[0].about == ""  # and the judge gets no way around the rules

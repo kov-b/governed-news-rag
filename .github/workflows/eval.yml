@@ -13,6 +13,9 @@ on:
       max_usd:
         description: "Stop above this many dollars"
         default: "6"
+      again:
+        description: "No new answers: only judge the saved ones of this run again, by its name"
+        default: ""
 
 concurrency:
   group: eval-on-claude
@@ -29,6 +32,7 @@ jobs:
     env:
       SPLIT: ${{ inputs.split }}
       MAX_USD: ${{ inputs.max_usd }}
+      AGAIN: ${{ inputs.again }}
       LLM_MODEL: claude-haiku-5-5
       JUDGE_MODEL: claude-sonnet-5-6
     steps:
@@ -66,9 +70,12 @@ jobs:
       - name: Ask, grade, compare
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: >-
-          uv run python -m evals.run --split "${SPLIT}" --max-usd "${MAX_USD}"
-          --summary "${GITHUB_STEP_SUMMARY}"
+        run: |
+          if [[ -n "${AGAIN}" ]]; then
+            uv run python -m evals.judge_again "${AGAIN}" --max-usd "${MAX_USD}" --summary "${GITHUB_STEP_SUMMARY}"
+          else
+            uv run python -m evals.run --split "${SPLIT}" --max-usd "${MAX_USD}" --summary "${GITHUB_STEP_SUMMARY}"
+          fi
 
       - name: Save the results on their own branch, whatever they say
         if: ${{ !cancelled() }}

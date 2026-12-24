@@ -443,3 +443,18 @@ async def test_a_question_about_one_named_event_is_never_a_list(tmp_path: Path) 
             {"question": question, "budgets": {}, "flags": {}}, {"configurable": {"deps": deps}}
         )
         assert out["intent"]["task"] == task
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("written", "read"),
+    [
+        ("Nothing about ACM-2066 or Busan.](}", "Nothing about ACM-2066 or Busan."),  # as it came
+        ("Nothing about Busan. ]", "Nothing about Busan."),
+        ("There is one record (see ACM-2048.)", "There is one record (see ACM-2048.)"),
+        ("It says [marker removed].", "It says [marker removed]."),
+        ("No full stop [here]", "No full stop [here]"),
+    ],
+)
+def test_a_reason_ends_with_its_last_sentence(written: str, read: str) -> None:
+    assert CitationResponse(abstained=True, abstain_reason=written).abstain_reason == read

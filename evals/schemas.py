@@ -106,8 +106,10 @@ class Passage(BaseModel):
     tenant_id: str
     access_role: str
     text: str = ""
-    #: Title, date and country. The systems see them with the text, so the judge must too: without
-    #: them it called every answer that named its document unsupported (second practice run).
+    #: Title, date, owner, link and so on. The systems see them with the text, so must the judge.
+    #: Without title and date it called every answer that named its document unsupported (second
+    #: practice run). Without the rest it did the same to true remarks such as "a Beta Bank note",
+    #: which nobody noticed until after the final test.
     about: str = ""
 
 

@@ -331,7 +331,11 @@ async def _read_rows(
                 SELECT c.chunk_id::text, c.doc_id::text, d.tenant_id, d.access_role, c.text,
                        concat_ws(', ', 'Title: ' || NULLIF(c.title, ''),
                                  'date: ' || c.event_date::text,
-                                 'country: ' || TRIM(c.country_iso2))
+                                 'country: ' || TRIM(c.country_iso2),
+                                 'source type: ' || d.source_type,
+                                 'tenant: ' || d.tenant_id,
+                                 'access role: ' || d.access_role,
+                                 'link: ' || NULLIF(d.source_uri, ''))
                 FROM chunks c
                 JOIN documents d ON d.doc_id = c.doc_id AND d.deleted_at IS NULL
                 WHERE c.chunk_id = ANY(%s::uuid[])

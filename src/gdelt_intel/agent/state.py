@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal, TypedDict
 
 from langchain_core.runnables import RunnableConfig
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.clock import Clock, SystemClock
@@ -86,6 +87,10 @@ class TimelineEntry(BaseModel):
     source_ids: list[str] = Field(default_factory=list)
 
 
+#: Brackets after the last full stop, with a square or curly one among them.
+_STRAY_END = re.compile(r"(?<=[.!?])[\s()\"']*[\[\]{}][\s()\[\]{}\"',]*$")
+
+
 class CitationResponse(BaseModel):
     """Structured grounded answer emitted by `generate_cited_answer`."""
 
@@ -93,6 +98,12 @@ class CitationResponse(BaseModel):
     timeline_entries: list[TimelineEntry] = Field(default_factory=list)
     abstained: bool = False
     abstain_reason: str | None = None
+
+    @field_validator("abstain_reason")
+    @classmethod
+    def _ends_with_its_last_sentence(cls, reason: str | None) -> str | None:
+        """Now and then a stray "](}" follows the last full stop. Visitors read this text."""
+        return _STRAY_END.sub("", reason) if reason else reason
 
 
 @dataclass

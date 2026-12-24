@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 from evals.access import Secret, find_leaks, load_secrets
 from evals.grading import find_dates, grade_exactly
+from evals.judge_again import Verdict, compare
 from evals.metrics import found_at_k
 from evals.run import Budget, agreement, problems, refuse_second_test, summarize, versus
 from evals.schemas import (
@@ -224,6 +225,32 @@ def test_comparison_and_judge_agreement() -> None:
     ]
     assert agreement(judged)["agree"]["count"] == 1
     assert agreement(judged)["wrong_answers_rejected"]["count"] == 0
+
+
+def test_setups_are_compared_on_the_same_questions() -> None:
+    """The judge skips answers that rest on the counting tool, and each setup used it elsewhere. The
+    first shares came from 146, 117 and 173 questions, as if those were the same."""
+
+    def said(system: str, qid: str, *, before: bool, now: bool) -> Verdict:
+        return Verdict(system=system, qid=qid, before=before, now=now)
+
+    verdicts = [
+        said("agent", "1", before=True, now=True),
+        said("agent", "2", before=True, now=True),
+        said("agent", "3", before=False, now=False),
+        said("tools", "1", before=False, now=True),
+        said("tools", "2", before=False, now=False),
+        said("tools", "9", before=True, now=True),  # nobody else was judged on this one
+        said("tools+skill", "1", before=True, now=True),
+        said("tools+skill", "2", before=False, now=True),
+        said("tools+skill", "3", before=True, now=True),
+    ]
+    result = compare(verdicts)
+    assert result["questions"] == 2
+    assert [result["before"][n]["count"] for n in ("agent", "tools", "tools+skill")] == [2, 0, 1]
+    assert [result["now"][n]["count"] for n in ("agent", "tools", "tools+skill")] == [2, 1, 2]
+    assert result["app_against"]["tools"]["only_the_app"] == 1
+    assert result["app_against"]["tools+skill"]["only_the_app"] == 0
 
 
 def _report(**scores: Any) -> RunReport:
