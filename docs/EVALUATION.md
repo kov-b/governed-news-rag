@@ -97,11 +97,37 @@ found and fixed before the final test. It was only half of it.
 The answers were not touched and no question was asked twice. The correction was tried on the practice answers first. Then this one
 judgement was made again for every saved answer, once, and both verdicts are kept in [`evals/results`](../evals/results).
 
-### What the objections show
+### Checked by hand
 
-Most that remain are real, and they are of two kinds. Sometimes the right document is named, but the claim stands in another part of
-it. And this app sometimes links two facts that no source links, such as a limit and an event on the same day. Its own
-instructions ask Claude to connect documents with events. That is the next thing to change, and it needs new questions for a fair test.
+A judge that was wrong twice can't be believed without a check. On 24 December the maker of this project read 40<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.answers]--> of these answers with their
+sources, in 43<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#minutes]--> minutes. Half were from this app, half from Tools and Skill, and 19<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.rejected_by_the_judge]--> of them were answers that the judge had rejected. The page
+said neither who had written an answer nor what the judge thought of it.
+
+| | Person: all of it is in the sources | Person: something isn't |
+|---|---:|---:|
+| **Judge: all of it is** | 21<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.both_yes]--> | 0<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.only_the_person_objects]--> |
+| **Judge: something isn't** | 8<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.only_the_judge_objects]--> | 11<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.both_no]--> |
+
+- **The judge missed nothing here.** It had rejected all 11<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.rejected_by_the_person]--> answers that the person found faulty.
+- **It is stricter than the person.** It rejected 8<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.only_the_judge_objects]--> more. None of those has a figure that isn't in the sources. They are about shades of
+  meaning, and in this app all 4<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#agent.only_the_judge_objects]--> link two facts that no source links, such as a limit and an event on the same day. Such a sentence is
+  easily believed.
+- **It is a small sample,** and the person made this project. Of the answers that the judge accepts, up to one in seven could still be faulty.
+
+[Every verdict](../evals/results/handcheck__test__2026-12-24T02-08-59Z.json)
+
+### What came of it
+
+**All 5<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#agent.both_no]--> faulty answers of this app had one cause:** the right document, but the wrong part of it. The figure stood in another part, which
+Claude had been given as well. Code now looks up every figure, date and record number of a sentence in the parts it names. If one is
+missing there and stands in another part of the same document, the pointer moves. No word of the answer changes.
+
+The final test can't be asked again, so its saved answers were put through the new code. Of 148<!--[src:evals/results/replay__test__2026-12-24T02-15-33Z.json#answers]--> answers that name passages, 10<!--[src:evals/results/replay__test__2026-12-24T02-15-33Z.json#fact_outside_the_named_parts.before]--> stated a
+fact that none of them held. Now it is 4<!--[src:evals/results/replay__test__2026-12-24T02-15-33Z.json#fact_outside_the_named_parts.after]-->, and those say that something is *not* there. All 174<!--[src:evals/results/replay__test__2026-12-24T02-15-33Z.json#verdicts_checked]--> verdicts that code gives on right
+and wrong stay the same. The other setups would gain from the same step, and their numbers above are without it, like this app's.
+
+**Still open:** the links between facts that no source states. This app's own instructions ask Claude to connect documents with events.
+That is the next thing to change, and it needs new questions for a fair test.
 
 ## The way there
 
@@ -148,8 +174,8 @@ It shows why the failures are worth reading before anything is changed. A bolder
 
 ## What is still weak
 
-- **Nobody has checked by hand yet how often the judge of sources is right.** It has been corrected twice, and both times its mistake
-  had made this app look better.
+- **The judge of sources has been corrected twice,** and both times its mistake had made this app look better. One person has
+  [checked 40 of its verdicts by hand](#checked-by-hand). Somebody who didn't make this project should check more.
 - **Plain search is a low bar here.** Of the 212 questions 166 name an exact record or event, and search by meaning can't look
   up a number. A better baseline would search by words as well.
 - **15 of the 50 questions without an answer** are also in the practice set. None of the 212 is.

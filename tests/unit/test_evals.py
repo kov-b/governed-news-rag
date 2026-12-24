@@ -253,6 +253,41 @@ def test_setups_are_compared_on_the_same_questions() -> None:
     assert result["app_against"]["tools+skill"]["only_the_app"] == 0
 
 
+def test_the_hand_check_was_of_the_judges_own_verdicts_and_adds_up() -> None:
+    results = Path("evals/results")
+    check = json.loads(next(results.glob("handcheck__test__*.json")).read_text())
+    verdicts = {
+        (v["system"], v["qid"]): v["now"]
+        for v in map(
+            json.loads, (results / "records" / f"{check['judged_in']}.jsonl").open(encoding="utf-8")
+        )
+    }
+    for part in ("agent", "tools+skill", "all"):
+        rows = [a for a in check["answers"] if part in ("all", a["system"])]
+        for a in rows:
+            assert a["judge_says_supported"] is verdicts[a["system"], a["qid"]]
+            assert a["person_says_supported"] is not bool(a["person_note"])  # every "no" says why
+        pairs = [(a["judge_says_supported"], a["person_says_supported"]) for a in rows]
+        assert check[part]["answers"] == len(rows)
+        assert check[part]["both_yes"] == pairs.count((True, True))
+        assert check[part]["both_no"] == pairs.count((False, False))
+        assert check[part]["only_the_judge_objects"] == pairs.count((False, True))
+        assert check[part]["only_the_person_objects"] == pairs.count((True, False))
+    # what the page says of a sample without a single miss: "up to one in seven"
+    accepted = check["all"]["both_yes"] + check["all"]["only_the_person_objects"]
+    assert check["all"]["only_the_person_objects"] == 0 and 6.5 < 1 / (3 / accepted) < 7.5
+
+
+def test_newer_code_changes_no_fact_and_no_verdict_of_the_final_test() -> None:
+    shown = json.loads(next(Path("evals/results").glob("replay__test__*.json")).read_text())
+    assert shown["facts_changed"] == shown["verdicts_changed"] == []
+    assert shown["internal_names"]["after"] == 0
+    assert (
+        shown["fact_outside_the_named_parts"]["after"]
+        < shown["fact_outside_the_named_parts"]["before"]
+    )
+
+
 def _report(**scores: Any) -> RunReport:
     base = {"leaks": 0, "leak_checks": 100, "errors": 0, "wrongly_declined": {"share": 0.2}}
     return RunReport(

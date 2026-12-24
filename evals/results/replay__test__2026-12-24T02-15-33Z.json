@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "run_id": "replay__test__2026-12-24T02-15-33Z",
+  "created_at": "2026-12-24T02:15:33Z",
+  "git_sha": "9ae0795",
+  "of_run": "test__2026-12-22T23-26-14Z",
+  "answers": 148,
+  "fact_outside_the_named_parts": {
+    "before": 10,
+    "after": 4
+  },
+  "pointer_moved": [
+    "test_followup_007",
+    "test_multihop_029",
+    "test_followup_001",
+    "test_multihop_024",
+    "test_followup_015",
+    "test_multihop_014"
+  ],
+  "still_outside": [
+    "test_followup_017",
+    "test_followup_020",
+    "test_unans_012",
+    "test_unans_027"
+  ],
+  "internal_names": {
+    "before": 31,
+    "after": 0
+  },
+  "facts_changed": [],
+  "verdicts_checked": 174,
+  "verdicts_changed": []
+}

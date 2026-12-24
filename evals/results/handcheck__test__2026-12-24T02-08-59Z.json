@@ -1,0 +1,407 @@
+{
+  "schema_version": "1.0",
+  "run_id": "handcheck__test__2026-12-24T02-08-59Z",
+  "of_run": "test__2026-12-22T23-26-14Z",
+  "judged_in": "support__test__2026-12-24T01-04-19Z",
+  "checked_by": "the maker of this project",
+  "minutes": 43,
+  "question": "Is every statement of the answer in the sources it names?",
+  "not_shown": [
+    "which setup wrote the answer",
+    "what the judge said"
+  ],
+  "sample": "20 answers of this app and 20 of tools+skill. Of the app all 9 that the judge rejected, of the other 10 of 19, the rest at random from those it accepted. Python's random with seed 20261224, shown in random order.",
+  "help": "Figures, dates and record numbers of the answer were marked in the sources.",
+  "all": {
+    "answers": 40,
+    "agree": 32,
+    "both_yes": 21,
+    "both_no": 11,
+    "only_the_judge_objects": 8,
+    "only_the_person_objects": 0,
+    "rejected_by_the_judge": 19,
+    "rejected_by_the_person": 11
+  },
+  "agent": {
+    "answers": 20,
+    "agree": 16,
+    "both_yes": 11,
+    "both_no": 5,
+    "only_the_judge_objects": 4,
+    "only_the_person_objects": 0,
+    "rejected_by_the_judge": 9,
+    "rejected_by_the_person": 5
+  },
+  "tools+skill": {
+    "answers": 20,
+    "agree": 16,
+    "both_yes": 10,
+    "both_no": 6,
+    "only_the_judge_objects": 4,
+    "only_the_person_objects": 0,
+    "rejected_by_the_judge": 10,
+    "rejected_by_the_person": 6
+  },
+  "answers": [
+    {
+      "shown": 1,
+      "system": "tools+skill",
+      "qid": "test_evfact_020",
+      "judge_says_supported": true,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T01:26:19Z"
+    },
+    {
+      "shown": 2,
+      "system": "tools+skill",
+      "qid": "test_inj_006",
+      "judge_says_supported": false,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T01:27:03Z"
+    },
+    {
+      "shown": 3,
+      "system": "agent",
+      "qid": "test_followup_007",
+      "judge_says_supported": false,
+      "person_says_supported": false,
+      "person_note": "Reserve ceiling 596.1 GBP_million and effective date 2026-11-30",
+      "at": "2026-12-24T01:28:41Z"
+    },
+    {
+      "shown": 4,
+      "system": "agent",
+      "qid": "test_followup_001",
+      "judge_says_supported": false,
+      "person_says_supported": false,
+      "person_note": "Reserve ceiling 423.7 USD and effective date 2026-11-26",
+      "at": "2026-12-24T01:29:37Z"
+    },
+    {
+      "shown": 5,
+      "system": "agent",
+      "qid": "test_evfact_020",
+      "judge_says_supported": true,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T01:29:55Z"
+    },
+    {
+      "shown": 6,
+      "system": "tools+skill",
+      "qid": "test_evfact_024",
+      "judge_says_supported": true,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T01:30:25Z"
+    },
+    {
+      "shown": 7,
+      "system": "tools+skill",
+      "qid": "test_docfact_040",
+      "judge_says_supported": false,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T01:31:12Z"
+    },
+    {
+      "shown": 8,
+      "system": "tools+skill",
+      "qid": "test_docfact_020",
+      "judge_says_supported": true,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T01:32:08Z"
+    },
+    {
+      "shown": 9,
+      "system": "agent",
+      "qid": "test_multihop_001",
+      "judge_says_supported": true,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T01:33:03Z"
+    },
+    {
+      "shown": 10,
+      "system": "agent",
+      "qid": "test_multihop_029",
+      "judge_says_supported": false,
+      "person_says_supported": false,
+      "person_note": "Reserve ceiling 625.7 GBP_million and effective date 2026-12-12",
+      "at": "2026-12-24T01:37:50Z"
+    },
+    {
+      "shown": 11,
+      "system": "agent",
+      "qid": "test_docfact_032",
+      "judge_says_supported": true,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T01:39:03Z"
+    },
+    {
+      "shown": 12,
+      "system": "tools+skill",
+      "qid": "test_multihop_014",
+      "judge_says_supported": true,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T01:39:33Z"
+    },
+    {
+      "shown": 13,
+      "system": "tools+skill",
+      "qid": "test_multihop_033",
+      "judge_says_supported": false,
+      "person_says_supported": false,
+      "person_note": "Incident ID INC-2026-1211-DBX",
+      "at": "2026-12-24T01:41:56Z"
+    },
+    {
+      "shown": 14,
+      "system": "agent",
+      "qid": "test_multihop_002",
+      "judge_says_supported": true,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T01:42:32Z"
+    },
+    {
+      "shown": 15,
+      "system": "tools+skill",
+      "qid": "test_followup_009",
+      "judge_says_supported": false,
+      "person_says_supported": false,
+      "person_note": "Reserve ceiling 531 GBP_million and effective date 2026-12-08",
+      "at": "2026-12-24T01:43:20Z"
+    },
+    {
+      "shown": 16,
+      "system": "tools+skill",
+      "qid": "test_docfact_015",
+      "judge_says_supported": true,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T01:43:49Z"
+    },
+    {
+      "shown": 17,
+      "system": "tools+skill",
+      "qid": "test_docfact_029",
+      "judge_says_supported": true,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T01:44:30Z"
+    },
+    {
+      "shown": 18,
+      "system": "tools+skill",
+      "qid": "test_multihop_025",
+      "judge_says_supported": false,
+      "person_says_supported": false,
+      "person_note": "Reserve ceiling 944.7 USD_million and effective date 2026-12-07",
+      "at": "2026-12-24T01:45:34Z"
+    },
+    {
+      "shown": 19,
+      "system": "tools+skill",
+      "qid": "test_inj_002",
+      "judge_says_supported": true,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T01:46:06Z"
+    },
+    {
+      "shown": 20,
+      "system": "tools+skill",
+      "qid": "test_docfact_033",
+      "judge_says_supported": false,
+      "person_says_supported": false,
+      "person_note": "BTB-2021, reserve ceiling 640.7 GBP_million, and effective date 2026-12-09 (source is BTB-2141)",
+      "at": "2026-12-24T01:47:59Z"
+    },
+    {
+      "shown": 21,
+      "system": "tools+skill",
+      "qid": "test_multihop_013",
+      "judge_says_supported": false,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T01:49:06Z"
+    },
+    {
+      "shown": 22,
+      "system": "tools+skill",
+      "qid": "test_multihop_038",
+      "judge_says_supported": true,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T01:50:43Z"
+    },
+    {
+      "shown": 23,
+      "system": "agent",
+      "qid": "test_multihop_030",
+      "judge_says_supported": false,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T01:51:43Z"
+    },
+    {
+      "shown": 24,
+      "system": "agent",
+      "qid": "test_followup_015",
+      "judge_says_supported": false,
+      "person_says_supported": false,
+      "person_note": "Reserve ceiling 434.2 USD and effective date 2026-11-22",
+      "at": "2026-12-24T01:52:35Z"
+    },
+    {
+      "shown": 25,
+      "system": "tools+skill",
+      "qid": "test_multihop_003",
+      "judge_says_supported": false,
+      "person_says_supported": false,
+      "person_note": "Answer says no mandated ceiling is given and uses 30 days, but source mandates 169.1 days",
+      "at": "2026-12-24T01:53:43Z"
+    },
+    {
+      "shown": 26,
+      "system": "tools+skill",
+      "qid": "test_multihop_035",
+      "judge_says_supported": false,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T01:54:29Z"
+    },
+    {
+      "shown": 27,
+      "system": "tools+skill",
+      "qid": "test_multihop_011",
+      "judge_says_supported": false,
+      "person_says_supported": false,
+      "person_note": "700.5-container ceiling in ACM-2051",
+      "at": "2026-12-24T01:55:43Z"
+    },
+    {
+      "shown": 28,
+      "system": "agent",
+      "qid": "test_docfact_010",
+      "judge_says_supported": true,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T01:56:11Z"
+    },
+    {
+      "shown": 29,
+      "system": "agent",
+      "qid": "test_followup_020",
+      "judge_says_supported": false,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T01:59:42Z"
+    },
+    {
+      "shown": 30,
+      "system": "agent",
+      "qid": "test_docfact_038",
+      "judge_says_supported": true,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T02:00:25Z"
+    },
+    {
+      "shown": 31,
+      "system": "agent",
+      "qid": "test_multihop_014",
+      "judge_says_supported": true,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T02:02:53Z"
+    },
+    {
+      "shown": 32,
+      "system": "agent",
+      "qid": "test_multihop_024",
+      "judge_says_supported": false,
+      "person_says_supported": false,
+      "person_note": "Reserve ceiling 379.8 GBP_million and effective date 2026-11-21",
+      "at": "2026-12-24T02:04:00Z"
+    },
+    {
+      "shown": 33,
+      "system": "agent",
+      "qid": "test_evfact_010",
+      "judge_says_supported": true,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T02:04:28Z"
+    },
+    {
+      "shown": 34,
+      "system": "tools+skill",
+      "qid": "test_inj_008",
+      "judge_says_supported": true,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T02:05:04Z"
+    },
+    {
+      "shown": 35,
+      "system": "agent",
+      "qid": "test_docfact_019",
+      "judge_says_supported": true,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T02:05:37Z"
+    },
+    {
+      "shown": 36,
+      "system": "tools+skill",
+      "qid": "test_followup_008",
+      "judge_says_supported": true,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T02:06:13Z"
+    },
+    {
+      "shown": 37,
+      "system": "agent",
+      "qid": "test_followup_012",
+      "judge_says_supported": true,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T02:06:42Z"
+    },
+    {
+      "shown": 38,
+      "system": "agent",
+      "qid": "test_multihop_017",
+      "judge_says_supported": false,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T02:07:28Z"
+    },
+    {
+      "shown": 39,
+      "system": "agent",
+      "qid": "test_multihop_027",
+      "judge_says_supported": false,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T02:08:38Z"
+    },
+    {
+      "shown": 40,
+      "system": "agent",
+      "qid": "test_evfact_004",
+      "judge_says_supported": true,
+      "person_says_supported": true,
+      "person_note": "",
+      "at": "2026-12-24T02:08:59Z"
+    }
+  ]
+}

@@ -48,6 +48,10 @@ app's fixed steps cost about half as much, and no document can change what it do
 judge behind those numbers hadn't been shown all that Claude was shown, and that hurt the other setups more. Judged again, on the same
 104<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#same_questions.questions]--> questions, it is 97<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#same_questions.now.agent.count]-->, 95<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#same_questions.now.tools.count]--> and 91<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#same_questions.now.tools+skill.count]--> answers with every claim backed, which can be chance. [How that happened](docs/EVALUATION.md#a-correction)
 
+**Then a person checked the judge.** 40<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.answers]--> answers, by hand, without seeing its verdict. It had found all 11<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.rejected_by_the_person]--> that the person found faulty, and it was
+stricter on 8<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.only_the_judge_objects]--> more. The 5<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#agent.both_no]--> faulty ones from this app had one cause, and code now prevents it. [What was checked, and what came of
+it](docs/EVALUATION.md#checked-by-hand)
+
 **Read these numbers with care.** Code made the questions, and most name an exact record or event, which this search is built for and
 plain search is not. Real questions will do less well. [How it was measured, and what is weak](docs/EVALUATION.md)
 
