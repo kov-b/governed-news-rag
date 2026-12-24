@@ -1,0 +1,98 @@
+{
+  "schema_version": "1.0",
+  "run_id": "compare__two_facts__2026-12-24T03-09-28Z",
+  "created_at": "2026-12-24T03:09:28Z",
+  "before": {
+    "run": "two_facts__dev__2026-12-24T02-59-24Z",
+    "switched_off": [
+      "strict links"
+    ]
+  },
+  "after": {
+    "run": "two_facts__dev__2026-12-24T03-09-04Z",
+    "switched_off": []
+  },
+  "models": {
+    "answers": "claude-haiku-5-5",
+    "judge": "claude-sonnet-5-6",
+    "judge_prompts": "2026-12-24"
+  },
+  "questions": 120,
+  "right": {
+    "before": {
+      "share": 1.0,
+      "count": 120,
+      "of": 120,
+      "ci95": [
+        0.968981,
+        1.0
+      ]
+    },
+    "after": {
+      "share": 1.0,
+      "count": 120,
+      "of": 120,
+      "ci95": [
+        0.968981,
+        1.0
+      ]
+    },
+    "better": 0,
+    "worse": 0,
+    "mcnemar_p": 1.0
+  },
+  "answered": {
+    "before": {
+      "share": 1.0,
+      "count": 120,
+      "of": 120,
+      "ci95": [
+        0.968981,
+        1.0
+      ]
+    },
+    "after": {
+      "share": 1.0,
+      "count": 120,
+      "of": 120,
+      "ci95": [
+        0.968981,
+        1.0
+      ]
+    },
+    "better": 0,
+    "worse": 0,
+    "mcnemar_p": 1.0
+  },
+  "every_claim_backed": {
+    "before": {
+      "share": 0.9167,
+      "count": 110,
+      "of": 120,
+      "ci95": [
+        0.853378,
+        0.954106
+      ]
+    },
+    "after": {
+      "share": 1.0,
+      "count": 120,
+      "of": 120,
+      "ci95": [
+        0.968981,
+        1.0
+      ]
+    },
+    "better": 10,
+    "worse": 0,
+    "mcnemar_p": 0.00195312
+  },
+  "words_per_answer": {
+    "before": 75.0,
+    "after": 38.0
+  },
+  "cost_usd_per_1000": {
+    "before": 1.1313,
+    "after": 1.1295
+  }
+}
