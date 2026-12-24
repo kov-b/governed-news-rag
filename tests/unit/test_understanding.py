@@ -146,6 +146,19 @@ async def test_a_rule_that_applies_today_is_not_a_rule_written_today() -> None:
     assert "The question is about" not in claude.requests[-1][1]
 
 
+@pytest.mark.parametrize("task", ["metrics", "timeline", "lookup"])
+async def test_a_question_about_one_named_event_never_gets_a_list(task: Any) -> None:
+    """However Claude reads it. The search check found it: four of five such questions lost their
+    event among the most reported stories of those days."""
+    tools = _Tools([_item(source_type="gdelt_event")])
+    question = (
+        "Between 2026-11-17 and 2026-11-19 in US, how many sources had [cls_09aba439a642bc89]?"
+    )
+    await _ask(question, _Claude(Intent(task=task)), tools)
+    assert [name for name, _ in tools.calls] == ["hybrid_search"]
+    assert "cls_09aba439a642bc89" in tools.calls[0][1]["query"]
+
+
 async def test_somebody_without_a_company_is_never_sent_to_its_files() -> None:
     tools = _Tools()
     claude = _Claude(Intent(about="company files"))

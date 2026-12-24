@@ -390,8 +390,8 @@ def _deterministic_intent(
         task = "timeline"
     elif any(kw in low for kw in _COMPARE_KEYWORDS) and len(countries) >= 2:
         task = "compare"
-    elif date_from and date_to and date_from != date_to:
-        task = "timeline"
+    elif date_from and date_to and date_from != date_to and not extract_identifiers(question):
+        task = "timeline"  # Whoever names one record or event wants that one, and no list.
 
     sub_queries: list[str] = []
     if task == "compare" and len(countries) >= 2:
