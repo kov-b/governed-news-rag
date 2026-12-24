@@ -33,6 +33,8 @@ class AgentState(TypedDict, total=False):
     thread_id: str
     run_id: str
     question: str
+    #: What the same person asked before, if the server keeps no conversations. Never an answer.
+    earlier_questions: list[str]
     intent: dict[str, Any]
     plan: list[dict[str, Any]]
     retrieved: list[dict[str, Any]]
@@ -62,6 +64,12 @@ class Intent(BaseModel):
     entities: list[str] = Field(default_factory=list)
     source_types: list[str] = Field(default_factory=list)
     sub_queries: list[str] = Field(default_factory=list)
+
+
+class InFull(BaseModel):
+    """A follow-up question, written so that it needs no earlier one."""
+
+    question: str = Field(min_length=1, max_length=1000)
 
 
 class ReformulatedQuery(BaseModel):

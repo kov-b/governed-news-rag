@@ -1,4 +1,4 @@
-"""LangGraph `StateGraph` wiring all 13 nodes + refusal branch."""
+"""LangGraph `StateGraph` wiring all nodes and the refusal branch."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from gdelt_intel.agent.nodes import (
+    ask_in_full_node,
     cache_lookup_node,
     call_mcp_tools_node,
     finalize_node,
@@ -22,6 +23,7 @@ from gdelt_intel.agent.nodes import (
     rerank_and_compact_node,
     route_after_cache,
     route_after_grade,
+    route_after_guard,
     route_after_intent,
     sanitize_output_node,
     verify_citations_node,
@@ -37,6 +39,7 @@ def build_agent_graph(
     builder: StateGraph[AgentState] = StateGraph(AgentState)
 
     builder.add_node("input_guard", input_guard_node)
+    builder.add_node("ask_in_full", ask_in_full_node)
     builder.add_node("parse_intent", parse_intent_node)
     builder.add_node("cache_lookup", cache_lookup_node)
     builder.add_node("refuse", refuse_node)
@@ -52,7 +55,8 @@ def build_agent_graph(
     builder.add_node("finalize", finalize_node)
 
     builder.add_edge(START, "input_guard")
-    builder.add_edge("input_guard", "cache_lookup")
+    builder.add_conditional_edges("input_guard", route_after_guard, ["ask_in_full", "cache_lookup"])
+    builder.add_edge("ask_in_full", "cache_lookup")
     builder.add_conditional_edges(
         "cache_lookup",
         route_after_cache,

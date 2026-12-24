@@ -126,8 +126,24 @@ The final test can't be asked again, so its saved answers were put through the n
 fact that none of them held. Now it is 4<!--[src:evals/results/replay__test__2026-12-24T02-15-33Z.json#fact_outside_the_named_parts.after]-->, and those say that something is *not* there. All 174<!--[src:evals/results/replay__test__2026-12-24T02-15-33Z.json#verdicts_checked]--> verdicts that code gives on right
 and wrong stay the same. The other setups would gain from the same step, and their numbers above are without it, like this app's.
 
-**Still open:** the links between facts that no source states. This app's own instructions ask Claude to connect documents with events.
-That is the next thing to change, and it needs new questions for a fair test.
+**The links that no source states** had another cause: this app's own instruction. It asked Claude to connect documents with events, so
+an event on the same day became "the operational context". The new instruction forbids every link that no source states.
+
+The final test can't show whether that helps, so there are 120<!--[src:evals/results/compare__two_facts__2026-12-24T03-09-28Z.json#questions]--> [new questions](../evals/datasets/README.md). They need a company record,
+and most of them a news event as well. In 70 pairs both are from the same country and the same day, where a link is most tempting. The old and
+the new instruction answered the same ones:
+
+| | Old instruction | New instruction |
+|---|---:|---:|
+| Right answers | 120<!--[src:evals/results/compare__two_facts__2026-12-24T03-09-28Z.json#right.before.count]--> of 120<!--[src:evals/results/compare__two_facts__2026-12-24T03-09-28Z.json#right.before.of]--> | 120<!--[src:evals/results/compare__two_facts__2026-12-24T03-09-28Z.json#right.after.count]--> of 120<!--[src:evals/results/compare__two_facts__2026-12-24T03-09-28Z.json#right.after.of]--> |
+| Every claim is in the sources | 110<!--[src:evals/results/compare__two_facts__2026-12-24T03-09-28Z.json#every_claim_backed.before.count]--> of 120<!--[src:evals/results/compare__two_facts__2026-12-24T03-09-28Z.json#every_claim_backed.before.of]--> | **120<!--[src:evals/results/compare__two_facts__2026-12-24T03-09-28Z.json#every_claim_backed.after.count]--> of 120<!--[src:evals/results/compare__two_facts__2026-12-24T03-09-28Z.json#every_claim_backed.after.of]-->** |
+| Words in a typical answer | 75<!--[src:evals/results/compare__two_facts__2026-12-24T03-09-28Z.json#words_per_answer.before]--> | 38<!--[src:evals/results/compare__two_facts__2026-12-24T03-09-28Z.json#words_per_answer.after]--> |
+
+10<!--[src:evals/results/compare__two_facts__2026-12-24T03-09-28Z.json#every_claim_backed.better]--> answers got better and 0<!--[src:evals/results/compare__two_facts__2026-12-24T03-09-28Z.json#every_claim_backed.worse]--> got worse (exact McNemar test, p = 0.002<!--[src:evals/results/compare__two_facts__2026-12-24T03-09-28Z.json#every_claim_backed.mcnemar_p]-->). Three things to know:
+
+- The final test above was answered with the old instruction. The app that is online now has the new one, and was never asked those 292 questions.
+- These questions are easier. Each one names its record or its event.
+- The judge decides what a claim is. By hand it was checked on 40 other answers.
 
 ## The way there
 

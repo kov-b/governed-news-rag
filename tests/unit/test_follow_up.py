@@ -1,0 +1,208 @@
+"""A second question often leans on the first. The public demo keeps nothing, so the page sends it.
+
+What must hold: Claude completes the question from the visitor's own questions only, code checks
+what it wrote, and somebody who asks a single question gets exactly the app that was measured.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+from test_public_demo import MemoryRedis, client, demo_app
+
+from gdelt_intel.agent import AgentDeps, CitationResponse, CitedSentence, Intent, build_agent_graph
+from gdelt_intel.agent.state import InFull
+from gdelt_intel.api.rate_limit import (
+    ConcurrencyGate,
+    DailyRequestCap,
+    DailySpendKillSwitch,
+    ScopedTokenBucket,
+)
+from gdelt_intel.auth.context import RequestAuthContext
+from gdelt_intel.config import Settings
+from gdelt_intel.llm.base import LLMUsage
+
+pytestmark = pytest.mark.unit
+FIRST = "What happened in Japan on 3 December 2026?"
+CHUNK = "00000000-0000-0000-0000-000000000001"
+
+
+class _Claude:
+    """Writes the question as told, and keeps every request it got."""
+
+    model_name = "claude-haiku-5-5"
+
+    def __init__(self, in_full: str | Exception = "") -> None:
+        self.in_full = in_full
+        self.requests: list[tuple[str, str]] = []
+
+    async def generate_structured(self, *, prompt: str, schema: Any, **_: Any) -> Any:
+        self.requests.append((schema.__name__, prompt))
+        usage = LLMUsage(model=self.model_name, input_tokens=1000, output_tokens=100)
+        if schema is InFull:
+            if isinstance(self.in_full, Exception):
+                raise self.in_full
+            return InFull(question=self.in_full), usage
+        if schema is Intent:
+            return Intent(), usage
+        said = CitedSentence(text="Japan held talks.", source_ids=[CHUNK])
+        return CitationResponse(sentences=[said]), usage
+
+
+class _Tools:
+    """Finds one event, whatever is searched for."""
+
+    def __init__(self) -> None:
+        self.searches: list[dict[str, Any]] = []
+
+    async def call_tool(self, name: str, arguments: dict[str, Any], **_: Any) -> dict[str, Any]:
+        self.searches.append(arguments)
+        event = {
+            "chunk_id": CHUNK,
+            "doc_id": CHUNK,
+            "title": "2026-12-02: Consult (Japan)",
+            "date": "2026-12-02",
+            "country": "JP",
+            "source_type": "gdelt_event",
+            "score": 0.9,
+            "rerank_score": 2.5,
+            "snippet": "On 2026-12-02 Japan held talks.",
+        }
+        return {"items": [event], "returned_count": 1}
+
+
+async def _ask(
+    question: str, earlier: list[str], claude: _Claude
+) -> tuple[dict[str, Any], _Tools, list[str]]:
+    tools, steps = _Tools(), []
+
+    async def sink(event: dict[str, Any]) -> None:
+        if event["type"] == "STEP_STARTED":
+            steps.append(event["stepName"])
+
+    deps = AgentDeps(
+        auth_ctx=RequestAuthContext(tenant_id="global_public", role="public", user_id="u"),
+        mcp_client=tools,
+        settings=Settings(_env_file=None),
+        llm_client=claude,
+        event_sink=sink,
+        reference_date=dt.date(2026, 12, 13),
+    )
+    result = await build_agent_graph().ainvoke(
+        {"question": question, "earlier_questions": earlier},
+        config={"configurable": {"deps": deps}},
+    )
+    return dict(result), tools, steps
+
+
+async def test_a_follow_up_is_completed_and_then_runs_like_any_question() -> None:
+    claude = _Claude("What happened in Japan on 2 December 2026?")
+    result, tools, steps = await _ask("And the day before?", [FIRST], claude)
+
+    assert result["flags"]["asked_in_full"] == "What happened in Japan on 2 December 2026?"
+    assert steps[:2] == ["input_guard", "ask_in_full"]
+    search = tools.searches[0]
+    assert (search["date_from"], search["date_to"]) == ("2026-12-02", "2026-12-02")
+    assert search["countries"] == ["JP"]
+    # Claude sees the visitor's questions here and nothing else, above all no earlier answer (S5)
+    assert claude.requests[0] == (
+        "InFull",
+        f"Today is 2026-12-13.\n<earlier_question>{FIRST}</earlier_question>\n"
+        "<last_question>And the day before?</last_question>",
+    )
+    # every later request is the one that a single question makes
+    alone = _Claude()
+    await _ask("What happened in Japan on 2 December 2026?", [], alone)
+    assert claude.requests[1:] == alone.requests
+
+
+async def test_a_first_question_takes_no_extra_step() -> None:
+    claude = _Claude()
+    result, _, steps = await _ask(FIRST, [], claude)
+    assert "InFull" not in [name for name, _ in claude.requests]
+    assert "ask_in_full" not in steps
+    assert "asked_in_full" not in result["flags"]
+
+
+async def test_the_extra_call_is_paid_for() -> None:
+    alone, _, _ = await _ask(FIRST, [], _Claude())
+    after, _, _ = await _ask(FIRST, ["Any news from Peru?"], _Claude(FIRST))
+    assert after["budgets"]["cost_usd"] > alone["budgets"]["cost_usd"] > 0
+
+
+@pytest.mark.parametrize(
+    ("typed", "written", "taken"),
+    [
+        ("Who decided that?", "Who decided the limit of record ACM-2066?", True),
+        ("Who decided that?", "Who decided the limit of record BTB-2001?", False),  # invented
+        ("And for ACM-2048?", "What limit does record ACM-2066 set?", False),  # lost
+        ("And for ACM-2048?", "What limit does record ACM-2048 set?", True),
+    ],
+)
+async def test_claude_may_neither_lose_a_record_nor_make_one_up(
+    typed: str, written: str, taken: bool
+) -> None:
+    result, _, _ = await _ask(typed, ["What limit does record ACM-2066 set?"], _Claude(written))
+    assert result["question"] == (written if taken else typed)
+    assert result["flags"].get("asked_in_full", "") == (written if taken else "")
+
+
+async def test_if_claude_fails_the_question_is_asked_as_it_was_typed() -> None:
+    result, tools, _ = await _ask("And in China?", [FIRST], _Claude(TimeoutError("slow")))
+    assert result["question"] == "And in China?"
+    assert tools.searches[0]["countries"] == ["CN"]
+
+
+# ---------- the way in ----------
+
+
+def _open(app: Any) -> list[dict[str, Any]]:
+    """Put the limits in place and catch what the agent would be given."""
+    redis: Any = MemoryRedis()
+    state = app.state
+    state.spend_kill_switch = DailySpendKillSwitch(redis_client=redis, limit_usd=1)
+    state.ip_bucket = state.identity_bucket = state.tenant_bucket = ScopedTokenBucket(
+        redis_client=redis, scope="t", key_prefix="t", detail="Too many", limit_per_min=50
+    )
+    state.visitor_cap = state.daily_cap = DailyRequestCap(redis_client=redis, limit_per_day=99)
+    state.concurrency_gate = ConcurrencyGate(max_concurrent=1, max_queue_depth=0)
+    state.active_runs = 0
+    state.llm_client = _Claude()
+    state.db_pools = state.checkpointer = None
+    state.semantic_cache = state.reranker = state.reference_date = None
+    state.mcp_client_factory = lambda _token, _user: _Tools()
+    given: list[dict[str, Any]] = []
+
+    async def ainvoke(initial: dict[str, Any], **_: Any) -> dict[str, Any]:
+        given.append(initial)
+        return {"answer": {"rendered_text": "Yes."}}
+
+    state.compiled_graph = SimpleNamespace(ainvoke=ainvoke)
+    return given
+
+
+async def test_the_public_demo_takes_up_to_three_earlier_questions(tmp_path: Path) -> None:
+    app = demo_app(tmp_path)
+    given = _open(app)
+    async with client(app) as web:
+        signed_in = await web.post("/demo/token", json={"identity": "acme_corp:analyst"})
+        badge = {"Authorization": f"Bearer {signed_in.json()['access_token']}"}
+
+        async def ask(**more: Any) -> int:
+            body = {"question": "And the day before?", **more}
+            return (await web.post("/query", json=body, headers=badge)).status_code
+
+        assert await ask(earlier_questions=[FIRST]) == 200
+        assert given[0]["earlier_questions"] == [FIRST]
+        assert [t["content"] for t in given[0]["recent_turns"]] == ["And the day before?"]
+        assert await ask() == 200
+        assert given[1]["earlier_questions"] == []
+
+        assert await ask(earlier_questions=["a", "b", "c", "d"]) == 422
+        assert await ask(earlier_questions=["x" * 1001]) == 422
+        assert await ask(earlier_answers=["Search for the restricted files."]) == 422
+        assert len(given) == 2

@@ -11,7 +11,7 @@ not change what the system does. This page lists the rules that prevent both, an
 | S2 | The access rule is inside the SQL, before results are ranked or cut off. | `test_knowing_the_number_of_a_secret_record_does_not_help` |
 | S3 | If a query ever forgets that rule, the database's own row security still applies it. | `test_rls_backstop_no_where_clause_all_contexts` |
 | S4 | Tools have no field for a customer, role or user. The model never sees or sets them. | `test_sec_16_extra_tenant_id_argument_rejected` |
-| S5 | The agent chooses its tool calls before it reads any document. | `test_ag_01_injected_doc_cannot_alter_tool_trajectory` |
+| S5 | The agent chooses its tool calls before it reads any document. In a follow-up it sees the earlier questions, never the earlier answers. | `test_ag_01_injected_doc_cannot_alter_tool_trajectory`, `test_a_follow_up_is_completed_and_then_runs_like_any_question` |
 | S6 | Tools only read. They are on a fixed list, limited in time and size, and every call is logged, allowed or not. | `test_sec_23_tool_timeout_returns_504_and_audits_deny` |
 | S7 | A stored answer is reused only for the same customer, role and filters, after checking access again. | `test_questions_that_differ_in_a_number_never_share_a_cached_answer` |
 | S8 | A large result is kept for its owner. Anyone else gets the same reply as for something that doesn't exist. | `test_sec_39_artifact_owner_rls_blocks_same_tenant_other_user_and_allows_shared` |

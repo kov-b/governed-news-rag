@@ -68,6 +68,8 @@ button:disabled { cursor: progress; }
 .ink-button:disabled { opacity: 0.55; }
 .quiet { border: 1px solid var(--line); border-radius: 3px; background: none; padding: 0.9rem 1.2rem; font-weight: 560; }
 .quiet:hover:not(:disabled) { border-color: var(--toner); }
+.textual { border: 0; padding: 0; background: none; text-decoration: underline; text-underline-offset: 0.18em; }
+.textual:hover { text-decoration-thickness: 2px; }
 .go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem 1.3rem; }
 
 /* ---------- first view ---------- */

@@ -67,6 +67,6 @@ Same code, other surroundings. The two services are separate programs already, a
 | PostgreSQL and Redis inside the container | Managed ones (such as Cloud SQL and Memorystore), with backups, in a private network |
 | Both services in one container | One service each, so that they can grow separately. The MCP server isn't reachable from outside. |
 | Visitors pick who they are | The company's own sign-in issues the tokens |
-| Nothing is kept | Conversations, feedback and the audit log are kept as long as the contract says |
+| Nothing is kept. For a follow-up the page sends the last questions along | Conversations, feedback and the audit log are kept as long as the contract says |
 | Up to three containers, each with limits of its own | As many as needed. The limits already live in Redis, so with one Redis for all they hold for all. |
 | `APP_ENV=demo` | `APP_ENV=prod`: no page for picking a person, admin routes for the customer's administrators |

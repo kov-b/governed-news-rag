@@ -141,6 +141,11 @@ class QueryRequest(BaseModel):
     conversation_id: str = Field(default="default", min_length=1, max_length=128)
     thread_id: str | None = Field(default=None, max_length=256)
     session_tag: str | None = Field(default=None, max_length=64)
+    #: What the same person asked just before, oldest first. For a server that keeps nothing, such
+    #: as the public demo: there the page has to remember. Questions only, never answers (S5).
+    earlier_questions: list[Annotated[str, Field(min_length=1, max_length=1000)]] = Field(
+        default_factory=list, max_length=3
+    )
 
 
 class QueryResponse(BaseModel):
@@ -505,6 +510,11 @@ def create_app(
             if req_body.thread_id:
                 raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Thread not found")
             return str(uuid.uuid4())
+        if req_body.earlier_questions:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="This server keeps conversations. Send thread_id instead.",
+            )
         if req_body.thread_id:
             async with (
                 pools.reader.connection() as rconn,
@@ -608,6 +618,7 @@ def create_app(
                 "thread_id": thread_id,
                 "run_id": run_id,
                 "question": req_body.question,
+                "earlier_questions": req_body.earlier_questions,
                 "history_summary": existing_summary,
                 "recent_turns": existing_turns,
             }

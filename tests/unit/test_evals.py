@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import re
 import uuid
@@ -350,6 +351,7 @@ class _Player:
                 clear_on_its_own="Japan" in prompt.split("<last_question>")[-1],
                 reason="",
                 understood="day before" not in prompt.split("<last_question>")[-1],
+                helped=True,
             ),
             "Farewell": lambda: schema(got_it="partly", worst="It forgot what I asked."),
         }
@@ -389,6 +391,7 @@ async def test_a_visitor_talks_and_the_app_knows_only_what_it_should(
         player=player,  # type: ignore[arg-type]
         judge=player,  # type: ignore[arg-type]
         memory=memory,
+        today=dt.date(2026, 12, 13),
         secrets=[],
         budget=Budget(1),
     )

@@ -24,15 +24,19 @@ on:
       only:
         description: "Only these kinds, such as multi_hop,conversational_followup"
         default: ""
-      strict_links:
-        description: "Off: Claude is told to connect documents with events, as in the final test"
-        type: boolean
-        default: true
+      settings:
+        description: "Other settings for this run, such as STRICT_LINKS_ENABLED=false"
+        default: ""
       visitors:
-        description: "Instead: simulated visitors. What does the app know of their earlier questions?"
+        description: "Instead: a group of simulated visitors, on the data of the public demo"
         type: choice
-        options: ["no visitors", nothing, page, thread]
+        options: ["no visitors", first, second]
         default: "no visitors"
+      memory:
+        description: "What the app learns of a visitor's earlier questions"
+        type: choice
+        options: [page, thread, nothing]
+        default: page
       again:
         description: "A saved run, by its name: judge its answers again, or let its visitors ask the same again"
         default: ""
@@ -54,10 +58,11 @@ jobs:
       MAX_USD: ${{ inputs.max_usd }}
       AGAIN: ${{ inputs.again }}
       VISITORS: ${{ inputs.visitors }}
+      MEMORY: ${{ inputs.memory }}
+      SETTINGS: ${{ inputs.settings }}
       SYSTEMS: ${{ inputs.systems }}
       QUESTIONS: evals/datasets/${{ inputs.questions }}
       ONLY: ${{ inputs.only }}
-      STRICT_LINKS_ENABLED: ${{ inputs.strict_links }}
       LLM_MODEL: claude-haiku-5-5
       JUDGE_MODEL: claude-sonnet-5-6
     steps:
@@ -84,7 +89,16 @@ jobs:
           key: data-${{ hashFiles('data/tenant_docs_v2/**', 'scripts/build_data.py', 'src/gdelt_intel/ingestion/**') }}
 
       - name: Build the data
-        run: make data
+        run: |
+          if [[ "${VISITORS}" == "no visitors" ]]; then make data; else make demo-data; fi
+
+      - name: Change the settings
+        if: ${{ inputs.settings != '' }}
+        run: |
+          for setting in ${SETTINGS}; do
+            [[ "${setting}" =~ ^[A-Z_]+=[A-Za-z0-9._-]*$ ]] || { echo "::error::Not a setting: ${setting}"; exit 1; }
+            echo "${setting}" >> "${GITHUB_ENV}"
+          done
 
       - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         if: ${{ steps.cache.outputs.cache-hit != 'true' }}
@@ -97,7 +111,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           if [[ "${VISITORS}" != "no visitors" ]]; then
-            uv run python -m evals.visitors --memory "${VISITORS}" --max-usd "${MAX_USD}" \
+            uv run python -m evals.visitors --group "${VISITORS}" --memory "${MEMORY}" --max-usd "${MAX_USD}" \
               ${AGAIN:+--again "${AGAIN}"} --summary "${GITHUB_STEP_SUMMARY}"
           elif [[ -n "${AGAIN}" ]]; then
             uv run python -m evals.judge_again "${AGAIN}" --max-usd "${MAX_USD}" --summary "${GITHUB_STEP_SUMMARY}"

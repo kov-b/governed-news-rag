@@ -77,11 +77,12 @@ function showPerson() {
   $("ideas").replaceChildren(
     ...ideas[person.company].map(([text, question, aside]) => {
       const button = make("button", { type: "button", textContent: text, disabled: busy });
-      button.addEventListener("click", () => { $("question").value = question; askOwn(aside); });
+      button.addEventListener("click", () => { $("question").value = question; askOwn(aside, true); });
       return button;
     }),
   );
-  if (!$("question").value) $("question").value = ideas[person.company][0][1];
+  $("context").hidden = !asked.has(id);
+  if (!$("question").value && !asked.size) $("question").value = ideas[person.company][0][1];
   drawLibrary();
 }
 
@@ -126,6 +127,7 @@ async function signIn(who, waiting) {
 // What the agent is doing, in words for a visitor: while it happens, and afterwards.
 const steps = {
   input_guard: ["Reading the question", "Read the question"],
+  ask_in_full: ["Looking at your earlier questions", "Looked at your earlier questions"],
   parse_intent: ["Working out what is asked", "Worked out what is asked"],
   plan_tools: ["Choosing its searches", "Chose its searches, before reading anything"],
   call_mcp_tools: ["Searching the database", null],
@@ -135,8 +137,14 @@ const steps = {
   verify_citations: ["Checking every source", "Compared every source with what was found"],
 };
 
+// The server keeps no conversations. So the page remembers what each person asked last, until it is closed, and sends it
+// along: "And the day before?" needs it. Only questions. An answer repeats what stands in documents, and nothing from a
+// document may decide what is searched for.
+const asked = new Map();
+const remember = (who, question) => { asked.set(who, [...(asked.get(who) ?? []), question].slice(-3)); };
+
 /** Ask as one person and show it on one sheet. Resolves to what a reader would take away. */
-async function ask(sheet, who, question) {
+async function ask(sheet, who, question, earlier = []) {
   const header = sheet.querySelector("header");
   const log = make("ol", { className: "log" });
   sheet.style.minHeight = `${sheet.offsetHeight}px`; // the page mustn't jump while an answer is on its way
@@ -167,7 +175,7 @@ async function ask(sheet, who, question) {
   let answer = "", citations = [], summary = {}, run = {};
   try {
     const token = await signIn(who, waiting);
-    const reply = await post("/stream", token, { question }, waiting);
+    const reply = await post("/stream", token, { question, ...(earlier.length && { earlier_questions: earlier }) }, waiting);
     if (!reply.ok) throw await problem(reply);
     for await (const event of events(reply.body)) {
       const step = steps[event.stepName];
@@ -196,6 +204,8 @@ async function ask(sheet, who, question) {
 
   const declined = Boolean(summary.abstained);
   const outside = summary.flags?.abstain_reason_type === "out_of_scope";
+  const inFull = summary.flags?.asked_in_full || question;
+  if (inFull !== question) sheet.append(make("p", { className: "why" }, "Understood as: ", make("q", { textContent: inFull })));
   const said = make("p", { className: "said" });
   sheet.append(said);
   if (declined && !outside) {
@@ -213,7 +223,7 @@ async function ask(sheet, who, question) {
   develop(said);
   sheet.append(rating(run, answer));
   fold();
-  return { declined, answer };
+  return { declined, answer, inFull };
 }
 
 /** The four boxes further down show what the last question really took. */
@@ -318,7 +328,7 @@ function bring(node) {
   node.scrollIntoView({ block: "start", behavior: calm.matches ? "auto" : "smooth" });
 }
 
-async function askBoth(question) {
+async function askBoth(question, earlier) {
   if (busy || !question) return;
   setBusy(true);
   $("verdict").hidden = true;
@@ -326,8 +336,8 @@ async function askBoth(question) {
   $("secretQuestion").replaceChildren(...inOnePiece(question));
   bring($("stage"));
   const [acme, beta] = await Promise.all([
-    ask($("left"), "acme_corp:restricted", question),
-    ask($("right"), "beta_bank:restricted", question),
+    ask($("left"), "acme_corp:restricted", question, earlier),
+    ask($("right"), "beta_bank:restricted", question, earlier),
   ]);
   if (!acme.failed && !acme.declined && beta.declined) {
     $("verdict").hidden = false;
@@ -349,14 +359,18 @@ const asides = {
   },
 };
 
-async function askOwn(aside) {
+/** Ask as the chosen person. The ready questions stand alone, so they begin anew. */
+async function askOwn(aside, anew = false) {
+  const who = identity();
   const question = $("question").value.trim();
   if (busy || !question) return;
   showPerson();
   bring(innerWidth < 1020 ? $("own") : $("ask"));
   if (isSmallTalk(question)) return introduce($("own"));
   setBusy(true);
-  const { answer = "" } = await ask($("own"), identity(), question);
+  if (anew) asked.delete(who);
+  const { answer = "", failed, inFull } = await ask($("own"), who, question, asked.get(who));
+  if (!failed) remember(who, inFull);
   const note = asides[aside];
   if (note && answer && !note.silent.test(answer)) {
     $("own").querySelector(".steps").before(make("p", { className: "aside" }, note.text, make("q", { textContent: note.quote }), note.end));
@@ -381,7 +395,8 @@ function introduce(sheet) {
 }
 
 $("both").addEventListener("click", () => askBoth($("secretQuestion").textContent));
-$("askBoth").addEventListener("click", () => askBoth($("question").value.trim()));
+$("askBoth").addEventListener("click", () => askBoth($("question").value.trim(), asked.get(identity())));
+$("anew").addEventListener("click", () => { asked.delete(identity()); showPerson(); $("question").value = ""; $("question").focus(); });
 $("form").addEventListener("submit", (event) => { event.preventDefault(); askOwn(); });
 $("question").addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); askOwn(); }

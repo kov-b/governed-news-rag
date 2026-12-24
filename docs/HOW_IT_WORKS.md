@@ -43,6 +43,11 @@ changed description is noticed before it is used. The server also hands out a
 but it can't try a second idea. The evaluation therefore also runs Claude with the same tools and no fixed steps, to see what that
 safety costs. ([results](EVALUATION.md))
 
+**Follow-ups without a memory.** The public demo keeps no conversations. So the page sends the visitor's last three questions along,
+and Claude first writes the new one out in full: "And the day before?" becomes "What happened in Japan on 2 December 2026?" From there
+on it runs like any single question. Code checks that no record number got lost or was made up. Claude is given the earlier questions
+and never the earlier answers: an answer repeats what stands in documents, and an order planted there could otherwise steer the next search.
+
 **PostgreSQL for everything.** Vectors, text search, access rules and the audit log share one database. A separate vector
 database might search faster, but then the access rule would have to be right in two places.
 

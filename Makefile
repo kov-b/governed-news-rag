@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 SPLIT ?= dev
 
-.PHONY: setup up down demo test check data eval-search access eval
+.PHONY: setup up down demo demo-data test check data eval-search access eval
 
 setup:
 	uv sync --frozen
@@ -14,8 +14,11 @@ up: setup
 down:
 	docker compose down
 
-demo: up
+# What the public demo knows. The simulated visitors use it too: python -m evals.visitors
+demo-data: up
 	uv run python -m scripts.build_data --demo
+
+demo: demo-data
 	@echo "==> http://localhost:8000"
 	@export WARM_UP=true EVAL_REFERENCE_DATE=2026-12-13 MCP_TOKEN_TTL_SEC=3600; \
 	uv run uvicorn gdelt_intel.mcp_server.app:create_default_mcp_app --factory --host 127.0.0.1 --port 8001 & MCP_PID=$$!; \
