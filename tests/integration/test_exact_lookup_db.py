@@ -259,6 +259,23 @@ async def test_events_can_be_counted_by_month() -> None:
     assert [(b["bucket"], b["event_count"]) for b in counted["buckets"]] == [("2031-07", 5)]
 
 
+async def test_a_month_without_events_is_a_zero() -> None:
+    """Claude wrote "I found no December figures", because the month was missing from the list."""
+    asked = QueryEventMetricsInput(
+        date_from=dt.date(2030, 12, 5), date_to=dt.date(2031, 1, 4), group_by="month"
+    )
+    who = RequestAuthContext(tenant_id="global_public", role="public", user_id="t")
+    async with await psycopg.AsyncConnection.connect(
+        Settings().database_url_writer.get_secret_value()
+    ) as conn:
+        counted = await execute_query_event_metrics(conn, params=asked, auth_ctx=who)
+        await conn.rollback()
+    assert [(b["bucket"], b["event_count"]) for b in counted["buckets"]] == [
+        ("2030-12", 0),
+        ("2031-01", 0),
+    ]
+
+
 async def test_the_judge_is_told_all_that_the_search_tells_claude(
     connection: psycopg.AsyncConnection[Any],
 ) -> None:

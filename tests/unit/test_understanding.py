@@ -153,6 +153,53 @@ async def test_somebody_without_a_company_is_never_sent_to_its_files() -> None:
     assert "source_types" not in tools.calls[0][1]
 
 
+async def test_a_day_in_a_question_about_own_files_is_no_filter() -> None:
+    """ "Are we on track for 28 November?" found only what had been written on that day."""
+    tools = _Tools([_item()])
+    read = Intent(about="company files", date_from="2026-11-28", date_to="2026-11-28")
+    await _ask("Are we on track with the chassis for 28 November?", _Claude(read), tools)
+    assert tools.calls[0][1].keys() == {"query", "top_k", "source_types"}
+
+
+async def test_news_of_a_place_and_what_our_files_say_of_it() -> None:
+    """ "South Korea situation, our sites" got the news alone."""
+    tools = _Tools([_item()])
+    read = Intent(task="timeline", about="both", countries=["KR"])
+    await _ask("South Korea situation, our sites", _Claude(read), tools)
+    assert [args["source_types"] for _, args in tools.calls[:2]] == [
+        ["tenant_doc"],
+        ["gdelt_event"],
+    ]
+
+
+async def test_stories_of_two_countries_share_the_places() -> None:
+    """Ten stories from China left no room for one from Japan."""
+
+    class _TwoCountries(_Tools):
+        async def call_tool(self, name: str, arguments: dict[str, Any], **_: Any) -> dict[str, Any]:
+            if name == "hybrid_search":
+                return {"items": [], "returned_count": 0}
+            n = {"CN": 1, "JP": 2}[arguments["country"]]
+            stories = [
+                {
+                    "source_id": f"0000000{n}-0000-0000-0000-{i:012d}",
+                    "doc_id": f"1000000{n}-0000-0000-0000-{i:012d}",
+                    "tenant_id": "global_public",
+                    "access_role": "public",
+                    "cluster_id": f"cls_{n}{i}",
+                    "event_date": "2026-12-07",
+                    "title": f"Story {i}",
+                }
+                for i in range(10)
+            ]
+            return {"group_by": "day", "buckets": [], "total_events": 40, "most_reported": stories}
+
+    claude = _Claude(Intent(task="timeline"))
+    result = await _ask("What happened in China and Japan?", claude, _TwoCountries())
+    kept = [r["chunk_id"][7] for r in result["retrieved"] if r.get("reported")]
+    assert (kept.count("1"), kept.count("2")) == (4, 4)
+
+
 # ---------- counting ----------
 
 
@@ -273,6 +320,16 @@ def test_a_figure_that_only_the_question_names_is_not_confirmed(
 def test_what_was_not_found_may_be_said_but_nothing_else(missing: str | None, shown: bool) -> None:
     """It has no source, so honest sentences such as the first one used to be deleted."""
     assert bool(what_is_missing(missing, ASKED, PASSAGES, TEXTS)) is shown
+
+
+@pytest.mark.parametrize(
+    "said",
+    ["I found no protests.", "I found none.](}", "There are none.} \u8be5 invalid", "None (0).] "],
+)
+def test_stray_signs_after_the_last_sentence_are_cut(said: str) -> None:
+    kept = CitationResponse(abstained=True, abstain_reason=said, missing=said)
+    assert kept.missing == kept.abstain_reason
+    assert kept.missing is not None and kept.missing.endswith((".", ")"))
 
 
 async def test_the_latest_news_comes_first() -> None:

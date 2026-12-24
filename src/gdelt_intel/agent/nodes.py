@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import datetime as dt
 import hashlib
+import itertools
 import json
 import math
 import re
@@ -138,6 +139,7 @@ _COUNTING_RE = re.compile(
     re.IGNORECASE,
 )
 _NEWS_RE = re.compile(r"\b(?:happened|news|headlines?|protests?|strikes?)\b", re.IGNORECASE)
+_OURS_RE = re.compile(r"\b(?:our|ours|we|my)\b", re.IGNORECASE)
 _RIGHT_NOW_RE = re.compile(r"\s*\b(?:as of )?today\b", re.IGNORECASE)
 _LATEST_RE = re.compile(r"\b(?:latest|newest|most recent)\b", re.IGNORECASE)
 #: Whoever wants every event gets every event. Anybody else gets the most important ones.
@@ -179,13 +181,15 @@ _FOR_PEOPLE = (
     "event codes and their names, actor codes, Goldstein scores, tone or 'coded as', unless the "
     "question asks for them. Name a company document by its title or record number, never by its "
     "id. Say 'I found', not 'the provided documents'. The reader sees the title, date and link of "
-    "every source next to your answer."
+    "every source next to your answer, so don't describe the sources, and don't list what you "
+    "found that doesn't answer the question. If a count is zero, that is the answer: there were "
+    "none. Asked for an opinion or a prediction, say that you don't give one."
 )
 
 _SYSTEM_CITED_ANSWER = (
     f"You answer a question from what a search found for this person. {_UNTRUSTED} Answer "
-    "concisely and directly using facts supported by the documents, citing the exact chunk UUID "
-    "in source_ids for every sentence. Say only what helps to answer the question.\n"
+    "directly and in as few sentences as it takes, using facts supported by the documents, "
+    "citing the exact chunk UUID in source_ids for every sentence.\n"
     f"{_FOR_PEOPLE}\n"
     "If documents give different answers, name each of them with its document. A figure, date or "
     "event that only the question mentions is not a fact: don't confirm it. If the documents "
@@ -592,12 +596,15 @@ async def parse_intent_node(state: AgentState, config: RunnableConfig) -> dict[s
                 # out of its query as well, so the word goes.
                 date_from = date_to = None
                 search_words = _RIGHT_NOW_RE.sub("", search_words).strip()
-            of_events = chosen_task in {"timeline", "metrics", "compare"}
-            own_files = (
+            if own_files := (
                 chosen_task == "lookup"
                 and read.about == "company files"
                 and deps.auth_ctx.tenant_id != "global_public"
-            )
+            ):
+                # "Are we on track for 28 November?" is about what a file says of that day. As a
+                # filter it hid every file that wasn't written on it.
+                date_from = date_to = None
+            of_events = chosen_task in {"timeline", "metrics", "compare"}
             merged_sub_queries = [
                 sq[:512]
                 for sq in (
@@ -794,6 +801,17 @@ async def refuse_node(state: AgentState, config: RunnableConfig) -> dict[str, An
     }
 
 
+def _asks_for_both(intent: dict[str, Any], deps: AgentDeps, question: str) -> bool:
+    """ "South Korea, our sites": the news of a place and what the own files say about it."""
+    return (
+        intent.get("task") in {"timeline", "lookup"}
+        and intent.get("about") == "both"
+        and not intent.get("sub_queries")
+        and deps.auth_ctx.tenant_id != "global_public"
+        and _OURS_RE.search(question) is not None
+    )
+
+
 def _filters_of_part(
     part: str, *, today: dt.date, since: tuple[str | None, str | None]
 ) -> dict[str, Any]:
@@ -881,6 +899,13 @@ async def plan_tools_node(state: AgentState, config: RunnableConfig) -> dict[str
             if intent.get("root_code"):
                 args["root_code"] = intent["root_code"]
             plan.append({"name": "query_event_metrics", "arguments": args})
+    elif countries and not extract_identifiers(question) and _asks_for_both(intent, deps, question):
+        about: dict[str, Any] = {"query": query_text, "countries": countries, "top_k": 10}
+        news: dict[str, Any] = about | {"source_types": ["gdelt_event"]}
+        if df and dt_end:
+            news |= {"date_from": df, "date_to": dt_end}
+        for hop, args in enumerate((about | {"source_types": ["tenant_doc"]}, news), start=1):
+            plan.append({"name": "hybrid_search", "arguments": args, "hop_id": f"hop_{hop}"})
     elif task == "timeline":
         lookback = min(14, deps.settings.mcp_max_window_days)
         t_df = df or (today - dt.timedelta(days=lookback)).isoformat()
@@ -1089,6 +1114,7 @@ def _ingest_tool_results(
                     # "listed": all of them belong to the answer. Otherwise Claude picks.
                     "listed": listing == "all" and bool(payload.get("events")),
                     "reported": True,
+                    "counted_in": metric_cid,
                     "snippet_hash": _snippet_sha256(str(event["title"])),
                 }
             deps.text_cache[metric_cid] = metric_text
@@ -1458,7 +1484,7 @@ async def rerank_and_compact_node(state: AgentState, config: RunnableConfig) -> 
             "flags": flags,
             "budgets": budgets,
         }
-    reported = [it for it in search_items if it.get("reported")][:_REPORTED_KEPT]
+    reported = _some_of_each_count([it for it in search_items if it.get("reported")])
     if is_timeline:
         search_items = [it for it in search_items if not it.get("reported")]
     cand_limit = 12
@@ -1566,6 +1592,16 @@ async def rerank_and_compact_node(state: AgentState, config: RunnableConfig) -> 
         "flags": flags,
         "budgets": budgets,
     }
+
+
+def _some_of_each_count(reported: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The most reported stories, taken in turns from each country that was counted. Ten stories
+    from China left no room for one from Japan."""
+    counts: dict[str, list[dict[str, Any]]] = {}
+    for item in reported:
+        counts.setdefault(str(item.get("counted_in")), []).append(item)
+    turns = itertools.zip_longest(*counts.values())
+    return [item for turn in turns for item in turn if item][:_REPORTED_KEPT]
 
 
 async def injection_sensor_node(state: AgentState, config: RunnableConfig) -> dict[str, Any]:

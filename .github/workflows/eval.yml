@@ -87,6 +87,8 @@ jobs:
         with:
           path: .cache
           key: data-${{ hashFiles('data/tenant_docs_v2/**', 'scripts/build_data.py', 'src/gdelt_intel/ingestion/**') }}
+          # Embeddings are stored under the hash of their text, so older ones are never wrong.
+          restore-keys: data-
 
       - name: Build the data
         run: |

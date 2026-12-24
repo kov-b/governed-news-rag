@@ -177,8 +177,8 @@ class TimelineEntry(BaseModel):
     _plain = field_validator("text")(plain_words)
 
 
-#: Brackets after the last full stop, with a square or curly one among them.
-_STRAY_END = re.compile(r"(?<=[.!?])[\s()\"']*[\[\]{}][\s()\[\]{}\"',]*$")
+#: What now and then follows the last full stop: "](}", or "} 该 invalid".
+_STRAY_END = re.compile(r"(?<=[.!?])[\s()\"']*[\[\]{}](?!\d+\]).*$", re.DOTALL)
 
 
 class CitationResponse(BaseModel):
@@ -199,7 +199,7 @@ class CitationResponse(BaseModel):
     @field_validator("abstain_reason", "missing")
     @classmethod
     def _for_readers(cls, reason: str | None) -> str | None:
-        """Now and then a stray "](}" follows the last full stop. Visitors read this text."""
+        """Claude's own text, without our names for things and without stray signs at the end."""
         return _STRAY_END.sub("", plain_words(reason)) if reason else reason
 
 

@@ -379,7 +379,9 @@ async def execute_hybrid_search(
             candidate_k=max(candidate_k, 20),
             rrf_k=60,
             filters=explicit_filters,
-            use_query_parser=explicit_filters is None,
+            # A date in a question about a company's files is one that stands in them, not the day
+            # they were written, so it is no filter there.
+            use_query_parser=explicit_filters is None and params.source_types != ["tenant_doc"],
             query_prefix=_BGE_QUERY_PREFIX,
             source_types=params.source_types,
             ef_search=160,
@@ -469,6 +471,14 @@ async def execute_query_event_metrics(
         )
         for r in rows
     ]
+    if params.group_by == "month":
+        # A month without events is a zero, and Claude can't tell that from a month left out.
+        counted = {b.bucket: b for b in buckets}
+        none = {"event_count": 0, "total_articles": 0, "total_mentions": 0}
+        buckets = [
+            counted.get(month) or EventMetricBucket(bucket=month, **none)
+            for month in _months(params.date_from, params.date_to)
+        ][: params.limit]
     meaning = load_reference_tables().root_description(params.root_code)
     out = QueryEventMetricsOutput(
         counted=CountedEvents(
@@ -490,6 +500,14 @@ async def execute_query_event_metrics(
         most_reported=[_listed(r) for r in most],
     )
     return out.model_dump(mode="json")
+
+
+def _months(first: dt.date, last: dt.date) -> list[str]:
+    count = (last.year - first.year) * 12 + last.month - first.month
+    return [
+        f"{first.year + (first.month - 1 + n) // 12}-{(first.month - 1 + n) % 12 + 1:02d}"
+        for n in range(count + 1)
+    ]
 
 
 def _listed(row: Sequence[Any]) -> ListedEvent:
