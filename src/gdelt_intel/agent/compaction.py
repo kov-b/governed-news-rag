@@ -98,7 +98,9 @@ async def maybe_compact_thread(
             cid_s = str(raw_cid)
             if cid_s and cid_s not in compacted_cids:
                 compacted_cids.append(cid_s)
-        if not content:
+        # Only what the person asked. An answer repeats what stands in documents, and this summary
+        # goes into the plan of the next search (S5).
+        if not content or role != "user":
             continue
         parsed = parse_query_filters(content, reference_date=resolved_ref)
         for cc in parsed.countries:
@@ -111,7 +113,7 @@ async def maybe_compact_thread(
         for ent in _extract_entities(content):
             if ent not in entities:
                 entities.append(ent)
-        if role == "user" and "?" in content:
+        if "?" in content:
             open_questions.append(content[:240])
         bullet_lines.append(f"{role}: {content[:180]}")
 

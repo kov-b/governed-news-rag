@@ -178,8 +178,11 @@ class Settings(BaseSettings):
     harness_max_context_tokens: int = Field(default=2500, ge=128)
     harness_compact_thread_tokens: int = Field(default=1500, ge=128)
     harness_max_tool_rounds: int = Field(default=4, ge=1, le=20)
-    harness_run_timeout_sec: int = Field(default=25, ge=1, le=300)
-    abstain_rerank_threshold: float | None = Field(default=None, ge=0.0, le=1.0)
+    harness_run_timeout_sec: int = Field(default=60, ge=1, le=300)
+    #: Below this search score nothing is close enough, and the agent declines without asking the
+    #: model. Chosen on practice questions. It once stood only in `.env.example`, which a container
+    #: never sees, so the public demo ran without it and nobody noticed.
+    abstain_rerank_threshold: float | None = Field(default=0.000254, ge=0.0, le=1.0)
     citation_drop_policy: Literal["keep_supported", "legacy_ratio"] = "keep_supported"
     freshness_slo_minutes: int = Field(default=45, ge=1, le=10_080)
     timeline_date_lag_days: int = Field(default=1, ge=0, le=7)
@@ -212,8 +215,8 @@ class Settings(BaseSettings):
     api_trusted_proxies: int = Field(default=0, ge=0, le=5)
     api_max_body_bytes: int = Field(default=1_000_000, ge=1_024, le=50_000_000)
     api_demo_privacy_notice: str = (
-        "Demo environment: do not submit confidential personal data; "
-        "queries are rate-limited and logged in redacted form."
+        "This is a demo. Please don't enter personal data or secrets. Questions are counted, and "
+        "neither they nor the answers are saved."
     )
     demo_identities_only: bool = False
     demo_allowed_tenants: str = "global_public,acme_corp,beta_bank"

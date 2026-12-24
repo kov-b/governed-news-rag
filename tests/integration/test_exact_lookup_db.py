@@ -168,7 +168,7 @@ async def test_totals_cover_every_event_even_when_the_list_is_cut() -> None:
     assert counted["counted"] == {
         "date_from": "2031-06-01",
         "date_to": "2031-06-06",
-        "country": "FR",
+        "country": "France (FR)",
         "event_type": "14 (Protest)",
         "actor": "all actors",
     }
@@ -176,8 +176,11 @@ async def test_totals_cover_every_event_even_when_the_list_is_cut() -> None:
     assert counted["events"] == []
 
 
-async def _count_with_cards(events: int) -> dict[str, Any]:
-    """Protests in France on alternating days, each with its card: counted, then undone."""
+async def _count_with_cards(events: int, group_by: Any = "day") -> dict[str, Any]:
+    """Protests in France on alternating days, each with its card: counted, then undone.
+
+    The later ones were on more news sites. The last two are about the same story.
+    """
     day = dt.date(2031, 7, 1)
     async with await psycopg.AsyncConnection.connect(
         Settings().database_url_writer.get_secret_value()
@@ -204,13 +207,23 @@ async def _count_with_cards(events: int) -> dict[str, Any]:
                     event_id, event_date, date_added, is_root_event, event_code, base_code,
                     root_code, quad_class, goldstein, avg_tone, num_mentions, num_sources,
                     num_articles, action_country_iso2, source_url, cluster_id
-                ) VALUES (%s, %s, %s, true, '140', '140', '14', 1, 1, 1, 1, 1, 1, 'FR',
-                          'test://event', %s)
+                ) VALUES (%s, %s, %s, true, '140', '140', '14', 1, 1, 1, 1, %s, 1, 'FR', %s, %s)
                 """,
-                (890_000_000 + n, date, date, cluster),
+                (
+                    890_000_000 + n,
+                    date,
+                    date,
+                    n + 1,
+                    f"test://event/{min(n, events - 2)}",
+                    cluster,
+                ),
             )
         asked = QueryEventMetricsInput(
-            date_from=day, date_to=day + dt.timedelta(days=5), country="FR", root_code="14"
+            date_from=day,
+            date_to=day + dt.timedelta(days=5),
+            country="FR",
+            root_code="14",
+            group_by=group_by,
         )
         who = RequestAuthContext(tenant_id="acme_corp", role="analyst", user_id="t")
         counted = await execute_query_event_metrics(conn, params=asked, auth_ctx=who)
@@ -230,6 +243,20 @@ async def test_a_few_events_are_all_listed_in_order_of_date() -> None:
 async def test_a_long_list_is_not_given_in_part() -> None:
     counted = await _count_with_cards(21)
     assert counted["total_events"] == 21 and counted["events"] == []
+    # Instead it names the stories that most news sites had, each of them once.
+    named = [e["title"] for e in counted["most_reported"]]
+    assert len(named) == 10
+    assert named[0] in {"Protest 19", "Protest 20"}
+    assert named[1:] == [f"Protest {n}" for n in range(18, 9, -1)]
+
+
+async def test_a_short_list_needs_no_selection() -> None:
+    assert (await _count_with_cards(5))["most_reported"] == []
+
+
+async def test_events_can_be_counted_by_month() -> None:
+    counted = await _count_with_cards(5, "month")
+    assert [(b["bucket"], b["event_count"]) for b in counted["buckets"]] == [("2031-07", 5)]
 
 
 async def test_the_judge_is_told_all_that_the_search_tells_claude(

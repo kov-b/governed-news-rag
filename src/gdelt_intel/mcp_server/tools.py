@@ -26,6 +26,8 @@ _BGE_QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 _SNIPPET_MAX_CHARS = 900
 #: Up to this many matching events are listed one by one next to their count.
 _LISTED_EVENTS_MAX = 20
+#: When there are more, the most reported ones are named instead.
+_MOST_REPORTED_MAX = 10
 
 
 class HybridSearchInput(BaseModel):
@@ -129,7 +131,7 @@ class QueryEventMetricsInput(BaseModel):
         pattern=r"^[0-9]{2}$",
         description="Optional 2-digit CAMEO root event code.",
     )
-    group_by: Literal["day", "root_code", "country"] = Field(
+    group_by: Literal["day", "month", "root_code", "country"] = Field(
         default="day",
         description="Aggregation dimension.",
     )
@@ -170,7 +172,7 @@ class CountedEvents(BaseModel):
 
     date_from: dt.date
     date_to: dt.date
-    country: str = Field(description="Two-letter code, or 'all countries'.")
+    country: str = Field(description="Its name and two-letter code, or 'all countries'.")
     event_type: str = Field(description="CAMEO root code and its meaning, or 'all types'.")
     # The text itself is not repeated: it is the caller's, and nothing free-form goes back out.
     actor: Literal["all actors", "only actors matching your `actor` text"]
@@ -196,7 +198,7 @@ class QueryEventMetricsOutput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     counted: CountedEvents = Field(description="The filters behind every number here.")
-    group_by: Literal["day", "root_code", "country"]
+    group_by: Literal["day", "month", "root_code", "country"]
     buckets: list[EventMetricBucket]
     total_events: int = Field(description="All matching events, including buckets not listed.")
     total_mentions: int = Field(description="Media mentions of all matching events.")
@@ -206,6 +208,13 @@ class QueryEventMetricsOutput(BaseModel):
             f"Every matching event in order of date, when there are at most {_LISTED_EVENTS_MAX}. "
             "Empty when there are more."
         )
+    )
+    most_reported: list[ListedEvent] = Field(
+        default_factory=list,
+        description=(
+            f"When there are more, and they are grouped by day or month: the {_MOST_REPORTED_MAX} "
+            "that most news sites reported, each story once. Never the complete list."
+        ),
     )
 
 
@@ -230,6 +239,27 @@ _METRICS_SQL_BY_GROUP: dict[str, str] = {
           AND (%s::text IS NULL OR root_code = %s::text)
         GROUP BY event_date
         ORDER BY event_date ASC
+        LIMIT %s
+    """,
+    "month": """
+        SELECT
+            TO_CHAR(event_date, 'YYYY-MM') AS bucket,
+            COUNT(*)::int AS event_count,
+            COALESCE(SUM(num_articles), 0)::int AS total_articles,
+            AVG(goldstein)::double precision AS mean_goldstein,
+            AVG(avg_tone)::double precision AS mean_tone,
+            COALESCE(SUM(num_mentions), 0)::int AS total_mentions,
+            (SUM(COUNT(*)) OVER ())::int AS all_events,
+            (SUM(COALESCE(SUM(num_mentions), 0)) OVER ())::int AS all_mentions,
+            (COUNT(*) OVER ())::int AS all_buckets
+        FROM events
+        WHERE event_date >= %s::date
+          AND event_date <= %s::date
+          AND (%s::text IS NULL OR TRIM(action_country_iso2) = %s::text)
+          AND (%s::text IS NULL OR actor1_name ILIKE %s OR actor2_name ILIKE %s)
+          AND (%s::text IS NULL OR root_code = %s::text)
+        GROUP BY TO_CHAR(event_date, 'YYYY-MM')
+        ORDER BY bucket ASC
         LIMIT %s
     """,
     "root_code": """
@@ -277,7 +307,27 @@ _METRICS_SQL_BY_GROUP: dict[str, str] = {
 }
 
 
-# Event cards are public. The rule is in the query all the same, as in every other one (S2).
+# Event cards are public. The rule is in the queries all the same, as in every other one (S2).
+_MOST_REPORTED_SQL = """
+    SELECT source_id, doc_id, tenant_id, access_role, cluster_id, event_date, title
+    FROM (
+        SELECT DISTINCT ON (COALESCE(e.source_url, e.cluster_id))
+               c.chunk_id::text AS source_id, c.doc_id::text, c.tenant_id, c.access_role,
+               e.cluster_id, e.event_date::text, c.title, e.num_sources, e.num_mentions
+        FROM events e
+        JOIN documents d ON d.cluster_id = e.cluster_id AND d.deleted_at IS NULL
+        JOIN chunks c ON c.doc_id = d.doc_id AND c.chunk_index = 0 AND c.deleted_at IS NULL
+        WHERE c.tenant_id = 'global_public' AND c.access_role = 'public'
+          AND e.event_date >= %s::date
+          AND e.event_date <= %s::date
+          AND (%s::text IS NULL OR TRIM(e.action_country_iso2) = %s::text)
+          AND (%s::text IS NULL OR e.actor1_name ILIKE %s OR e.actor2_name ILIKE %s)
+          AND (%s::text IS NULL OR e.root_code = %s::text)
+        ORDER BY COALESCE(e.source_url, e.cluster_id), e.num_mentions DESC, e.cluster_id
+    ) AS stories
+    ORDER BY num_sources DESC, num_mentions DESC, cluster_id
+    LIMIT %s
+"""
 _LISTED_EVENTS_SQL = """
     SELECT c.chunk_id::text AS source_id, c.doc_id::text, c.tenant_id, c.access_role,
            e.cluster_id, e.event_date::text, c.title
@@ -399,14 +449,18 @@ async def execute_query_event_metrics(
                 rows = await cur.fetchall()
                 total_events = int(rows[0][6]) if rows else 0
                 listed: list[Any] = []
+                most: list[Any] = []
                 if 0 < total_events <= _LISTED_EVENTS_MAX:
                     await cur.execute(_LISTED_EVENTS_SQL, (*sql_params[:-1], _LISTED_EVENTS_MAX))
                     listed = await cur.fetchall()
+                elif total_events and params.group_by in {"day", "month"}:
+                    await cur.execute(_MOST_REPORTED_SQL, (*sql_params[:-1], _MOST_REPORTED_MAX))
+                    most = await cur.fetchall()
         span.set_attribute("gdelt.returned_count", len(rows))
 
     buckets = [
         EventMetricBucket(
-            bucket=str(r[0]),
+            bucket=_named_country(str(r[0])) if params.group_by == "country" else str(r[0]),
             event_count=int(r[1]),
             total_articles=int(r[2]),
             total_mentions=int(r[5]),
@@ -420,7 +474,7 @@ async def execute_query_event_metrics(
         counted=CountedEvents(
             date_from=params.date_from,
             date_to=params.date_to,
-            country=params.country or "all countries",
+            country=_named_country(params.country) if params.country else "all countries",
             event_type=f"{params.root_code} ({(meaning or 'unknown code').capitalize()})"
             if params.root_code
             else "all types",
@@ -431,12 +485,21 @@ async def execute_query_event_metrics(
         total_events=total_events,
         total_mentions=int(rows[0][7]) if rows else 0,
         more_buckets=bool(rows) and int(rows[0][8]) > len(rows),
-        # Only a complete list is given: a partial one would read as if it were everything.
-        events=[ListedEvent(**dict(zip(ListedEvent.model_fields, r, strict=True))) for r in listed]
-        if len(listed) == total_events
-        else [],
+        # Only a complete list is given here: a partial one would read as if it were everything.
+        events=[_listed(r) for r in listed] if len(listed) == total_events else [],
+        most_reported=[_listed(r) for r in most],
     )
     return out.model_dump(mode="json")
+
+
+def _listed(row: Sequence[Any]) -> ListedEvent:
+    return ListedEvent(**dict(zip(ListedEvent.model_fields, row, strict=True)))
+
+
+def _named_country(code: str) -> str:
+    """ "France (FR)". Readers got "the country coded XX" for events that GDELT couldn't place."""
+    name = load_reference_tables().iso2_to_name.get(code)
+    return f"{name} ({code})" if name else code if code != "XX" else "place unknown"
 
 
 def _tool_definitions(allowed_tools: Sequence[str] | None = None) -> list[dict[str, Any]]:
@@ -461,11 +524,13 @@ def _tool_definitions(allowed_tools: Sequence[str] | None = None) -> list[dict[s
             "annotations": {"readOnlyHint": True, "openWorldHint": False},
             "description": (
                 "Count public events and their media mentions in a date range, grouped by day, "
-                "event type (root_code) or country. `total_events` and `total_mentions` cover "
-                "every matching event, even when `limit` shortens the list. When at most "
+                "month, event type (root_code) or country. `total_events` and `total_mentions` "
+                "cover every matching event, even when `limit` shortens the list. When at most "
                 f"{_LISTED_EVENTS_MAX} events match, `events` lists each of them with a source_id "
-                "to cite. Use it for how many, how much or trend questions, and to list all events "
-                "of a kind. It never covers company documents."
+                "to cite. When more do, `most_reported` names the stories that most news sites "
+                "had (grouped by day or month). Use it for how many, how much or trend questions, "
+                "to list all events of a kind, and for what happened in a place or a period. It "
+                "never covers company documents."
             ),
             "inputSchema": QueryEventMetricsInput.model_json_schema(),
             "outputSchema": QueryEventMetricsOutput.model_json_schema(),

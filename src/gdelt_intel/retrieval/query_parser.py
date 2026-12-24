@@ -294,6 +294,25 @@ def _named_range(low: str, today: dt.date) -> tuple[dt.date, dt.date] | None:
     return None
 
 
+#: "A couple of" and "a few" have no exact number. These are what people mostly mean.
+_HOW_MANY = {
+    "couple": 2,
+    "two": 2,
+    "three": 3,
+    "few": 3,
+    "four": 4,
+    "several": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "ten": 10,
+}
+_WINDOW = re.compile(
+    rf"\b(?:last|past)\s+(\d{{1,3}}|(?:a\s+)?(?:{'|'.join(_HOW_MANY)}))(?:\s+of)?"
+    r"\s+(hour|day|week|month)s?\b"
+)
+
+
 def _parse_dates(query: str, *, reference_date: dt.date) -> tuple[dt.date | None, dt.date | None]:
     low = _plain_dates(query)
 
@@ -307,21 +326,13 @@ def _parse_dates(query: str, *, reference_date: dt.date) -> tuple[dt.date | None
         d2 = dt.date.fromisoformat(m_range.group(2))
         return (min(d1, d2), max(d1, d2))
 
-    # 2. Relative windows ("last 48 hours", "past 7 days", "past 2 weeks")
-    m_hrs = re.search(r"\b(?:last|past)\s+(\d+)\s+hours?\b", low)
-    if m_hrs:
-        days = max(1, math.ceil(int(m_hrs.group(1)) / 24))
-        return reference_date - dt.timedelta(days=days), reference_date
-
-    m_days = re.search(r"\b(?:last|past)\s+(\d+)\s+days?\b", low)
-    if m_days:
-        days = max(1, int(m_days.group(1)))
-        return reference_date - dt.timedelta(days=days), reference_date
-
-    m_weeks = re.search(r"\b(?:last|past)\s+(\d+)\s+weeks?\b", low)
-    if m_weeks:
-        days = max(1, int(m_weeks.group(1)) * 7)
-        return reference_date - dt.timedelta(days=days), reference_date
+    # 2. Relative windows ("last 48 hours", "past 7 days", "the last couple of weeks")
+    window = _WINDOW.search(low)
+    if window:
+        many, unit = window.groups()
+        n = int(many) if many.isdigit() else _HOW_MANY[many.split()[-1]]
+        days = math.ceil(n * {"hour": 1 / 24, "day": 1, "week": 7, "month": 30}[unit])
+        return reference_date - dt.timedelta(days=max(1, days)), reference_date
 
     if re.search(r"\byesterday\b", low):
         y = reference_date - dt.timedelta(days=1)
@@ -408,6 +419,12 @@ def _parse_dates(query: str, *, reference_date: dt.date) -> tuple[dt.date | None
     return _spoken_dates(low, reference_date)
 
 
+#: Not "may" and "march", which are ordinary words as well.
+_PLAIN_MONTHS = "|".join(m for m in _MONTHS if m not in {"may", "mar", "march"})
+_TWO_MONTHS = re.compile(
+    rf"\b({_PLAIN_MONTHS})\b(?!\s+\d)[^.?!]{{0,30}}?\b(?:and|or|versus|vs|to|than|with)\b\.?"
+    rf"(?:\s+(?:in|for))?\s+({_PLAIN_MONTHS})\b(?!\s+\d)"
+)
 _WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 
 
@@ -444,13 +461,37 @@ def _spoken_dates(low: str, today: dt.date) -> tuple[dt.date | None, dt.date | N
         day = today - dt.timedelta(days=words.get(ago.group(1)) or int(ago.group(1)))
         return day, day
 
-    part = re.search(rf"\b(early|mid|late)[ -]({'|'.join(_MONTHS)})\b(?!\s+\d)", low)
-    if part:
+    parts = []
+    for part in re.finditer(
+        rf"\b(early|mid|late|(?:first|last) (?:days|week) of|(?:beginning|start|end) of)"
+        rf"[ -]({'|'.join(_MONTHS)})\b(?!\s+\d)",
+        low,
+    ):
         month = _MONTHS[part.group(2)]
         year = today.year if month <= today.month else today.year - 1
         length = calendar.monthrange(year, month)[1]
-        first, last = {"early": (1, 10), "mid": (11, 20), "late": (21, length)}[part.group(1)]
-        return dt.date(year, month, first), dt.date(year, month, last)
+        first, last = {
+            "early": (1, 10),
+            "beginning of": (1, 10),
+            "start of": (1, 10),
+            "mid": (11, 20),
+            "late": (21, length),
+            "end of": (21, length),
+            "first days of": (1, 7),
+            "first week of": (1, 7),
+            "last days of": (length - 6, length),
+            "last week of": (length - 6, length),
+        }[part.group(1)]
+        parts.append((dt.date(year, month, first), dt.date(year, month, last)))
+    if parts:  # "late November and early December" is one stretch
+        return min(start for start, _ in parts), max(end for _, end in parts)
+
+    both = _TWO_MONTHS.search(low)  # "in November versus December" is a question about both
+    if both:
+        one, other = (_MONTHS[name] for name in both.groups())
+        year = today.year if other <= today.month else today.year - 1
+        start = dt.date(year - (one > other), one, 1)
+        return start, dt.date(year, other, calendar.monthrange(year, other)[1])
 
     named = re.search(rf"\b(in|during|since|throughout)\s+({'|'.join(_MONTHS)})\b(?!\s+\d)", low)
     if named:
@@ -468,17 +509,25 @@ def _spoken_dates(low: str, today: dt.date) -> tuple[dt.date | None, dt.date | N
     return None, None
 
 
-_NEEDS_A_CALENDAR = re.compile(r"\b(?:yesterday|today)\b|\b(?:last|past)\s+\d+\s+(?:hour|day|week)")
+_NEEDS_A_CALENDAR = re.compile(rf"\b(?:yesterday|today)\b|{_WINDOW.pattern}")
 
 
-def calendar_note(question: str, *, reference_date: dt.date) -> str:
+def calendar_note(
+    question: str,
+    *,
+    reference_date: dt.date,
+    searched: tuple[dt.date, dt.date] | None = None,
+) -> str:
     """Tell Claude which days a question like "last week" means, because it has no calendar.
 
+    `searched` are the days that were searched, when the question's own words didn't say it exactly.
     Empty for every other question, so that their prompts stay exactly as they were tested.
     """
     low = _plain_dates(question)
     start, end = _parse_dates(question, reference_date=reference_date)
     spoken = _spoken_dates(low, reference_date) == (start, end) or _NEEDS_A_CALENDAR.search(low)
+    if start is None and searched is not None:
+        (start, end), spoken = searched, True
     if start is None or end is None or not spoken:
         return ""
     days = f"{start}" if start == end else f"{start} to {end}"

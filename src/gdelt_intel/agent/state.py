@@ -53,17 +53,64 @@ class AgentState(TypedDict, total=False):
 
 
 class Intent(BaseModel):
-    """Structured query intent produced at LLM boundary (`parse_intent`) before planning."""
+    """What a question asks for, as Claude reads it before anything is searched.
 
-    task: TaskType = "lookup"
+    Code reads the exact things itself, such as dates and record numbers, and checks what Claude
+    fills in for the rest.
+    """
+
+    task: TaskType = Field(
+        default="lookup",
+        description=(
+            "timeline: what happened or what is new in a place, a period or on a subject, without "
+            "naming one particular event. metrics: how many news events there were, how often, "
+            "more or fewer. compare: two things side by side. lookup: one particular thing, such "
+            "as a document, a rule, a limit, an event, or a claim to check."
+        ),
+    )
+    about: Literal["news", "company files", "both"] = Field(
+        default="both",
+        description=(
+            "company files: only the person's own company, its rules, limits, sites or documents. "
+            "news: only events in the world. both: if in doubt."
+        ),
+    )
     query_rewrite: str = Field(default="", max_length=512)
-    date_from: str | None = None
-    date_to: str | None = None
-    countries: list[str] = Field(default_factory=list)
-    root_code: str | None = Field(default=None, description="Two-digit CAMEO root event type.")
+    date_from: str | None = Field(
+        default=None,
+        description=(
+            "First day, YYYY-MM-DD, only if the question names a time in any words. Lately, "
+            "recently and at the moment are the last 14 days. A rule that applies today or now "
+            "names no time."
+        ),
+    )
+    date_to: str | None = Field(default=None, description="Last day, in the same way.")
+    countries: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Two-letter ISO codes of the countries the question is about, also when it names a "
+            "city, a region or a people. Empty if it names no place."
+        ),
+    )
+    root_code: str | None = Field(
+        default=None,
+        description=(
+            "Two-digit CAMEO root code if the question asks for one kind of event only, such as "
+            "14 for protests and strikes or 19 for fighting."
+        ),
+    )
     entities: list[str] = Field(default_factory=list)
     source_types: list[str] = Field(default_factory=list)
-    sub_queries: list[str] = Field(default_factory=list)
+    sub_queries: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Only if the question has two separate parts: each part, written so that it can be "
+            "understood alone, with its own place and time."
+        ),
+    )
+    newest_first: bool = Field(
+        default=False, description="True if the question asks for the latest or the newest."
+    )
 
 
 class InFull(BaseModel):
@@ -139,10 +186,17 @@ class CitationResponse(BaseModel):
 
     sentences: list[CitedSentence] = Field(default_factory=list)
     timeline_entries: list[TimelineEntry] = Field(default_factory=list)
+    missing: str | None = Field(
+        default=None,
+        description=(
+            "What the question asks for and none of the documents contain, in one short sentence "
+            "that begins with 'I found nothing'. Null if nothing is missing."
+        ),
+    )
     abstained: bool = False
     abstain_reason: str | None = None
 
-    @field_validator("abstain_reason")
+    @field_validator("abstain_reason", "missing")
     @classmethod
     def _for_readers(cls, reason: str | None) -> str | None:
         """Now and then a stray "](}" follows the last full stop. Visitors read this text."""

@@ -605,6 +605,9 @@ def create_app(
                         ctx.role,
                     )
 
+            earlier = req_body.earlier_questions or [
+                str(t.get("content", "")) for t in existing_turns if t.get("role") == "user"
+            ]
             existing_turns.append(
                 {
                     "role": "user",
@@ -618,7 +621,7 @@ def create_app(
                 "thread_id": thread_id,
                 "run_id": run_id,
                 "question": req_body.question,
-                "earlier_questions": req_body.earlier_questions,
+                "earlier_questions": earlier[-3:],
                 "history_summary": existing_summary,
                 "recent_turns": existing_turns,
             }

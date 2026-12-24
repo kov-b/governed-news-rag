@@ -239,7 +239,7 @@
         "readOnlyHint": true,
         "openWorldHint": false
       },
-      "description": "Count public events and their media mentions in a date range, grouped by day, event type (root_code) or country. `total_events` and `total_mentions` cover every matching event, even when `limit` shortens the list. When at most 20 events match, `events` lists each of them with a source_id to cite. Use it for how many, how much or trend questions, and to list all events of a kind. It never covers company documents.",
+      "description": "Count public events and their media mentions in a date range, grouped by day, month, event type (root_code) or country. `total_events` and `total_mentions` cover every matching event, even when `limit` shortens the list. When at most 20 events match, `events` lists each of them with a source_id to cite. When more do, `most_reported` names the stories that most news sites had (grouped by day or month). Use it for how many, how much or trend questions, to list all events of a kind, and for what happened in a place or a period. It never covers company documents.",
       "inputSchema": {
         "additionalProperties": false,
         "description": "Input schema for `query_event_metrics` (zero identity fields allowed; extra forbidden).",
@@ -304,6 +304,7 @@
             "description": "Aggregation dimension.",
             "enum": [
               "day",
+              "month",
               "root_code",
               "country"
             ],
@@ -343,7 +344,7 @@
                 "type": "string"
               },
               "country": {
-                "description": "Two-letter code, or 'all countries'.",
+                "description": "Its name and two-letter code, or 'all countries'.",
                 "title": "Country",
                 "type": "string"
               },
@@ -481,6 +482,7 @@
           "group_by": {
             "enum": [
               "day",
+              "month",
               "root_code",
               "country"
             ],
@@ -516,6 +518,14 @@
             },
             "title": "Events",
             "type": "array"
+          },
+          "most_reported": {
+            "description": "When there are more, and they are grouped by day or month: the 10 that most news sites reported, each story once. Never the complete list.",
+            "items": {
+              "$ref": "#/$defs/ListedEvent"
+            },
+            "title": "Most Reported",
+            "type": "array"
           }
         },
         "required": [
@@ -534,7 +544,7 @@
   ],
   "tool_hashes": {
     "hybrid_search": "065faff8cdd0686e0005fad6f6dc3060fc6ccca5105596305e5e42ed72ad927d",
-    "query_event_metrics": "8fcab3197b34d4e3a8bff2ee4c94f9397c615c1616eb86b1701aed8a6ade7820"
+    "query_event_metrics": "9b78888139605c78d7d52e705a4ea66d16282432769ac70de1d18d0dcaab04ba"
   },
-  "manifest_sha256": "78bd0f970a8d1b01bdb6f1c07811c692842ad76f7eb0d64621ebf5336f80af18"
+  "manifest_sha256": "2ef28e679276bc8ab2f55f0e81701a59f1d53f296ec433583b04e43cc0efc8e1"
 }

@@ -122,8 +122,8 @@ class _TimelineStubMCP:
         if name == "hybrid_search":
             if self.empty_window:
                 return {"items": [], "returned_count": 0}
-            df = str(arguments.get("date_from", ""))
-            matched = [it for it in self.items if it.get("event_date") == df]
+            first, last = str(arguments["date_from"]), str(arguments["date_to"])
+            matched = [it for it in self.items if first <= str(it.get("event_date")) <= last]
             return {"items": matched, "returned_count": len(matched)}
         raise AssertionError(f"Unexpected tool: {name}")
 
@@ -204,7 +204,7 @@ def test_verify_citations_timeline_sorts_enforces_lag_and_abstains() -> None:
     assert res_ok.rendered_text.startswith("- 2026-12-07:")
 
 
-async def test_timeline_graph_plans_metrics_then_day_searches_and_emits_agui_entries(
+async def test_timeline_graph_counts_then_searches_once_and_emits_agui_entries(
     tmp_path: Path,
 ) -> None:
     now_ref = dt.date(2026, 12, 9)
@@ -266,10 +266,13 @@ async def test_timeline_graph_plans_metrics_then_day_searches_and_emits_agui_ent
     )
 
     assert res["abstained"] is False
-    # Round 1: query_event_metrics(day); Round 2: one hybrid_search per active day bucket
-    assert mcp.calls[0][0] == "query_event_metrics"
-    assert mcp.calls[0][1]["group_by"] == "day"
-    assert [c[0] for c in mcp.calls[1:]] == ["hybrid_search", "hybrid_search"]
+    # First the count, which names the most reported stories. Then one search in the same place and
+    # time. It used to look at three days of the window, and what fell between them was lost.
+    (count, counted), (search, searched) = mcp.calls
+    assert (count, search) == ("query_event_metrics", "hybrid_search")
+    assert counted["group_by"] == "day"
+    for calls in (counted, searched):
+        assert (calls["date_from"], calls["date_to"]) == ("2026-12-07", "2026-12-09")
     assert res["rounds"] == 2
     assert res["budgets"]["rounds_used"] <= 4
     assert [e["date"] for e in res["answer"]["timeline_entries"]] == ["2026-12-07", "2026-12-09"]

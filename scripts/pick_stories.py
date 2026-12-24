@@ -31,7 +31,7 @@ from scripts.build_data import (
     embed_all,
     event_document,
     read_sample,
-    with_stories,
+    read_stories,
     without_repeats,
 )
 
@@ -137,9 +137,9 @@ def main() -> int:
         dim=settings.embedding_dim,
     )
     chunker = TokenChunker(embedder.get_tokenizer())
-    cards, owned = read_sample(chunker)
+    _, owned = read_sample(chunker)
     documents = without_repeats(
-        [*(event_document(card, chunker) for card in with_stories(cards)), *owned]
+        [*(event_document(card, chunker) for card in read_stories()), *owned]
     )
     vectors = embed_all([c.text for d in documents for c in d.chunks], settings)
     keys = sorted(vectors)

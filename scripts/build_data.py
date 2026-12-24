@@ -346,11 +346,14 @@ def read_sample(chunker: TokenChunker) -> tuple[list[dict[str, Any]], list[Docum
     return [json.loads(line) for line in lines], [d for d in owned if str(d.doc_id) in chosen]
 
 
-def with_stories(cards: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Add the stories of the demo. One that is in the sample already stays as it is there."""
+def read_stories() -> list[dict[str, Any]]:
+    """The news of the demo: the picked stories and nothing else.
+
+    The events of the sample are for the automatic checks. They were in here too, unpicked, and a
+    protest in Philadelphia came up as news from Gaza.
+    """
     lines = gzip.decompress(STORIES.read_bytes()).decode("utf-8").splitlines()
-    known = {card["cluster_id"] for card in cards}
-    return [*cards, *(s for s in map(json.loads, lines) if s["cluster_id"] not in known)]
+    return [json.loads(line) for line in lines]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -374,7 +377,7 @@ def main(argv: list[str] | None = None) -> int:
     if small:
         cards, owned = read_sample(chunker)
         if args.demo:
-            cards = with_stories(cards)
+            cards = read_stories()
     else:
         owned = load_tenant_document_records(DOCUMENTS, chunker)
         manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))

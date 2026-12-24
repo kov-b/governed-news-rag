@@ -42,9 +42,12 @@ def classify_abstain_reason(raw_reason: str) -> AbstainReason:
     low = (raw_reason or "").lower().strip()
     if "out_of_scope" in low or low.startswith("invalid_"):
         return AbstainReason.OUT_OF_SCOPE
+    if "below_threshold" in low:
+        return AbstainReason.BELOW_THRESHOLD
     if any(
         tok in low
         for tok in (
+            "repeated",  # the same search again: there is nothing more to find, nothing is broken
             "no_relevant_evidence",
             "empty_document_context",
             "empty_window",
@@ -54,11 +57,9 @@ def classify_abstain_reason(raw_reason: str) -> AbstainReason:
         )
     ):
         return AbstainReason.NO_EVIDENCE
-    if "below_threshold" in low or "evidence_below_threshold" in low:
-        return AbstainReason.BELOW_THRESHOLD
     if "citation" in low:
         return AbstainReason.CITATION_DROP
-    if any(tok in low for tok in ("budget", "timeout", "max_rounds", "repeated")):
+    if any(tok in low for tok in ("budget", "timeout", "max_rounds")):
         return AbstainReason.BUDGET
     if any(
         tok in low
@@ -90,6 +91,7 @@ class VerifiedCitationResult:
     dropped_timeline_entries: int = 0
     rejected_source_ids: list[str] = field(default_factory=list)
     moved_sources: int = 0
+    unconfirmed_figures: int = 0
 
 
 #: What can be looked up word for word: record numbers, dates, and figures of three digits or more.
@@ -151,6 +153,45 @@ def point_at_the_right_part(
         else:
             ids.append(best)
     return ids
+
+
+_DENIES = re.compile(
+    r"\b(?:not?|nor|never|none|nothing|without|instead|rather|cannot|unconfirmed)\b|n't\b",
+    re.IGNORECASE,
+)
+
+
+def takes_it_from_the_question(
+    sentence: str,
+    question: str,
+    passages: Mapping[str, Mapping[str, Any]],
+    texts: Mapping[str, str],
+) -> bool:
+    """Whether a sentence states a figure that stands in the question and in no passage.
+
+    Asked why a limit "rose from 150 to 187 hours", Claude confirmed the 150, with a source that
+    says nothing of the kind. A sentence that denies the figure is right, and stays.
+    """
+    only_asked = facts_in(sentence) & facts_in(question)
+    for sid, meta in passages.items():
+        only_asked -= facts_held(meta, texts.get(sid, ""))
+    return bool(only_asked) and not _DENIES.search(sentence)
+
+
+def what_is_missing(
+    missing: str | None,
+    question: str,
+    passages: Mapping[str, Mapping[str, Any]],
+    texts: Mapping[str, str],
+) -> str:
+    """What Claude says it didn't find. It has no source, so it may not bring in anything new."""
+    text = (missing or "").strip()
+    known = facts_in(question)
+    for sid, meta in passages.items():
+        known |= facts_held(meta, texts.get(sid, ""))
+    if not text or len(text) > 300 or not _DENIES.search(text) or facts_in(text) - known:
+        return ""
+    return text
 
 
 def is_chunk_authorized(meta: dict[str, Any], auth_ctx: RequestAuthContext) -> bool:
@@ -233,6 +274,8 @@ def _verify_timeline_citations(
     max_drop_ratio: float,
     max_date_lag_days: int,
     drop_policy: Literal["keep_supported", "legacy_ratio"] = "keep_supported",
+    newest_first: bool = False,
+    missing: str = "",
 ) -> VerifiedCitationResult:
     kept_pairs: list[tuple[str, int, TimelineEntry]] = []
     dropped = 0
@@ -272,10 +315,7 @@ def _verify_timeline_citations(
             sentences=[],
             timeline_entries=[],
             citations=[],
-            rendered_text=(
-                "I cannot construct a verified chronological timeline from authorized sources "
-                "within the requested window."
-            ),
+            rendered_text=_UNSOURCED,
             abstained=True,
             abstain_reason="insufficient_timeline_citations",
             abstain_reason_type=AbstainReason.CITATION_DROP.value,
@@ -284,7 +324,8 @@ def _verify_timeline_citations(
             rejected_source_ids=rejected_ids,
         )
 
-    kept_pairs.sort(key=lambda item: (item[0], item[1]))
+    kept_pairs.sort(key=lambda item: item[1])
+    kept_pairs.sort(key=lambda item: item[0], reverse=newest_first)
     sorted_entries = [pair[2] for pair in kept_pairs]
 
     ordered_ids: list[str] = []
@@ -307,7 +348,7 @@ def _verify_timeline_citations(
         sentences=sentences,
         timeline_entries=sorted_entries,
         citations=citations_meta,
-        rendered_text="\n".join(rendered_lines),
+        rendered_text="\n".join(rendered_lines) + (f"\n\n{missing}" if missing else ""),
         abstained=False,
         abstain_reason="",
         abstain_reason_type="",
@@ -315,6 +356,12 @@ def _verify_timeline_citations(
         dropped_timeline_entries=dropped,
         rejected_source_ids=rejected_ids,
     )
+
+
+_UNSOURCED = (
+    "I can't answer this from the documents and events you have access to. What Claude wrote "
+    "named no source that holds, so it isn't shown."
+)
 
 
 def _kept_answers_question(kept: list[CitedSentence], *, task: str) -> bool:
@@ -348,6 +395,7 @@ def verify_citations(
     drop_policy: Literal["keep_supported", "legacy_ratio"] = "keep_supported",
     question: str = "",
     texts: Mapping[str, str] | None = None,
+    newest_first: bool = False,
 ) -> VerifiedCitationResult:
     """Enforce deterministic ID-based citation grounding against authorized retrieved chunks.
 
@@ -355,9 +403,9 @@ def verify_citations(
     `is_chunk_authorized`. For timeline runs, every `TimelineEntry` must additionally match its
     cited chunk `event_date` within `±max_date_lag_days` and entries are sorted chronologically.
     With `texts`, what the passages say, a sentence's figures must stand in the parts it names, or
-    the pointer moves to the part that has them.
+    the pointer moves to the part that has them. A figure that only the question names goes, with
+    its sentence.
     """
-    del question
     if response.abstained:
         raw_r = response.abstain_reason or "insufficient_evidence"
         return VerifiedCitationResult(
@@ -377,6 +425,7 @@ def verify_citations(
         if cid and is_chunk_authorized(item, auth_ctx):
             authorized_by_id[cid] = item
 
+    missing = what_is_missing(response.missing, question, authorized_by_id, texts or {})
     if task == "timeline" or (not response.sentences and bool(response.timeline_entries)):
         return _verify_timeline_citations(
             list(response.timeline_entries),
@@ -384,11 +433,14 @@ def verify_citations(
             max_drop_ratio=max_drop_ratio,
             max_date_lag_days=max_date_lag_days,
             drop_policy=drop_policy,
+            newest_first=newest_first,
+            missing=missing,
         )
 
     kept: list[CitedSentence] = []
     dropped = 0
     moved = 0
+    unconfirmed = 0
     rejected_ids: list[str] = []
 
     for sentence in response.sentences:
@@ -408,6 +460,10 @@ def verify_citations(
             dropped += 1
             continue
         if texts is not None:
+            if takes_it_from_the_question(text, question, authorized_by_id, texts):
+                unconfirmed += 1
+                dropped += 1
+                continue
             right_ids = point_at_the_right_part(text, valid_ids, authorized_by_id, texts)
             moved += right_ids != valid_ids
             valid_ids = right_ids
@@ -424,9 +480,10 @@ def verify_citations(
             sentences=[],
             timeline_entries=[],
             citations=[],
-            rendered_text=(
-                "I cannot answer confidently with verified citations from authorized sources."
-            ),
+            rendered_text=_UNSOURCED
+            if not unconfirmed
+            else "I can't answer this from the documents and events you have access to. Your "
+            "question names a figure or a date that nothing I found confirms.",
             abstained=True,
             abstain_reason="insufficient_citations",
             abstain_reason_type=AbstainReason.CITATION_DROP.value,
@@ -453,7 +510,7 @@ def verify_citations(
         sentences=kept,
         timeline_entries=[],
         citations=citations_meta,
-        rendered_text=" ".join(rendered_parts),
+        rendered_text=" ".join(rendered_parts) + (f"\n\n{missing}" if missing else ""),
         abstained=False,
         abstain_reason="",
         abstain_reason_type="",
@@ -461,4 +518,5 @@ def verify_citations(
         dropped_sentence_count=dropped,
         rejected_source_ids=rejected_ids,
         moved_sources=moved,
+        unconfirmed_figures=unconfirmed,
     )
