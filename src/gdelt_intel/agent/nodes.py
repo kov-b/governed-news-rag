@@ -197,8 +197,10 @@ _SYSTEM_CITED_ANSWER = (
     "directly and in as few sentences as it takes, using facts supported by the documents, "
     "citing the exact chunk UUID in source_ids for every sentence.\n"
     f"{_FOR_PEOPLE}\n"
-    "If documents give different answers, name each of them with its document. A figure, date or "
-    "event that only the question mentions is not a fact: don't confirm it. If the documents "
+    "If documents give different answers, name each of them with its document. A document's own "
+    "date is not the date from which its rule applies. Say nothing about a document that you "
+    "weren't given. A figure, date or event that only the question mentions is not a fact: don't "
+    "confirm it. If the documents "
     "don't contain what was asked, set abstained=true and say in abstain_reason what you didn't "
     "find. If they answer a part of the question, answer that part and put the rest into "
     "`missing`. Always return timeline_entries as an empty list []. Populate ONLY sentences."
@@ -911,6 +913,8 @@ async def plan_tools_node(state: AgentState, config: RunnableConfig) -> dict[str
             news |= {"date_from": df, "date_to": dt_end}
         for hop, args in enumerate((about | {"source_types": ["tenant_doc"]}, news), start=1):
             plan.append({"name": "hybrid_search", "arguments": args, "hop_id": f"hop_{hop}"})
+        # Not a list of dates: the date of a memo would pass for the day its rule began.
+        intent = {**intent, "task": "lookup"}
     elif task == "timeline":
         lookback = min(14, deps.settings.mcp_max_window_days)
         t_df = df or (today - dt.timedelta(days=lookback)).isoformat()
@@ -978,7 +982,7 @@ async def plan_tools_node(state: AgentState, config: RunnableConfig) -> dict[str
     flags = dict(state.get("flags") or {})
     flags["planned_tools"] = [p["name"] for p in plan]
     await _emit(deps, "STEP_FINISHED", stepName="plan_tools")
-    return {"plan": plan, "flags": flags}
+    return {"plan": plan, "flags": flags, "intent": intent}
 
 
 async def _execute_single_tool(
@@ -1097,7 +1101,9 @@ def _ingest_tool_results(
             metrics_results.append(payload)
             metric_cid = f"metrics:{len(metrics_results)}"
             # The events it names are passages of their own (below), not part of the numbers.
-            numbers = {k: v for k, v in payload.items() if k not in {"events", "most_reported"}}
+            # And where the stories are asked for, the counts of every day only take their room.
+            apart = {"events", "most_reported"} | ({"buckets"} if listing != "none" else set())
+            numbers = {k: v for k, v in payload.items() if k not in apart}
             metric_text = json.dumps(numbers, separators=(",", ":"), ensure_ascii=False)
             named = payload.get("events") or payload.get("most_reported") or []
             for event in named if listing != "none" else []:
@@ -2125,10 +2131,11 @@ def _why_not(state: AgentState, tenant_id: str, reason: str) -> str:
     places = [names[c] for c in intent.get("countries") or [] if c in names]
     where = " and ".join(filter(None, [", ".join(places[:-1]), *places[-1:]]))
     days = [str(intent[k]) for k in ("date_from", "date_to") if intent.get(k)]
-    # Whose files, because somebody who was "given access to Acme's" sees that they weren't.
-    files = f"the {tenant_id.replace('_', ' ').title()} files you may read"
+    files = f"the {tenant_id.replace('_', ' ').title()} files open to you"
+    # Somebody who was "given access" elsewhere learns here that it changes nothing.
+    unseen = " Files that aren't open to you I can't see either, so I can't say if there are any."
     if tenant_id == "global_public":
-        searched = "the news"
+        searched, unseen = "the news", ""
     elif intent.get("source_types") == ["tenant_doc"]:
         searched = files
     else:
@@ -2137,8 +2144,8 @@ def _why_not(state: AgentState, tenant_id: str, reason: str) -> str:
     details = ", ".join(filter(None, [where, period]))
     looked = f"I searched {searched}{f' ({details})' if details else ''}"
     if kind is AbstainReason.NO_EVIDENCE:
-        return f"{looked} and found nothing."
-    return f"{looked}, but nothing there comes close to the question."
+        return f"{looked} and found nothing.{unseen}"
+    return f"{looked}, but nothing there comes close to the question.{unseen}"
 
 
 async def finalize_node(state: AgentState, config: RunnableConfig) -> dict[str, Any]:

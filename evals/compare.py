@@ -1,6 +1,7 @@
-"""Compare two runs of one setup on the same questions: before and after a change.
+"""Compare two runs on the same questions: before and after a change, or one setup and another.
 
     uv run python -m evals.compare two_facts__dev__2026-... two_facts__dev__2026-...
+    uv run python -m evals.compare test__... test__... --system tools --against tools+skill
 
 Question by question, because two shares can look alike while other questions went wrong.
 """
@@ -69,6 +70,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("before")
     parser.add_argument("after")
     parser.add_argument("--system", default="agent")
+    parser.add_argument("--against", default="", help="another setup, to compare two of one run")
     parser.add_argument("--results", type=Path, default=RESULTS)
     args = parser.parse_args(argv)
     runs = [json.loads((args.results / f"{r}.json").read_text()) for r in (args.before, args.after)]
@@ -77,18 +79,27 @@ def main(argv: list[str] | None = None) -> int:
     if runs[0]["models"] != runs[1]["models"]:
         parser.error(f"other models: {runs[0]['models']} and {runs[1]['models']}")
     records = []
-    for name in (args.before, args.after):
+    systems = (args.system, args.against or args.system)
+    for name, system in zip((args.before, args.after), systems, strict=True):
         lines = (args.results / "records" / f"{name}.jsonl").read_text(encoding="utf-8")
         found = [Record.model_validate_json(line) for line in lines.splitlines()]
-        records.append([r for r in found if r.system == args.system])
+        records.append([r for r in found if r.system == system])
     now = dt.datetime.now(dt.UTC)
-    kind = args.before.split("__")[0]
+    kind = args.before.split("__")[0] + (f"__{args.system}-{args.against}" if args.against else "")
     result = {
         "schema_version": "1.0",
         "run_id": f"compare__{kind}__{now:%Y-%m-%dT%H-%M-%SZ}",
         "created_at": f"{now:%Y-%m-%dT%H:%M:%SZ}",
-        "before": {"run": args.before, "switched_off": runs[0]["switched_off"]},
-        "after": {"run": args.after, "switched_off": runs[1]["switched_off"]},
+        "before": {
+            "run": args.before,
+            "system": systems[0],
+            "switched_off": runs[0]["switched_off"],
+        },
+        "after": {
+            "run": args.after,
+            "system": systems[1],
+            "switched_off": runs[1]["switched_off"],
+        },
         "models": runs[0]["models"],
         **compare(*records),
     }

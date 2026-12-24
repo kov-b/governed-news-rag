@@ -1,0 +1,98 @@
+{
+  "schema_version": "1.0",
+  "run_id": "compare__test__tools-tools+skill__2026-12-24T04-41-39Z",
+  "created_at": "2026-12-24T04:41:39Z",
+  "before": {
+    "run": "test__2026-12-22T23-26-14Z",
+    "system": "tools",
+    "switched_off": []
+  },
+  "after": {
+    "run": "test__2026-12-22T23-26-14Z",
+    "system": "tools+skill",
+    "switched_off": []
+  },
+  "models": {
+    "answers": "claude-haiku-5-5",
+    "judge": "claude-sonnet-5-6",
+    "judge_prompts": "2026-12-22"
+  },
+  "questions": 292,
+  "right": {
+    "before": {
+      "share": 0.7021,
+      "count": 205,
+      "of": 292,
+      "ci95": [
+        0.647249,
+        0.751613
+      ]
+    },
+    "after": {
+      "share": 0.7192,
+      "count": 210,
+      "of": 292,
+      "ci95": [
+        0.665043,
+        0.767621
+      ]
+    },
+    "better": 7,
+    "worse": 2,
+    "mcnemar_p": 0.1796875
+  },
+  "answered": {
+    "before": {
+      "share": 0.7158,
+      "count": 209,
+      "of": 292,
+      "ci95": [
+        0.661477,
+        0.764426
+      ]
+    },
+    "after": {
+      "share": 0.726,
+      "count": 212,
+      "of": 292,
+      "ci95": [
+        0.672186,
+        0.773999
+      ]
+    },
+    "better": 3,
+    "worse": 0,
+    "mcnemar_p": 0.25
+  },
+  "every_claim_backed": {
+    "before": {
+      "share": 0.7949,
+      "count": 93,
+      "of": 117,
+      "ci95": [
+        0.712896,
+        0.858101
+      ]
+    },
+    "after": {
+      "share": 0.8034,
+      "count": 94,
+      "of": 117,
+      "ci95": [
+        0.722263,
+        0.865284
+      ]
+    },
+    "better": 14,
+    "worse": 13,
+    "mcnemar_p": 1.0
+  },
+  "words_per_answer": {
+    "before": 43.0,
+    "after": 44.5
+  },
+  "cost_usd_per_1000": {
+    "before": 1.5122,
+    "after": 1.6504
+  }
+}

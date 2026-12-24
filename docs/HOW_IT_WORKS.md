@@ -2,7 +2,7 @@
 
 One question, followed from start to finish.
 
-> An analyst at Acme Corp asks: "What ceiling does control record ACM-2048 set, and what happened in Belgium that week?"
+> An analyst at Acme Corp asks: "What ceiling does control record ACM-2048 set, and what happened in Belgium on 13 December?"
 
 ```mermaid
 flowchart LR
@@ -16,7 +16,7 @@ flowchart LR
 
 1. **Sign in.** The token says who is asking: company, role, user. Nothing later can change that, not the question and not the
    model. ([`auth/`](../src/gdelt_intel/auth))
-2. **Plan.** The agent works out what is being asked and fixes its tool calls. It hasn't read any document yet, so no document
+2. **Plan.** Claude reads the question, code checks what it read, and the tool calls are fixed. No document has been read yet, so no document
    can influence the plan. ([`agent/nodes.py`](../src/gdelt_intel/agent/nodes.py))
 3. **Search.** Three searches run together: by meaning, by words, and by exact record number. The access rule is part of each
    SQL statement, so a forbidden passage is never fetched. ([`retrieval/`](../src/gdelt_intel/retrieval))
@@ -24,7 +24,9 @@ flowchart LR
 5. **Write.** Claude gets the passages, marked as untrusted text, and returns a typed answer: sentences, each with the IDs of its
    sources, or a statement that the evidence is missing. ([`llm/claude.py`](../src/gdelt_intel/llm/claude.py))
 6. **Check.** Plain code compares every cited ID with what was really found and allowed. A sentence without a valid source is
-   removed. Only now does text reach the person. ([`agent/guardrails.py`](../src/gdelt_intel/agent/guardrails.py))
+   removed, and so is one that takes a figure from the question that no source has. Only now does text reach the person. Whether a
+   sentence says the same as its source is beyond code. That is [measured](EVALUATION.md#do-the-answers-stick-to-their-sources) instead.
+   ([`agent/guardrails.py`](../src/gdelt_intel/agent/guardrails.py))
 
 ## The two tools
 
@@ -40,7 +42,8 @@ changed description is noticed before it is used. The server also hands out a
 ## Decisions worth explaining
 
 **A fixed agent, not a free one.** The agent follows the same steps every time. That makes it predictable and easy to defend,
-but it can't try a second idea. The evaluation therefore also runs Claude with the same tools and no fixed steps, to see what that
+but it can't try a second idea. Asked "What does ACM-2048 say, and what happened in Belgium that week?", it can't look the week up, because
+the date stands in the document and a document may not decide what is searched for. It says so, and the person can ask again with the date. The evaluation therefore also runs Claude with the same tools and no fixed steps, to see what that
 safety costs. ([results](EVALUATION.md))
 
 **Follow-ups without a memory.** The public demo keeps no conversations. So the page sends the visitor's last three questions along,

@@ -191,7 +191,8 @@ class CitationResponse(BaseModel):
         default=None,
         description=(
             "What the question asks for and none of the documents contain, in one short sentence "
-            "that begins with 'I found nothing'. Null if nothing is missing."
+            "that begins with 'I found nothing'. Or, if it asks for an opinion or a prediction, "
+            "that you don't give one. Null if nothing is missing."
         ),
     )
     abstained: bool = False

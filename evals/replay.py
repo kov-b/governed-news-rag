@@ -22,7 +22,12 @@ from pydantic import BaseModel, Field
 from evals.grading import grade_exactly
 from evals.run import QUESTIONS, RESULTS
 from evals.schemas import ANSWERABLE, GoldenItem, Record, load_items
-from gdelt_intel.agent.guardrails import facts_held, facts_in, point_at_the_right_part
+from gdelt_intel.agent.guardrails import (
+    facts_held,
+    facts_in,
+    point_at_the_right_part,
+    takes_it_from_the_question,
+)
 from gdelt_intel.agent.state import plain_words
 from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.config import Settings
@@ -52,6 +57,9 @@ class Replay(BaseModel):
     still_outside: list[str]
     internal_names: dict[str, int]
     facts_changed: list[str]
+    #: Sentences with a figure that only the question names. Today they are taken out.
+    sentences: int = 0
+    taken_from_the_question: int = 0
     verdicts_checked: int
     verdicts_changed: list[str]
 
@@ -76,7 +84,7 @@ async def replay(records: list[Record], items: dict[str, GoldenItem], run: str) 
     jargon = {"before": 0, "after": 0}
     changed: list[str] = []
     verdicts: list[str] = []
-    checked = named = 0
+    checked = named = said = only_asked = 0
     try:
         for r in records:
             plain = plain_words(r.answer)
@@ -88,6 +96,10 @@ async def replay(records: list[Record], items: dict[str, GoldenItem], run: str) 
             outside = {"before": False, "after": False}
             today = dict.fromkeys(r.cited)
             for text, named_then in sentences(r):
+                if passages and "query_event_metrics" not in r.tools:
+                    said += 1
+                    asked = items[r.qid].question
+                    only_asked += takes_it_from_the_question(text, asked, passages, texts)
                 ids = [i for i in named_then if i in passages]
                 right = point_at_the_right_part(text, ids, passages, texts)
                 if right != ids:
@@ -125,6 +137,8 @@ async def replay(records: list[Record], items: dict[str, GoldenItem], run: str) 
         still_outside=after,
         internal_names=jargon,
         facts_changed=changed,
+        sentences=said,
+        taken_from_the_question=only_asked,
         verdicts_checked=checked,
         verdicts_changed=verdicts,
     )

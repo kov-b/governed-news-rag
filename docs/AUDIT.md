@@ -1,4 +1,4 @@
-# The audit: 33 problems in the first version, 13 more in the second, and 13 on the way online
+# The audit: 33 problems in the first version, 13 more in the second, 13 on the way online, and 10 that strangers found
 
 The first version of this project looked finished. It had 248 passing tests, clean types and good-looking scores. Then it was
 audited line by line, with the help of an AI agent, and the scores were worked out again from the raw answers. The audit found 33 problems. Rebuilding the
@@ -15,7 +15,8 @@ made-up sentence. A perfect score on that says nothing. *Now:* code checks the a
 labels say who made them.
 
 **Production didn't run what was measured.** Every score came from a setup with a reranking model. The app never loaded it.
-*Now:* the evaluation starts the real app and changes nothing that affects answers.
+*Now:* the evaluation starts the real app and changes nothing that affects answers. And still the mistake came back on the way online, in
+another shape. [See below](#what-strangers-found).
 
 **"Live" was frozen in time.** "The last 48 hours" always meant two days in December 2026, because a test date had been left in
 the code. *Now:* the app asks a clock, and a test fails if a date appears in the source.
@@ -67,6 +68,25 @@ visitors. Each of these was shown to be real first and has a test now.
 | With eight questions at once, Google turned visitors away. | Sent strangers' questions to the real address, eight at a time. Google sends nobody to a container whose processor is busy, and ranking keeps ours busy. | Google may add two containers, and each accepts the others' badges. A ranking that was done once isn't done again. The page waits and asks again, and a question that found no room doesn't count. |
 | A singer's wedding photo came up as news from Japan. | Asked what strangers ask first: "What happened in Japan last week?" GDELT often gets the place wrong. Of the demo's 3,000 headlines, 1,309 didn't bear theirs out. | The demo takes stories whose headline fits the place. The evaluation still runs on everything. |
 | The search models' library reported its use to its maker. | The build machine's firewall refused a connection nobody had asked for. | Switched off. |
+
+## What strangers found
+
+Whoever builds something asks it the questions it was built for. So on 24 December another AI agent, which had never seen this project,
+was told to find what is overstated and broken. It asked the live demo 25 questions, read the code and worked out every number again. And
+[24 simulated visitors](EVALUATION.md#people-ask-differently) talked with the app. The numbers held, and nobody saw anything forbidden. But:
+
+| Problem | How it was found | Now |
+|---|---|---|
+| The public demo ran without a cut-off that the final test had. Asked "How many purple unicorns resigned from the parliament of Narnia last week?", it gave news from Ghana and Belgium. | The app publishes a fingerprint of its settings. Online it was another one than in the results. Two values stood only in `.env.example`, which a container never sees. | The defaults are the tested values, and [a test](../tests/unit/test_config.py) compares the two. The [check after a deployment](../deploy/check.py) says whether an evaluation ran with exactly these settings. |
+| The demo also held the raw events of the automatic checks, so a protest in Philadelphia was news from Gaza. | "What happened in Japan on 21 November?" The source of the answer was a ranking of cartoons. | It holds the picked stories and nothing else. |
+| In a saved conversation, the step that plans the searches could read the last answer. An answer repeats what stands in documents, so a planted order had a way in. | Read in the code, against rule S5. | It gets the person's own questions only, and [a test](../tests/unit/test_understanding.py) plants an order. The public demo keeps no conversations and never had this hole. |
+| Asked why a limit "rose from 150 to 187 hours", the app confirmed the 150. Its source says nothing of the kind. | A question with a false figure in it. | A sentence whose figure stands only in the question is taken out. Of the 249<!--[src:evals/results/replay__test__2026-12-24T04-41-36Z.json#sentences]--> sentences saved from the final test that would hit 0<!--[src:evals/results/replay__test__2026-12-24T04-41-36Z.json#taken_from_the_question]-->. |
+| "What happened in Chile last week?" got "Something isn't working on our side". | Asked about a country without news. | It says what was searched, and that nothing was found. |
+| The latest news from Ukraine ended a week early. The app had looked at three days of the last two weeks. | Counted the newer stories in the database. | It gets the most reported stories of the whole time, and the latest come first. |
+| "How many events in Ukraine and Russia?" counted Russia alone. | Counted again by hand. | Each country is counted. |
+| A follow-up such as "And the day before?" had no chance on the public page, because it keeps nothing. | Simulated visitors: 2 of 9 were understood. | The page sends the last questions along, and Claude writes the new one out in full. |
+| Visitors read "a material cooperation event (CAMEO 061)" and "evidence_below_threshold (0.000 < 0.000)". | Simulated visitors called it gibberish and left. | Answers say what the headline says. A refusal says what was searched. |
+| "Are we on track for 28 November?" searched only files that were written on that day. | The same. | In a question about a company's own files a date is no filter. |
 
 ## The 33, in short
 
