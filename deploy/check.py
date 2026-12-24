@@ -14,6 +14,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 from typing import Any
 
 MADE_UP = "203.0.113.99"
@@ -40,6 +41,16 @@ def patiently(url: str, body: Any, **headers: str) -> dict[str, Any]:
     if code != 200:
         raise SystemExit(f"  NO  {url} answers {code}: {text[:200]}")
     return dict(json.loads(text))
+
+
+def was_measured(config_hash: str) -> bool:
+    """Whether an evaluation ran with the same settings and instructions.
+
+    For days the public demo ran without a cut-off that the final test had. Every test was green,
+    because each of the two was right on its own.
+    """
+    runs = (Path(__file__).resolve().parents[1] / "evals" / "results").glob("*.json")
+    return config_hash in {json.loads(run.read_text()).get("config_hash") for run in runs}
 
 
 def sign_in(site: str, who: str, **headers: str) -> dict[str, Any]:
@@ -100,6 +111,11 @@ def main(site: str, *, local: bool) -> int:
         report(code == 200 and found == may, company)
 
     if not local:
+        running = json.loads(call(f"{site}/version")[1])["config_hash"]
+        report(
+            was_measured(running), "It runs with the settings and instructions that were measured"
+        )
+
         token = sign_in(site, "acme_corp:public")["access_token"]
         started = time.monotonic()
         ask = {"question": ASKS.format("ACM-2048")}

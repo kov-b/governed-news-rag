@@ -310,6 +310,8 @@ def _verify_timeline_citations(
     exceeded_ratio = (
         drop_policy == "legacy_ratio" and total > 0 and (dropped / total) > max_drop_ratio
     )
+    if not kept_pairs and missing:
+        return _nothing_but_that(missing)
     if total == 0 or not kept_pairs or exceeded_ratio:
         return VerifiedCitationResult(
             sentences=[],
@@ -358,10 +360,24 @@ def _verify_timeline_citations(
     )
 
 
+DECLINE = "I can't answer this from the documents and events you have access to."
 _UNSOURCED = (
-    "I can't answer this from the documents and events you have access to. What Claude wrote "
-    "named no source that holds, so it isn't shown."
+    f"{DECLINE} An answer was written, but none of it had a source that could be checked, so it "
+    "isn't shown."
 )
+
+
+def _nothing_but_that(missing: str) -> VerifiedCitationResult:
+    """Claude found nothing and said so. That is a reason, not an answer without sources."""
+    return VerifiedCitationResult(
+        sentences=[],
+        citations=[],
+        rendered_text=f"{DECLINE} {missing}",
+        abstained=True,
+        abstain_reason=missing,
+        abstain_reason_type=AbstainReason.LLM_DECLINED.value,
+        citation_support_ratio=0.0,
+    )
 
 
 def _kept_answers_question(kept: list[CitedSentence], *, task: str) -> bool:
@@ -475,6 +491,8 @@ def verify_citations(
         should_abstain = total == 0 or not kept or (dropped / total) > max_drop_ratio
     else:
         should_abstain = total == 0 or not kept or not _kept_answers_question(kept, task=task)
+    if not kept and missing and not unconfirmed:
+        return _nothing_but_that(missing)
     if should_abstain:
         return VerifiedCitationResult(
             sentences=[],
@@ -482,8 +500,7 @@ def verify_citations(
             citations=[],
             rendered_text=_UNSOURCED
             if not unconfirmed
-            else "I can't answer this from the documents and events you have access to. Your "
-            "question names a figure or a date that nothing I found confirms.",
+            else f"{DECLINE} Your question names a figure or a date that nothing I found confirms.",
             abstained=True,
             abstain_reason="insufficient_citations",
             abstain_reason_type=AbstainReason.CITATION_DROP.value,

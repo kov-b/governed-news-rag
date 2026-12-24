@@ -175,6 +175,7 @@ def test_parse_query_filters_ambiguity_notes_and_unambiguous_disambiguation() ->
         ("late November and early December", (11, 21), (12, 10)),
         ("What may happen in December?", (12, 1), (12, 31)),  # "may" is no month here
         ("a march in December", (12, 1), (12, 31)),
+        ("What happened in Iran in the last two weeks, as of 2026-12-13?", (11, 29), (12, 13)),
     ],
 )
 def test_dates_as_people_say_them(
@@ -215,6 +216,13 @@ def test_named_dates_and_the_time_between_them(
     found = parse_query_filters(question, reference_date=dt.date(2026, 12, 13))
     assert (found.date_from, found.date_to) == (dt.date(*first), dt.date(*last))
     assert calendar_note(question, reference_date=dt.date(2026, 12, 13)) == ""
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("asked", ["as of 2026-12-13", "as of 13 December", "as of today"])
+def test_when_somebody_asks_is_not_what_they_ask_about(asked: str) -> None:
+    question = f"Has the plan for the chassis been met {asked}?"
+    assert parse_query_filters(question, reference_date=dt.date(2026, 12, 13)).date_from is None
 
 
 @pytest.mark.unit

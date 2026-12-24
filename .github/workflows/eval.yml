@@ -24,6 +24,10 @@ on:
       only:
         description: "Only these kinds, such as multi_hop,conversational_followup"
         default: ""
+      cheap:
+        description: "Only right or wrong, and the judge only where code can't tell. About a fifth of the price"
+        type: boolean
+        default: false
       settings:
         description: "Other settings for this run, such as STRICT_LINKS_ENABLED=false"
         default: ""
@@ -60,6 +64,7 @@ jobs:
       VISITORS: ${{ inputs.visitors }}
       MEMORY: ${{ inputs.memory }}
       SETTINGS: ${{ inputs.settings }}
+      CHEAP: ${{ inputs.cheap && '--cheap' || '' }}
       SYSTEMS: ${{ inputs.systems }}
       QUESTIONS: evals/datasets/${{ inputs.questions }}
       ONLY: ${{ inputs.only }}
@@ -119,7 +124,7 @@ jobs:
             uv run python -m evals.judge_again "${AGAIN}" --max-usd "${MAX_USD}" --summary "${GITHUB_STEP_SUMMARY}"
           else
             uv run python -m evals.run --split "${SPLIT}" --max-usd "${MAX_USD}" --questions "${QUESTIONS}" \
-              ${SYSTEMS:+--systems "${SYSTEMS}"} ${ONLY:+--only "${ONLY}"} --summary "${GITHUB_STEP_SUMMARY}"
+              ${SYSTEMS:+--systems "${SYSTEMS}"} ${ONLY:+--only "${ONLY}"} ${CHEAP} --summary "${GITHUB_STEP_SUMMARY}"
           fi
 
       - name: Save the results on their own branch, whatever they say

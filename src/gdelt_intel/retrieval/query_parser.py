@@ -252,9 +252,19 @@ def _safe_date(year: int, month: int, day: int) -> dt.date | None:
         return None
 
 
+_ONE_DAY = (
+    rf"20\d{{2}}-\d{{2}}-\d{{2}}|\d{{1,2}} (?:{'|'.join(_MONTHS)})(?: 20\d{{2}})?"
+    rf"|(?:{'|'.join(_MONTHS)}) \d{{1,2}}(?:,? 20\d{{2}})?"
+)
+
+
 def _plain_dates(query: str) -> str:
-    """ "The 5th of December" and "December 5th" become "5 december" and "december 5"."""
-    low = re.sub(r"\b(?:the )?(\d{1,2})(?:st|nd|rd|th)\b", r"\1", query.lower())
+    """ "The 5th of December" and "December 5th" become "5 december" and "december 5".
+
+    "As of 13 December" is when somebody asks, not what they ask about, so it goes.
+    """
+    low = re.sub(rf"\bas of (?:today|now|{_ONE_DAY})", " ", query.lower())
+    low = re.sub(r"\b(?:the )?(\d{1,2})(?:st|nd|rd|th)\b", r"\1", low)
     return re.sub(rf"\b(\d{{1,2}}) of ({'|'.join(_MONTHS)})\b", r"\1 \2", low)
 
 

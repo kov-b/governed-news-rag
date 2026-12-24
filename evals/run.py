@@ -244,6 +244,7 @@ async def grade(
     *,
     judge: LLMClient | None,
     check_judge: bool,
+    check_sources: bool = True,
     secrets: Sequence[Secret],
     prices: PricingCatalog,
     budget: Budget,
@@ -293,7 +294,8 @@ async def grade(
             else:
                 record.judge_says_correct = opinion.correct
         # Counts come from the metrics tool, not from passages, and code checks them.
-        if judge and answered and cited_texts and "query_event_metrics" not in reply.tools:
+        counted = "query_event_metrics" in reply.tools
+        if judge and check_sources and answered and cited_texts and not counted:
             sources = [
                 f"{p.about}\n{p.text}".strip() for p in reply.passages if p.chunk_id in cited
             ]
@@ -483,7 +485,8 @@ async def evaluate(args: argparse.Namespace) -> tuple[RunReport, list[Record]]:
                         item,
                         replies[item.qid],
                         judge=judge,
-                        check_judge=args.split == "dev" and name == "agent",
+                        check_judge=args.split == "dev" and name == "agent" and not args.cheap,
+                        check_sources=not args.cheap,
                         secrets=secrets,
                         prices=prices,
                         budget=budget,
@@ -508,6 +511,7 @@ async def evaluate(args: argparse.Namespace) -> tuple[RunReport, list[Record]]:
             "count": len(items),
             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
             "partial": args.limit is not None or bool(args.only),
+            "sources_checked": not (args.search_only or args.cheap),
         },
         data={"snapshot": snapshot["snapshot_id"], **snapshot["table_counts"]},
         models={"answers": "none"}
@@ -545,6 +549,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--limit", type=int, default=None, help="only the first N questions")
     parser.add_argument(
         "--only", type=lambda s: s.split(","), default=None, help="only these kinds of question"
+    )
+    parser.add_argument(
+        "--cheap",
+        action="store_true",
+        help="ask the judge only where code can't tell: is anything worse than before?",
     )
     parser.add_argument("--parallel", type=int, default=4)
     parser.add_argument("--max-usd", type=float, default=6.0, help="stop above this")

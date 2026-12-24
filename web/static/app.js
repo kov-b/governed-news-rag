@@ -209,15 +209,20 @@ async function ask(sheet, who, question, earlier = []) {
   const said = make("p", { className: "said" });
   sheet.append(said);
   if (declined && !outside) {
+    const kind = summary.flags?.abstain_reason_type;
     said.classList.add("short");
-    said.textContent = "Not enough evidence.";
-    // The first sentence is always the same. After it, Claude says what it did find.
+    said.textContent = kind === "no_evidence" ? "Nothing found." : "Not enough evidence.";
+    // The first sentence is always the same. After it comes the reason: in Claude's words, or in the app's own when
+    // Claude wasn't even asked.
     const reason = answer.replace(/^I can't answer this from the documents and events you have access to\.\s*/, "").trim();
-    if (reason) sheet.append(make("blockquote", {}, ...inOnePiece(reason)), make("p", { className: "why", textContent: "Claude, about what it was given" }));
-    else sheet.append(make("p", { className: "why", textContent: "Nothing this person may read answers the question." }));
+    if (reason && kind === "llm_declined") sheet.append(make("blockquote", {}, ...inOnePiece(reason)), make("p", { className: "why", textContent: "Claude, about what it was given" }));
+    else sheet.append(make("p", { className: "why" }, ...inOnePiece(reason || "Nothing this person may read answers the question.")));
   } else {
-    if (answer.length < 190) said.classList.add("short");
-    said.append(...withMarks(answer.trim(), sheet));
+    // What the question asks for and nothing was found on stands apart, after an empty line.
+    const [found, ...missing] = answer.trim().split("\n\n");
+    if (found.length < 190) said.classList.add("short");
+    said.append(...withMarks(found, sheet));
+    if (missing.length) sheet.append(make("p", { className: "why" }, ...inOnePiece(missing.join(" "))));
     if (citations.length) sheet.append(sourceList(citations));
   }
   develop(said);

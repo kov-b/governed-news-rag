@@ -68,11 +68,12 @@ class Intent(BaseModel):
             "as a document, a rule, a limit, an event, or a claim to check."
         ),
     )
-    about: Literal["news", "company files", "both"] = Field(
-        default="both",
+    about: Literal["news", "company files", "both", "unclear"] = Field(
+        default="unclear",
         description=(
-            "company files: only the person's own company, its rules, limits, sites or documents. "
-            "news: only events in the world. both: if in doubt."
+            "news: events in the world. company files: the person's own company, its rules, "
+            "limits, sites or documents. both: what events in the world mean for the own company, "
+            "or one question about each. unclear: if the question doesn't tell."
         ),
     )
     query_rewrite: str = Field(default="", max_length=512)

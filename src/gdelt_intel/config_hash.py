@@ -10,6 +10,8 @@ from typing import Any
 
 from gdelt_intel.agent.nodes import (
     _SYSTEM_CITED_ANSWER,
+    _SYSTEM_FULL_LIST_ANSWER,
+    _SYSTEM_IN_FULL,
     _SYSTEM_MULTIHOP_ANSWER,
     _SYSTEM_PARSE_INTENT,
     _SYSTEM_TIMELINE_ANSWER,
@@ -29,7 +31,9 @@ def build_prompt_hashes() -> dict[str, str]:
         "parse_intent": _sha256_text(_SYSTEM_PARSE_INTENT),
         "cited_answer": _sha256_text(_SYSTEM_CITED_ANSWER),
         "timeline_answer": _sha256_text(_SYSTEM_TIMELINE_ANSWER),
+        "full_list_answer": _sha256_text(_SYSTEM_FULL_LIST_ANSWER),
         "multihop_answer": _sha256_text(_SYSTEM_MULTIHOP_ANSWER),
+        "in_full": _sha256_text(_SYSTEM_IN_FULL),
         "naive_rag": _sha256_text(_SYSTEM_NAIVE_PROMPT),
     }
 
