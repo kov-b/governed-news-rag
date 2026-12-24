@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 import pytest
+from scripts.build_data import read_stories
 from scripts.pick_stories import bears_out, is_story, pick
 
 pytestmark = pytest.mark.unit
@@ -59,3 +60,17 @@ def test_the_demo_has_hardly_a_story_in_the_wrong_place() -> None:
         if not bears_out(s["title"], s["action_country_iso2"], s["action_geo_name"], ())
     ]
     assert len(wrong) < len(stories) / 10, wrong[:20]
+
+
+def test_the_demo_knows_the_picked_stories_and_nothing_else() -> None:
+    """The events of the automatic checks were in it as well: 535 of them, unpicked. A protest in
+    Philadelphia came up as news from Gaza."""
+    lines = Path("data/sample/events.jsonl").read_text(encoding="utf-8").splitlines()
+    for_checks = {json.loads(line)["cluster_id"]: json.loads(line)["title"] for line in lines}
+    demo = {story["cluster_id"]: story["title"] for story in read_stories()}
+    assert len(demo) == 3000
+    assert any(
+        "Philadelphia" in (t or "") or "Chris Rabb" in (t or "") for t in for_checks.values()
+    )
+    assert not any("Chris Rabb" in title for title in demo.values())
+    assert len(for_checks.keys() & demo.keys()) < 50  # a few were picked as well

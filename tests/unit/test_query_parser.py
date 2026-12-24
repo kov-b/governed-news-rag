@@ -165,6 +165,16 @@ def test_parse_query_filters_ambiguity_notes_and_unambiguous_disambiguation() ->
         ("What happened three days ago?", (12, 10), (12, 10)),
         ("Storms in early December", (12, 1), (12, 10)),
         ("Strikes in late November", (11, 21), (11, 30)),
+        ("Anything big in the last couple weeks?", (11, 29), (12, 13)),
+        ("How many attacks in the last two weeks?", (11, 29), (12, 13)),
+        ("News from the past few days", (12, 10), (12, 13)),
+        ("Protests in the first week of December", (12, 1), (12, 7)),
+        ("India in the last days of November", (11, 24), (11, 30)),
+        ("Protests in November versus December", (11, 1), (12, 31)),
+        ("More in November or in December?", (11, 1), (12, 31)),
+        ("late November and early December", (11, 21), (12, 10)),
+        ("What may happen in December?", (12, 1), (12, 31)),  # "may" is no month here
+        ("a march in December", (12, 1), (12, 31)),
     ],
 )
 def test_dates_as_people_say_them(

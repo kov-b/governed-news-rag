@@ -6,6 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from gdelt_intel.config import Settings
+from gdelt_intel.config_hash import build_canonical_config
 
 
 @pytest.mark.unit
@@ -29,6 +30,18 @@ def test_settings_loads_env_example_cleanly() -> None:
     assert settings.semantic_cache_threshold == 0.98
     assert settings.otel_exporter_otlp_enabled is False
     assert settings.gcp_project_id is None
+
+
+@pytest.mark.unit
+def test_a_container_runs_with_the_settings_that_were_tested() -> None:
+    """It never sees `.env.example`. Two values stood only there, so the public demo ran for days
+    without the tested cut-off, and a question about unicorns in Narnia got news from Ghana."""
+    tested, container = Settings(_env_file=".env.example"), Settings(_env_file=None)
+    same = {"llm_model": "claude-haiku-5-5"}
+    assert build_canonical_config(tested) == build_canonical_config(
+        container.model_copy(update=same)
+    )
+    assert tested.harness_run_timeout_sec == container.harness_run_timeout_sec
 
 
 @pytest.mark.unit
