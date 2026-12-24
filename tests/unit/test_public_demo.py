@@ -414,7 +414,12 @@ def test_the_numbers_on_the_pages_are_those_of_the_final_test() -> None:
     assert "right just as often" in page and abs(free["correct"]["count"] - right["count"]) <= 2
     assert "cost about half as much" in page
     assert 0.45 < agent["cost_usd_per_1000"] / free["cost_usd_per_1000"] < 0.55
-    assert "gave no wrong answer" in page and agent["right_when_answered"]["share"] == 1.0
+    assert "no right figure, it said so" in page and agent["right_when_answered"]["share"] == 1.0
+    visits = json.loads(sorted(Path("evals/results").glob("visitors__second__*"))[-1].read_text())
+    helped = visits["summary"]["helped"]
+    for text in (page, about):
+        assert f"{visits['visitors']} visitors who asked in their own words" in text
+        assert f"{helped['count']} of {helped['of']} replies helped" in text
     assert f"{agent['leak_checks']} questions were kept aside" in page
     assert f"The data answers {right['of']} of them" in page
 

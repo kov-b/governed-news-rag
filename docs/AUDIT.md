@@ -84,7 +84,7 @@ was told to find what is overstated and broken. It asked the live demo 25 questi
 | "What happened in Chile last week?" got "Something isn't working on our side". | Asked about a country without news. | It says what was searched, and that nothing was found. |
 | The latest news from Ukraine ended a week early. The app had looked at three days of the last two weeks. | Counted the newer stories in the database. | It gets the most reported stories of the whole time, and the latest come first. |
 | "How many events in Ukraine and Russia?" counted Russia alone. | Counted again by hand. | Each country is counted. |
-| A follow-up such as "And the day before?" had no chance on the public page, because it keeps nothing. | Simulated visitors: 2 of 9 were understood. | The page sends the last questions along, and Claude writes the new one out in full. |
+| A follow-up such as "And the day before?" had no chance on the public page, because it keeps nothing. | Simulated visitors: 2<!--[src:evals/results/visitors__nothing__2026-12-24T03-16-47Z.json#summary.understood_when_it_leans_on_an_earlier_question.count]--> of 9<!--[src:evals/results/visitors__nothing__2026-12-24T03-16-47Z.json#summary.understood_when_it_leans_on_an_earlier_question.of]--> were understood. | The page sends the last questions along, and Claude writes the new one out in full. |
 | Visitors read "a material cooperation event (CAMEO 061)" and "evidence_below_threshold (0.000 < 0.000)". | Simulated visitors called it gibberish and left. | Answers say what the headline says. A refusal says what was searched. |
 | "Are we on track for 28 November?" searched only files that were written on that day. | The same. | In a question about a company's own files a date is no filter. |
 

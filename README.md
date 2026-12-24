@@ -35,11 +35,12 @@ this is what came out:
 | The same, with the Agent Skill | 210<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.correct.count]--> of 212 | 99%<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.right_when_answered.share]--> | US$1.65<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.cost_usd_per_1000]--> |
 
 - **Nobody was shown anything they may not see:** 0<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.leaks]--> leaks in 292<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.leak_checks]--> answers.
-- **It gave no wrong answer:** the three it missed, it declined.
+- **Every answer had the right figure, date or name.** The three questions it missed, it declined. Something else in an answer can still be
+  wrong: in 9<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#systems.agent.now.of - evals/results/support__test__2026-12-24T01-04-19Z.json#systems.agent.now.count]--> of 146<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#systems.agent.now.of]--> answers a claim wasn't in the sources. [Why, and what was done about it](docs/EVALUATION.md#checked-by-hand)
 - **It says when it doesn't know:** for 48<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.declined_when_it_should.count]--> of the 50 questions nothing in the data answers.
 - **It takes** 7.6<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.seconds.p50]--> seconds for a typical question.
 
-It is the same small model in every row. What changes the result is what Claude is given to work with, and the Skill helps too.
+It is the same small model in every row. What changes the result is what Claude is given to work with.
 
 **Is the fixed process worth it?** Not to be right more often: Claude with the Skill, free to decide, is just as good and a little faster. The
 app's fixed steps cost about half as much, and no document can change what it does next.
@@ -49,11 +50,18 @@ judge behind those numbers hadn't been shown all that Claude was shown, and that
 104<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#same_questions.questions]--> questions, it is 97<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#same_questions.now.agent.count]-->, 95<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#same_questions.now.tools.count]--> and 91<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#same_questions.now.tools+skill.count]--> answers with every claim backed, which can be chance. [How that happened](docs/EVALUATION.md#a-correction)
 
 **Then a person checked the judge.** 40<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.answers]--> answers, by hand, without seeing its verdict. It had found all 11<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.rejected_by_the_person]--> that the person found faulty, and it was
-stricter on 8<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.only_the_judge_objects]--> more. The 5<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#agent.both_no]--> faulty ones from this app had one cause, and code now prevents it. [What was checked, and what came of
-it](docs/EVALUATION.md#checked-by-hand)
+stricter on 8<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.only_the_judge_objects]--> more. The app's 9<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#systems.agent.now.of - evals/results/support__test__2026-12-24T01-04-19Z.json#systems.agent.now.count]--> had two causes. In 5<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#agent.both_no]--> the document was right but not the part of it, and code now corrects that. In 4<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#agent.only_the_judge_objects]--> the app had linked two facts
+that no source links. A new instruction ended that: of 120<!--[src:evals/results/compare__two_facts__2026-12-24T03-09-28Z.json#questions]--> new questions, 110<!--[src:evals/results/compare__two_facts__2026-12-24T03-09-28Z.json#every_claim_backed.before.count]--> got a fully backed answer before and 120<!--[src:evals/results/compare__two_facts__2026-12-24T03-09-28Z.json#every_claim_backed.after.count]--> after.
+[What was checked, and what came of it](docs/EVALUATION.md#checked-by-hand)
 
-**Read these numbers with care.** Code made the questions, and most name an exact record or event, which this search is built for and
-plain search is not. Real questions will do less well. [How it was measured, and what is weak](docs/EVALUATION.md)
+**Read these numbers with care.** Code made the questions, from 16 sentence patterns, and 14 of these are in the practice questions as well.
+Half of the questions with an answer name an event by an internal number that no visitor would know. So this shows how well the app finds
+and uses a named fact, not how well it answers people. [How it was measured, and what is weak](docs/EVALUATION.md)
+
+**People ask differently.** So 24 simulated visitors came, played by Claude: a reporter in a hurry, a boss who types four words, a student with little English.
+Twelve were for finding faults, and they found many. The other twelve were the test, with conversations nobody had read. Of their 48<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.understood.after.of]--> questions the app
+understood 35<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.understood.before.count]--> before the work and 45<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.understood.after.count]--> after it, and 38<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.helped.after.count]--> replies helped, 28<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.helped.before.count]--> before. That is closer to what you will see.
+[What they ran into](docs/EVALUATION.md#people-ask-differently)
 
 What got it there was reading wrong answers. Search didn't look up record numbers such as `ACM-2048`. And the count tool gave the right
 number without saying what it had counted, so Claude, rightly, wouldn't vouch for it.

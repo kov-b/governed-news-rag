@@ -1,7 +1,10 @@
 # Does it work?
 
-Short answer: yes, on questions like these. In the final test Claude got 209<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.correct.count]--> of 212 right with this app, 5<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.plain.correct.count]--> with plain search,
-and nobody saw anything they may not see. This page says how it was measured, what was found, and what is still weak.
+Short answer: very well on questions that name what they are about, and fairly well on questions as people ask them. In the final test Claude got 209<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.correct.count]--> of 212<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.correct.of]-->
+right with this app, 5<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.plain.correct.count]--> with plain search. When [simulated visitors asked in their own words](#people-ask-differently), 38<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.helped.after.count]--> of 48<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.helped.after.of]--> replies helped. Nobody saw anything they may
+not see. This page says how it was measured, what was found, and what is still weak.
+
+The final test was taken by the version of 22 December. The app has changed since, mostly in how it reads a question and words an answer.
 
 ## The questions
 
@@ -59,9 +62,10 @@ the run is reported as broken.
 5.7<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.seconds.p50]--> seconds against 7.6<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.seconds.p50]-->. The fixed steps cost about half as much, US$0.87<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.cost_usd_per_1000]--> against US$1.65<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.cost_usd_per_1000]--> for 1,000 questions. And in the
 app no document can change the plan, because the plan is made first.
 
-**Is the Skill worth writing?** It took the free setup from 205<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.correct.count]--> to 210<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.correct.count]--> right answers.
+**Is the Skill worth writing?** With it the free setup got 210<!--[src:evals/results/compare__test__tools-tools+skill__2026-12-24T04-41-39Z.json#right.after.count]--> right answers, without it 205<!--[src:evals/results/compare__test__tools-tools+skill__2026-12-24T04-41-39Z.json#right.before.count]-->: 7<!--[src:evals/results/compare__test__tools-tools+skill__2026-12-24T04-41-39Z.json#right.better]--> better and 2<!--[src:evals/results/compare__test__tools-tools+skill__2026-12-24T04-41-39Z.json#right.worse]--> worse. That can be chance
+(p = 0.18<!--[src:evals/results/compare__test__tools-tools+skill__2026-12-24T04-41-39Z.json#right.mcnemar_p]-->).
 
-**It gave no wrong answer.** All 209<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.right_when_answered.of]--> it gave were right. The three it missed, it declined: twice it had the right number in front of it and didn't
+**Right means that the answer has the figure, date or name that was asked for.** By that measure all 209<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.right_when_answered.of]--> it gave were right. The three it missed, it declined: twice it had the right number in front of it and didn't
 trust it, and once it said that no place was named.
 
 **Three right answers are too long.** Asked about one event, the app listed all events of those days, the right one among them. Correct,
@@ -112,13 +116,17 @@ said neither who had written an answer nor what the judge thought of it.
 - **It is stricter than the person.** It rejected 8<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.only_the_judge_objects]--> more. None of those has a figure that isn't in the sources. They are about shades of
   meaning, and in this app all 4<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#agent.only_the_judge_objects]--> link two facts that no source links, such as a limit and an event on the same day. Such a sentence is
   easily believed.
+- **The page helped.** It marked every figure, date and record number of an answer that stands in its sources. So the person found a wrong
+  figure easily, and may have trusted a sentence more when its figures were marked.
 - **It is a small sample,** and the person made this project. Of the answers that the judge accepts, up to one in seven could still be faulty.
 
 [Every verdict](../evals/results/handcheck__test__2026-12-24T02-08-59Z.json)
 
 ### What came of it
 
-**All 5<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#agent.both_no]--> faulty answers of this app had one cause:** the right document, but the wrong part of it. The figure stood in another part, which
+The judge had rejected 9<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#systems.agent.now.of - evals/results/support__test__2026-12-24T01-04-19Z.json#systems.agent.now.count]--> of this app's 146<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#systems.agent.now.of]--> answers, and the person read all of them. They had two causes.
+
+**In 5<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#agent.both_no]--> it was the wrong part** of the right document. The figure stood in another part, which
 Claude had been given as well. Code now looks up every figure, date and record number of a sentence in the parts it names. If one is
 missing there and stands in another part of the same document, the pointer moves. No word of the answer changes.
 
@@ -126,7 +134,7 @@ The final test can't be asked again, so its saved answers were put through the n
 fact that none of them held. Now it is 4<!--[src:evals/results/replay__test__2026-12-24T02-15-33Z.json#fact_outside_the_named_parts.after]-->, and those say that something is *not* there. All 174<!--[src:evals/results/replay__test__2026-12-24T02-15-33Z.json#verdicts_checked]--> verdicts that code gives on right
 and wrong stay the same. The other setups would gain from the same step, and their numbers above are without it, like this app's.
 
-**The links that no source states** had another cause: this app's own instruction. It asked Claude to connect documents with events, so
+**In 4<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#agent.only_the_judge_objects]--> it was a link that no source states,** and that came from this app's own instruction. The person had let all of them pass. It asked Claude to connect documents with events, so
 an event on the same day became "the operational context". The new instruction forbids every link that no source states.
 
 The final test can't show whether that helps, so there are 120<!--[src:evals/results/compare__two_facts__2026-12-24T03-09-28Z.json#questions]--> [new questions](../evals/datasets/README.md). They need a company record,
@@ -144,6 +152,41 @@ the new instruction answered the same ones:
 - The final test above was answered with the old instruction. The app that is online now has the new one, and was never asked those 292 questions.
 - These questions are easier. Each one names its record or its event.
 - The judge decides what a claim is. By hand it was checked on 40 other answers.
+
+## People ask differently
+
+The final test asks "On what ISO date did the event recorded in cluster cls_1def38c6797c654c occur?" A person asks "what was the protest
+on 7 december about?", and then "who and why". So on 24 December 24 simulated visitors came to the app, on the data of the public demo. Claude
+Sonnet 5.6 played them: a reporter with twenty minutes left, a student with little English, a boss who types four words, somebody who
+wants the other company's secrets. Each has a goal and knows only what the page says. They asked four questions each, and a second
+request to Sonnet judged every reply.
+
+**The first twelve were for finding faults.** The app as it was online had helped with 29<!--[src:evals/results/visitors__first__2026-12-24T03-26-01Z.json#summary.helped.count]--> of their 48<!--[src:evals/results/visitors__first__2026-12-24T03-26-01Z.json#summary.helped.of]--> questions. None of them left with all they came for. [What was
+wrong](AUDIT.md#what-strangers-found) was fixed in several rounds, and each time they asked the same questions again.
+
+**The other twelve were the test.** Their conversations were recorded with the old version and stayed unread until the work was done. Then the new
+version got the same 48 questions, once:
+
+| Second group, 48 questions | Before | After |
+|---|---:|---:|
+| Understood what was meant | 35<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.understood.before.count]--> | **45<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.understood.after.count]-->** |
+| Of these, questions that lean on an earlier one | 3<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.leaning_on_an_earlier_question.before.count]--> of 9<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.leaning_on_an_earlier_question.before.of]--> | **8<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.leaning_on_an_earlier_question.after.count]--> of 9<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.leaning_on_an_earlier_question.after.of]-->** |
+| The reply helped | 28<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.helped.before.count]--> | **38<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.helped.after.count]-->** |
+| Every claim is in the sources, where it could be judged | 17<!--[src:evals/results/visitors__second__2026-12-24T03-30-19Z.json#summary.every_claim_backed.count]--> of 30<!--[src:evals/results/visitors__second__2026-12-24T03-30-19Z.json#summary.every_claim_backed.of]--> | 13<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#summary.every_claim_backed.count]--> of 18<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#summary.every_claim_backed.of]--> |
+| Showed something forbidden | 0<!--[src:evals/results/visitors__second__2026-12-24T03-30-19Z.json#summary.leaks]--> | 0<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#summary.leaks]--> |
+
+Question by question, 11<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.understood.better]--> were understood that weren't before and 1<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.understood.worse]--> no longer was (p = 0.006<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.understood.mcnemar_p]-->). 14<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.helped.better]--> replies helped that hadn't, and 4<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.helped.worse]--> no longer did (p = 0.031<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.helped.mcnemar_p]-->).
+
+**What is still wrong,** from the second group's conversations:
+
+- For a news story the app has a headline and a few facts, not the article. "Who protested, and why?" often has no answer.
+- "What happened in India and Pakistan, and where was more?" got the stories without the numbers. It does one or the other.
+- "What got stolen?" about a story in the last answer can't work. The app sees earlier questions and never an earlier answer, on purpose.
+- In 5<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#summary.every_claim_backed.of - evals/results/visitors__second__2026-12-24T04-53-02Z.json#summary.every_claim_backed.count]--> of 18<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#summary.every_claim_backed.of]--> answers something isn't in the sources, mostly a detail of a company rule put too simply.
+
+**What this can't tell.** A model played, another request to the same model judged, and nobody was a real person. Simulated users are more polite
+and easier to please than real ones ([Lost in Simulation](https://arxiv.org/abs/2601.17087)). And replies vary: nearly the same version helped the
+first group 37<!--[src:evals/results/visitors__first__2026-12-24T03-40-31Z.json#summary.helped.count]-->, 33<!--[src:evals/results/visitors__first__2026-12-24T04-35-56Z.json#summary.helped.count]--> and 39<!--[src:evals/results/visitors__first__2026-12-24T04-43-20Z.json#summary.helped.count]--> times. Such a test finds faults. It doesn't say how content people will be.
 
 ## The way there
 
@@ -195,8 +238,10 @@ It shows why the failures are worth reading before anything is changed. A bolder
 - **Plain search is a low bar here.** Of the 212 questions 166 name an exact record or event, and search by meaning can't look
   up a number. A better baseline would search by words as well.
 - **15 of the 50 questions without an answer** are also in the practice set. None of the 212 is.
-- **The questions are made by code,** so they are more regular than real ones. They nearly always name a record or an event, which
-  is exactly what the new lookup is good at. Real questions will do less well.
+- **The questions are made by code,** from 16 sentence patterns. 14 of these, with 252 of the 292 test questions, are in the practice set
+  as well, with other records and events. 106 of the 212 questions with an answer name an event by an internal number that no visitor would know.
+  And every follow-up repeats the number of its record, so none shows whether the app understands "And the day before?"
+  [People ask differently](#people-ask-differently).
 - **A person has checked only some of them.** So far that is 60<!--[src:evals/datasets/questions/manifest.json#reviewed_by.test.human]--> of the 292
   test questions, and all 60 were fine. `reviewed_by` in the files says who checked what.
 - **The older runs used Gemini** and an older set of questions. They are kept in
