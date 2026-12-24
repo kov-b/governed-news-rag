@@ -186,7 +186,7 @@ async def test_news_of_a_place_and_what_our_files_say_of_it() -> None:
 
 
 async def test_stories_of_two_countries_share_the_places() -> None:
-    """Ten stories from China left no room for one from Japan."""
+    """The stories from China left no room for one from Japan."""
 
     class _TwoCountries(_Tools):
         async def call_tool(self, name: str, arguments: dict[str, Any], **_: Any) -> dict[str, Any]:
@@ -203,7 +203,7 @@ async def test_stories_of_two_countries_share_the_places() -> None:
                     "event_date": "2026-12-07",
                     "title": f"Story {i}",
                 }
-                for i in range(10)
+                for i in range(15)
             ]
             days = [{"bucket": "2026-12-07-count", "event_count": 40}]
             return {"buckets": days, "total_events": 40, "most_reported": stories}
@@ -211,7 +211,7 @@ async def test_stories_of_two_countries_share_the_places() -> None:
     claude = _Claude(Intent(task="timeline"))
     result = await _ask("What happened in China and Japan?", claude, _TwoCountries())
     kept = [r["chunk_id"][7] for r in result["retrieved"] if r.get("reported")]
-    assert (kept.count("1"), kept.count("2")) == (4, 4)
+    assert (kept.count("1"), kept.count("2")) == (10, 10)
     # The counts of every day took so much room that the last stories lost their headlines.
     assert '"total_events":40' in claude.requests[-1][1]
     assert "2026-12-07-count" not in claude.requests[-1][1]
@@ -368,6 +368,42 @@ async def test_the_latest_news_comes_first() -> None:
         claude = _TwoStories(Intent(task="timeline"))
         result = await _ask(question, claude, _Tools(items, events=30))
         assert result["answer"]["rendered_text"].startswith(f"- 2026-12-{first}: Story")
+
+
+class _Seventeen(_Tools):
+    """What the count tool gives for Ukraine: every event of two weeks, in order of date."""
+
+    async def call_tool(self, name: str, arguments: dict[str, Any], **_: Any) -> dict[str, Any]:
+        if name == "hybrid_search":
+            return {"items": [], "returned_count": 0}
+        events = [
+            {
+                "source_id": f"00000000-0000-0000-0000-{n:012d}",
+                "doc_id": f"10000000-0000-0000-0000-{n:012d}",
+                "tenant_id": "global_public",
+                "access_role": "public",
+                "cluster_id": f"cls_{n}",
+                "event_date": str(dt.date(2026, 11, 27) + dt.timedelta(days=n)),
+                "title": f"Story {n}",
+            }
+            for n in range(17)
+        ]
+        return {"group_by": "day", "buckets": [], "total_events": 17, "events": events}
+
+
+@pytest.mark.parametrize(
+    ("question", "first"),
+    [("What is the latest news from Peru?", "2026-12-13"), ("Peru lately?", "2026-11-27")],
+)
+async def test_the_latest_stories_are_among_those_that_claude_picks_from(
+    question: str, first: str
+) -> None:
+    """Only eight were kept, the oldest. On the public page the latest news from Ukraine ended
+    three days before a car bomb in Kyiv."""
+    result = await _ask(question, _Claude(Intent(task="timeline")), _Seventeen())
+    days = [r["event_date"] for r in result["retrieved"] if r.get("reported")]
+    assert len(days) == 17
+    assert days[0] == first and days == sorted(days, reverse="latest" in question)
 
 
 async def test_an_honest_nothing_is_not_an_answer_without_a_source() -> None:

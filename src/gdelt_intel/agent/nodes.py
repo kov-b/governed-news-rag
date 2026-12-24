@@ -103,8 +103,8 @@ async def _llm_structured_traced[T: BaseModel](
 
 
 _DEFAULT_TOKEN_BUDGET = 12_000
-#: The stories most news sites had. With five from the search they fit into one request.
-_REPORTED_KEPT = 8
+#: Stories that Claude picks from, besides five from the search.
+_REPORTED_KEPT = 20
 _METRICS_KEYWORDS = (
     "how many events",
     "how many protests",
@@ -226,7 +226,7 @@ _SYSTEM_FULL_LIST_ANSWER = (
     "cited document's `date` attribute, a single concise factual `text` sentence, and exact "
     "chunk UUIDs in `source_ids`."
 )
-#: Room for a complete list of events, on top of the usual limit for passages.
+#: Room for a list of events. The usual limit for passages would cut off its end.
 _FULL_LIST_CONTEXT_TOKENS = 6000
 
 # "Connecting documents with recorded events" is what a person and a judge both saw go wrong: the
@@ -1495,7 +1495,10 @@ async def rerank_and_compact_node(state: AgentState, config: RunnableConfig) -> 
             "flags": flags,
             "budgets": budgets,
         }
-    reported = _some_of_each_count([it for it in search_items if it.get("reported")])
+    newest_first = bool((state.get("intent") or {}).get("newest_first"))
+    reported = _some_of_each_count(
+        [it for it in search_items if it.get("reported")], newest_first=newest_first
+    )
     if is_timeline:
         search_items = [it for it in search_items if not it.get("reported")]
     cand_limit = 12
@@ -1591,7 +1594,9 @@ async def rerank_and_compact_node(state: AgentState, config: RunnableConfig) -> 
             search_items = search_items[:keep_top_k]
     if is_timeline:
         found = [*reported, *search_items[:keep_top_k]]
-        search_items = sorted(found, key=lambda it: str(it.get("event_date") or ""))
+        search_items = sorted(
+            found, key=lambda it: str(it.get("event_date") or ""), reverse=newest_first
+        )
 
     budgets = dict(state.get("budgets") or {})
     budgets["latency_ms"] = _elapsed_ms(deps)
@@ -1605,12 +1610,18 @@ async def rerank_and_compact_node(state: AgentState, config: RunnableConfig) -> 
     }
 
 
-def _some_of_each_count(reported: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The most reported stories, taken in turns from each country that was counted. Ten stories
-    from China left no room for one from Japan."""
+def _some_of_each_count(
+    reported: list[dict[str, Any]], *, newest_first: bool
+) -> list[dict[str, Any]]:
+    """The stories that the count named, taken in turns from each country. Ten from China left no
+    room for one from Japan. And a short list comes in order of date, so the first eight were the
+    oldest: the latest news from Ukraine ended before a car bomb in Kyiv."""
     counts: dict[str, list[dict[str, Any]]] = {}
     for item in reported:
         counts.setdefault(str(item.get("counted_in")), []).append(item)
+    if newest_first:
+        for stories in counts.values():
+            stories.sort(key=lambda it: str(it.get("event_date") or ""), reverse=True)
     turns = itertools.zip_longest(*counts.values())
     return [item for turn in turns for item in turn if item][:_REPORTED_KEPT]
 
@@ -1838,7 +1849,7 @@ async def generate_cited_answer_node(state: AgentState, config: RunnableConfig) 
     metrics_tokens = sum(max(1, packer.count_tokens(b)) for b in metric_blocks)
     full_list = any(it.get("listed") for it in meta_by_cid_ctx.values())
     chunk_budget = max(128, deps.settings.harness_max_context_tokens - metrics_tokens)
-    if full_list:
+    if full_list or str((state.get("intent") or {}).get("task", "")) == "timeline":
         chunk_budget = _FULL_LIST_CONTEXT_TOKENS
     packed_chunks = packer.pack(pack_models, max_tokens=chunk_budget)
 

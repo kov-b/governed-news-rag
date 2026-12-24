@@ -184,6 +184,9 @@ Question by question, 11<!--[src:evals/results/visitors__second__2026-12-24T04-5
 - "What got stolen?" about a story in the last answer can't work. The app sees earlier questions and never an earlier answer, on purpose.
 - In 5<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#summary.every_claim_backed.of - evals/results/visitors__second__2026-12-24T04-53-02Z.json#summary.every_claim_backed.count]--> of 18<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#summary.every_claim_backed.of]--> answers something isn't in the sources, mostly a detail of a company rule put too simply.
 
+**Two faults were fixed after this test,** and it wasn't repeated for them. The live page showed that the latest news of a country could miss its
+newest stories, because only the eight oldest were kept. And a question that names one event could get a list of events. Each has a test now.
+
 **What this can't tell.** A model played, another request to the same model judged, and nobody was a real person. Simulated users are more polite
 and easier to please than real ones ([Lost in Simulation](https://arxiv.org/abs/2601.17087)). And replies vary: nearly the same version helped the
 first group 37<!--[src:evals/results/visitors__first__2026-12-24T03-40-31Z.json#summary.helped.count]-->, 33<!--[src:evals/results/visitors__first__2026-12-24T04-35-56Z.json#summary.helped.count]--> and 39<!--[src:evals/results/visitors__first__2026-12-24T04-43-20Z.json#summary.helped.count]--> times. Such a test finds faults. It doesn't say how content people will be.
