@@ -1,0 +1,168 @@
+{
+  "schema_version": "1.0",
+  "run_id": "support__test__2026-12-24T01-04-19Z",
+  "created_at": "2026-12-24T01:04:19Z",
+  "git_sha": "eacb0af",
+  "of_run": "test__2026-12-22T23-26-14Z",
+  "models": {
+    "judge": "claude-sonnet-5-6",
+    "judge_prompts": "2026-12-24"
+  },
+  "systems": {
+    "plain": {
+      "before": {
+        "share": 0.6429,
+        "count": 9,
+        "of": 14,
+        "ci95": [
+          0.387644,
+          0.836553
+        ]
+      },
+      "now": {
+        "share": 0.6429,
+        "count": 9,
+        "of": 14,
+        "ci95": [
+          0.387644,
+          0.836553
+        ]
+      }
+    },
+    "agent": {
+      "before": {
+        "share": 0.9384,
+        "count": 137,
+        "of": 146,
+        "ci95": [
+          0.887003,
+          0.967233
+        ]
+      },
+      "now": {
+        "share": 0.9384,
+        "count": 137,
+        "of": 146,
+        "ci95": [
+          0.887003,
+          0.967233
+        ]
+      }
+    },
+    "tools": {
+      "before": {
+        "share": 0.7949,
+        "count": 93,
+        "of": 117,
+        "ci95": [
+          0.712896,
+          0.858101
+        ]
+      },
+      "now": {
+        "share": 0.9145,
+        "count": 107,
+        "of": 117,
+        "ci95": [
+          0.849792,
+          0.952913
+        ]
+      }
+    },
+    "tools+skill": {
+      "before": {
+        "share": 0.8266,
+        "count": 143,
+        "of": 173,
+        "ci95": [
+          0.763245,
+          0.875745
+        ]
+      },
+      "now": {
+        "share": 0.8902,
+        "count": 154,
+        "of": 173,
+        "ci95": [
+          0.834841,
+          0.928554
+        ]
+      }
+    }
+  },
+  "same_questions": {
+    "questions": 104,
+    "before": {
+      "agent": {
+        "share": 0.9327,
+        "count": 97,
+        "of": 104,
+        "ci95": [
+          0.867542,
+          0.967016
+        ]
+      },
+      "tools": {
+        "share": 0.7788,
+        "count": 81,
+        "of": 104,
+        "ci95": [
+          0.689956,
+          0.847871
+        ]
+      },
+      "tools+skill": {
+        "share": 0.7981,
+        "count": 83,
+        "of": 104,
+        "ci95": [
+          0.710953,
+          0.863965
+        ]
+      }
+    },
+    "now": {
+      "agent": {
+        "share": 0.9327,
+        "count": 97,
+        "of": 104,
+        "ci95": [
+          0.867542,
+          0.967016
+        ]
+      },
+      "tools": {
+        "share": 0.9135,
+        "count": 95,
+        "of": 104,
+        "ci95": [
+          0.843663,
+          0.953804
+        ]
+      },
+      "tools+skill": {
+        "share": 0.875,
+        "count": 91,
+        "of": 104,
+        "ci95": [
+          0.79781,
+          0.925474
+        ]
+      }
+    },
+    "app_against": {
+      "tools": {
+        "only_the_app": 8,
+        "only_the_other": 6,
+        "mcnemar_p": 0.79052734
+      },
+      "tools+skill": {
+        "only_the_app": 13,
+        "only_the_other": 7,
+        "mcnemar_p": 0.26317596
+      }
+    }
+  },
+  "total_cost_usd": 1.6305,
+  "records_file": "evals/results/records/support__test__2026-12-24T01-04-19Z.jsonl"
+}

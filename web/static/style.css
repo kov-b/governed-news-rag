@@ -192,6 +192,7 @@ tbody th { width: 32%; }
 td { white-space: nowrap; }
 .bar { display: flex; align-items: center; gap: 0.8rem; height: 1.6rem; }
 .bar b { width: 3.2rem; font: 1rem/1 var(--mono); font-variant-numeric: tabular-nums; }
+td:last-child .bar b { width: 5.2rem; }
 .us th { font-weight: 700; }
 .us .bar b { font: 700 1.12rem/1 "Public Sans", sans-serif; }
 .bar svg { flex: 1 1 0; width: 0; height: 0.9rem; background: radial-gradient(circle, var(--line) 1px, transparent 1.3px) 0 0 / 6px 6px; }
@@ -199,6 +200,7 @@ td { white-space: nowrap; }
 .us .bar svg { height: 1.5rem; }
 .us .bar rect { fill: var(--toner); }
 .unseen .bar rect { scale: 0 1; }
+.lesson { font-family: var(--display); font-size: clamp(1.35rem, 1.1rem + 1vw, 1.8rem); line-height: 1.3; max-width: 46rem; text-wrap: pretty; }
 .facts { display: grid; gap: 1.4rem 2.6rem; }
 .facts p { max-width: 34rem; }
 .facts p b { display: block; font: 400 clamp(2.6rem, 2rem + 2.4vw, 4rem)/1 var(--display); margin-bottom: 0.5rem; }
@@ -225,7 +227,7 @@ footer { border-top: 1px solid var(--line); padding-block: 1.8rem 3rem; display:
   th, td { border: 0; padding: 0.15rem 0; }
   tbody th { width: auto; }
   td:nth-child(2)::before { content: "Right answers, of 212"; }
-  td:nth-child(3)::before { content: "Answers with every claim backed"; }
+  td:nth-child(3)::before { content: "Price of 1,000 questions"; }
   td::before { display: block; font-size: 0.85rem; color: var(--soft); }
   .keys button { font-size: 0.92rem; padding: 0.7rem 0.35rem; }
 }

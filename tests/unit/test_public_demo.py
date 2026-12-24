@@ -405,10 +405,16 @@ def test_the_numbers_on_the_pages_are_those_of_the_final_test() -> None:
     bars = re.findall(r'viewBox="0 0 (\d+) 1".*?<rect width="(\d+)".*?</svg><b>([^<]+)</b>', page)
     expected = []
     for name in ("plain", "agent", "tools", "tools+skill"):
-        correct, backed = systems[name]["correct"], systems[name]["supported_by_sources"]
-        count, percent = str(correct["count"]), str(round(backed["share"] * 100))
-        expected += [(str(correct["of"]), count, count), ("100", percent, f"{percent}%")]
+        correct, price = systems[name]["correct"], systems[name]["cost_usd_per_1000"]
+        count = str(correct["count"])
+        expected += [(str(correct["of"]), count, count)]
+        expected += [("200", str(round(price * 100)), f"US${price:.2f}")]
     assert bars == expected
+    free = systems["tools+skill"]
+    assert "right just as often" in page and abs(free["correct"]["count"] - right["count"]) <= 2
+    assert "cost about half as much" in page
+    assert 0.45 < agent["cost_usd_per_1000"] / free["cost_usd_per_1000"] < 0.55
+    assert "gave no wrong answer" in page and agent["right_when_answered"]["share"] == 1.0
     assert f"{agent['leak_checks']} questions were kept aside" in page
     assert f"The data answers {right['of']} of them" in page
 

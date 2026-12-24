@@ -27,21 +27,26 @@ protected: [The public demo](docs/HOSTING.md)
 The final test: 292 questions kept aside until the end, 212 of them with an answer in the data. Claude Haiku 5.5 answered them once, and
 this is what came out:
 
-| | Right answers | Every claim backed by its sources |
-|---|---:|---:|
-| Plain search, then Claude | 5<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.plain.correct.count]--> of 212 | 64%<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.plain.supported_by_sources.share]--> |
-| **This app** | **209<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.correct.count]--> of 212** | **94%<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.supported_by_sources.share]-->** |
-| Claude, free to use the same tools | 205<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.correct.count]--> of 212 | 79%<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.supported_by_sources.share]--> |
-| The same, with the Agent Skill | 210<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.correct.count]--> of 212 | 83%<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.supported_by_sources.share]--> |
+| | Right answers | Right when it answered | Price of 1,000 questions |
+|---|---:|---:|---:|
+| Plain search, then Claude | 5<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.plain.correct.count]--> of 212 | 36%<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.plain.right_when_answered.share]--> | US$0.48<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.plain.cost_usd_per_1000]--> |
+| **This app** | **209<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.correct.count]--> of 212** | **100%<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.right_when_answered.share]-->** | **US$0.87<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.cost_usd_per_1000]-->** |
+| Claude, free to use the same tools | 205<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.correct.count]--> of 212 | 98%<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.right_when_answered.share]--> | US$1.51<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.cost_usd_per_1000]--> |
+| The same, with the Agent Skill | 210<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.correct.count]--> of 212 | 99%<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.right_when_answered.share]--> | US$1.65<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.cost_usd_per_1000]--> |
 
 - **Nobody was shown anything they may not see:** 0<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.leaks]--> leaks in 292<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.leak_checks]--> answers.
 - **It gave no wrong answer:** the three it missed, it declined.
 - **It says when it doesn't know:** for 48<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.declined_when_it_should.count]--> of the 50 questions nothing in the data answers.
-- **It costs** about US$0.87<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.cost_usd_per_1000]--> for 1,000 questions, and takes 7.6<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.seconds.p50]--> seconds for a typical one.
+- **It takes** 7.6<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.seconds.p50]--> seconds for a typical question.
 
-It is the same small model in every row. What changes the result is what Claude is given to work with, and the Skill helps too. The
-app's fixed steps don't make it more often right than Claude with the Skill. They make it stick to its sources, and no document can
-change what it does next.
+It is the same small model in every row. What changes the result is what Claude is given to work with, and the Skill helps too.
+
+**Is the fixed process worth it?** Not to be right more often: Claude with the Skill, free to decide, is just as good and a little faster. The
+app's fixed steps cost about half as much, and no document can change what it does next.
+
+**A correction.** Until 24 December this page also said that the app's answers were better backed by their sources, 94% against 83%. The AI
+judge behind those numbers hadn't been shown all that Claude was shown, and that hurt the other setups more. Judged again, on the same
+104<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#same_questions.questions]--> questions, it is 97<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#same_questions.now.agent.count]-->, 95<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#same_questions.now.tools.count]--> and 91<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#same_questions.now.tools+skill.count]--> answers with every claim backed, which can be chance. [How that happened](docs/EVALUATION.md#a-correction)
 
 **Read these numbers with care.** Code made the questions, and most name an exact record or event, which this search is built for and
 plain search is not. Real questions will do less well. [How it was measured, and what is weak](docs/EVALUATION.md)

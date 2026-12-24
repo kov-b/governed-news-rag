@@ -32,7 +32,8 @@ worth writing?
 mentions. Dates, names and lists are checked the same way.
 
 **By a second model only where code can't tell,** for example whether every claim is in the sources. It is never the model that
-wrote the answer. On practice questions it also grades the agent's answers that code can check, so the results show how far to trust it.
+wrote the answer. On practice questions it also grades the agent's answers that code can check, so the results show how far to trust it
+there. How well it judges sources is less certain, see [below](#a-correction).
 
 **Errors are not caution.** A timeout or a failed call counts as an error, not as a careful "I don't know". Too many of them and
 the run is reported as broken.
@@ -52,20 +53,55 @@ the run is reported as broken.
 | How many | 16 | 0<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.plain.groups.metrics.correct]--> | 16<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.groups.metrics.correct]--> | 15<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.groups.metrics.correct]--> | 16<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.groups.metrics.correct]--> |
 | List every event of a kind, in order | 20 | 0<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.plain.groups.timeline.correct]--> | 20<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.groups.timeline.correct]--> | 18<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.groups.timeline.correct]--> | 20<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.groups.timeline.correct]--> |
 | **All** | 212 | **5<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.plain.correct.count]-->** | **209<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.correct.count]-->** | **205<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.correct.count]-->** | **210<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.correct.count]-->** |
-| Every claim backed by its sources | | 64%<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.plain.supported_by_sources.share]--> | 94%<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.supported_by_sources.share]--> | 79%<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.supported_by_sources.share]--> | 83%<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.supported_by_sources.share]--> |
 | Said so when nothing answers it | 50 | 50<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.plain.declined_when_it_should.count]--> | 48<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.declined_when_it_should.count]--> | 50<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.declined_when_it_should.count]--> | 50<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.declined_when_it_should.count]--> |
 
-**Steps or freedom?** With the Skill, Claude working freely is right as often as this app. The difference is in what else it says: every
-claim is backed by its sources in 94%<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.supported_by_sources.share]--> of the app's answers, and in 83%<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.supported_by_sources.share]--> of the free ones. And in the app no document can change the
-plan, because the plan is made first.
+**Steps or freedom?** With the Skill, Claude working freely is right as often as this app, and a little faster:
+5.7<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.seconds.p50]--> seconds against 7.6<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.seconds.p50]-->. The fixed steps cost about half as much, US$0.87<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.cost_usd_per_1000]--> against US$1.65<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.cost_usd_per_1000]--> for 1,000 questions. And in the
+app no document can change the plan, because the plan is made first.
 
-**Is the Skill worth writing?** It took the free setup from 205<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.correct.count]--> to 210<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.correct.count]--> right answers, and its sources from 79%<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.supported_by_sources.share]--> to 83%<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.supported_by_sources.share]-->.
+**Is the Skill worth writing?** It took the free setup from 205<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.correct.count]--> to 210<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.correct.count]--> right answers.
 
 **It gave no wrong answer.** All 209<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.right_when_answered.of]--> it gave were right. The three it missed, it declined: twice it had the right number in front of it and didn't
 trust it, and once it said that no place was named.
 
 **Three right answers are too long.** Asked about one event, the app listed all events of those days, the right one among them. Correct,
 but not what was asked for.
+
+## Do the answers stick to their sources?
+
+A second model reads each answer with the passages it names, and lists every claim that isn't in them. These are the 104<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#same_questions.questions]--> questions
+where it has a verdict on all three setups. Plain search answered too few to compare.
+
+| Every claim backed | This app | Tools | Tools and Skill |
+|---|---:|---:|---:|
+| As first published | 97<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#same_questions.before.agent.count]--> | 81<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#same_questions.before.tools.count]--> | 83<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#same_questions.before.tools+skill.count]--> |
+| **Judged again** | **97<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#same_questions.now.agent.count]-->** | **95<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#same_questions.now.tools.count]-->** | **91<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#same_questions.now.tools+skill.count]-->** |
+
+So all three stick to their sources about equally well. What is left of the difference can be chance. On the practice questions the
+app was even slightly behind, with 47<!--[src:evals/results/support__dev__2026-12-24T00-58-35Z.json#same_questions.now.agent.count]--> against 51<!--[src:evals/results/support__dev__2026-12-24T00-58-35Z.json#same_questions.now.tools.count]--> and 49<!--[src:evals/results/support__dev__2026-12-24T00-58-35Z.json#same_questions.now.tools+skill.count]--> of 52<!--[src:evals/results/support__dev__2026-12-24T00-58-35Z.json#same_questions.questions]-->.
+
+### A correction
+
+Until 24 December 2026 this page said that every claim was backed in 94% of the app's answers and in 83% of the best free setup's, and
+called that the difference between them. Two things were wrong with it.
+
+- **The judge knew less than Claude.** It saw a passage's text, title, date and country. Claude had also been told who owns a document,
+  who may read it and where it links to. "This note belongs to Beta Bank" was true, and the judge called it unsupported. Claude says such
+  things more often when it is free to talk, so the mistake hurt the others and helped this app.
+- **The three percentages came from different questions.** The judge has no say where the counting tool was used, and each setup used
+  it for other questions.
+
+It came to light when all the judge's objections were read one by one, more than a day after publishing. A similar mistake, with titles and dates, had been
+found and fixed before the final test. It was only half of it.
+
+The answers were not touched and no question was asked twice. The correction was tried on the practice answers first. Then this one
+judgement was made again for every saved answer, once, and both verdicts are kept in [`evals/results`](../evals/results).
+
+### What the objections show
+
+Most that remain are real, and they are of two kinds. Sometimes the right document is named, but the claim stands in another part of
+it. And this app sometimes links two facts that no source links, such as a limit and an event on the same day. Its own
+instructions ask Claude to connect documents with events. That is the next thing to change, and it needs new questions for a fair test.
 
 ## The way there
 
@@ -112,6 +148,8 @@ It shows why the failures are worth reading before anything is changed. A bolder
 
 ## What is still weak
 
+- **Nobody has checked by hand yet how often the judge of sources is right.** It has been corrected twice, and both times its mistake
+  had made this app look better.
 - **Plain search is a low bar here.** Of the 212 questions 166 name an exact record or event, and search by meaning can't look
   up a number. A better baseline would search by words as well.
 - **15 of the 50 questions without an answer** are also in the practice set. None of the 212 is.
