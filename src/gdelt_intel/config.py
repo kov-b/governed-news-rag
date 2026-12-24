@@ -144,6 +144,9 @@ class Settings(BaseSettings):
     embedding_index_version: str = "v1"
     #: Look up record numbers as written (retrieval/exact.py). Off only to measure what it adds.
     exact_lookup_enabled: bool = True
+    #: Claude must not link two facts that no source links. Off, it gets the instruction of the
+    #: final test, which asked it to connect documents with events.
+    strict_links_enabled: bool = True
 
     # ---------- GDELT ingestion ----------
     gdelt_lastupdate_url: AnyHttpUrl = Field(

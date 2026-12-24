@@ -35,6 +35,17 @@ patiently() {
 }
 
 command -v gcloud >/dev/null || stop "Please run this in Google's Cloud Shell: https://shell.cloud.google.com"
+# In every new session Cloud Shell asks if it may act for you, and until you say yes nothing works.
+may_act() { gcloud auth print-access-token "${quiet[@]}" >/dev/null 2>&1; }
+if ! may_act; then
+  echo 'Google asks if Cloud Shell may act for you. Please click "Authorize".'
+  for _ in $(seq 30); do
+    if may_act; then break; fi
+    sleep "${PATIENCE:-4}"
+  done
+  may_act || stop 'Google is still waiting for your permission. Run this again, and click "Authorize" in the window that opens.
+  If no window opens, this asks you in another way: gcloud auth login'
+fi
 # The demo gets a project of its own. That keeps it apart from everything else you have at Google, and
 # deleting that one project later removes all of it.
 own_project() {

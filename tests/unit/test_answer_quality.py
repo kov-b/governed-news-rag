@@ -11,6 +11,7 @@ import pytest
 
 from gdelt_intel.agent.guardrails import point_at_the_right_part, verify_citations
 from gdelt_intel.agent.nodes import (
+    _SYSTEM_CONNECTING_ANSWER,
     _SYSTEM_MULTIHOP_ANSWER,
     _ingest_tool_results,
     generate_cited_answer_node,
@@ -260,6 +261,15 @@ async def test_multihop_planning_allocation_and_prompt(tmp_path: Path) -> None:
     assert captured_sys and captured_sys[0] == _SYSTEM_MULTIHOP_ANSWER
     assert 'hop="hop_1"' in captured_prompts[0]
     assert 'hop="hop_2"' in captured_prompts[0]
+
+    # the instruction of the final test, to measure against. Nothing else about the request differs
+    deps.settings = deps.settings.model_copy(update={"strict_links_enabled": False})
+    await generate_cited_answer_node(
+        {"question": q, "intent": intent_out["intent"], "retrieved": rc_out["retrieved"]},
+        {"configurable": {"deps": deps}},
+    )
+    assert captured_sys[1] == _SYSTEM_CONNECTING_ANSWER
+    assert captured_prompts[1] == captured_prompts[0]
 
 
 @pytest.mark.unit

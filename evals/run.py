@@ -453,7 +453,8 @@ async def evaluate(args: argparse.Namespace) -> tuple[RunReport, list[Record]]:
     settings = Settings()
     prices = PricingCatalog.load()
     path = args.questions / f"{args.split}.jsonl"
-    items = load_items(path)[: args.limit]
+    items = [i for i in load_items(path) if not args.only or i.category in args.only]
+    items = items[: args.limit]
     snapshot = json.loads(args.snapshot.read_text(encoding="utf-8"))
     secrets = load_secrets()
     budget = Budget(args.max_usd)
@@ -494,6 +495,8 @@ async def evaluate(args: argparse.Namespace) -> tuple[RunReport, list[Record]]:
     for record in records:
         by_system[record.system].append(record)
     kind = "search__" if args.search_only else ""
+    if args.questions != QUESTIONS:
+        kind = f"{args.questions.name}__{kind}"
     stamp = dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H-%M-%SZ")
     run_id = f"{kind}{args.split}__{stamp}"
     plain = by_system.get("plain", [])
@@ -504,7 +507,7 @@ async def evaluate(args: argparse.Namespace) -> tuple[RunReport, list[Record]]:
         questions={
             "count": len(items),
             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
-            "partial": args.limit is not None,
+            "partial": args.limit is not None or bool(args.only),
         },
         data={"snapshot": snapshot["snapshot_id"], **snapshot["table_counts"]},
         models={"answers": "none"}
@@ -515,7 +518,14 @@ async def evaluate(args: argparse.Namespace) -> tuple[RunReport, list[Record]]:
             "judge_prompts": JUDGE_PROMPT_VERSION,
         },
         config_hash=compute_config_hash(settings),
-        switched_off=[] if settings.exact_lookup_enabled else ["exact record lookup"],
+        switched_off=[
+            name
+            for name, on in (
+                ("exact record lookup", settings.exact_lookup_enabled),
+                ("strict links", settings.strict_links_enabled),
+            )
+            if not on
+        ],
         systems={n: summarize(r, search_only=args.search_only) for n, r in by_system.items()},
         versus_plain={}
         if args.search_only or not plain
@@ -533,6 +543,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--systems", type=lambda s: s.split(","), default=None)
     parser.add_argument("--search-only", action="store_true", help="no model, no key, no cost")
     parser.add_argument("--limit", type=int, default=None, help="only the first N questions")
+    parser.add_argument(
+        "--only", type=lambda s: s.split(","), default=None, help="only these kinds of question"
+    )
     parser.add_argument("--parallel", type=int, default=4)
     parser.add_argument("--max-usd", type=float, default=6.0, help="stop above this")
     parser.add_argument("--questions", type=Path, default=QUESTIONS)

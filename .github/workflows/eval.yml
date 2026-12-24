@@ -13,6 +13,21 @@ on:
       max_usd:
         description: "Stop above this many dollars"
         default: "6"
+      systems:
+        description: "Which setups, such as agent. Empty: all four"
+        default: ""
+      questions:
+        description: "The set of questions"
+        type: choice
+        options: [questions, two_facts]
+        default: questions
+      only:
+        description: "Only these kinds, such as multi_hop,conversational_followup"
+        default: ""
+      strict_links:
+        description: "Off: Claude is told to connect documents with events, as in the final test"
+        type: boolean
+        default: true
       again:
         description: "No new answers: only judge the saved ones of this run again, by its name"
         default: ""
@@ -33,6 +48,10 @@ jobs:
       SPLIT: ${{ inputs.split }}
       MAX_USD: ${{ inputs.max_usd }}
       AGAIN: ${{ inputs.again }}
+      SYSTEMS: ${{ inputs.systems }}
+      QUESTIONS: evals/datasets/${{ inputs.questions }}
+      ONLY: ${{ inputs.only }}
+      STRICT_LINKS_ENABLED: ${{ inputs.strict_links }}
       LLM_MODEL: claude-haiku-5-5
       JUDGE_MODEL: claude-sonnet-5-6
     steps:
@@ -74,7 +93,8 @@ jobs:
           if [[ -n "${AGAIN}" ]]; then
             uv run python -m evals.judge_again "${AGAIN}" --max-usd "${MAX_USD}" --summary "${GITHUB_STEP_SUMMARY}"
           else
-            uv run python -m evals.run --split "${SPLIT}" --max-usd "${MAX_USD}" --summary "${GITHUB_STEP_SUMMARY}"
+            uv run python -m evals.run --split "${SPLIT}" --max-usd "${MAX_USD}" --questions "${QUESTIONS}" \
+              ${SYSTEMS:+--systems "${SYSTEMS}"} ${ONLY:+--only "${ONLY}"} --summary "${GITHUB_STEP_SUMMARY}"
           fi
 
       - name: Save the results on their own branch, whatever they say

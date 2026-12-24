@@ -44,6 +44,7 @@ def build_canonical_config(settings: Settings) -> dict[str, Any]:
         "embedding_model": settings.embedding_model,
         "embedding_dim": settings.embedding_dim,
         "exact_lookup_enabled": settings.exact_lookup_enabled,
+        "strict_links_enabled": settings.strict_links_enabled,
         "reranker_enabled": settings.reranker_enabled,
         "reranker_model": settings.reranker_model,
         "llm_provider": settings.llm_provider,

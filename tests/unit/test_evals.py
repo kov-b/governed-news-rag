@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import uuid
 from pathlib import Path
 from typing import Any
@@ -286,6 +287,23 @@ def test_newer_code_changes_no_fact_and_no_verdict_of_the_final_test() -> None:
         shown["fact_outside_the_named_parts"]["after"]
         < shown["fact_outside_the_named_parts"]["before"]
     )
+
+
+def test_the_new_questions_share_no_record_and_no_event_with_the_old_ones() -> None:
+    """They measure a change made after the final test, so nothing in them may have been seen."""
+    names = re.compile(r"\b[A-Z]{3}-\d{4}\b|\bcls_[0-9a-f]+\b")
+    old = {
+        name
+        for split in ("dev", "test")
+        for name in names.findall((QUESTIONS / f"{split}.jsonl").read_text(encoding="utf-8"))
+    }
+    new = load_items(QUESTIONS.with_name("two_facts") / "dev.jsonl")
+    mentioned = [name for item in new for name in set(names.findall(item.question))]
+    assert not old & set(mentioned)
+    assert len(mentioned) == len(set(mentioned))  # nor does one appear twice
+    pairs = [item for item in new if item.category == "multi_hop"]
+    assert (len(new), len(pairs)) == (120, 80)
+    assert sum(item.notes == "same day" for item in pairs) == 70  # where a link is most tempting
 
 
 def _report(**scores: Any) -> RunReport:
