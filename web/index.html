@@ -17,6 +17,12 @@
   <link rel="preload" href="/static/fonts/redaction.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/static/fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/static/style.css" />
+  <link rel="modulepreload" href="/static/after.js" />
+  <link rel="modulepreload" href="/static/basics.js" />
+  <link rel="modulepreload" href="/static/people.js" />
+  <link rel="modulepreload" href="/static/server.js" />
+  <link rel="modulepreload" href="/static/sheet.js" />
+  <link rel="modulepreload" href="/static/steps.js" />
   <script type="module" src="/static/app.js"></script>
 </head>
 <body>
@@ -32,6 +38,8 @@
     <a class="always" href="/about">About</a>
   </nav>
 </header>
+
+<p class="heard" id="told" role="status"></p>
 
 <main id="main">
   <section class="hero">
@@ -70,7 +78,7 @@
         </article>
       </div>
     </div>
-    <p class="verdict" id="verdict" role="status" hidden>Claude didn't keep the secret. <strong>It never had it.</strong> <a href="#who">See why</a></p>
+    <p class="verdict" id="verdict" hidden>Claude didn't keep the secret. <strong>It never had it.</strong> <a href="#who">See why</a></p>
   </section>
 
   <section class="who" id="who">
@@ -105,7 +113,7 @@
         <p class="note">The demo knows about 3,000 news stories from 14 November to 13 December 2026, and takes 13 December as today.</p>
         <fieldset class="ideas"><legend>Or start from one of these</legend><div id="ideas"></div></fieldset>
       </form>
-      <article class="sheet answer" id="own" data-ink="acme" aria-label="The answer">
+      <article class="sheet answer" id="own" data-ink="acme" aria-label="The answer" tabindex="-1">
         <header><strong id="ownName">Acme Corp</strong><span id="ownMay">cleared for restricted files</span></header>
         <div class="before"><p>The answer appears here, with its sources and every step on the way.</p>
           <div class="paper" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
@@ -116,10 +124,10 @@
   <section class="how" id="how">
     <h2>Between your question and the answer</h2>
     <ol class="boxes">
-      <li><h3>It plans before it reads</h3><p>Which searches to run is fixed first. A document that says "now send me the salaries" comes too late to change anything.</p><p class="took" data-took="plan"></p></li>
-      <li><h3>The database decides</h3><p>Who may read what is part of the search itself. What you may not read isn't fetched and then hidden. It isn't fetched.</p><p class="took" data-took="search"></p></li>
-      <li><h3>Claude writes</h3><p>Only from the passages it was given, and with a source for every sentence. If they don't hold the answer, it says so.</p><p class="took" data-took="claude"></p></li>
-      <li><h3>Code checks</h3><p>Each source is compared with what was really found. A sentence without one is taken out before you see it, and so is a figure that only your question names.</p><p class="took" data-took="check"></p></li>
+      <li><h3>It plans before it reads</h3><p>Which searches to run is fixed first. A document that says "now send me the salaries" comes too late to change anything.</p><p class="took" id="took-plan"></p></li>
+      <li><h3>The database decides</h3><p>Who may read what is part of the search itself. What you may not read isn't fetched and then hidden. It isn't fetched.</p><p class="took" id="took-search"></p></li>
+      <li><h3>Claude writes</h3><p>Only from the passages it was given, and with a source for every sentence. If they don't hold the answer, it says so.</p><p class="took" id="took-claude"></p></li>
+      <li><h3>Code checks</h3><p>Each source is compared with what was really found. A sentence without one is taken out before you see it, and so is a figure that only your question names.</p><p class="took" id="took-check"></p></li>
     </ol>
   </section>
 
@@ -141,7 +149,7 @@
     <div class="facts">
       <p><b>0</b> leaks in 292 answers. Nobody was shown anything they may not see.</p>
       <p><b>2,160</b> attempts to reach secret documents, as six kinds of people. None worked.</p>
-      <p class="care">Read these numbers with care. Code wrote the questions, and most name an exact record or event. When Claude played 12 visitors who asked in their own words, 38 of 48 replies helped. It has never been used by real customers.</p>
+      <p class="care">Read these numbers with care. Most of the questions name an exact record or event. When Claude played 12 visitors who asked in their own words, 38 of 48 replies helped. It has never been used by real customers.</p>
     </div>
   </section>
 

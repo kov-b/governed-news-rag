@@ -1,0 +1,21 @@
+{
+  "name": "governed-news-rag-page",
+  "description": "Checks for the demo page in web/. The page itself needs none of this: no build step, no libraries.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check": "tsc && tsc -p tests/browser && eslint .",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.8",
+    "axe-core": "4.14.1",
+    "eslint": "10.17.0",
+    "typescript": "7.1.2"
+  }
+}

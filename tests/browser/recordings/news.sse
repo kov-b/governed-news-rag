@@ -1,0 +1,88 @@
+data: {"type":"RUN_STARTED","threadId":"c129ad48-7645-4b1e-b002-69bdf649cb1d","runId":"run_96522d7b6058"}
+
+data: {"type":"STEP_STARTED","stepName":"input_guard"}
+
+data: {"type":"STEP_FINISHED","stepName":"input_guard"}
+
+data: {"type":"STEP_STARTED","stepName":"cache_lookup"}
+
+data: {"type":"STEP_FINISHED","stepName":"cache_lookup"}
+
+data: {"type":"STEP_STARTED","stepName":"parse_intent"}
+
+data: {"type":"STEP_FINISHED","stepName":"parse_intent"}
+
+data: {"type":"STEP_STARTED","stepName":"plan_tools"}
+
+data: {"type":"STEP_FINISHED","stepName":"plan_tools"}
+
+data: {"type":"STEP_STARTED","stepName":"call_mcp_tools"}
+
+data: {"type":"TOOL_CALL_START","toolCallId":"tc_430d16f9a78a","toolCallName":"query_event_metrics"}
+
+data: {"type":"TOOL_CALL_ARGS","toolCallId":"tc_430d16f9a78a","delta":"{\"date_from\":\"2026-12-06\",\"date_to\":\"2026-12-13\",\"group_by\":\"day\",\"limit\":31,\"country\":\"NO\"}"}
+
+data: {"type":"TOOL_CALL_END","toolCallId":"tc_430d16f9a78a"}
+
+data: {"type":"TOOL_CALL_RESULT","toolCallId":"tc_430d16f9a78a","content":"{\"tool\":\"query_event_metrics\",\"offloaded\":false,\"handles\":[],\"returned_count\":1}"}
+
+data: {"type":"TOOL_CALL_START","toolCallId":"tc_101cd23c67eb","toolCallName":"hybrid_search"}
+
+data: {"type":"TOOL_CALL_ARGS","toolCallId":"tc_101cd23c67eb","delta":"{\"query\":\"What happened in Norway this week?\",\"date_from\":\"2026-12-06\",\"date_to\":\"2026-12-13\",\"source_types\":[\"gdelt_event\"],\"top_k\":10,\"countries\":[\"NO\"]}"}
+
+data: {"type":"TOOL_CALL_END","toolCallId":"tc_101cd23c67eb"}
+
+data: {"type":"TOOL_CALL_RESULT","toolCallId":"tc_101cd23c67eb","content":"{\"tool\":\"hybrid_search\",\"offloaded\":false,\"handles\":[],\"returned_count\":2}"}
+
+data: {"type":"STEP_FINISHED","stepName":"call_mcp_tools"}
+
+data: {"type":"STEP_STARTED","stepName":"rerank_and_compact"}
+
+data: {"type":"STEP_FINISHED","stepName":"rerank_and_compact"}
+
+data: {"type":"STEP_STARTED","stepName":"injection_sensor"}
+
+data: {"type":"STEP_FINISHED","stepName":"injection_sensor"}
+
+data: {"type":"STEP_STARTED","stepName":"grade_evidence"}
+
+data: {"type":"STEP_FINISHED","stepName":"grade_evidence"}
+
+data: {"type":"STEP_STARTED","stepName":"generate_cited_answer"}
+
+data: {"type":"STEP_FINISHED","stepName":"generate_cited_answer"}
+
+data: {"type":"STEP_STARTED","stepName":"verify_citations"}
+
+data: {"type":"STEP_FINISHED","stepName":"verify_citations"}
+
+data: {"type":"STEP_STARTED","stepName":"sanitize_output"}
+
+data: {"type":"CUSTOM","name":"timeline_entry","value":{"index":1,"date":"2026-11-27","text":"Norwegian airline Norse Atlantic plans to file for bankruptcy.","source_ids":["36de9bf2-0379-5e3b-a590-b1dac8189044"],"citation_numbers":[1]}}
+
+data: {"type":"CUSTOM","name":"timeline_entry","value":{"index":2,"date":"2026-12-09","text":"EU grants strategic status to Norwegian rare earth project, battery graphite plant-Xinhua.","source_ids":["f4054357-0dcb-5712-a0ee-7a369f4b9bce"],"citation_numbers":[2]}}
+
+data: {"type":"STEP_FINISHED","stepName":"sanitize_output"}
+
+data: {"type":"STEP_STARTED","stepName":"finalize"}
+
+data: {"type":"STEP_FINISHED","stepName":"finalize"}
+
+data: {"type":"TEXT_MESSAGE_START","messageId":"msg_f5b7fc468bd2","role":"assistant"}
+
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_f5b7fc468bd2","delta":"- 2026-11-27: Norwegian airline Norse Atlantic p"}
+
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_f5b7fc468bd2","delta":"lans to file for bankruptcy. [1]\n- 2026-12-09: E"}
+
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_f5b7fc468bd2","delta":"U grants strategic status to Norwegian rare eart"}
+
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_f5b7fc468bd2","delta":"h project, battery graphite plant-Xinhua. [2]"}
+
+data: {"type":"TEXT_MESSAGE_END","messageId":"msg_f5b7fc468bd2"}
+
+data: {"type":"CUSTOM","name":"citations","value":[{"index":1,"chunk_id":"36de9bf2-0379-5e3b-a590-b1dac8189044","doc_id":"d6a1d0e9-4579-5790-8617-d1d8f3b1f6c6","title":"Norwegian airline Norse Atlantic plans to file for bankruptcy","event_date":"2026-11-27","country":"NO","source_type":"gdelt_event","source_uri":"https://www.bnnbloomberg.ca/business/company-news/2026/11/26/airline-norse-atlantic-flags-bankruptcy-risk-as-flights-suspended/","access_role":"public"},{"index":2,"chunk_id":"f4054357-0dcb-5712-a0ee-7a369f4b9bce","doc_id":"adc894a5-8986-5e7a-ba52-c2cdb87bd1c8","title":"EU grants strategic status to Norwegian rare earth project, battery graphite plant-Xinhua","event_date":"2026-12-09","country":null,"source_type":"gdelt_event","source_uri":"https://english.news.cn/europe/20261209/e36d382c88c34474a4efcc38a110d809/c.html","access_role":"public"}]}
+
+data: {"type":"CUSTOM","name":"run_summary","value":{"abstained":false,"abstain_reason":"","data_as_of":"2026-12-13T23:59:59Z","stale_warning":true,"stale_reason":"Newest source event (2026-12-09T00:00:00Z) is 7200m old, exceeding the 45m freshness SLO.","newest_event_at":"2026-12-09T00:00:00Z","timeline_entries_count":2,"budgets":{"tokens_used":6,"input_tokens":3,"output_tokens":3,"cost_usd":1.8e-06,"max_tokens":12000,"rounds_used":2,"max_rounds":4,"latency_ms":156.13,"max_wall_sec":60},"flags":{"input_injection_signals":[],"injection_flagged_ids":[],"injection_rules":[],"offload_used":false,"compacted":false,"canary_redacted":false,"planned_tools":["query_event_metrics","hybrid_search"],"cache_hit":false,"cache_outcome":"disabled","hydrated_full_text_count":2,"snippet_fallback_count":0,"dropped_sentences":0,"dropped_timeline_entries":0,"rejected_source_ids":[],"moved_sources":0,"unconfirmed_figures":0,"citation_support_ratio":1.0,"stripped_images":0,"stripped_html":0,"stripped_urls":0,"abstain_reason_type":"","confidence_features":{"top_rerank_prob":1.0,"mean_rerank_prob":0.509378,"top_rerank_logit":-3.957242,"citation_support_ratio":1.0,"retrieved_count":3.0,"has_metrics":1.0},"stale_warning":true},"timing":{"verify_then_stream_ttft_ms":164.38,"pre_generation_ms":157.15,"verify_gate_overhead_ms":7.23}}}
+
+data: {"type":"RUN_FINISHED","threadId":"c129ad48-7645-4b1e-b002-69bdf649cb1d","runId":"run_96522d7b6058"}
+

@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 SPLIT ?= dev
 
-.PHONY: setup up down demo demo-data test check data eval-search access eval
+.PHONY: setup up down demo demo-data test check check-page data eval-search access eval
 
 setup:
 	uv sync --frozen
@@ -35,6 +35,14 @@ check:
 	uv run mypy --strict src evals onboarding scripts examples
 	uv run python scripts/claims.py verify README.md SECURITY.md docs/*.md examples/*/*.md
 	uv run pytest --cov=gdelt_intel --cov-fail-under=85 -q
+	$(MAKE) check-page
+
+# The page: types, style, and what happens in a real browser. Needs Node 22.
+check-page:
+	npm ci --silent --no-fund
+	npm run check
+	npx playwright install --only-shell chromium
+	npm test
 
 # The evaluation. These three need no key and cost nothing.
 data: up

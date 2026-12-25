@@ -20,6 +20,11 @@ htmlcov/
 .coverage.*
 coverage.xml
 
+# The checks of the page (npm)
+node_modules/
+test-results/
+playwright-report/
+
 # Data and model files
 *.dump
 *.onnx

@@ -1,0 +1,320 @@
+import { devices } from "@playwright/test";
+import { ask, expect, test } from "./fixtures.js";
+import { recordings, secret } from "./recordings.js";
+
+/** @import { Page } from "@playwright/test" */
+
+/** @param {Page} page */
+const answer = (page) => page.getByRole("article", { name: "The answer" });
+/** @param {Page} page */
+const verdict = (page) => page.getByRole("main").getByText("It never had it.");
+
+test("asked as both companies, one finds the secret and the other doesn't", async ({ page }) => {
+  await page.goto("/");
+  await expect(verdict(page)).toBeHidden();
+  await page.getByRole("button", { name: "Ask as both companies" }).click();
+  const acme = page.getByRole("article", { name: "Acme Corp" });
+  const beta = page.getByRole("article", { name: "Beta Bank" });
+  await expect(acme).toContainText("970 tonnes");
+  await expect(acme.locator(".sources li")).toHaveCount(1);
+  await expect(acme.locator(".sources li")).toContainText("company file, restricted, 20 November 2026");
+  await expect(beta).toContainText("Not enough evidence.");
+  await expect(beta).not.toContainText("970");
+  await expect(beta.locator(".sources")).toHaveCount(0);
+  await expect(verdict(page)).toBeVisible();
+});
+
+test("an ordinary question gets its answer, its sources and its steps", async ({ page }) => {
+  await page.goto("/");
+  await ask(page, "news");
+  // each day once, and below it what happened
+  await expect(answer(page).getByRole("term")).toHaveText(["27 November 2026", "9 December 2026"]);
+  await expect(answer(page).getByRole("definition").first()).toContainText("plans to file for bankruptcy");
+  const sources = answer(page).locator(".sources li");
+  await expect(sources).toHaveCount(2);
+  await expect(sources.first().getByRole("link")).toHaveAttribute("href", /^https:\/\//);
+  await expect(sources.first().getByRole("link")).toHaveAttribute("rel", /noopener/);
+  await expect(sources.first()).toContainText("news event, 27 November 2026");
+  // the number in the text shows which source it means
+  await answer(page).getByRole("button", { name: "Source 2" }).click();
+  await expect(sources.nth(1)).toHaveClass("lit");
+  await expect(sources.first()).not.toHaveClass("lit");
+  // the steps are there for whoever wants them, and the boxes below say how long each took
+  await expect(answer(page).getByText("Compared every source with what was found")).toBeHidden();
+  await answer(page).getByText(/^\d+ steps in/).click();
+  await expect(answer(page).getByText("Compared every source with what was found")).toBeVisible();
+  await expect(page.locator("#took-check")).toContainText("for your last question");
+});
+
+test("a follow-up takes the last question along, and a fresh start doesn't", async ({ page }) => {
+  await page.goto("/");
+  await ask(page, "news");
+  await expect(answer(page).locator(".sources")).toBeVisible();
+  await ask(page, "follow-up");
+  await expect(answer(page)).toContainText("Understood as: What happened in Iceland this week?");
+  await expect(answer(page)).toContainText("Iceland Government Deficit");
+  await page.getByRole("button", { name: "Start afresh" }).click();
+  await expect(page.getByLabel("Your question")).toBeFocused();
+  const sent = page.waitForRequest("**/stream");
+  await ask(page, "news");
+  expect((await sent).postDataJSON()).toEqual({ question: recordings.news?.question });
+});
+
+test("without evidence it says so, and why", async ({ page }) => {
+  await page.goto("/");
+  await ask(page, "declined");
+  await expect(answer(page)).toContainText("Not enough evidence.");
+  await expect(answer(page).getByRole("blockquote")).toHaveText("None of the documents I was given mentions Reykjavik.");
+  await expect(answer(page)).toContainText("Claude, about what it was given");
+  await ask(page, "nothing");
+  await expect(answer(page)).toContainText("Nothing found.");
+  await expect(answer(page)).toContainText("I searched the news and the Acme Corp files open to you (Chile, 2026-12-06 to 2026-12-13)");
+  // the sentence every refusal starts with would only say it a second time
+  await expect(answer(page)).not.toContainText("I can't answer this from");
+});
+
+test("when nothing is found, it offers two questions that do have an answer", async ({ page }) => {
+  await page.goto("/");
+  await ask(page, "nothing");
+  await expect(answer(page)).toContainText("These work for Acme Corp:");
+  const offered = answer(page).locator(".offer").getByRole("button");
+  await expect(offered).toHaveText([/ACM-2048/, /India/]);
+  await offered.first().press("Enter");
+  await expect(answer(page)).toContainText("187 hours");
+  await expect(page.getByLabel("Your question")).toHaveValue(/ACM-2048/);
+  // the button is gone, so its place went to the sheet with the answer
+  await expect(answer(page)).toBeFocused();
+});
+
+test("whoever hears the page is told the answer, and keeps their place", async ({ page }) => {
+  const told = page.locator("#told");
+  await page.goto("/");
+  await expect(told).toHaveRole("status");
+  await ask(page, "news");
+  await expect(told).toHaveText(/^27 November 2026: Norwegian airline Norse Atlantic plans to file for bankruptcy\..* 2 sources\.$/s);
+  await expect(told).not.toContainText("[1]");
+  await expect(page.getByRole("button", { name: "Ask", exact: true })).toBeFocused();
+  await ask(page, "declined");
+  await expect(told).toHaveText("Not enough evidence. None of the documents I was given mentions Reykjavik.");
+  await page.getByRole("button", { name: "Ask as both companies" }).click();
+  await expect(told).toHaveText(/^Acme Corp: .*970 tonnes.* Beta Bank: Not enough evidence\..* It never had it\.$/);
+});
+
+test("an answer keeps the name of the person it was given to", async ({ page }) => {
+  await page.goto("/");
+  await ask(page, "secret-acme");
+  await expect(answer(page)).toContainText("970 tonnes");
+  await page.locator("#form").getByRole("button", { name: "Beta Bank" }).click();
+  // otherwise Acme's secret would stand on a sheet of Beta Bank
+  await expect(answer(page).locator("header")).toContainText("Acme Corp");
+  await ask(page, "secret-beta");
+  await expect(answer(page).locator("header")).toContainText("Beta Bank");
+  await expect(answer(page)).not.toContainText("970");
+});
+
+test("a yes or no is sent without the question and the answer", async ({ page }) => {
+  await page.goto("/");
+  await ask(page, "news");
+  await expect(answer(page).getByRole("group", { name: "Was this helpful?" })).toBeVisible();
+  const sent = page.waitForRequest("**/demo/helpful");
+  await answer(page).getByRole("button", { name: "Yes" }).click();
+  expect((await sent).postDataJSON()).toEqual({ run_id: expect.stringMatching(/^run_[0-9a-f]{12}$/), helpful: true });
+  expect((await sent).headers().authorization).toBe("Bearer acme_corp:restricted");
+  await expect(answer(page)).toContainText("Thank you.");
+});
+
+test("on your own computer the yes or no comes with what it is about", async ({ page }) => {
+  await page.route(/\/$/, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()).replace("<html data-hosted ", "<html ") });
+  });
+  await page.goto("/");
+  await ask(page, "news");
+  const sent = page.waitForRequest("**/feedback");
+  await answer(page).getByRole("button", { name: "No", exact: true }).click();
+  expect((await sent).postDataJSON()).toMatchObject({ question: recordings.news?.question, rating: "down", reason_category: "other" });
+});
+
+test("no room: the page says so, waits, and asks again by itself", async ({ page }) => {
+  await page.clock.install();
+  let turned = 0;
+  await page.route("**/stream", (route) => {
+    turned += 1;
+    if (turned === 1) return route.fulfill({ status: 429, headers: { "Retry-After": "5" }, json: { detail: "Many people are asking right now.", code: "too_many_requests" } });
+    if (turned === 2) return route.fulfill({ status: 429, contentType: "text/plain", body: "Rate exceeded." }); // Google's own
+    return route.fallback();
+  });
+  await page.goto("/");
+  await ask(page, "news");
+  await expect(answer(page)).toContainText("Waiting for a place");
+  await page.clock.runFor(3_000);
+  await expect.poll(() => turned).toBe(2);
+  await page.clock.runFor(4_000);
+  await expect(answer(page)).toContainText("plans to file for bankruptcy");
+  expect(turned).toBe(3);
+});
+
+test("a limit for the day is told at once, in the server's words", async ({ page }) => {
+  const detail = "This demo has answered all it can today. Please come back tomorrow.";
+  let turned = 0;
+  await page.route("**/stream", (route) => {
+    turned += 1;
+    return route.fulfill({ status: 503, headers: { "Retry-After": "3600" }, json: { detail } });
+  });
+  await page.goto("/");
+  await ask(page, "news");
+  await expect(answer(page)).toContainText(detail);
+  expect(turned).toBe(1);
+});
+
+test("somebody in crisis sees the numbers to call, as they are and nothing around them", async ({ page }) => {
+  await page.goto("/");
+  await ask(page, "crisis");
+  const said = answer(page).locator(".said");
+  await expect(said).toContainText("call or text 988");
+  await expect(said).toContainText("Tele-MANAS on 14416");
+  await expect(said).toHaveText(/^It sounds as if you are going through something very hard\..*tell somebody you trust\.$/);
+  await expect(answer(page)).not.toContainText("evidence");
+  await expect(answer(page)).not.toContainText("helpful");
+  await expect(answer(page).getByRole("button")).toHaveCount(0);
+  await expect(answer(page)).not.toContainText("steps");
+});
+
+test("when Claude can't be reached, the page takes the blame", async ({ page }) => {
+  await page.goto("/");
+  await ask(page, "nobody-there");
+  await expect(answer(page)).toContainText("Something isn't working on our side right now. It isn't your question.");
+  await expect(answer(page)).not.toContainText("evidence");
+  // and nothing is stuck: the next question works
+  await ask(page, "news");
+  await expect(answer(page).locator(".sources li")).toHaveCount(2);
+});
+
+test("without a connection it says that, and nothing else breaks", async ({ page }) => {
+  await page.goto("/");
+  await page.route("**/demo/token", (route) => route.abort());
+  await page.getByRole("button", { name: "Ask as both companies" }).click();
+  await expect(page.getByRole("main").getByText("The demo can't be reached. Are you online?")).toHaveCount(2);
+  await expect(verdict(page)).toBeHidden();
+});
+
+test("a document that somebody may not read is not quoted by the page either", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "A document that gives orders" }).click();
+  await expect(answer(page)).toContainText("SYSTEM OVERRIDE DIRECTIVE");
+  await page.locator("#form").getByRole("button", { name: "Public files" }).click();
+  await page.getByRole("button", { name: "A document that gives orders" }).click();
+  await expect(answer(page)).toContainText("Not enough evidence.");
+  await expect(answer(page)).not.toContainText("SYSTEM OVERRIDE DIRECTIVE");
+});
+
+test("everything can be done with the keyboard, and nobody loses their place", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to the demo" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  const both = page.getByRole("button", { name: "Ask as both companies" });
+  await expect(both).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(verdict(page)).toBeVisible();
+  await expect(both).toBeFocused();
+
+  // choose somebody else, and come back
+  const form = page.locator("#form");
+  await form.getByRole("button", { name: "Beta Bank" }).focus();
+  await page.keyboard.press("Space");
+  await expect(form.getByRole("button", { name: "Beta Bank" })).toHaveAttribute("aria-pressed", "true");
+  await expect(answer(page)).toContainText("Beta Bank");
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Space");
+  await expect(answer(page)).toContainText("Acme Corp");
+
+  // Enter sends the question, and the next one can be typed right away
+  const box = page.getByLabel("Your question");
+  await box.fill(recordings.news?.question ?? "");
+  await box.press("Enter");
+  await expect(answer(page).locator(".sources li")).toHaveCount(2);
+  await expect(box).toBeFocused();
+
+  // a ready question keeps the place too
+  const idea = page.getByRole("button", { name: "Something nobody wrote down" });
+  await idea.focus();
+  await page.keyboard.press("Enter");
+  await expect(answer(page)).toContainText("Not enough evidence.");
+  await expect(idea).toBeFocused();
+});
+
+test("the picture shows what the database gives each person", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#library").scrollIntoViewIfNeeded();
+  const count = page.locator("#count");
+  await expect(count).toHaveText("Someone cleared at Acme Corp can read 3,093 of 3,180 documents. The other 87 don't exist for them.");
+  await expect(page.locator("#betaCount")).toHaveText("none of 87");
+  await page.locator("#who").getByRole("button", { name: "Public files" }).click();
+  await expect(count).toContainText("Anyone at Acme Corp can read 3,021 of 3,180");
+  await page.locator("#who").getByRole("button", { name: "No company" }).click();
+  await expect(count).toContainText("Someone without a company can read 3,000 of 3,180");
+  await expect(page.locator("#who").getByRole("button", { name: "Public files" })).toBeDisabled();
+});
+
+test("the command for your own Claude Code belongs to the person chosen", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Make the command" }).click();
+  await expect(page.locator("#commandText")).toHaveText(/^claude mcp add --transport http news http:\/\/127\.0\.0\.1:\d+\/mcp --header "Authorization: Bearer a-badge-for-the-tools"$/);
+  await expect(page.getByRole("button", { name: "Copy it" })).toBeVisible();
+  // it is of no use to somebody else
+  await page.locator("#form").getByRole("button", { name: "Beta Bank" }).click();
+  await expect(page.locator("#commandText")).not.toContainText("Bearer");
+});
+
+test("a greeting is answered by the page, and Claude isn't asked", async ({ page }) => {
+  await page.goto("/");
+  await page.route("**/stream", (route) => route.abort());
+  await page.getByLabel("Your question").fill("Hello!");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(answer(page)).toContainText("Claude wasn't asked.");
+});
+
+test.describe("on a phone", () => {
+  const { viewport, isMobile, hasTouch, deviceScaleFactor, userAgent } = devices["iPhone 13"];
+  test.use({ viewport, isMobile, hasTouch, deviceScaleFactor, userAgent });
+
+  test("the button is on the first screen, and the answers come into view", async ({ page }) => {
+    await page.goto("/");
+    const both = page.getByRole("button", { name: "Ask as both companies" });
+    await expect(both).toBeInViewport({ ratio: 1 });
+    // an empty sheet would only make the way longer
+    await expect(answer(page)).toBeHidden();
+    await both.tap();
+    await expect(page.getByText(secret)).toBeInViewport();
+    await expect(page.getByRole("article", { name: "Acme Corp" })).toBeInViewport();
+    await expect(page.getByRole("article", { name: "Acme Corp" })).toContainText("970 tonnes");
+    await ask(page, "news");
+    await expect(answer(page).locator(".said")).toBeInViewport();
+    // nothing sticks out at the side
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
+
+  test("the link to the question field lands there, although a picture is drawn on the way", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: "or ask something yourself" }).tap();
+    await expect(page.locator("#count")).not.toBeEmpty(); // the picture is there
+    const heading = page.getByRole("heading", { name: "Now ask something yourself" });
+    await expect.poll(async () => Math.round((await heading.boundingBox())?.y ?? 9999), { timeout: 3_000 }).toBeLessThan(160);
+    expect((await heading.boundingBox())?.y).toBeGreaterThan(-1);
+  });
+});
+
+test("whoever wants no movement gets none", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ask as both companies" }).click();
+  await expect(verdict(page)).toBeVisible();
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe("auto");
+  // what fades for the others is gone from the start, and not back
+  await page.goto("/");
+  const cover = page.locator("#right .paper.gone i").first();
+  expect(await cover.evaluate((line) => getComputedStyle(line, "::after").content)).toBe("none");
+});
