@@ -27,7 +27,7 @@ from gdelt_intel.agent.checkpoint import assert_thread_tenant, make_thread_id
 from gdelt_intel.agent.graph import build_agent_graph
 from gdelt_intel.agent.state import AgentDeps, AgentState
 from gdelt_intel.agent.steps.rank import rerank_and_compact_node
-from gdelt_intel.api import main as api_main
+from gdelt_intel.api import runs, startup
 from gdelt_intel.api.agui_stream import stream_agent_run
 from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.auth.tokens import TokenVerifier, ensure_keypair, mint_token
@@ -151,7 +151,7 @@ async def test_aud_a4_multihop_preserves_hop2_candidates_beyond_index_12(
 @pytest.mark.unit
 def test_aud_a9_production_apps_load_reranker_by_default() -> None:
     mcp_src = inspect.getsource(mcp_app_mod.create_mcp_app)
-    api_src = inspect.getsource(api_main.create_app)
+    api_src = inspect.getsource(startup)
     assert "CrossEncoderReranker" in mcp_src or "CrossEncoderReranker" in api_src
 
 
@@ -306,11 +306,8 @@ async def test_aud_n16_internal_error_text_not_leaked_to_clients() -> None:
 
 @pytest.mark.unit
 def test_aud_n20_api_compiles_graph_once_with_shared_checkpointer() -> None:
-    src = inspect.getsource(api_main.create_app)
-    run_agent_idx = src.find("async def _run_agent")
-    assert run_agent_idx != -1
-    run_agent_body = src[run_agent_idx:]
-    assert "build_agent_graph(" not in run_agent_body
+    assert "build_agent_graph(" in inspect.getsource(startup)
+    assert "build_agent_graph(" not in inspect.getsource(runs)
 
 
 @pytest.mark.unit

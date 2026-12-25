@@ -22,7 +22,7 @@ from starlette.datastructures import Headers
 from starlette.types import Message, Receive, Scope, Send
 
 from gdelt_intel.api.demo import IDENTITIES
-from gdelt_intel.api.main import HeldStream, create_app
+from gdelt_intel.api.main import create_app
 from gdelt_intel.api.rate_limit import (
     ConcurrencyGate,
     DailyRequestCap,
@@ -30,6 +30,7 @@ from gdelt_intel.api.rate_limit import (
     ScopedTokenBucket,
     extract_client_ip,
 )
+from gdelt_intel.api.runs import HeldStream
 from gdelt_intel.api.web import BodyLimit
 from gdelt_intel.auth.tokens import TokenVerifier, ensure_keypair
 from gdelt_intel.config import Settings

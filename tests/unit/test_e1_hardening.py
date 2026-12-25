@@ -115,10 +115,11 @@ async def test_daily_spend_kill_switch_trips_and_snapshots() -> None:
 async def test_status_endpoints_report_notices_and_kill_switch_state(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    from gdelt_intel.api import health
     from gdelt_intel.api import main as api_main
     from gdelt_intel.config import Settings
 
-    monkeypatch.setattr(api_main, "_check_postgres", AsyncMock(return_value="ok"))
+    monkeypatch.setattr(health, "check_postgres", AsyncMock(return_value="ok"))
     app = api_main.create_app(Settings(demo_identities_only=True, api_daily_spend_limit_usd=2.0))
     assert isinstance(app, FastAPI)
 
