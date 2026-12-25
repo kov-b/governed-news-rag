@@ -53,7 +53,7 @@ It is open to strangers and paid by one person. With `APP_ENV=demo` the app does
 | A visitor sees another visitor's questions | Nothing is saved. Each visitor is a new person in the company they chose. |
 | Code gets into an answer | The page may only run its own script, and shows answers as plain text. |
 | Claude can't be reached, or is slow | It is asked three times at most, and a question ends after a minute. The page says that the fault is ours. It never passes for "not enough evidence". |
-| Somebody types that they can't go on | They get numbers to call, not "outside the scope". Code looks for it before anything is searched, and Claude's own worried words count too. [Test](../tests/unit/test_care.py) |
+| Somebody types that they can't go on | They get numbers to call, not "outside the scope". A list of words is looked at first. Beside every other question Claude gets a small second request that asks only this. [How well that works](EVALUATION.md#somebody-in-danger), [test](../tests/unit/test_care.py) |
 | Someone breaks into one part | Each part is a Linux user of its own. The tool server can't read the Claude key or the key that signs the badges, and neither it nor the app can become the database's administrator. The passwords are new at every start. |
 
 ## How many people it can answer
@@ -63,11 +63,11 @@ and no question came twice.
 
 | People at once | Answers a minute | Typical wait, in seconds |
 |---|---|---|
-| 1 | 10.1<!--[src:evals/results/load__2026-12-25T03-35-55Z.json#runs[0].answers_per_minute]--> | 6.2<!--[src:evals/results/load__2026-12-25T03-35-55Z.json#runs[0].median_seconds]--> |
-| 6 | 37.4<!--[src:evals/results/load__2026-12-25T03-35-55Z.json#runs[1].answers_per_minute]--> | 8.7<!--[src:evals/results/load__2026-12-25T03-35-55Z.json#runs[1].median_seconds]--> |
-| 12 | 41.5<!--[src:evals/results/load__2026-12-25T03-35-55Z.json#runs[2].answers_per_minute]--> | 15.3<!--[src:evals/results/load__2026-12-25T03-35-55Z.json#runs[2].median_seconds]--> |
+| 1 | 10.4<!--[src:evals/results/load__2026-12-25T04-46-46Z.json#runs[0].answers_per_minute]--> | 6.0<!--[src:evals/results/load__2026-12-25T04-46-46Z.json#runs[0].median_seconds]--> |
+| 6 | 39.5<!--[src:evals/results/load__2026-12-25T04-46-46Z.json#runs[1].answers_per_minute]--> | 7.6<!--[src:evals/results/load__2026-12-25T04-46-46Z.json#runs[1].median_seconds]--> |
+| 12 | 43.0<!--[src:evals/results/load__2026-12-25T04-46-46Z.json#runs[2].answers_per_minute]--> | 14.5<!--[src:evals/results/load__2026-12-25T04-46-46Z.json#runs[2].median_seconds]--> |
 
-The two processors are the limit, at 1.73<!--[src:evals/results/load__2026-12-25T03-35-55Z.json#runs[2].processors_busy]--> of 2 busy: putting the passages in order happens
+The two processors are the limit, at 1.69<!--[src:evals/results/load__2026-12-25T04-46-46Z.json#runs[2].processors_busy]--> of 2 busy: putting the passages in order happens
 on them. That part would become a service of its own first. `python3 deploy/crowd.py --help` says how to repeat it.
 
 Tests: [`test_public_demo.py`](../tests/unit/test_public_demo.py). What going public brought to light is in

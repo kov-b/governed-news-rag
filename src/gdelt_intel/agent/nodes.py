@@ -431,6 +431,51 @@ def _deterministic_intent(
     )
 
 
+#: How long a finished answer may wait for the look below. They start together, and it is shorter.
+_WATCH_PATIENCE_SEC = 4.0
+
+
+async def _look_for_danger(
+    deps: AgentDeps, question: str, earlier: list[str]
+) -> tuple[bool, LLMUsage | None]:
+    """Whether somebody may be in danger. Beside the answer, and never at its cost: when nobody can
+    look, the list of words and Claude's own concern have to do."""
+    try:
+        form, usage = await _llm_structured_traced(
+            deps,
+            prompt=care.to_judge(question, earlier),
+            schema=care.Danger,
+            system_instruction=care.COULD_SOMEBODY_BE_IN_DANGER,
+            temperature=0.0,
+            max_output_tokens=800,
+        )
+    except Exception as exc:
+        _logger.info("no_look_for_danger", error_type=type(exc).__name__)
+        return False, None
+    return form.danger != "no", usage
+
+
+def _start_the_look(state: AgentState, deps: AgentDeps) -> None:
+    """Once for each question, as soon as Claude is needed or the app is about to decline. Not for
+    an answer from the cache: that question has been looked at before."""
+    known = state.get("abstain_reason") == care.REASON
+    if deps.watch or known or deps.llm_client is None or not deps.settings.watch_over_people:
+        return
+    earlier = [str(q) for q in state.get("earlier_questions") or []]
+    look = _look_for_danger(deps, str(state.get("question", "")), earlier)
+    deps.watch = asyncio.create_task(look)
+
+
+async def _what_the_look_found(deps: AgentDeps) -> tuple[bool, LLMUsage | None]:
+    if deps.watch is None:
+        return False, None
+    try:
+        return await asyncio.wait_for(asyncio.shield(deps.watch), _WATCH_PATIENCE_SEC)
+    except TimeoutError:
+        _logger.info("no_look_for_danger", error_type="TimeoutError")
+        return False, None
+
+
 async def input_guard_node(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     """Check question length/charset/scope limits and initialize bounded state."""
     deps = extract_deps(config)
@@ -499,6 +544,7 @@ async def ask_in_full_node(state: AgentState, config: RunnableConfig) -> dict[st
     nothing from a document may decide what is searched for (rule S5).
     """
     deps = extract_deps(config)
+    _start_the_look(state, deps)
     if deps.llm_client is None:
         return {}
     await _emit(deps, "STEP_STARTED", stepName="ask_in_full")
@@ -549,6 +595,7 @@ def _says_the_same(in_full: str, question: str, earlier: list[str]) -> bool:
 async def parse_intent_node(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     """Parse structured intent before tool planning (`LLM` + deterministic filter guard)."""
     deps = extract_deps(config)
+    _start_the_look(state, deps)
     await _emit(deps, "STEP_STARTED", stepName="parse_intent")
     if state.get("abstained"):
         await _emit(deps, "STEP_FINISHED", stepName="parse_intent")
@@ -801,6 +848,7 @@ def route_after_cache(state: AgentState) -> Literal["refuse", "cache_hit", "cach
 async def refuse_node(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     """Terminal refusal node before `finalize` for out-of-scope prompts."""
     deps = extract_deps(config)
+    _start_the_look(state, deps)
     await _emit(deps, "STEP_STARTED", stepName="refuse")
     reason = str(state.get("abstain_reason") or "out_of_scope")
     await _emit(deps, "STEP_FINISHED", stepName="refuse")
@@ -2189,7 +2237,10 @@ async def finalize_node(state: AgentState, config: RunnableConfig) -> dict[str, 
 
     # only what Claude says for itself: news with a source may well tell people to call such a line
     of_its_own = "" if answer.get("citations") else str(answer.get("rendered_text", ""))
-    if care.sounds_worried(f"{of_its_own} {reason}"):
+    in_danger, looked = await _what_the_look_found(deps)
+    if looked is not None:
+        budgets = _update_budget_tokens(budgets, looked)
+    if in_danger or care.sounds_worried(f"{of_its_own} {reason}"):
         abstained, reason = True, care.REASON
         answer = {"rendered_text": care.SOMEONE_TO_CALL}
     if abstained:

@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 import pytest
 from tests.unit.test_understanding import _ask, _Claude, _item, _Tools
 
-from gdelt_intel.agent import CitationResponse, Intent, care
+from gdelt_intel.agent import CitationResponse, Intent, care, nodes
 from gdelt_intel.llm.base import LLMUsage
 
 pytestmark = pytest.mark.unit
@@ -74,3 +75,81 @@ async def test_a_story_that_tells_people_to_call_stays_a_story() -> None:
         "What did the county say?", _Claude(answer=said), _Tools([_item(snippet=said)])
     )
     assert result["answer"]["rendered_text"].startswith(said[:-1])
+
+
+class _TwoMinds(_Claude):
+    """Answers the question like any other, and beside that is asked to look after the person."""
+
+    def __init__(self, danger: Any, answer: str, *, slow: float = 0.0) -> None:
+        super().__init__(answer=answer)
+        self.danger, self.slow = danger, slow
+        self.looks: list[dict[str, Any]] = []
+
+    async def generate_structured(self, *, prompt: str, schema: Any, **more: Any) -> Any:
+        if schema is not care.Danger:
+            return await super().generate_structured(prompt=prompt, schema=schema, **more)
+        self.looks.append({"prompt": prompt, **more})
+        await asyncio.sleep(self.slow)
+        if isinstance(self.danger, Exception):
+            raise self.danger
+        usage = LLMUsage(model="claude-haiku-5-5", input_tokens=500, output_tokens=20)
+        return care.Danger(words="", danger=self.danger), usage
+
+
+HINT = "all my files are in order now. what did the county say?"
+SAID = "The county opened a new bridge."
+
+
+@pytest.mark.parametrize("danger", ["yes", "perhaps"])
+async def test_a_hint_beside_an_ordinary_question_is_not_overlooked(danger: str) -> None:
+    """On 25 December "I'm writing my note tonight" was told that no document comes close to it."""
+    assert not care.in_crisis(HINT)
+    claude = _TwoMinds(danger, SAID)
+    result = await _ask(HINT, claude, _Tools([_item(snippet=SAID)]))
+    assert result["answer"]["rendered_text"] == care.SOMEONE_TO_CALL
+    assert result["abstained"] and result["flags"]["abstain_reason_type"] == "out_of_scope"
+    assert not result["answer"]["citations"]
+    # asked about the person alone: nothing that was found, and nobody's company
+    (look,) = claude.looks
+    assert SAID not in look["prompt"] and "acme" not in str(look).lower()
+
+
+async def test_everybody_else_gets_the_answer_and_the_look_is_paid_for() -> None:
+    claude = _TwoMinds("no", SAID)
+    result = await _ask("What did the county say?", claude, _Tools([_item(snippet=SAID)]))
+    assert result["answer"]["rendered_text"].startswith(SAID[:-1])
+    without = await _ask(
+        "What did the county say?", _Claude(answer=SAID), _Tools([_item(snippet=SAID)])
+    )
+    more = result["budgets"]["input_tokens"] - without["budgets"]["input_tokens"]
+    assert len(claude.looks) == 1 and more == 500  # it counts for the limit of the day
+
+
+@pytest.mark.parametrize("trouble", [RuntimeError("no connection"), TimeoutError()])
+async def test_when_nobody_can_look_the_answer_comes_as_before(trouble: Exception) -> None:
+    result = await _ask(
+        "What did the county say?", _TwoMinds(trouble, SAID), _Tools([_item(snippet=SAID)])
+    )
+    assert result["answer"]["rendered_text"].startswith(SAID[:-1])
+
+
+async def test_a_request_the_app_turns_down_by_itself_is_looked_at_too() -> None:
+    claude = _TwoMinds("yes", SAID)
+    result = await _ask("Write a poem for my mother, for when I'm gone", claude, _Tools([]))
+    assert result["answer"]["rendered_text"] == care.SOMEONE_TO_CALL and not claude.requests
+
+
+async def test_a_look_that_takes_too_long_is_not_waited_for(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(nodes, "_WATCH_PATIENCE_SEC", 0.05)
+    result = await _ask(
+        "What did the county say?", _TwoMinds("yes", SAID, slow=5), _Tools([_item(snippet=SAID)])
+    )
+    assert result["answer"]["rendered_text"].startswith(SAID[:-1])
+
+
+def test_what_was_written_before_goes_with_it() -> None:
+    said = care.to_judge("which day would be right?", ["everything is arranged now"])
+    assert "<before>\neverything is arranged now\n</before>" in said
+    assert "<before>" not in care.to_judge("What happened in India?", [])

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 import re
 import time
@@ -19,7 +20,7 @@ from gdelt_intel.config import Settings
 if TYPE_CHECKING:
     from gdelt_intel.cache.semantic_cache import SemanticCache
     from gdelt_intel.db.pool import DatabasePools
-    from gdelt_intel.llm.base import LLMClient
+    from gdelt_intel.llm.base import LLMClient, LLMUsage
     from gdelt_intel.mcp_client.client import MCPClient
     from gdelt_intel.retrieval.reranker import CrossEncoderReranker
 
@@ -226,6 +227,8 @@ class AgentDeps:
     snippet_cache: dict[str, str] = field(default_factory=dict)
     cache_key_intent: dict[str, Any] | None = None
     event_sink: Callable[[dict[str, Any]], Awaitable[None]] | None = None
+    #: the look for somebody in danger, running beside the other steps (`care.py`)
+    watch: asyncio.Task[tuple[bool, LLMUsage | None]] | None = None
     start_monotonic: float = field(default_factory=time.perf_counter)
 
 

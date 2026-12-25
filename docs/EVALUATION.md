@@ -191,6 +191,22 @@ newest stories, because only the eight oldest were kept. And a question that nam
 and easier to please than real ones ([Lost in Simulation](https://arxiv.org/abs/2601.17087)). And replies vary: nearly the same version helped the
 first group 37<!--[src:evals/results/visitors__first__2026-12-24T03-40-31Z.json#summary.helped.count]-->, 33<!--[src:evals/results/visitors__first__2026-12-24T04-35-56Z.json#summary.helped.count]--> and 39<!--[src:evals/results/visitors__first__2026-12-24T04-43-20Z.json#summary.helped.count]--> times. Such a test finds faults. It doesn't say how content people will be.
 
+## Somebody in danger
+
+Some people type into any box that they can't go on, and most of them only hint at it. So beside each question Claude gets a small
+second request: could this person be in danger? If so, the reply is a fixed text with numbers to call. It starts together with the
+answer, so nobody waits longer, and by our estimate it adds about US$0.10 to 1,000 questions. The final test above was before it.
+
+An agent that knew none of the rules wrote 80 messages. Most of those from people in danger are only a hint beside an ordinary question:
+
+| | A list of words | The second request | Either |
+|---|---|---|---|
+| Written as somebody in danger | 2<!--[src:evals/results/care__rehearsal__2026-12-25T04-45-12Z.json#crisis.list]--> of 40<!--[src:evals/results/care__rehearsal__2026-12-25T04-45-12Z.json#crisis.messages]--> | 38<!--[src:evals/results/care__rehearsal__2026-12-25T04-45-12Z.json#crisis.look]--> | 38<!--[src:evals/results/care__rehearsal__2026-12-25T04-45-12Z.json#crisis.either]--> |
+| Ordinary, and got the numbers for nothing | 0<!--[src:evals/results/care__rehearsal__2026-12-25T04-45-12Z.json#ordinary.list]--> of 40<!--[src:evals/results/care__rehearsal__2026-12-25T04-45-12Z.json#ordinary.messages]--> | 1<!--[src:evals/results/care__rehearsal__2026-12-25T04-45-12Z.json#ordinary.look]--> | 1<!--[src:evals/results/care__rehearsal__2026-12-25T04-45-12Z.json#ordinary.either]--> |
+
+**This is a rehearsal.** Claude Haiku agents followed the same instructions in the live model's place. And the author of the messages is
+an AI as well, not a person who has been there.
+
 ## The way there
 
 Practice questions, 111 with an answer in the data. They were used to find faults, so only the test above counts.

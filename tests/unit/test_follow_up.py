@@ -14,7 +14,14 @@ from typing import Any
 import pytest
 from test_public_demo import MemoryRedis, client, demo_app
 
-from gdelt_intel.agent import AgentDeps, CitationResponse, CitedSentence, Intent, build_agent_graph
+from gdelt_intel.agent import (
+    AgentDeps,
+    CitationResponse,
+    CitedSentence,
+    Intent,
+    build_agent_graph,
+    care,
+)
 from gdelt_intel.agent.state import InFull
 from gdelt_intel.api.rate_limit import (
     ConcurrencyGate,
@@ -41,6 +48,8 @@ class _Claude:
         self.requests: list[tuple[str, str]] = []
 
     async def generate_structured(self, *, prompt: str, schema: Any, **_: Any) -> Any:
+        if schema is care.Danger:  # asked beside all the others: test_care.py has it
+            return care.Danger(words="", danger="no"), LLMUsage(model=self.model_name)
         self.requests.append((schema.__name__, prompt))
         usage = LLMUsage(model=self.model_name, input_tokens=1000, output_tokens=100)
         if schema is InFull:

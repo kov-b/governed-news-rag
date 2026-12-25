@@ -95,7 +95,7 @@ what happens to people, and under load.
 
 | Problem | How it was found | Now |
 |---|---|---|
-| Somebody who typed that they want to die was told that this is outside the scope. | Typed it. | They get numbers to call. [Code looks for it first](../src/gdelt_intel/agent/care.py), and Claude's own worried words count too. |
+| Somebody who typed that they want to die was told that this is outside the scope. | Typed it. | They get numbers to call. [A list of words is looked at first](../src/gdelt_intel/agent/care.py). On the live page "I'm writing my note tonight, nobody needs me here" still got "I can't answer this from the documents". So Claude is now asked in [a request of its own](EVALUATION.md#somebody-in-danger). |
 | Two layers tried again, one on top of the other. One request that met an error on Claude's side (429, 500 or 503) could turn into 15 attempts, and the time limit only looked at the clock between two steps. | Read in the code, then counted with a stand-in that always fails. | One layer, three attempts, and a clock that also runs while Claude is being asked. [A test](../tests/unit/test_claude_client.py) counts them. |
 | All parts of the container ran as one Linux user, and the database trusts its own user. Whoever broke into one part had them all. | Read in the start script. Then tried from inside, as each part. | Each part is a user of its own. |
 | The page said below its results that code had written the questions, and not above them. | A reviewer took the table for what people get. | It stands above the table, here and in the README. |

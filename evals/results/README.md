@@ -11,6 +11,7 @@ One file per run, never edited afterwards. `records/` has every question, answer
 - `two_facts__...` runs ask 120 questions that were made after the final test.
 - `compare__...` puts two runs, or two setups of one run, side by side, question by question.
 - `replay__...` runs put saved answers through newer code, to show what it changes. No model is asked.
+- `care__rehearsal__...` tries the look for somebody in danger on messages by an agent that knew none of its rules.
 - `load__...` says how many people one container can answer, with a stand-in for Claude.
 - `history/` holds six runs of earlier versions, on Gemini, that the documents quote. Five of them used an older and easier to
   misjudge set of questions, so don't compare them with newer ones.

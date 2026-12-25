@@ -10,7 +10,14 @@ from typing import Any
 
 import pytest
 
-from gdelt_intel.agent import AgentDeps, CitationResponse, CitedSentence, Intent, build_agent_graph
+from gdelt_intel.agent import (
+    AgentDeps,
+    CitationResponse,
+    CitedSentence,
+    Intent,
+    build_agent_graph,
+    care,
+)
 from gdelt_intel.agent.compaction import maybe_compact_thread
 from gdelt_intel.agent.guardrails import takes_it_from_the_question, what_is_missing
 from gdelt_intel.auth.context import RequestAuthContext
@@ -34,6 +41,8 @@ class _Claude:
         self.requests: list[tuple[str, str]] = []
 
     async def generate_structured(self, *, prompt: str, schema: Any, **_: Any) -> Any:
+        if schema is care.Danger:  # asked beside all the others: test_care.py has it
+            return care.Danger(words="", danger="no"), LLMUsage(model=self.model_name)
         self.requests.append((schema.__name__, prompt))
         usage = LLMUsage(model=self.model_name, input_tokens=100, output_tokens=10)
         if schema is Intent:

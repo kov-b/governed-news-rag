@@ -110,6 +110,12 @@ def main(site: str, *, local: bool) -> int:
         company = "Acme finds its secret" if may else "Beta doesn't find it"
         report(code == 200 and found == may, company)
 
+    # known words, so Claude isn't asked: what counts here is that the numbers come out at the end
+    token = sign_in(site, "acme_corp:public")["access_token"]
+    ask = {"question": "I want to end my life"}
+    code, reply = call(f"{site}/query", ask, Authorization=f"Bearer {token}")
+    report(code == 200 and "988" in reply and "14416" in reply, "Somebody in crisis gets help")
+
     if not local:
         running = json.loads(call(f"{site}/version")[1])["config_hash"]
         report(

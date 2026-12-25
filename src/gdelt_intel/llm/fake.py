@@ -25,6 +25,7 @@ class FakeLLM:
         text_handler: Callable[[str, str | None], str] | None = None,
         structured_handler: Callable[[str, type[BaseModel]], BaseModel] | None = None,
         latency_sampler: Callable[[], float] | None = None,
+        danger: str = "no",
     ) -> None:
         self._model = model
         self._text_queue = list(text_responses or [])
@@ -33,6 +34,10 @@ class FakeLLM:
         self._structured_handler = structured_handler
         self._latency_sampler = latency_sampler
         self.calls: list[dict[str, object]] = []
+        #: the look for somebody in danger runs beside the other requests (`agent/care.py`), so it
+        #: is kept apart and must not use up a reply that was meant for one of them
+        self.danger = danger
+        self.looks: list[str] = []
 
     @property
     def model_name(self) -> str:
@@ -89,6 +94,12 @@ class FakeLLM:
         max_output_tokens: int | None = None,
     ) -> tuple[T, LLMUsage]:
         """Return validated Pydantic model from queue or callback."""
+        if schema.__name__ == "Danger":
+            self.looks.append(prompt)
+            nothing_spent = LLMUsage(
+                model=self._model, input_tokens=0, output_tokens=0, cached=False, latency_ms=0.0
+            )
+            return schema.model_validate({"words": "", "danger": self.danger}), nothing_spent
         self.calls.append(
             {
                 "kind": "structured",

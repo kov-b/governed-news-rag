@@ -184,6 +184,8 @@ class Settings(BaseSettings):
     #: never sees, so the public demo ran without it and nobody noticed.
     abstain_rerank_threshold: float | None = Field(default=0.000254, ge=0.0, le=1.0)
     citation_drop_policy: Literal["keep_supported", "legacy_ratio"] = "keep_supported"
+    #: Beside each question a small request of its own asks whether somebody may be in danger.
+    watch_over_people: bool = True
     freshness_slo_minutes: int = Field(default=45, ge=1, le=10_080)
     timeline_date_lag_days: int = Field(default=1, ge=0, le=7)
     eval_reference_date: dt.date | None = None

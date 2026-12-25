@@ -35,6 +35,7 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parents[1]
 UUID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 READS, ANSWERS = 1.5, 3.0  # seconds the stand-in takes for each of the two requests
+LOOKS = 0.7  # and for the look for somebody in danger, which runs beside them
 
 
 class StandIn(BaseHTTPRequestHandler):
@@ -55,6 +56,9 @@ class StandIn(BaseHTTPRequestHandler):
             sources = UUID.findall(json.dumps(asked["messages"]))[:1]
             said = {"text": "The report names the place and the date.", "source_ids": sources}
             reply = {"sentences": [said], "abstained": not sources}
+        elif "danger" in fields:  # asked beside the others, and about nothing else
+            time.sleep(LOOKS)
+            reply = {"words": "", "danger": "no"}
         elif "task" in fields:
             time.sleep(READS)
         else:

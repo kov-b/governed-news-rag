@@ -26,7 +26,11 @@ def _sha256_text(text: str) -> str:
 
 
 def build_prompt_hashes() -> dict[str, str]:
-    """Return deterministic SHA-256 hashes of all system prompts affecting behavior."""
+    """Return deterministic SHA-256 hashes of all system prompts that shape an answer.
+
+    The look for somebody in danger (`agent/care.py`) isn't among them: it can put numbers to call
+    in an answer's place, but never change one.
+    """
     return {
         "parse_intent": _sha256_text(_SYSTEM_PARSE_INTENT),
         "cited_answer": _sha256_text(_SYSTEM_CITED_ANSWER),

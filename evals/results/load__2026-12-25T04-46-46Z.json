@@ -1,0 +1,47 @@
+{
+  "kind": "load",
+  "at": "2026-12-25T04:46:46+00:00",
+  "what": "People who ask again as soon as they have an answer, no question twice.",
+  "stand_in_for_claude_seconds": [
+    1.5,
+    3.0
+  ],
+  "this_computer": {
+    "processors": 4
+  },
+  "runs": [
+    {
+      "people": 1,
+      "answers": 5,
+      "answers_per_minute": 10.4,
+      "median_seconds": 6.0,
+      "slowest_5_percent_seconds": 6.0,
+      "no_room": 0,
+      "failed": [],
+      "processors_busy": 0.44,
+      "processor_seconds_per_answer": 2.55
+    },
+    {
+      "people": 6,
+      "answers": 22,
+      "answers_per_minute": 39.5,
+      "median_seconds": 7.6,
+      "slowest_5_percent_seconds": 10.1,
+      "no_room": 0,
+      "failed": [],
+      "processors_busy": 1.71,
+      "processor_seconds_per_answer": 2.6
+    },
+    {
+      "people": 12,
+      "answers": 28,
+      "answers_per_minute": 43.0,
+      "median_seconds": 14.5,
+      "slowest_5_percent_seconds": 18.1,
+      "no_room": 0,
+      "failed": [],
+      "processors_busy": 1.69,
+      "processor_seconds_per_answer": 2.36
+    }
+  ]
+}
