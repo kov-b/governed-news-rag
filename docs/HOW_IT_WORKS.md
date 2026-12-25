@@ -93,3 +93,4 @@ user marks an answer as wrong, it can be turned into a test
 | use another model | [`llm/factory.py`](../src/gdelt_intel/llm/factory.py) and one setting |
 | know why it is built like this | [Decisions](DECISIONS.md) |
 | call it from a program | [For developers](API.md) |
+| build something like it | [Patterns](PATTERNS.md) and [one file to copy](../examples/permission_aware_rag) |
