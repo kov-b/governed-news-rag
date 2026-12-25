@@ -173,14 +173,17 @@ async def test_a_country_on_the_way_doesnt_hide_a_companys_own_file(connect: Any
     stays with its country, and a file of somebody else stays out of reach."""
     about = "Which reserve ceiling holds for goods on their way through Singapore?"
     asked = {"query": about, "countries": ["SG"], "top_k": 12}  # the agent has 12 ranked
+    own_files = asked | {"source_types": ["tenant_doc"]}  # what Claude makes of such a question
 
-    async def titles(person: Any) -> str:
+    async def titles(person: Any, asked: dict[str, Any]) -> str:
         result = await person.call_tool("hybrid_search", asked)
         links = [str(part.uri) for part in result.content if part.type == "resource_link"]
         whole = [(await person.read_resource(link)).contents[0].text for link in links]
         return whole[0] if whole else result.content[0].text
 
     async with connect() as client:
-        assert "Reserve ceiling (TST-80" in await titles(client)
+        assert "Reserve ceiling (TST-80" in await titles(client, asked)
+        assert "Reserve ceiling (TST-80" in await titles(client, own_files)
     async with connect(tenant="beta_bank") as stranger:
-        assert "TST-80" not in await titles(stranger)
+        assert "TST-80" not in await titles(stranger, asked)
+        assert "TST-80" not in await titles(stranger, own_files)

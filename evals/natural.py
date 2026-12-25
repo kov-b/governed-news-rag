@@ -65,7 +65,7 @@ def summary(places: Sequence[int | None]) -> dict[str, Any]:
 
 
 class Searches:
-    """The same question in four ways, each with the rights of the person who asks."""
+    """The same question in five ways, each with the rights of the person who asks."""
 
     def __init__(self, cfg: Settings, pools: DatabasePools) -> None:
         self.pools = pools
@@ -87,23 +87,37 @@ class Searches:
             by_meaning = await dense_retrieve(
                 conn, query_embedding=vector, auth_ctx=who, top_k=DEPTH, ef_search=160
             )
-            both, _ = await hybrid_retrieve(
-                conn,
-                query=question,
-                embedder=self.embedder,
-                auth_ctx=who,
-                top_k=DEPTH,
-                candidate_k=DEPTH,
-                query_prefix=PREFIX,
-                ef_search=160,
-                reference_date=TODAY,
-            )
-        first, _ = await self.reranker.rerank(
-            query=question, chunks=both[:RANKED], top_k=len(both[:RANKED]) or 1
-        )
-        ranked = [*first, *both[RANKED:]]
+
+            async def together(only: list[str] | None) -> list[RetrievedChunk]:
+                hits, _ = await hybrid_retrieve(
+                    conn,
+                    query=question,
+                    embedder=self.embedder,
+                    auth_ctx=who,
+                    top_k=DEPTH,
+                    candidate_k=DEPTH,
+                    query_prefix=PREFIX,
+                    ef_search=160,
+                    reference_date=TODAY,
+                    source_types=only,
+                )
+                return hits
+
+            both = await together(None)
+            # In the app Claude reads the question first. If it takes it for one about the company's
+            # own files, only these are searched. Here it is always right about that.
+            files = await together(["tenant_doc"]) if row["kind"] == "files" else None
+        ranked = await self.rank(question, both)
         found = {"words": by_words, "meaning": by_meaning, "both": both, "ranked": ranked}
+        found["told_what_it_is_about"] = (
+            ranked if files is None else await self.rank(question, files)
+        )
         return {way: place_of(row["doc_id"], chunks) for way, chunks in found.items()}
+
+    async def rank(self, question: str, chunks: list[RetrievedChunk]) -> list[RetrievedChunk]:
+        head, tail = chunks[:RANKED], chunks[RANKED:]
+        first, _ = await self.reranker.rerank(query=question, chunks=head, top_k=len(head) or 1)
+        return [*first, *tail]
 
 
 async def measure(split: str, database: str) -> dict[str, Any]:

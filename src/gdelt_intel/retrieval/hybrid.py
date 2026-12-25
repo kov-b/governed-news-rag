@@ -168,7 +168,7 @@ async def hybrid_retrieve(
     # News belongs to a country, a company's own file only mentions some. "Where did the container
     # stop on its way from Singapore?" must not lose the memo that is filed under Germany.
     if active_filters and active_filters.countries and not active_filters.date_from:
-        if source_types is None:
+        if source_types is None or "tenant_doc" in source_types:
             d3, f3, d3_ms, f3_ms = await _run_both(None, ["tenant_doc"])
             dense_ms, fts_ms = round(dense_ms + d3_ms, 2), round(fts_ms + f3_ms, 2)
             fused = rrf_fuse([dense_hits, fts_hits, d3, f3], k=rrf_k, top_k=top_k)
