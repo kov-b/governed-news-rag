@@ -43,6 +43,12 @@ dev = [
     "types-pyyaml>=6.0.12.20261206",
     "hypothesis>=6.173.3",
     "mcp>=2.4.0",
+    {include-group = "examples"},
+]
+# What examples/agent_sdk needs. The app itself doesn't: it asks Claude through `anthropic` alone.
+examples = [
+    "claude-agent-sdk>=0.2.205",
+    "mcp>=2.4.0",
 ]
 
 [build-system]
@@ -64,6 +70,7 @@ select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]
 "tests/**" = ["S101", "S105", "S106", "S108"]
 "scripts/**" = ["S603", "S607"]
 "evals/**" = ["S603", "S607"]
+"examples/**" = ["UP047"]  # they are copied, also to where Python is older than 3.12
 
 [tool.mypy]
 python_version = "3.12"

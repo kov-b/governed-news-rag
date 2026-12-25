@@ -13,6 +13,7 @@ PAGES = [
     Path("SECURITY.md"),
     Path("CLAUDE.md"),
     *sorted(Path("docs").glob("*.md")),
+    *sorted(Path("examples").rglob("*.md")),
 ]
 
 
