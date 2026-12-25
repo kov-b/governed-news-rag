@@ -484,3 +484,29 @@ async def test_a_day_somebody_isnt_sure_of_asks_for_one_story_and_no_list() -> N
     (name, arguments), *_ = tools.calls
     assert name == "hybrid_search"
     assert (arguments["date_from"], arguments["date_to"]) == ("2026-11-15", "2026-11-23")
+
+
+async def test_what_looks_best_is_shown_before_claude_answers_and_only_if_it_is_enough() -> None:
+    async def shown(items: list[dict[str, Any]], **settings: Any) -> list[Any]:
+        events: list[dict[str, Any]] = []
+
+        async def keep(event: dict[str, Any]) -> None:
+            events.append(event)
+
+        deps = AgentDeps(
+            auth_ctx=RequestAuthContext(tenant_id="acme_corp", role="public", user_id="u"),
+            mcp_client=_Tools(items),
+            settings=Settings(_env_file=None, **settings),
+            llm_client=_Claude(),
+            reference_date=TODAY,
+            event_sink=keep,
+        )
+        await build_agent_graph().ainvoke(
+            {"question": "What did the county say?"}, config={"configurable": {"deps": deps}}
+        )
+        return [event["value"] for event in events if event.get("name") == "found"]
+
+    twice = [_item(title="A new <b>bridge</b>"), _item(title="A new <b>bridge</b>")]
+    assert await shown(twice) == [["A new bridge"]]
+    assert await shown([]) == []
+    assert await shown(twice, abstain_rerank_threshold=1.0) == []

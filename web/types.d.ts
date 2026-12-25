@@ -36,6 +36,7 @@ export type StreamEvent =
   | { type: "STEP_STARTED" | "STEP_FINISHED"; stepName: string }
   | { type: "TOOL_CALL_RESULT"; content: string }
   | { type: "TEXT_MESSAGE_CONTENT"; delta: string }
+  | { type: "CUSTOM"; name: "found"; value: string[] }
   | { type: "CUSTOM"; name: "citations"; value: Citation[] }
   | { type: "CUSTOM"; name: "run_summary"; value: Summary }
   | { type: "RUN_ERROR" };

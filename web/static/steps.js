@@ -59,6 +59,11 @@ export function startLog(sheet) {
       doing();
       if (steps[name][1]) line(steps[name][1]);
     },
+    /** The best passages, while Claude still reads. Whether the answer rests on them isn't known yet. @param {string[]} titles */
+    found(titles) {
+      const names = titles.map((title) => make("li", { textContent: title }));
+      line("Not checked yet, but these look best:").lastElementChild?.append(make("ul", { className: "found" }, ...names));
+    },
     drop: () => list.replaceChildren(),
     /** Once there is an answer, the steps fold away below it. */
     fold() {

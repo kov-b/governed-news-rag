@@ -81,7 +81,11 @@ async def test_the_server_still_ends_an_answer_in_the_same_way() -> None:
     before, now = recorded("secret-acme"), events_of(said)
     shape = [(e["type"], e.get("name"), sorted(e)) for e in now[1:]]
     # an answer comes in as many pieces as it needs
-    ends = [(e["type"], e.get("name"), sorted(e)) for e in before if e["type"] not in _WHILE]
+    ends = [
+        (e["type"], e.get("name"), sorted(e))
+        for e in before
+        if e["type"] not in _WHILE and e.get("name") != "found"
+    ]
     assert [s for i, s in enumerate(ends) if s not in ends[:i]] == shape
     assert summary_of(before).keys() == summary_of(now).keys()
 

@@ -66,8 +66,10 @@ async function listen(log, who, question, earlier) {
     else if (event.type === "STEP_FINISHED") log.finished(event.stepName);
     else if (event.type === "TOOL_CALL_RESULT") {
       const { tool, returned_count: n } = JSON.parse(event.content);
-      log.done(tool === "hybrid_search" ? `Got ${n} passages this person may read` : `Counted ${n} events`);
+      const s = n === 1 ? "" : "s";
+      log.done(tool === "hybrid_search" ? `Got ${n} passage${s} this person may read` : `Counted ${n} event${s}`);
     } else if (event.type === "TEXT_MESSAGE_CONTENT") run.answer += event.delta;
+    else if (event.type === "CUSTOM" && event.name === "found") log.found(event.value);
     else if (event.type === "CUSTOM" && event.name === "citations") run.citations = event.value;
     else if (event.type === "CUSTOM" && event.name === "run_summary") run.summary = event.value;
     else if (event.type === "RUN_ERROR") throw new Error(broken);

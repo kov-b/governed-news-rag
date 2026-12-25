@@ -122,6 +122,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .log { list-style: none; font-family: var(--mono); font-size: 0.82rem; line-height: 1.5; color: var(--ink); display: grid; gap: 0.18rem; }
 .log li { display: grid; grid-template-columns: 2.9rem 1fr; }
+.log .found { list-style: none; padding: 0; }
+.log .found li { display: block; padding-left: 1.1rem; text-indent: -1.1rem; }
+.log .found li::before { content: "\2013\00a0"; }
 .log time { opacity: 0.88; font-variant-numeric: tabular-nums; }
 .log .now::after { content: ""; display: inline-block; width: 0.5em; height: 1em; margin-left: 0.35em; vertical-align: -0.15em; background: currentColor; animation: blink 0.9s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0; } }

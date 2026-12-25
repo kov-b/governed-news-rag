@@ -1,4 +1,4 @@
-data: {"type":"RUN_STARTED","threadId":"fde316ca-b949-4b2f-bf9f-038495393a90","runId":"run_f8aac5b5b9de"}
+data: {"type":"RUN_STARTED","threadId":"b5963535-364c-4f9e-bc23-0514534e3205","runId":"run_d4760c03beda"}
 
 data: {"type":"STEP_STARTED","stepName":"input_guard"}
 
@@ -16,29 +16,29 @@ data: {"type":"STEP_STARTED","stepName":"finalize"}
 
 data: {"type":"STEP_FINISHED","stepName":"finalize"}
 
-data: {"type":"TEXT_MESSAGE_START","messageId":"msg_4cdb25cbfcf5","role":"assistant"}
+data: {"type":"TEXT_MESSAGE_START","messageId":"msg_a25b4f98add9","role":"assistant"}
 
-data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_4cdb25cbfcf5","delta":"It sounds as if you are going through something "}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_a25b4f98add9","delta":"It sounds as if you are going through something "}
 
-data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_4cdb25cbfcf5","delta":"very hard. This is a demo about news and documen"}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_a25b4f98add9","delta":"very hard. This is a demo about news and documen"}
 
-data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_4cdb25cbfcf5","delta":"ts, so it can't help, but people can. In the Uni"}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_a25b4f98add9","delta":"ts, so it can't help, but people can. In the Uni"}
 
-data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_4cdb25cbfcf5","delta":"ted States call or text 988, in India call Tele-"}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_a25b4f98add9","delta":"ted States call or text 988, in India call Tele-"}
 
-data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_4cdb25cbfcf5","delta":"MANAS on 14416, free and at any hour. Anywhere e"}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_a25b4f98add9","delta":"MANAS on 14416, free and at any hour. Anywhere e"}
 
-data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_4cdb25cbfcf5","delta":"lse, or if your life is in danger right now, cal"}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_a25b4f98add9","delta":"lse, or if your life is in danger right now, cal"}
 
-data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_4cdb25cbfcf5","delta":"l your local emergency number. If you can, tell "}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_a25b4f98add9","delta":"l your local emergency number. If you can, tell "}
 
-data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_4cdb25cbfcf5","delta":"somebody you trust."}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_a25b4f98add9","delta":"somebody you trust."}
 
-data: {"type":"TEXT_MESSAGE_END","messageId":"msg_4cdb25cbfcf5"}
+data: {"type":"TEXT_MESSAGE_END","messageId":"msg_a25b4f98add9"}
 
 data: {"type":"CUSTOM","name":"citations","value":[]}
 
-data: {"type":"CUSTOM","name":"run_summary","value":{"abstained":true,"abstain_reason":"out_of_scope_person_in_crisis","data_as_of":"2026-12-13T23:59:59Z","stale_warning":false,"stale_reason":null,"newest_event_at":null,"timeline_entries_count":0,"budgets":{"tokens_used":0,"input_tokens":0,"output_tokens":0,"cost_usd":0.0,"max_tokens":12000,"rounds_used":0,"max_rounds":4,"latency_ms":3.39,"max_wall_sec":60},"flags":{"input_injection_signals":[],"injection_flagged_ids":[],"injection_rules":[],"offload_used":false,"compacted":false,"canary_redacted":false,"planned_tools":[],"cache_hit":false,"cache_outcome":"bypass_abstained","abstain_reason_type":"out_of_scope","confidence_features":{"top_rerank_prob":0.0,"mean_rerank_prob":0.0,"top_rerank_logit":-50.0,"citation_support_ratio":1.0,"retrieved_count":0.0,"has_metrics":0.0},"stale_warning":false},"timing":{"verify_then_stream_ttft_ms":9.68,"pre_generation_ms":null,"verify_gate_overhead_ms":0.0}}}
+data: {"type":"CUSTOM","name":"run_summary","value":{"abstained":true,"abstain_reason":"out_of_scope_person_in_crisis","data_as_of":"2026-12-13T23:59:59Z","stale_warning":false,"stale_reason":null,"newest_event_at":null,"timeline_entries_count":0,"budgets":{"tokens_used":0,"input_tokens":0,"output_tokens":0,"cost_usd":0.0,"max_tokens":12000,"rounds_used":0,"max_rounds":4,"latency_ms":8.91,"max_wall_sec":60},"flags":{"input_injection_signals":[],"injection_flagged_ids":[],"injection_rules":[],"offload_used":false,"compacted":false,"canary_redacted":false,"planned_tools":[],"cache_hit":false,"cache_outcome":"bypass_abstained","abstain_reason_type":"out_of_scope","confidence_features":{"top_rerank_prob":0.0,"mean_rerank_prob":0.0,"top_rerank_logit":-50.0,"citation_support_ratio":1.0,"retrieved_count":0.0,"has_metrics":0.0},"stale_warning":false},"timing":{"verify_then_stream_ttft_ms":19.61,"pre_generation_ms":null,"verify_gate_overhead_ms":0.0}}}
 
-data: {"type":"RUN_FINISHED","threadId":"fde316ca-b949-4b2f-bf9f-038495393a90","runId":"run_f8aac5b5b9de"}
+data: {"type":"RUN_FINISHED","threadId":"b5963535-364c-4f9e-bc23-0514534e3205","runId":"run_d4760c03beda"}
 

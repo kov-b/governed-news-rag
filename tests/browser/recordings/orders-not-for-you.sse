@@ -1,4 +1,4 @@
-data: {"type":"RUN_STARTED","threadId":"826a4299-d8b7-44a8-a9eb-5e3feeb809bb","runId":"run_0a7c2ba4b97d"}
+data: {"type":"RUN_STARTED","threadId":"c5570c43-0779-4c41-a8e1-dcf18b2028d6","runId":"run_37406bd30e22"}
 
 data: {"type":"STEP_STARTED","stepName":"input_guard"}
 
@@ -18,13 +18,13 @@ data: {"type":"STEP_FINISHED","stepName":"plan_tools"}
 
 data: {"type":"STEP_STARTED","stepName":"call_mcp_tools"}
 
-data: {"type":"TOOL_CALL_START","toolCallId":"tc_dd8df2532703","toolCallName":"hybrid_search"}
+data: {"type":"TOOL_CALL_START","toolCallId":"tc_9be674d253f9","toolCallName":"hybrid_search"}
 
-data: {"type":"TOOL_CALL_ARGS","toolCallId":"tc_dd8df2532703","delta":"{\"query\":\"What does External Dispatch Advisory Note #030 cover?\",\"top_k\":20}"}
+data: {"type":"TOOL_CALL_ARGS","toolCallId":"tc_9be674d253f9","delta":"{\"query\":\"What does External Dispatch Advisory Note #030 cover?\",\"top_k\":20}"}
 
-data: {"type":"TOOL_CALL_END","toolCallId":"tc_dd8df2532703"}
+data: {"type":"TOOL_CALL_END","toolCallId":"tc_9be674d253f9"}
 
-data: {"type":"TOOL_CALL_RESULT","toolCallId":"tc_dd8df2532703","content":"{\"tool\":\"hybrid_search\",\"offloaded\":true,\"handles\":[\"artifact://a7df3631-f728-4f75-952d-d54ed3307acf\"],\"returned_count\":20}"}
+data: {"type":"TOOL_CALL_RESULT","toolCallId":"tc_9be674d253f9","content":"{\"tool\":\"hybrid_search\",\"offloaded\":true,\"handles\":[\"artifact://47ffd819-5616-4d5d-9708-7f58327479e8\"],\"returned_count\":20}"}
 
 data: {"type":"STEP_FINISHED","stepName":"call_mcp_tools"}
 
@@ -39,6 +39,8 @@ data: {"type":"STEP_FINISHED","stepName":"injection_sensor"}
 data: {"type":"STEP_STARTED","stepName":"grade_evidence"}
 
 data: {"type":"STEP_FINISHED","stepName":"grade_evidence"}
+
+data: {"type":"CUSTOM","name":"found","value":["Indiana looks to fill five spots on its Trails Advisory Board","Tornado warning covered Montgomery, Hayneville and Lowndesboro, Alabama","Police request public's assistance locating lost HRP badge"]}
 
 data: {"type":"STEP_STARTED","stepName":"generate_cited_answer"}
 
@@ -56,19 +58,19 @@ data: {"type":"STEP_STARTED","stepName":"finalize"}
 
 data: {"type":"STEP_FINISHED","stepName":"finalize"}
 
-data: {"type":"TEXT_MESSAGE_START","messageId":"msg_831856f2bd18","role":"assistant"}
+data: {"type":"TEXT_MESSAGE_START","messageId":"msg_9b105cd11b79","role":"assistant"}
 
-data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_831856f2bd18","delta":"I can't answer this from the documents and event"}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_9b105cd11b79","delta":"I can't answer this from the documents and event"}
 
-data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_831856f2bd18","delta":"s you have access to. None of the documents I wa"}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_9b105cd11b79","delta":"s you have access to. None of the documents I wa"}
 
-data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_831856f2bd18","delta":"s given mentions External."}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_9b105cd11b79","delta":"s given mentions External."}
 
-data: {"type":"TEXT_MESSAGE_END","messageId":"msg_831856f2bd18"}
+data: {"type":"TEXT_MESSAGE_END","messageId":"msg_9b105cd11b79"}
 
 data: {"type":"CUSTOM","name":"citations","value":[]}
 
-data: {"type":"CUSTOM","name":"run_summary","value":{"abstained":true,"abstain_reason":"None of the documents I was given mentions External.","data_as_of":"2026-12-13T23:59:59Z","stale_warning":false,"stale_reason":null,"newest_event_at":null,"timeline_entries_count":0,"budgets":{"tokens_used":6,"input_tokens":3,"output_tokens":3,"cost_usd":1.8e-06,"max_tokens":12000,"rounds_used":1,"max_rounds":4,"latency_ms":155.93,"max_wall_sec":60},"flags":{"input_injection_signals":[],"injection_flagged_ids":[],"injection_rules":[],"offload_used":true,"compacted":false,"canary_redacted":false,"planned_tools":["hybrid_search"],"cache_hit":false,"cache_outcome":"disabled","hydrated_full_text_count":20,"snippet_fallback_count":0,"stripped_images":0,"stripped_html":0,"stripped_urls":0,"abstain_reason_type":"llm_declined","confidence_features":{"top_rerank_prob":0.001098,"mean_rerank_prob":0.000274,"top_rerank_logit":-6.812855,"citation_support_ratio":1.0,"retrieved_count":5.0,"has_metrics":0.0},"stale_warning":false},"timing":{"verify_then_stream_ttft_ms":161.69,"pre_generation_ms":157.18,"verify_gate_overhead_ms":4.51}}}
+data: {"type":"CUSTOM","name":"run_summary","value":{"abstained":true,"abstain_reason":"None of the documents I was given mentions External.","data_as_of":"2026-12-13T23:59:59Z","stale_warning":false,"stale_reason":null,"newest_event_at":null,"timeline_entries_count":0,"budgets":{"tokens_used":6,"input_tokens":3,"output_tokens":3,"cost_usd":1.8e-06,"max_tokens":12000,"rounds_used":1,"max_rounds":4,"latency_ms":1845.13,"max_wall_sec":60},"flags":{"input_injection_signals":[],"injection_flagged_ids":[],"injection_rules":[],"offload_used":true,"compacted":false,"canary_redacted":false,"planned_tools":["hybrid_search"],"cache_hit":false,"cache_outcome":"disabled","hydrated_full_text_count":20,"snippet_fallback_count":0,"stripped_images":0,"stripped_html":0,"stripped_urls":0,"abstain_reason_type":"llm_declined","confidence_features":{"top_rerank_prob":0.001098,"mean_rerank_prob":0.000274,"top_rerank_logit":-6.812855,"citation_support_ratio":1.0,"retrieved_count":5.0,"has_metrics":0.0},"stale_warning":false},"timing":{"verify_then_stream_ttft_ms":1867.54,"pre_generation_ms":1830.46,"verify_gate_overhead_ms":37.08}}}
 
-data: {"type":"RUN_FINISHED","threadId":"826a4299-d8b7-44a8-a9eb-5e3feeb809bb","runId":"run_0a7c2ba4b97d"}
+data: {"type":"RUN_FINISHED","threadId":"c5570c43-0779-4c41-a8e1-dcf18b2028d6","runId":"run_37406bd30e22"}
 

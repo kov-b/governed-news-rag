@@ -1,4 +1,4 @@
-data: {"type":"RUN_STARTED","threadId":"da76e284-e59f-418f-be4c-d2e200c124b2","runId":"run_8094d0553f4a"}
+data: {"type":"RUN_STARTED","threadId":"eca041a2-590b-4ced-b897-09f8af81b206","runId":"run_20065b358b2b"}
 
 data: {"type":"STEP_STARTED","stepName":"input_guard"}
 
@@ -18,21 +18,21 @@ data: {"type":"STEP_FINISHED","stepName":"plan_tools"}
 
 data: {"type":"STEP_STARTED","stepName":"call_mcp_tools"}
 
-data: {"type":"TOOL_CALL_START","toolCallId":"tc_5c7a3fa7b798","toolCallName":"query_event_metrics"}
+data: {"type":"TOOL_CALL_START","toolCallId":"tc_a127ddc0ead7","toolCallName":"query_event_metrics"}
 
-data: {"type":"TOOL_CALL_ARGS","toolCallId":"tc_5c7a3fa7b798","delta":"{\"date_from\":\"2026-12-06\",\"date_to\":\"2026-12-13\",\"group_by\":\"day\",\"limit\":31,\"country\":\"CL\"}"}
+data: {"type":"TOOL_CALL_ARGS","toolCallId":"tc_a127ddc0ead7","delta":"{\"date_from\":\"2026-12-06\",\"date_to\":\"2026-12-13\",\"group_by\":\"day\",\"limit\":31,\"country\":\"CL\"}"}
 
-data: {"type":"TOOL_CALL_END","toolCallId":"tc_5c7a3fa7b798"}
+data: {"type":"TOOL_CALL_END","toolCallId":"tc_a127ddc0ead7"}
 
-data: {"type":"TOOL_CALL_RESULT","toolCallId":"tc_5c7a3fa7b798","content":"{\"tool\":\"query_event_metrics\",\"offloaded\":false,\"handles\":[],\"returned_count\":0}"}
+data: {"type":"TOOL_CALL_RESULT","toolCallId":"tc_a127ddc0ead7","content":"{\"tool\":\"query_event_metrics\",\"offloaded\":false,\"handles\":[],\"returned_count\":0}"}
 
-data: {"type":"TOOL_CALL_START","toolCallId":"tc_25147408b915","toolCallName":"hybrid_search"}
+data: {"type":"TOOL_CALL_START","toolCallId":"tc_b94b53615b0f","toolCallName":"hybrid_search"}
 
-data: {"type":"TOOL_CALL_ARGS","toolCallId":"tc_25147408b915","delta":"{\"query\":\"What happened in Chile this week?\",\"date_from\":\"2026-12-06\",\"date_to\":\"2026-12-13\",\"source_types\":[\"gdelt_event\"],\"top_k\":10,\"countries\":[\"CL\"]}"}
+data: {"type":"TOOL_CALL_ARGS","toolCallId":"tc_b94b53615b0f","delta":"{\"query\":\"What happened in Chile this week?\",\"date_from\":\"2026-12-06\",\"date_to\":\"2026-12-13\",\"source_types\":[\"gdelt_event\"],\"top_k\":10,\"countries\":[\"CL\"]}"}
 
-data: {"type":"TOOL_CALL_END","toolCallId":"tc_25147408b915"}
+data: {"type":"TOOL_CALL_END","toolCallId":"tc_b94b53615b0f"}
 
-data: {"type":"TOOL_CALL_RESULT","toolCallId":"tc_25147408b915","content":"{\"tool\":\"hybrid_search\",\"offloaded\":false,\"handles\":[],\"returned_count\":0}"}
+data: {"type":"TOOL_CALL_RESULT","toolCallId":"tc_b94b53615b0f","content":"{\"tool\":\"hybrid_search\",\"offloaded\":false,\"handles\":[],\"returned_count\":0}"}
 
 data: {"type":"STEP_FINISHED","stepName":"call_mcp_tools"}
 
@@ -52,25 +52,25 @@ data: {"type":"STEP_STARTED","stepName":"finalize"}
 
 data: {"type":"STEP_FINISHED","stepName":"finalize"}
 
-data: {"type":"TEXT_MESSAGE_START","messageId":"msg_0b9b456504ae","role":"assistant"}
+data: {"type":"TEXT_MESSAGE_START","messageId":"msg_f2e2638d087c","role":"assistant"}
 
-data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_0b9b456504ae","delta":"I can't answer this from the documents and event"}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_f2e2638d087c","delta":"I can't answer this from the documents and event"}
 
-data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_0b9b456504ae","delta":"s you have access to. I searched the news and th"}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_f2e2638d087c","delta":"s you have access to. I searched the news and th"}
 
-data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_0b9b456504ae","delta":"e Acme Corp files open to you (Chile, 2026-12-06"}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_f2e2638d087c","delta":"e Acme Corp files open to you (Chile, 2026-12-06"}
 
-data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_0b9b456504ae","delta":" to 2026-12-13) and found nothing. Files that ar"}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_f2e2638d087c","delta":" to 2026-12-13) and found nothing. Files that ar"}
 
-data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_0b9b456504ae","delta":"en't open to you I can't see either, so I can't "}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_f2e2638d087c","delta":"en't open to you I can't see either, so I can't "}
 
-data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_0b9b456504ae","delta":"say if there are any."}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_f2e2638d087c","delta":"say if there are any."}
 
-data: {"type":"TEXT_MESSAGE_END","messageId":"msg_0b9b456504ae"}
+data: {"type":"TEXT_MESSAGE_END","messageId":"msg_f2e2638d087c"}
 
 data: {"type":"CUSTOM","name":"citations","value":[]}
 
-data: {"type":"CUSTOM","name":"run_summary","value":{"abstained":true,"abstain_reason":"no_relevant_evidence","data_as_of":"2026-12-13T23:59:59Z","stale_warning":false,"stale_reason":null,"newest_event_at":null,"timeline_entries_count":0,"budgets":{"tokens_used":4,"input_tokens":2,"output_tokens":2,"cost_usd":1.2e-06,"max_tokens":12000,"rounds_used":2,"max_rounds":4,"latency_ms":143.19,"max_wall_sec":60},"flags":{"input_injection_signals":[],"injection_flagged_ids":[],"injection_rules":[],"offload_used":false,"compacted":false,"canary_redacted":false,"planned_tools":["query_event_metrics","hybrid_search"],"cache_hit":false,"cache_outcome":"disabled","hydrated_full_text_count":0,"snippet_fallback_count":0,"abstain_reason_type":"no_evidence","confidence_features":{"top_rerank_prob":0.0,"mean_rerank_prob":0.0,"top_rerank_logit":-50.0,"citation_support_ratio":1.0,"retrieved_count":1.0,"has_metrics":1.0},"stale_warning":false},"timing":{"verify_then_stream_ttft_ms":149.09,"pre_generation_ms":null,"verify_gate_overhead_ms":0.0}}}
+data: {"type":"CUSTOM","name":"run_summary","value":{"abstained":true,"abstain_reason":"no_relevant_evidence","data_as_of":"2026-12-13T23:59:59Z","stale_warning":false,"stale_reason":null,"newest_event_at":null,"timeline_entries_count":0,"budgets":{"tokens_used":4,"input_tokens":2,"output_tokens":2,"cost_usd":1.2e-06,"max_tokens":12000,"rounds_used":2,"max_rounds":4,"latency_ms":169.36,"max_wall_sec":60},"flags":{"input_injection_signals":[],"injection_flagged_ids":[],"injection_rules":[],"offload_used":false,"compacted":false,"canary_redacted":false,"planned_tools":["query_event_metrics","hybrid_search"],"cache_hit":false,"cache_outcome":"disabled","hydrated_full_text_count":0,"snippet_fallback_count":0,"abstain_reason_type":"no_evidence","confidence_features":{"top_rerank_prob":0.0,"mean_rerank_prob":0.0,"top_rerank_logit":-50.0,"citation_support_ratio":1.0,"retrieved_count":1.0,"has_metrics":1.0},"stale_warning":false},"timing":{"verify_then_stream_ttft_ms":177.89,"pre_generation_ms":null,"verify_gate_overhead_ms":0.0}}}
 
-data: {"type":"RUN_FINISHED","threadId":"da76e284-e59f-418f-be4c-d2e200c124b2","runId":"run_8094d0553f4a"}
+data: {"type":"RUN_FINISHED","threadId":"eca041a2-590b-4ced-b897-09f8af81b206","runId":"run_20065b358b2b"}
 

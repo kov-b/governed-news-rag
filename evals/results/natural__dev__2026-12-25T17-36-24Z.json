@@ -1,0 +1,894 @@
+{
+ "kind": "natural_questions",
+ "split": "dev",
+ "at": "2026-12-25T17:36:24+00:00",
+ "git_sha": "74312dd",
+ "database": "gdelt_rag_demo",
+ "systems": {
+  "words": {
+   "all": {
+    "questions": 46,
+    "found_in_first_1": {
+     "count": 16,
+     "share": 0.3478,
+     "ci95": [
+      0.2268,
+      0.4923
+     ]
+    },
+    "found_in_first_5": {
+     "count": 37,
+     "share": 0.8043,
+     "ci95": [
+      0.6683,
+      0.8935
+     ]
+    },
+    "found_in_first_20": {
+     "count": 40,
+     "share": 0.8696,
+     "ci95": [
+      0.7433,
+      0.9388
+     ]
+    },
+    "mrr": {
+     "value": 0.5339,
+     "ci95": [
+      0.426808,
+      0.644565
+     ]
+    }
+   },
+   "news": {
+    "questions": 28,
+    "found_in_first_1": {
+     "count": 10,
+     "share": 0.3571,
+     "ci95": [
+      0.2071,
+      0.5417
+     ]
+    },
+    "found_in_first_5": {
+     "count": 21,
+     "share": 0.75,
+     "ci95": [
+      0.5664,
+      0.8732
+     ]
+    },
+    "found_in_first_20": {
+     "count": 22,
+     "share": 0.7857,
+     "ci95": [
+      0.6046,
+      0.8979
+     ]
+    },
+    "mrr": {
+     "value": 0.5054,
+     "ci95": [
+      0.356548,
+      0.656562
+     ]
+    }
+   },
+   "files": {
+    "questions": 18,
+    "found_in_first_1": {
+     "count": 6,
+     "share": 0.3333,
+     "ci95": [
+      0.1628,
+      0.5625
+     ]
+    },
+    "found_in_first_5": {
+     "count": 16,
+     "share": 0.8889,
+     "ci95": [
+      0.672,
+      0.969
+     ]
+    },
+    "found_in_first_20": {
+     "count": 18,
+     "share": 1.0,
+     "ci95": [
+      0.8241,
+      1.0
+     ]
+    },
+    "mrr": {
+     "value": 0.5783,
+     "ci95": [
+      0.429843,
+      0.731134
+     ]
+    }
+   }
+  },
+  "meaning": {
+   "all": {
+    "questions": 46,
+    "found_in_first_1": {
+     "count": 33,
+     "share": 0.7174,
+     "ci95": [
+      0.5745,
+      0.8268
+     ]
+    },
+    "found_in_first_5": {
+     "count": 42,
+     "share": 0.913,
+     "ci95": [
+      0.7968,
+      0.9657
+     ]
+    },
+    "found_in_first_20": {
+     "count": 45,
+     "share": 0.9783,
+     "ci95": [
+      0.8866,
+      0.9962
+     ]
+    },
+    "mrr": {
+     "value": 0.7986,
+     "ci95": [
+      0.70098,
+      0.891304
+     ]
+    }
+   },
+   "news": {
+    "questions": 28,
+    "found_in_first_1": {
+     "count": 24,
+     "share": 0.8571,
+     "ci95": [
+      0.6851,
+      0.943
+     ]
+    },
+    "found_in_first_5": {
+     "count": 27,
+     "share": 0.9643,
+     "ci95": [
+      0.8229,
+      0.9937
+     ]
+    },
+    "found_in_first_20": {
+     "count": 28,
+     "share": 1.0,
+     "ci95": [
+      0.8794,
+      1.0
+     ]
+    },
+    "mrr": {
+     "value": 0.898,
+     "ci95": [
+      0.795918,
+      0.97619
+     ]
+    }
+   },
+   "files": {
+    "questions": 18,
+    "found_in_first_1": {
+     "count": 9,
+     "share": 0.5,
+     "ci95": [
+      0.2903,
+      0.7097
+     ]
+    },
+    "found_in_first_5": {
+     "count": 15,
+     "share": 0.8333,
+     "ci95": [
+      0.6078,
+      0.9416
+     ]
+    },
+    "found_in_first_20": {
+     "count": 17,
+     "share": 0.9444,
+     "ci95": [
+      0.7424,
+      0.9901
+     ]
+    },
+    "mrr": {
+     "value": 0.644,
+     "ci95": [
+      0.469038,
+      0.814815
+     ]
+    }
+   }
+  },
+  "both": {
+   "all": {
+    "questions": 46,
+    "found_in_first_1": {
+     "count": 29,
+     "share": 0.6304,
+     "ci95": [
+      0.486,
+      0.7548
+     ]
+    },
+    "found_in_first_5": {
+     "count": 45,
+     "share": 0.9783,
+     "ci95": [
+      0.8866,
+      0.9962
+     ]
+    },
+    "found_in_first_20": {
+     "count": 45,
+     "share": 0.9783,
+     "ci95": [
+      0.8866,
+      0.9962
+     ]
+    },
+    "mrr": {
+     "value": 0.7649,
+     "ci95": [
+      0.668478,
+      0.855797
+     ]
+    }
+   },
+   "news": {
+    "questions": 28,
+    "found_in_first_1": {
+     "count": 20,
+     "share": 0.7143,
+     "ci95": [
+      0.5294,
+      0.8475
+     ]
+    },
+    "found_in_first_5": {
+     "count": 27,
+     "share": 0.9643,
+     "ci95": [
+      0.8229,
+      0.9937
+     ]
+    },
+    "found_in_first_20": {
+     "count": 27,
+     "share": 0.9643,
+     "ci95": [
+      0.8229,
+      0.9937
+     ]
+    },
+    "mrr": {
+     "value": 0.806,
+     "ci95": [
+      0.680923,
+      0.917857
+     ]
+    }
+   },
+   "files": {
+    "questions": 18,
+    "found_in_first_1": {
+     "count": 9,
+     "share": 0.5,
+     "ci95": [
+      0.2903,
+      0.7097
+     ]
+    },
+    "found_in_first_5": {
+     "count": 18,
+     "share": 1.0,
+     "ci95": [
+      0.8241,
+      1.0
+     ]
+    },
+    "found_in_first_20": {
+     "count": 18,
+     "share": 1.0,
+     "ci95": [
+      0.8241,
+      1.0
+     ]
+    },
+    "mrr": {
+     "value": 0.7009,
+     "ci95": [
+      0.559259,
+      0.844444
+     ]
+    }
+   }
+  },
+  "ranked": {
+   "all": {
+    "questions": 46,
+    "found_in_first_1": {
+     "count": 34,
+     "share": 0.7391,
+     "ci95": [
+      0.5974,
+      0.844
+     ]
+    },
+    "found_in_first_5": {
+     "count": 45,
+     "share": 0.9783,
+     "ci95": [
+      0.8866,
+      0.9962
+     ]
+    },
+    "found_in_first_20": {
+     "count": 45,
+     "share": 0.9783,
+     "ci95": [
+      0.8866,
+      0.9962
+     ]
+    },
+    "mrr": {
+     "value": 0.8514,
+     "ci95": [
+      0.771739,
+      0.923913
+     ]
+    }
+   },
+   "news": {
+    "questions": 28,
+    "found_in_first_1": {
+     "count": 26,
+     "share": 0.9286,
+     "ci95": [
+      0.7735,
+      0.9802
+     ]
+    },
+    "found_in_first_5": {
+     "count": 27,
+     "share": 0.9643,
+     "ci95": [
+      0.8229,
+      0.9937
+     ]
+    },
+    "found_in_first_20": {
+     "count": 27,
+     "share": 0.9643,
+     "ci95": [
+      0.8229,
+      0.9937
+     ]
+    },
+    "mrr": {
+     "value": 0.9464,
+     "ci95": [
+      0.857143,
+      1.0
+     ]
+    }
+   },
+   "files": {
+    "questions": 18,
+    "found_in_first_1": {
+     "count": 8,
+     "share": 0.4444,
+     "ci95": [
+      0.2456,
+      0.6628
+     ]
+    },
+    "found_in_first_5": {
+     "count": 18,
+     "share": 1.0,
+     "ci95": [
+      0.8241,
+      1.0
+     ]
+    },
+    "found_in_first_20": {
+     "count": 18,
+     "share": 1.0,
+     "ci95": [
+      0.8241,
+      1.0
+     ]
+    },
+    "mrr": {
+     "value": 0.7037,
+     "ci95": [
+      0.583333,
+      0.824074
+     ]
+    }
+   }
+  }
+ },
+ "ranking_adds_to_first_5": {
+  "share": 0.0,
+  "ci95": [
+   0.0,
+   0.0
+  ]
+ },
+ "rows": [
+  {
+   "id": "files-000",
+   "question": "What share of the truck drivers at our Rotterdam logistics provider had no proper background check, and by when does that have to be fixed?",
+   "places": {
+    "words": 4,
+    "meaning": 3,
+    "both": 1,
+    "ranked": 2
+   }
+  },
+  {
+   "id": "files-001",
+   "question": "What happens in New York to export credit payments that are still in the queue when Fedwire closes for third parties at half past four?",
+   "places": {
+    "words": 4,
+    "meaning": 4,
+    "both": 4,
+    "ranked": 2
+   }
+  },
+  {
+   "id": "files-002",
+   "question": "how far does ship fuel have to go up before we must act on the busan freight contract and whose job is that",
+   "places": {
+    "words": 13,
+    "meaning": 1,
+    "both": 3,
+    "ranked": 2
+   }
+  },
+  {
+   "id": "files-003",
+   "question": "how many days of lithium hydroxide and titanium do we have left if nothing gets through Busan any more?",
+   "places": {
+    "words": 2,
+    "meaning": 1,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "files-004",
+   "question": "Who needs to approve an emergency drawdown in Zurich that comes in late in the day?",
+   "places": {
+    "words": 1,
+    "meaning": 2,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "files-005",
+   "question": "how much in pounds can be drawn on the Zurich custody credit line before the system refuses it by itself?",
+   "places": {
+    "words": 2,
+    "meaning": 1,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "files-006",
+   "question": "how many chinese companies did the US take off its export blacklist in november last year?",
+   "places": {
+    "words": 12,
+    "meaning": 6,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "files-007",
+   "question": "january 2025 US export blacklist how many chinese firms were added, and for which other country was an entry changed",
+   "places": {
+    "words": 2,
+    "meaning": 7,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "files-008",
+   "question": "We have 42 containers sitting in the bonded warehouse at Suez. How many of them go on to Rotterdam so that we don't pay the Egyptian duty?",
+   "places": {
+    "words": 1,
+    "meaning": 1,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "files-009",
+   "question": "How much of this year's trade finance in Brazil turned out to have crypto firms hidden behind the customers?",
+   "places": {
+    "words": 2,
+    "meaning": 2,
+    "both": 2,
+    "ranked": 3
+   }
+  },
+  {
+   "id": "files-010",
+   "question": "Where did the container with the micro-actuators stop without permission on its way from Singapore to Hamburg, and for how long?",
+   "places": {
+    "words": 1,
+    "meaning": 1,
+    "both": 5,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "files-011",
+   "question": "how many transfers were held up in that payments outage between tokyo and europe at the start of december",
+   "places": {
+    "words": 1,
+    "meaning": 2,
+    "both": 2,
+    "ranked": 2
+   }
+  },
+  {
+   "id": "files-012",
+   "question": "SEPA instant outage 22 nov where the HSM lost its connection, how many transactions were hit",
+   "places": {
+    "words": 2,
+    "meaning": 1,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "files-013",
+   "question": "Above what price does the CFO come in when we book a cargo plane for freight that is stuck in Busan?",
+   "places": {
+    "words": 2,
+    "meaning": 1,
+    "both": 2,
+    "ranked": 2
+   }
+  },
+  {
+   "id": "files-014",
+   "question": "when did the temporary US permission for deals with Iran from last summer run out",
+   "places": {
+    "words": 1,
+    "meaning": null,
+    "both": 1,
+    "ranked": 2
+   }
+  },
+  {
+   "id": "files-015",
+   "question": "How far can a gilt repo rate be from the DMO reference before we have to take a closer look at the deal for money laundering?",
+   "places": {
+    "words": 2,
+    "meaning": 1,
+    "both": 2,
+    "ranked": 2
+   }
+  },
+  {
+   "id": "files-016",
+   "question": "How much margin in yen didn't settle in time when the Tokyo link for instant payments broke down in the second half of November?",
+   "places": {
+    "words": 1,
+    "meaning": 5,
+    "both": 3,
+    "ranked": 3
+   }
+  },
+  {
+   "id": "files-017",
+   "question": "how much did we lose because somebody in Mumbai released currency payments for Latin America and Africa without waiting for the confirmation?",
+   "places": {
+    "words": 4,
+    "meaning": 1,
+    "both": 2,
+    "ranked": 2
+   }
+  },
+  {
+   "id": "news-000",
+   "question": "there were police all over the park in Drumchapel around the 19th of November, what happened there?",
+   "places": {
+    "words": 1,
+    "meaning": 1,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-001",
+   "question": "What do the Pentagon's new limits on dealing with Canadians really cover, according to a US senator?",
+   "places": {
+    "words": null,
+    "meaning": 1,
+    "both": 2,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-002",
+   "question": "What's the cheap housing project in Amherst called that might get money from the state?",
+   "places": {
+    "words": 1,
+    "meaning": 1,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-003",
+   "question": "The three-country defence agreement was ratified at the end of November. Who is hosting the talks that come next?",
+   "places": {
+    "words": 5,
+    "meaning": 1,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-004",
+   "question": "missing boy green cove springs florida how old is he",
+   "places": {
+    "words": 1,
+    "meaning": 1,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-005",
+   "question": "What year is the old network protocol from that makes Windows notebooks respond to unknown devices in cafes and airports?",
+   "places": {
+    "words": 3,
+    "meaning": 1,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-006",
+   "question": "Did the US Air Force admit that it has been trying out arms in orbit? Something about China doing the same, only faster.",
+   "places": {
+    "words": 2,
+    "meaning": 1,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-007",
+   "question": "which late night host said something about Lindsey Graham being in hell",
+   "places": {
+    "words": 2,
+    "meaning": 1,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-008",
+   "question": "what did trump say about the indian prime minister end of november",
+   "places": {
+    "words": null,
+    "meaning": 7,
+    "both": null,
+    "ranked": null
+   }
+  },
+  {
+   "id": "news-009",
+   "question": "russian doctor dead in south africa, what animal was it",
+   "places": {
+    "words": 1,
+    "meaning": 1,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-010",
+   "question": "The woman who was attacked by a hippo on holiday in South Africa, who was with her?",
+   "places": {
+    "words": 2,
+    "meaning": 1,
+    "both": 3,
+    "ranked": 2
+   }
+  },
+  {
+   "id": "news-011",
+   "question": "how much money is central oregon getting to fix up people's homes and who gets it",
+   "places": {
+    "words": 3,
+    "meaning": 1,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-012",
+   "question": "what was the name of that company with a panel of AI experts that gives manufacturers practical advice? read it around 23 november",
+   "places": {
+    "words": 1,
+    "meaning": 1,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-013",
+   "question": "what did Farooq Abdullah promise the people of Billawar who want a district of their own?",
+   "places": {
+    "words": 1,
+    "meaning": 3,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-014",
+   "question": "american plane that sniffs out nuclear tests flew over to britain, when was that",
+   "places": {
+    "words": null,
+    "meaning": 1,
+    "both": 5,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-015",
+   "question": "How long will the new folk music event in Waterford last?",
+   "places": {
+    "words": 1,
+    "meaning": 1,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-016",
+   "question": "How big is the floating solar plant that the company from Abu Dhabi is going to build in Malaysia?",
+   "places": {
+    "words": 12,
+    "meaning": 1,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-017",
+   "question": "are the two chambers of congress agreeing on a way to fund the goverment before it closes? this was about 8 december",
+   "places": {
+    "words": null,
+    "meaning": 3,
+    "both": 5,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-018",
+   "question": "How many House seats did the Democrats end up with after the midterms? I remember it was their best result since the early nineties.",
+   "places": {
+    "words": 3,
+    "meaning": 1,
+    "both": 2,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-019",
+   "question": "What's the name of the training ship that Texas A&M's maritime school in Galveston took over in late November?",
+   "places": {
+    "words": 1,
+    "meaning": 1,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-020",
+   "question": "why did the delhi chief minister tell off the officials at the begining of december, something lying next to the roads",
+   "places": {
+    "words": 1,
+    "meaning": 1,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-021",
+   "question": "who dropped out of strictly in december and left viewers moaning about the bbc",
+   "places": {
+    "words": null,
+    "meaning": 3,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-022",
+   "question": "who in malawi's DPP is asking for the Malawi Congress Party to be struck off the official list of parties?",
+   "places": {
+    "words": 2,
+    "meaning": 1,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-023",
+   "question": "which newspaper said chinese hackers probably got into the FBI and the CIA",
+   "places": {
+    "words": 1,
+    "meaning": 1,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-024",
+   "question": "what could the UK make Meta do about other companies' chatbots on WhatsApp",
+   "places": {
+    "words": 3,
+    "meaning": 1,
+    "both": 2,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-025",
+   "question": "Why did somebody spray something into the crowd at the Don Toliver show in Manchester?",
+   "places": {
+    "words": 5,
+    "meaning": 1,
+    "both": 1,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-026",
+   "question": "where in ohio is the new school for non destructive testing people going to be, AINDT I think",
+   "places": {
+    "words": null,
+    "meaning": 1,
+    "both": 3,
+    "ranked": 1
+   }
+  },
+  {
+   "id": "news-027",
+   "question": "by how much did ransomware go up, there was an article about it around the 10th of december",
+   "places": {
+    "words": 3,
+    "meaning": 1,
+    "both": 1,
+    "ranked": 1
+   }
+  }
+ ]
+}

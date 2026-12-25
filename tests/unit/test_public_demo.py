@@ -34,6 +34,7 @@ from gdelt_intel.api.runs import HeldStream
 from gdelt_intel.api.web import BodyLimit
 from gdelt_intel.auth.tokens import TokenVerifier, ensure_keypair
 from gdelt_intel.config import Settings
+from gdelt_intel.logging import configure_logging
 
 pytestmark = pytest.mark.unit
 LIMITS: dict[str, Any] = {
@@ -492,6 +493,7 @@ async def test_a_yes_or_no_is_counted_without_question_or_answer(
         token = (await web.post("/demo/token", json={"identity": "acme_corp:public"})).json()
         who = {"Authorization": f"Bearer {token['access_token']}"}
         said = {"run_id": "run_0123456789ab", "helpful": True}
+        configure_logging()  # as the app does when it starts, which this test doesn't wait for
         capsys.readouterr()
         assert (await web.post("/demo/helpful", json=said, headers=who)).status_code == 204
         logged = capsys.readouterr().out

@@ -7,6 +7,7 @@ from typing import Any, Literal
 from langchain_core.runnables import RunnableConfig
 
 from gdelt_intel.agent.injection import scan_and_neutralize_chunks
+from gdelt_intel.agent.sanitize import sanitize_output
 from gdelt_intel.agent.state import AgentState, ReformulatedQuery, extract_deps
 from gdelt_intel.agent.steps.common import (
     check_budget,
@@ -99,6 +100,11 @@ async def grade_evidence_node(state: AgentState, config: RunnableConfig) -> dict
             }
 
     await emit(deps, "STEP_FINISHED", stepName="grade_evidence")
+    # Something to look at while Claude reads. Titles only, of what this person may read anyway.
+    titles = (sanitize_output(str(it.get("title") or "")).text for it in search_items)
+    best = [title for title in dict.fromkeys(titles) if title][:3]
+    if best:
+        await emit(deps, "CUSTOM", name="found", value=best)
     return {"abstained": False, "abstain_reason": ""}
 
 

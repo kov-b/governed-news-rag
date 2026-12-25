@@ -34,7 +34,7 @@ A follow-up sends `thread_id` where conversations are kept, or up to three `earl
 | `STEP_STARTED`, `STEP_FINISHED` | Around each step: `input_guard`, `parse_intent`, `plan_tools`, `rerank_and_compact`, `generate_cited_answer`, `verify_citations`... |
 | `TOOL_CALL_START`, `_ARGS`, `_END`, `_RESULT` | Around each search. The result is a count, never a text |
 | `TEXT_MESSAGE_START`, `_CONTENT`, `_END` | The answer, only after its sources have been checked |
-| `CUSTOM` | Sources, totals and the reason for a refusal, for a page that wants to show them |
+| `CUSTOM` | `found`: titles of the best passages, before anything is checked. Later `citations`, and `run_summary` with the totals and the reason for a refusal |
 | `RUN_FINISHED` or `RUN_ERROR` | The end. An error has a `message` for people and a `code` |
 
 A line with a colon every 15 seconds keeps the connection open.

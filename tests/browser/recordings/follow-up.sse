@@ -1,4 +1,4 @@
-data: {"type":"RUN_STARTED","threadId":"6d4b60f1-94f6-4f26-8573-2e68d7a64d49","runId":"run_bbeabb648ae2"}
+data: {"type":"RUN_STARTED","threadId":"4f436908-e20b-41de-a5cc-79f6d17e86c2","runId":"run_d9bbaedf68ed"}
 
 data: {"type":"STEP_STARTED","stepName":"input_guard"}
 
@@ -22,21 +22,21 @@ data: {"type":"STEP_FINISHED","stepName":"plan_tools"}
 
 data: {"type":"STEP_STARTED","stepName":"call_mcp_tools"}
 
-data: {"type":"TOOL_CALL_START","toolCallId":"tc_96c1bb2484dc","toolCallName":"query_event_metrics"}
+data: {"type":"TOOL_CALL_START","toolCallId":"tc_3d5214c7a9e8","toolCallName":"query_event_metrics"}
 
-data: {"type":"TOOL_CALL_ARGS","toolCallId":"tc_96c1bb2484dc","delta":"{\"date_from\":\"2026-12-06\",\"date_to\":\"2026-12-13\",\"group_by\":\"day\",\"limit\":31,\"country\":\"IS\"}"}
+data: {"type":"TOOL_CALL_ARGS","toolCallId":"tc_3d5214c7a9e8","delta":"{\"date_from\":\"2026-12-06\",\"date_to\":\"2026-12-13\",\"group_by\":\"day\",\"limit\":31,\"country\":\"IS\"}"}
 
-data: {"type":"TOOL_CALL_END","toolCallId":"tc_96c1bb2484dc"}
+data: {"type":"TOOL_CALL_END","toolCallId":"tc_3d5214c7a9e8"}
 
-data: {"type":"TOOL_CALL_RESULT","toolCallId":"tc_96c1bb2484dc","content":"{\"tool\":\"query_event_metrics\",\"offloaded\":false,\"handles\":[],\"returned_count\":1}"}
+data: {"type":"TOOL_CALL_RESULT","toolCallId":"tc_3d5214c7a9e8","content":"{\"tool\":\"query_event_metrics\",\"offloaded\":false,\"handles\":[],\"returned_count\":1}"}
 
-data: {"type":"TOOL_CALL_START","toolCallId":"tc_2cd1f26553cf","toolCallName":"hybrid_search"}
+data: {"type":"TOOL_CALL_START","toolCallId":"tc_bcf90baa9c94","toolCallName":"hybrid_search"}
 
-data: {"type":"TOOL_CALL_ARGS","toolCallId":"tc_2cd1f26553cf","delta":"{\"query\":\"What happened in Iceland this week?\",\"date_from\":\"2026-12-06\",\"date_to\":\"2026-12-13\",\"source_types\":[\"gdelt_event\"],\"top_k\":10,\"countries\":[\"IS\"]}"}
+data: {"type":"TOOL_CALL_ARGS","toolCallId":"tc_bcf90baa9c94","delta":"{\"query\":\"What happened in Iceland this week?\",\"date_from\":\"2026-12-06\",\"date_to\":\"2026-12-13\",\"source_types\":[\"gdelt_event\"],\"top_k\":10,\"countries\":[\"IS\"]}"}
 
-data: {"type":"TOOL_CALL_END","toolCallId":"tc_2cd1f26553cf"}
+data: {"type":"TOOL_CALL_END","toolCallId":"tc_bcf90baa9c94"}
 
-data: {"type":"TOOL_CALL_RESULT","toolCallId":"tc_2cd1f26553cf","content":"{\"tool\":\"hybrid_search\",\"offloaded\":false,\"handles\":[],\"returned_count\":1}"}
+data: {"type":"TOOL_CALL_RESULT","toolCallId":"tc_bcf90baa9c94","content":"{\"tool\":\"hybrid_search\",\"offloaded\":false,\"handles\":[],\"returned_count\":1}"}
 
 data: {"type":"STEP_FINISHED","stepName":"call_mcp_tools"}
 
@@ -51,6 +51,8 @@ data: {"type":"STEP_FINISHED","stepName":"injection_sensor"}
 data: {"type":"STEP_STARTED","stepName":"grade_evidence"}
 
 data: {"type":"STEP_FINISHED","stepName":"grade_evidence"}
+
+data: {"type":"CUSTOM","name":"found","value":["Iceland Government Deficit Reaches ISK 38 Billion in Q3"]}
 
 data: {"type":"STEP_STARTED","stepName":"generate_cited_answer"}
 
@@ -70,17 +72,17 @@ data: {"type":"STEP_STARTED","stepName":"finalize"}
 
 data: {"type":"STEP_FINISHED","stepName":"finalize"}
 
-data: {"type":"TEXT_MESSAGE_START","messageId":"msg_8f0174fc55d9","role":"assistant"}
+data: {"type":"TEXT_MESSAGE_START","messageId":"msg_dc3a1ad9f62f","role":"assistant"}
 
-data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_8f0174fc55d9","delta":"- 2026-12-11: Iceland Government Deficit Reaches"}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_dc3a1ad9f62f","delta":"- 2026-12-11: Iceland Government Deficit Reaches"}
 
-data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_8f0174fc55d9","delta":" ISK 38 Billion in Q3. [1]"}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_dc3a1ad9f62f","delta":" ISK 38 Billion in Q3. [1]"}
 
-data: {"type":"TEXT_MESSAGE_END","messageId":"msg_8f0174fc55d9"}
+data: {"type":"TEXT_MESSAGE_END","messageId":"msg_dc3a1ad9f62f"}
 
 data: {"type":"CUSTOM","name":"citations","value":[{"index":1,"chunk_id":"52a21150-ae75-5e96-ab74-255fe2653f22","doc_id":"396a1737-9b7a-5b24-bd1a-0779ff12d1b8","title":"Iceland Government Deficit Reaches ISK 38 Billion in Q3","event_date":"2026-12-11","country":null,"source_type":"gdelt_event","source_uri":"https://www.icelandreview.com/news/iceland-government-deficit-q3-2026-38-billion/","access_role":"public"}]}
 
-data: {"type":"CUSTOM","name":"run_summary","value":{"abstained":false,"abstain_reason":"","data_as_of":"2026-12-13T23:59:59Z","stale_warning":true,"stale_reason":"Newest source event (2026-12-11T12:00:00Z) is 3600m old, exceeding the 45m freshness SLO.","newest_event_at":"2026-12-11T12:00:00Z","timeline_entries_count":1,"budgets":{"tokens_used":8,"input_tokens":4,"output_tokens":4,"cost_usd":2.4e-06,"max_tokens":12000,"rounds_used":2,"max_rounds":4,"latency_ms":226.9,"max_wall_sec":60},"flags":{"input_injection_signals":[],"injection_flagged_ids":[],"injection_rules":[],"offload_used":false,"compacted":false,"canary_redacted":false,"planned_tools":["query_event_metrics","hybrid_search"],"cache_hit":false,"cache_outcome":"disabled","stands_alone":true,"asked_in_full":"What happened in Iceland this week?","hydrated_full_text_count":1,"snippet_fallback_count":0,"dropped_sentences":0,"dropped_timeline_entries":0,"rejected_source_ids":[],"moved_sources":0,"unconfirmed_figures":0,"citation_support_ratio":1.0,"stripped_images":0,"stripped_html":0,"stripped_urls":0,"abstain_reason_type":"","confidence_features":{"top_rerank_prob":1.0,"mean_rerank_prob":1.0,"top_rerank_logit":-50.0,"citation_support_ratio":1.0,"retrieved_count":2.0,"has_metrics":1.0},"stale_warning":true},"timing":{"verify_then_stream_ttft_ms":234.82,"pre_generation_ms":227.41,"verify_gate_overhead_ms":7.41}}}
+data: {"type":"CUSTOM","name":"run_summary","value":{"abstained":false,"abstain_reason":"","data_as_of":"2026-12-13T23:59:59Z","stale_warning":true,"stale_reason":"Newest source event (2026-12-11T12:00:00Z) is 3600m old, exceeding the 45m freshness SLO.","newest_event_at":"2026-12-11T12:00:00Z","timeline_entries_count":1,"budgets":{"tokens_used":8,"input_tokens":4,"output_tokens":4,"cost_usd":2.4e-06,"max_tokens":12000,"rounds_used":2,"max_rounds":4,"latency_ms":295.72,"max_wall_sec":60},"flags":{"input_injection_signals":[],"injection_flagged_ids":[],"injection_rules":[],"offload_used":false,"compacted":false,"canary_redacted":false,"planned_tools":["query_event_metrics","hybrid_search"],"cache_hit":false,"cache_outcome":"disabled","stands_alone":true,"asked_in_full":"What happened in Iceland this week?","hydrated_full_text_count":1,"snippet_fallback_count":0,"dropped_sentences":0,"dropped_timeline_entries":0,"rejected_source_ids":[],"moved_sources":0,"unconfirmed_figures":0,"citation_support_ratio":1.0,"stripped_images":0,"stripped_html":0,"stripped_urls":0,"abstain_reason_type":"","confidence_features":{"top_rerank_prob":1.0,"mean_rerank_prob":1.0,"top_rerank_logit":-50.0,"citation_support_ratio":1.0,"retrieved_count":2.0,"has_metrics":1.0},"stale_warning":true},"timing":{"verify_then_stream_ttft_ms":304.79,"pre_generation_ms":290.52,"verify_gate_overhead_ms":14.27}}}
 
-data: {"type":"RUN_FINISHED","threadId":"6d4b60f1-94f6-4f26-8573-2e68d7a64d49","runId":"run_bbeabb648ae2"}
+data: {"type":"RUN_FINISHED","threadId":"4f436908-e20b-41de-a5cc-79f6d17e86c2","runId":"run_d9bbaedf68ed"}
 

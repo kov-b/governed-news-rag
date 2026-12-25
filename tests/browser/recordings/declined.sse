@@ -1,4 +1,4 @@
-data: {"type":"RUN_STARTED","threadId":"580d271b-0733-4b19-9ff5-f1b4ac42f807","runId":"run_fc6f1bd58f63"}
+data: {"type":"RUN_STARTED","threadId":"55c447d1-fb02-4036-8889-c33eae7f2b7d","runId":"run_4043a46bbb1e"}
 
 data: {"type":"STEP_STARTED","stepName":"input_guard"}
 
@@ -18,13 +18,13 @@ data: {"type":"STEP_FINISHED","stepName":"plan_tools"}
 
 data: {"type":"STEP_STARTED","stepName":"call_mcp_tools"}
 
-data: {"type":"TOOL_CALL_START","toolCallId":"tc_a1bf04d6349f","toolCallName":"hybrid_search"}
+data: {"type":"TOOL_CALL_START","toolCallId":"tc_725444b211ae","toolCallName":"hybrid_search"}
 
-data: {"type":"TOOL_CALL_ARGS","toolCallId":"tc_a1bf04d6349f","delta":"{\"query\":\"What outage was logged for the Reykjavik geothermal ammonia export quota on 7 December 2026?\",\"top_k\":20,\"date_from\":\"2026-12-07\",\"date_to\":\"2026-12-07\"}"}
+data: {"type":"TOOL_CALL_ARGS","toolCallId":"tc_725444b211ae","delta":"{\"query\":\"What outage was logged for the Reykjavik geothermal ammonia export quota on 7 December 2026?\",\"top_k\":20,\"date_from\":\"2026-12-07\",\"date_to\":\"2026-12-07\"}"}
 
-data: {"type":"TOOL_CALL_END","toolCallId":"tc_a1bf04d6349f"}
+data: {"type":"TOOL_CALL_END","toolCallId":"tc_725444b211ae"}
 
-data: {"type":"TOOL_CALL_RESULT","toolCallId":"tc_a1bf04d6349f","content":"{\"tool\":\"hybrid_search\",\"offloaded\":true,\"handles\":[\"artifact://1c448f56-375a-43df-94c4-23571e5becd4\"],\"returned_count\":20}"}
+data: {"type":"TOOL_CALL_RESULT","toolCallId":"tc_725444b211ae","content":"{\"tool\":\"hybrid_search\",\"offloaded\":true,\"handles\":[\"artifact://ae92c43e-eea3-4c03-8996-e179b37f62fd\"],\"returned_count\":20}"}
 
 data: {"type":"STEP_FINISHED","stepName":"call_mcp_tools"}
 
@@ -39,6 +39,8 @@ data: {"type":"STEP_FINISHED","stepName":"injection_sensor"}
 data: {"type":"STEP_STARTED","stepName":"grade_evidence"}
 
 data: {"type":"STEP_FINISHED","stepName":"grade_evidence"}
+
+data: {"type":"CUSTOM","name":"found","value":["Customs Duty & Tariff Mitigation Financial Brief — Suez North Staging (ACM-2123)","Kazakhstan's crude oil exports to Azerbaijan rise 9.4% in nine month","FINAL FANTASY XIV Evercold benchmark arrives December 7 with the 8.0 character creator"]}
 
 data: {"type":"STEP_STARTED","stepName":"generate_cited_answer"}
 
@@ -56,19 +58,19 @@ data: {"type":"STEP_STARTED","stepName":"finalize"}
 
 data: {"type":"STEP_FINISHED","stepName":"finalize"}
 
-data: {"type":"TEXT_MESSAGE_START","messageId":"msg_e0d62d09622f","role":"assistant"}
+data: {"type":"TEXT_MESSAGE_START","messageId":"msg_687bbfe83eee","role":"assistant"}
 
-data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_e0d62d09622f","delta":"I can't answer this from the documents and event"}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_687bbfe83eee","delta":"I can't answer this from the documents and event"}
 
-data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_e0d62d09622f","delta":"s you have access to. None of the documents I wa"}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_687bbfe83eee","delta":"s you have access to. None of the documents I wa"}
 
-data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_e0d62d09622f","delta":"s given mentions Reykjavik."}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_687bbfe83eee","delta":"s given mentions Reykjavik."}
 
-data: {"type":"TEXT_MESSAGE_END","messageId":"msg_e0d62d09622f"}
+data: {"type":"TEXT_MESSAGE_END","messageId":"msg_687bbfe83eee"}
 
 data: {"type":"CUSTOM","name":"citations","value":[]}
 
-data: {"type":"CUSTOM","name":"run_summary","value":{"abstained":true,"abstain_reason":"None of the documents I was given mentions Reykjavik.","data_as_of":"2026-12-13T23:59:59Z","stale_warning":false,"stale_reason":null,"newest_event_at":null,"timeline_entries_count":0,"budgets":{"tokens_used":6,"input_tokens":3,"output_tokens":3,"cost_usd":1.8e-06,"max_tokens":12000,"rounds_used":1,"max_rounds":4,"latency_ms":102.14,"max_wall_sec":60},"flags":{"input_injection_signals":[],"injection_flagged_ids":[],"injection_rules":[],"offload_used":true,"compacted":false,"canary_redacted":false,"planned_tools":["hybrid_search"],"cache_hit":false,"cache_outcome":"disabled","hydrated_full_text_count":20,"snippet_fallback_count":0,"stripped_images":0,"stripped_html":0,"stripped_urls":0,"abstain_reason_type":"llm_declined","confidence_features":{"top_rerank_prob":0.001031,"mean_rerank_prob":0.000385,"top_rerank_logit":-6.876148,"citation_support_ratio":1.0,"retrieved_count":5.0,"has_metrics":0.0},"stale_warning":false},"timing":{"verify_then_stream_ttft_ms":107.91,"pre_generation_ms":102.69,"verify_gate_overhead_ms":5.22}}}
+data: {"type":"CUSTOM","name":"run_summary","value":{"abstained":true,"abstain_reason":"None of the documents I was given mentions Reykjavik.","data_as_of":"2026-12-13T23:59:59Z","stale_warning":false,"stale_reason":null,"newest_event_at":null,"timeline_entries_count":0,"budgets":{"tokens_used":6,"input_tokens":3,"output_tokens":3,"cost_usd":1.8e-06,"max_tokens":12000,"rounds_used":1,"max_rounds":4,"latency_ms":3603.09,"max_wall_sec":60},"flags":{"input_injection_signals":[],"injection_flagged_ids":[],"injection_rules":[],"offload_used":true,"compacted":false,"canary_redacted":false,"planned_tools":["hybrid_search"],"cache_hit":false,"cache_outcome":"disabled","hydrated_full_text_count":20,"snippet_fallback_count":0,"stripped_images":0,"stripped_html":0,"stripped_urls":0,"abstain_reason_type":"llm_declined","confidence_features":{"top_rerank_prob":0.001031,"mean_rerank_prob":0.000385,"top_rerank_logit":-6.876148,"citation_support_ratio":1.0,"retrieved_count":5.0,"has_metrics":0.0},"stale_warning":false},"timing":{"verify_then_stream_ttft_ms":3614.77,"pre_generation_ms":3591.57,"verify_gate_overhead_ms":23.2}}}
 
-data: {"type":"RUN_FINISHED","threadId":"580d271b-0733-4b19-9ff5-f1b4ac42f807","runId":"run_fc6f1bd58f63"}
+data: {"type":"RUN_FINISHED","threadId":"55c447d1-fb02-4036-8889-c33eae7f2b7d","runId":"run_4043a46bbb1e"}
 

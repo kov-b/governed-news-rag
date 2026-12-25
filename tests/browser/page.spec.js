@@ -44,6 +44,9 @@ test("an ordinary question gets its answer, its sources and its steps", async ({
   await answer(page).getByText(/^\d+ steps in/).click();
   await expect(answer(page).getByText("Compared every source with what was found")).toBeVisible();
   await expect(page.locator("#took-check")).toContainText("for your last question");
+  // what looked best before the answer was there is folded away with the steps, and marked for what it is
+  await expect(answer(page).getByText("Not checked yet, but these look best:")).toBeVisible();
+  await expect(answer(page).locator(".found li").first()).toBeVisible();
 });
 
 test("a follow-up takes the last question along, and a fresh start doesn't", async ({ page }) => {
