@@ -85,6 +85,10 @@ number without saying what it had counted, so Claude, rightly, wouldn't vouch fo
 3. **Answer.** Claude writes from the passages it was given and names the source of every sentence.
 4. **Check.** Plain code compares each source with what was really found. What doesn't hold up is removed before anyone sees it.
 
+**To copy it,** take [one short file](examples/permission_aware_rag) that has the whole idea and needs no database server. [Two small agents](examples/agent_sdk)
+use this project's tools, one with the Claude Agent SDK and one with the loop written out. [Patterns](docs/PATTERNS.md) says how to decide between them,
+which mistakes we made, and what to ask a customer first.
+
 More in [How it works](docs/HOW_IT_WORKS.md). The rules and the test behind each one are in [Security](SECURITY.md).
 
 ## What went wrong on the way
