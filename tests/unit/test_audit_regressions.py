@@ -25,8 +25,8 @@ from pydantic import ValidationError
 
 from gdelt_intel.agent.checkpoint import assert_thread_tenant, make_thread_id
 from gdelt_intel.agent.graph import build_agent_graph
-from gdelt_intel.agent.nodes import rerank_and_compact_node
 from gdelt_intel.agent.state import AgentDeps, AgentState
+from gdelt_intel.agent.steps.rank import rerank_and_compact_node
 from gdelt_intel.api import main as api_main
 from gdelt_intel.api.agui_stream import stream_agent_run
 from gdelt_intel.auth.context import RequestAuthContext

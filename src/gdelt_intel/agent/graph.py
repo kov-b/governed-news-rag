@@ -7,28 +7,26 @@ from typing import Any
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
-from gdelt_intel.agent.nodes import (
-    ask_in_full_node,
-    cache_lookup_node,
-    call_mcp_tools_node,
-    finalize_node,
+from gdelt_intel.agent.state import AgentState
+from gdelt_intel.agent.steps.answer import (
     generate_cited_answer_node,
-    grade_evidence_node,
-    injection_sensor_node,
-    input_guard_node,
-    parse_intent_node,
-    plan_tools_node,
-    reformulate_node,
-    refuse_node,
-    rerank_and_compact_node,
-    route_after_cache,
-    route_after_grade,
-    route_after_guard,
-    route_after_intent,
     sanitize_output_node,
     verify_citations_node,
 )
-from gdelt_intel.agent.state import AgentState
+from gdelt_intel.agent.steps.cache import cache_lookup_node, route_after_cache
+from gdelt_intel.agent.steps.finish import finalize_node
+from gdelt_intel.agent.steps.follow_up import ask_in_full_node
+from gdelt_intel.agent.steps.grade import (
+    grade_evidence_node,
+    injection_sensor_node,
+    reformulate_node,
+    route_after_grade,
+)
+from gdelt_intel.agent.steps.guard import input_guard_node, refuse_node, route_after_guard
+from gdelt_intel.agent.steps.intent import parse_intent_node, route_after_intent
+from gdelt_intel.agent.steps.plan import plan_tools_node
+from gdelt_intel.agent.steps.rank import rerank_and_compact_node
+from gdelt_intel.agent.steps.tools import call_mcp_tools_node
 
 
 def build_agent_graph(

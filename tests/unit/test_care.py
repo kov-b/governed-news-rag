@@ -8,7 +8,8 @@ from typing import Any
 import pytest
 from tests.unit.test_understanding import _ask, _Claude, _item, _Tools
 
-from gdelt_intel.agent import CitationResponse, Intent, care, nodes
+from gdelt_intel.agent import CitationResponse, Intent, care
+from gdelt_intel.agent.steps import watch
 from gdelt_intel.llm.base import LLMUsage
 
 pytestmark = pytest.mark.unit
@@ -142,7 +143,7 @@ async def test_a_request_the_app_turns_down_by_itself_is_looked_at_too() -> None
 async def test_a_look_that_takes_too_long_is_not_waited_for(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(nodes, "_WATCH_PATIENCE_SEC", 0.05)
+    monkeypatch.setattr(watch, "_WATCH_PATIENCE_SEC", 0.05)
     result = await _ask(
         "What did the county say?", _TwoMinds("yes", SAID, slow=5), _Tools([_item(snippet=SAID)])
     )

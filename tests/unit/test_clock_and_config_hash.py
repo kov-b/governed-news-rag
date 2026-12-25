@@ -10,8 +10,8 @@ import pytest
 from pydantic import SecretStr
 
 from gdelt_intel.agent.compaction import maybe_compact_thread
-from gdelt_intel.agent.nodes import plan_tools_node
 from gdelt_intel.agent.state import AgentDeps, AgentState
+from gdelt_intel.agent.steps.plan import plan_tools_node
 from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.clock import FixedClock, SystemClock, build_eval_clock
 from gdelt_intel.config import Settings
@@ -153,7 +153,7 @@ def test_config_hash_stability_sensitivity_and_secret_exclusion(
     import gdelt_intel.config_hash as ch_mod
 
     baseline_hash = compute_config_hash(cfg_eval)
-    monkeypatch.setattr(ch_mod, "_SYSTEM_CITED_ANSWER", "Changed prompt text.")
+    monkeypatch.setattr(ch_mod, "SYSTEM_CITED_ANSWER", "Changed prompt text.")
     assert compute_config_hash(cfg_prod) != baseline_hash
 
 

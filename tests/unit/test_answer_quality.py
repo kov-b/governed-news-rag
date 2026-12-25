@@ -10,16 +10,13 @@ from typing import Any
 import pytest
 
 from gdelt_intel.agent.guardrails import point_at_the_right_part, verify_citations
-from gdelt_intel.agent.nodes import (
-    _SYSTEM_CONNECTING_ANSWER,
-    _SYSTEM_MULTIHOP_ANSWER,
-    _ingest_tool_results,
-    generate_cited_answer_node,
-    parse_intent_node,
-    plan_tools_node,
-    rerank_and_compact_node,
-)
 from gdelt_intel.agent.state import AgentDeps, AgentState, CitationResponse, CitedSentence, Intent
+from gdelt_intel.agent.steps.answer import generate_cited_answer_node
+from gdelt_intel.agent.steps.intent import parse_intent_node
+from gdelt_intel.agent.steps.plan import plan_tools_node
+from gdelt_intel.agent.steps.prompts import SYSTEM_CONNECTING_ANSWER, SYSTEM_MULTIHOP_ANSWER
+from gdelt_intel.agent.steps.rank import rerank_and_compact_node
+from gdelt_intel.agent.steps.tools import _ingest_tool_results
 from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.clock import FixedClock
 from gdelt_intel.config import Settings
@@ -258,7 +255,7 @@ async def test_multihop_planning_allocation_and_prompt(tmp_path: Path) -> None:
         {"question": q, "intent": intent_out["intent"], "retrieved": rc_out["retrieved"]},
         {"configurable": {"deps": deps}},
     )
-    assert captured_sys and captured_sys[0] == _SYSTEM_MULTIHOP_ANSWER
+    assert captured_sys and captured_sys[0] == SYSTEM_MULTIHOP_ANSWER
     assert 'hop="hop_1"' in captured_prompts[0]
     assert 'hop="hop_2"' in captured_prompts[0]
 
@@ -268,7 +265,7 @@ async def test_multihop_planning_allocation_and_prompt(tmp_path: Path) -> None:
         {"question": q, "intent": intent_out["intent"], "retrieved": rc_out["retrieved"]},
         {"configurable": {"deps": deps}},
     )
-    assert captured_sys[1] == _SYSTEM_CONNECTING_ANSWER
+    assert captured_sys[1] == SYSTEM_CONNECTING_ANSWER
     assert captured_prompts[1] == captured_prompts[0]
 
 
@@ -279,7 +276,7 @@ async def test_typed_abstentions_and_keep_supported_adequacy() -> None:
         classify_abstain_reason,
         verify_citations,
     )
-    from gdelt_intel.agent.nodes import finalize_node
+    from gdelt_intel.agent.steps.finish import finalize_node
 
     assert classify_abstain_reason("no_relevant_evidence") == AbstainReason.NO_EVIDENCE
     assert classify_abstain_reason("evidence_below_threshold (0.01 < 0.2)") == (

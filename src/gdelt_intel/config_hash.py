@@ -8,14 +8,14 @@ import os
 from pathlib import Path
 from typing import Any
 
-from gdelt_intel.agent.nodes import (
-    _SYSTEM_CITED_ANSWER,
-    _SYSTEM_FULL_LIST_ANSWER,
-    _SYSTEM_IN_FULL,
-    _SYSTEM_MULTIHOP_ANSWER,
-    _SYSTEM_PARSE_INTENT,
-    _SYSTEM_TIMELINE_ANSWER,
+from gdelt_intel.agent.steps.prompts import (
     PROMPT_VERSION,
+    SYSTEM_CITED_ANSWER,
+    SYSTEM_FULL_LIST_ANSWER,
+    SYSTEM_IN_FULL,
+    SYSTEM_MULTIHOP_ANSWER,
+    SYSTEM_PARSE_INTENT,
+    SYSTEM_TIMELINE_ANSWER,
 )
 from gdelt_intel.config import Settings
 from gdelt_intel.pipelines.naive import _SYSTEM_PROMPT as _SYSTEM_NAIVE_PROMPT
@@ -32,12 +32,12 @@ def build_prompt_hashes() -> dict[str, str]:
     in an answer's place, but never change one.
     """
     return {
-        "parse_intent": _sha256_text(_SYSTEM_PARSE_INTENT),
-        "cited_answer": _sha256_text(_SYSTEM_CITED_ANSWER),
-        "timeline_answer": _sha256_text(_SYSTEM_TIMELINE_ANSWER),
-        "full_list_answer": _sha256_text(_SYSTEM_FULL_LIST_ANSWER),
-        "multihop_answer": _sha256_text(_SYSTEM_MULTIHOP_ANSWER),
-        "in_full": _sha256_text(_SYSTEM_IN_FULL),
+        "parse_intent": _sha256_text(SYSTEM_PARSE_INTENT),
+        "cited_answer": _sha256_text(SYSTEM_CITED_ANSWER),
+        "timeline_answer": _sha256_text(SYSTEM_TIMELINE_ANSWER),
+        "full_list_answer": _sha256_text(SYSTEM_FULL_LIST_ANSWER),
+        "multihop_answer": _sha256_text(SYSTEM_MULTIHOP_ANSWER),
+        "in_full": _sha256_text(SYSTEM_IN_FULL),
         "naive_rag": _sha256_text(_SYSTEM_NAIVE_PROMPT),
     }
 

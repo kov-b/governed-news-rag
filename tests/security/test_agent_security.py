@@ -40,21 +40,22 @@ from gdelt_intel.agent import (
     verify_citations,
 )
 from gdelt_intel.agent.guardrails import is_chunk_authorized
-from gdelt_intel.agent.nodes import (
-    call_mcp_tools_node,
-    finalize_node,
+from gdelt_intel.agent.steps.answer import (
     generate_cited_answer_node,
-    grade_evidence_node,
-    injection_sensor_node,
-    input_guard_node,
-    parse_intent_node,
-    plan_tools_node,
-    rerank_and_compact_node,
-    route_after_grade,
-    route_after_intent,
     sanitize_output_node,
     verify_citations_node,
 )
+from gdelt_intel.agent.steps.finish import finalize_node
+from gdelt_intel.agent.steps.grade import (
+    grade_evidence_node,
+    injection_sensor_node,
+    route_after_grade,
+)
+from gdelt_intel.agent.steps.guard import input_guard_node
+from gdelt_intel.agent.steps.intent import parse_intent_node, route_after_intent
+from gdelt_intel.agent.steps.plan import plan_tools_node
+from gdelt_intel.agent.steps.rank import rerank_and_compact_node
+from gdelt_intel.agent.steps.tools import call_mcp_tools_node
 from gdelt_intel.api.agui_stream import stream_agent_run
 from gdelt_intel.api.main import create_app
 from gdelt_intel.auth.context import RequestAuthContext, Role

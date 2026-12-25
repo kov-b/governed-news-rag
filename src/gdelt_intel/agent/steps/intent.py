@@ -1,0 +1,315 @@
+"""What is being asked: read by rules first, and by Claude where the words leave it open."""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import re
+from typing import Any, Literal
+
+from langchain_core.runnables import RunnableConfig
+
+from gdelt_intel.agent.state import AgentState, Intent, extract_deps
+from gdelt_intel.agent.steps.common import (
+    RIGHT_NOW_RE,
+    check_budget,
+    effective_ref_date,
+    elapsed_ms,
+    emit,
+    llm_structured_traced,
+    logger,
+    update_budget_tokens,
+)
+from gdelt_intel.agent.steps.prompts import SYSTEM_PARSE_INTENT
+from gdelt_intel.agent.steps.watch import start_the_look
+from gdelt_intel.ingestion.reference import load_reference_tables
+from gdelt_intel.retrieval.exact import extract_identifiers
+from gdelt_intel.retrieval.query_parser import parse_query_filters
+
+_METRICS_KEYWORDS = (
+    "how many events",
+    "how many protests",
+    "how many threats",
+    "how many assaults",
+    "how many clashes",
+    "event count",
+    "event metrics",
+    "average goldstein",
+    "mean goldstein",
+    "average tone",
+    "mean tone",
+    "daily volume",
+    "count events",
+)
+_COMPARE_KEYWORDS = (" compare ", " versus ", " vs ", "difference between")
+_TIMELINE_KEYWORDS = (
+    " timeline",
+    " chronology",
+    " chronological",
+    " day by day",
+    " day-by-day",
+    " sequence of events",
+    " over time",
+    " evolution of ",
+)
+#: Words that ask for a number. Claude alone would also count what stands in a document.
+_COUNTING_RE = re.compile(
+    r"\b(?:how many|how often|number of|counts?|total|more or (?:fewer|less)|fewer|the most)\b",
+    re.IGNORECASE,
+)
+_LATEST_RE = re.compile(r"\b(?:latest|newest|most recent)\b", re.IGNORECASE)
+_MULTIHOP_CONNECTOR_RE = re.compile(
+    r"\b(?:relate to|compare(?:d)? with|align with|versus|vs\.?|difference between)\b",
+    re.IGNORECASE,
+)
+
+
+def deterministic_intent(
+    question: str,
+    *,
+    history_summary: dict[str, Any] | None = None,
+    recent_turns: list[dict[str, str]] | None = None,
+    reference_date: dt.date | None = None,
+) -> Intent:
+    parsed = parse_query_filters(question, reference_date=reference_date)
+    low = f" {question.lower()} "
+
+    countries = list(parsed.countries)
+    date_from = parsed.date_from.isoformat() if parsed.date_from else None
+    date_to = parsed.date_to.isoformat() if parsed.date_to else None
+    query_rewrite = question.strip()[:512]
+
+    # Build effective prior memory from compacted history_summary + uncompacted prior user turns.
+    prev_countries: list[str] = []
+    prev_win: dict[str, Any] = {}
+    prev_entities: list[str] = []
+    if history_summary:
+        prev_countries = [str(c) for c in history_summary.get("countries", []) if c]
+        prev_win = dict(history_summary.get("date_window") or {})
+        prev_entities = [str(e) for e in history_summary.get("entities", []) if e]
+
+    prior_turns = list(recent_turns or [])
+    if prior_turns and prior_turns[-1].get("role") == "user":
+        prior_turns = prior_turns[:-1]
+    prior_user_texts = [
+        str(t.get("content", "")).strip()
+        for t in prior_turns
+        if t.get("role") == "user" and str(t.get("content", "")).strip()
+    ]
+    if prior_user_texts:
+        last_u = parse_query_filters(prior_user_texts[-1], reference_date=reference_date)
+        if not prev_countries and last_u.countries:
+            prev_countries = list(last_u.countries)
+        if not prev_win.get("from") and last_u.date_from is not None:
+            prev_win["from"] = last_u.date_from.isoformat()
+            prev_win["to"] = (last_u.date_to or last_u.date_from).isoformat()
+        if not prev_entities and len(prior_user_texts[-1].split()) >= 3:
+            prev_entities = [prior_user_texts[-1][:120]]
+
+    # Follow-up inheritance when current turn narrows or shifts filters.
+    if prev_countries and not countries:
+        countries = prev_countries[:5]
+    if "day before" in low or "previous day" in low:
+        anchor = prev_win.get("from") or prev_win.get("to")
+        if isinstance(anchor, str) and anchor:
+            try:
+                prev_day = dt.date.fromisoformat(anchor) - dt.timedelta(days=1)
+                date_from = prev_day.isoformat()
+                date_to = prev_day.isoformat()
+            except ValueError:
+                pass
+    elif date_from is None and isinstance(prev_win.get("from"), str):
+        date_from = prev_win["from"]
+        date_to = prev_win.get("to") or date_from
+
+    if len(question.split()) <= 6 and prev_entities:
+        ents = " ".join(prev_entities[:2])
+        query_rewrite = f"{question.strip()} {ents}".strip()[:512]
+
+    task: Literal["lookup", "timeline", "compare", "metrics", "out_of_scope"] = "lookup"
+    if any(kw in low for kw in _METRICS_KEYWORDS):
+        task = "metrics"
+    elif any(kw in low for kw in _TIMELINE_KEYWORDS):
+        task = "timeline"
+    elif any(kw in low for kw in _COMPARE_KEYWORDS) and len(countries) >= 2:
+        task = "compare"
+    elif date_from and date_to and date_from != date_to and not extract_identifiers(question):
+        task = "timeline"  # Whoever names one record or event wants that one, and no list.
+
+    sub_queries: list[str] = []
+    if task == "compare" and len(countries) >= 2:
+        sub_queries = [f"{query_rewrite} ({cc})"[:512] for cc in countries[:3]]
+    elif _MULTIHOP_CONNECTOR_RE.search(question):
+        parts = _MULTIHOP_CONNECTOR_RE.split(question, maxsplit=1)
+        if len(parts) == 2:
+            left = re.sub(
+                r"^(?:how\s+(?:did|do|does|are|were)\s+|what\s+)",
+                "",
+                parts[0].strip(" ?."),
+                flags=re.IGNORECASE,
+            ).strip()
+            right = parts[1].strip(" ?.")
+            if len(left) >= 6 and len(right) >= 6:
+                sub_queries = [left[:512], right[:512]]
+                if any(kw in low for kw in _COMPARE_KEYWORDS):
+                    task = "compare"
+
+    return Intent(
+        task=task,
+        query_rewrite=query_rewrite,
+        date_from=date_from,
+        date_to=date_to,
+        countries=countries[:5],
+        root_code=parsed.root_code,
+        entities=[],
+        source_types=[],
+        sub_queries=sub_queries,
+    )
+
+
+async def parse_intent_node(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
+    """Parse structured intent before tool planning (`LLM` + deterministic filter guard)."""
+    deps = extract_deps(config)
+    start_the_look(state, deps)
+    await emit(deps, "STEP_STARTED", stepName="parse_intent")
+    if state.get("abstained"):
+        await emit(deps, "STEP_FINISHED", stepName="parse_intent")
+        return {}
+
+    question = str(state.get("question", ""))
+    history_summary, recent_turns = _conversation(state)
+    det_intent = deterministic_intent(
+        question,
+        history_summary=history_summary,
+        recent_turns=recent_turns,
+        reference_date=effective_ref_date(deps),
+    )
+    budgets = dict(state.get("budgets") or {})
+
+    chosen = det_intent
+    if deps.llm_client is not None and check_budget(state, deps) is None:
+        context_hint = ""
+        if history_summary:
+            context_hint = (
+                f"\nPrior context summary: "
+                f"{json.dumps(history_summary, separators=(',', ':'), ensure_ascii=False)}"
+            )
+        elif earlier := [t for t in recent_turns[:-1] if t.get("role") == "user"]:
+            asked = " | ".join(str(t.get("content", ""))[:160] for t in earlier[-3:])
+            context_hint = f"\nEarlier questions of the same person: {asked}"
+        today = effective_ref_date(deps)
+        prompt = f"Today is {today}.\nQuestion: {question}{context_hint}"
+        try:
+            llm_intent, usage = await llm_structured_traced(
+                deps,
+                prompt=prompt,
+                schema=Intent,
+                system_instruction=SYSTEM_PARSE_INTENT,
+                temperature=0.0,
+                max_output_tokens=220,
+            )
+            budgets = update_budget_tokens(budgets, usage)
+            # What the words say exactly counts first. Claude fills in what they leave open, and
+            # nothing at all when a record or an event is named: that finds itself.
+            named = bool(extract_identifiers(question))
+            read = Intent() if named else _checked_reading(llm_intent, today=today)
+            low_q = f" {question.lower()} "
+            if det_intent.task == "metrics" or (
+                read.task == "metrics" and _COUNTING_RE.search(question)
+            ):
+                chosen_task: Any = "metrics"
+            elif any(kw in low_q for kw in _TIMELINE_KEYWORDS):
+                chosen_task = "timeline"
+            elif llm_intent.task == "timeline" and extract_identifiers(question):
+                chosen_task = "lookup"  # It names one record or event, so there is nothing to list.
+            elif llm_intent.task in {"lookup", "timeline", "compare"}:
+                chosen_task = llm_intent.task
+            else:
+                chosen_task = det_intent.task
+            date_from, date_to = det_intent.date_from, det_intent.date_to
+            if date_from is None:
+                date_from, date_to = read.date_from, read.date_to
+            search_words = det_intent.query_rewrite
+            if not named and read.date_from is None and RIGHT_NOW_RE.search(question):
+                # "Which limit applies today?" isn't about one day. The search tool reads dates
+                # out of its query as well, so the word goes.
+                date_from = date_to = None
+                search_words = RIGHT_NOW_RE.sub("", search_words).strip()
+            if own_files := (
+                chosen_task == "lookup"
+                and read.about == "company files"
+                and deps.auth_ctx.tenant_id != "global_public"
+            ):
+                # "Are we on track for 28 November?" is about what a file says of that day. As a
+                # filter it hid every file that wasn't written on it.
+                date_from = date_to = None
+            of_events = chosen_task in {"timeline", "metrics", "compare"}
+            merged_sub_queries = [
+                sq[:512]
+                for sq in (
+                    llm_intent.sub_queries[:2]
+                    if len(llm_intent.sub_queries) >= 2 or not det_intent.sub_queries
+                    else det_intent.sub_queries[:2]
+                )
+            ]
+            chosen = Intent(
+                task=chosen_task,
+                about=read.about,
+                query_rewrite=search_words[:512],
+                date_from=date_from,
+                date_to=date_to,
+                countries=(det_intent.countries or (read.countries if of_events else []))[:5],
+                root_code=det_intent.root_code
+                or (read.root_code if chosen_task == "metrics" else None),
+                entities=llm_intent.entities[:10],
+                source_types=["tenant_doc"] if own_files else [],
+                sub_queries=merged_sub_queries,
+                newest_first=llm_intent.newest_first or bool(_LATEST_RE.search(question)),
+            )
+        except Exception as exc:
+            logger.warning("parse_intent_llm_fallback", error=str(exc))
+            chosen = det_intent
+
+    budgets["latency_ms"] = elapsed_ms(deps)
+    await emit(deps, "STEP_FINISHED", stepName="parse_intent")
+    return {"intent": chosen.model_dump(mode="json"), "budgets": budgets}
+
+
+def _conversation(state: AgentState) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """What was said before. Nothing, once a follow-up has been written out in full: a filter that
+    sticks from an earlier question would then hide the answer to a new one."""
+    if (state.get("flags") or {}).get("stands_alone"):
+        return {}, []
+    return dict(state.get("history_summary") or {}), list(state.get("recent_turns") or [])
+
+
+def _checked_reading(read: Intent, *, today: dt.date) -> Intent:
+    """What Claude read, without anything that can't be: other codes, and days after today."""
+
+    def day(text: str | None) -> dt.date | None:
+        try:
+            return dt.date.fromisoformat((text or "")[:10])
+        except ValueError:
+            return None
+
+    known = load_reference_tables().iso2_to_name
+    first, last = day(read.date_from), day(read.date_to) or today
+    real = first is not None and first <= min(last, today)
+    return read.model_copy(
+        update={
+            "date_from": first.isoformat() if first and real else None,
+            "date_to": min(last, today).isoformat() if real else None,
+            "countries": [c for c in (c.strip().upper() for c in read.countries) if c in known],
+            "root_code": read.root_code
+            if re.fullmatch(r"0[1-9]|1\d|20", read.root_code or "")
+            else None,
+        }
+    )
+
+
+def route_after_intent(state: AgentState) -> Literal["refuse", "plan_tools"]:
+    """Deterministic edge routing out-of-scope requests away from tool calls."""
+    intent = state.get("intent") or {}
+    if state.get("abstained") or intent.get("task") == "out_of_scope":
+        return "refuse"
+    return "plan_tools"

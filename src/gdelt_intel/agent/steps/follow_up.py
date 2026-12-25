@@ -1,0 +1,76 @@
+"""A follow-up question is written in full, so that no later step needs the conversation."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from langchain_core.runnables import RunnableConfig
+
+from gdelt_intel.agent.injection import detect_out_of_scope
+from gdelt_intel.agent.state import AgentState, InFull, extract_deps
+from gdelt_intel.agent.steps.common import (
+    effective_ref_date,
+    emit,
+    llm_structured_traced,
+    logger,
+    update_budget_tokens,
+)
+from gdelt_intel.agent.steps.prompts import SYSTEM_IN_FULL
+from gdelt_intel.agent.steps.watch import start_the_look
+from gdelt_intel.retrieval.exact import extract_identifiers
+
+
+async def ask_in_full_node(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
+    """Write a follow-up so that it needs no earlier question. All later steps see only that one.
+
+    So a follow-up runs exactly like a single question, which is what was measured. Claude gets the
+    person's own questions and never an answer: answers repeat what stands in documents, and
+    nothing from a document may decide what is searched for (rule S5).
+    """
+    deps = extract_deps(config)
+    start_the_look(state, deps)
+    if deps.llm_client is None:
+        return {}
+    await emit(deps, "STEP_STARTED", stepName="ask_in_full")
+    earlier = [str(q) for q in state.get("earlier_questions") or []]
+    question = str(state.get("question", ""))
+    asked = "\n".join(f"<earlier_question>{q}</earlier_question>" for q in earlier)
+    updates: dict[str, Any] = {}
+    try:
+        written, usage = await llm_structured_traced(
+            deps,
+            prompt=(
+                f"Today is {effective_ref_date(deps)}.\n{asked}\n"
+                f"<last_question>{question}</last_question>"
+            ),
+            schema=InFull,
+            system_instruction=SYSTEM_IN_FULL,
+            temperature=0.0,
+            max_output_tokens=300,
+        )
+    except Exception as exc:
+        # Then it is asked as it was typed, like the first question of a visitor.
+        logger.warning("ask_in_full_fallback", error=type(exc).__name__)
+    else:
+        updates["budgets"] = update_budget_tokens(dict(state.get("budgets") or {}), usage)
+        updates["flags"] = {**dict(state.get("flags") or {}), "stands_alone": True}
+        in_full = written.question.strip()
+        if in_full != question and _says_the_same(in_full, question, earlier):
+            out_of_scope, reason = detect_out_of_scope(in_full)
+            updates["question"] = in_full
+            updates["flags"]["asked_in_full"] = in_full
+            if out_of_scope:
+                updates |= {
+                    "intent": {"task": "out_of_scope"},
+                    "abstained": True,
+                    "abstain_reason": reason,
+                }
+    await emit(deps, "STEP_FINISHED", stepName="ask_in_full")
+    return updates
+
+
+def _says_the_same(in_full: str, question: str, earlier: list[str]) -> bool:
+    """No record or event may get lost, and none may appear that the person never named."""
+    named = set(extract_identifiers(in_full))
+    typed = set(extract_identifiers(question))
+    return typed <= named <= typed.union(*(extract_identifiers(q) for q in earlier))

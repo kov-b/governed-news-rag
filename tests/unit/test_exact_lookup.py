@@ -8,12 +8,10 @@ from typing import Any
 
 import pytest
 
-from gdelt_intel.agent.nodes import (
-    _build_deterministic_cache_intent,
-    _update_budget_tokens,
-    plan_tools_node,
-)
 from gdelt_intel.agent.state import AgentDeps
+from gdelt_intel.agent.steps.cache import build_deterministic_cache_intent
+from gdelt_intel.agent.steps.common import update_budget_tokens
+from gdelt_intel.agent.steps.plan import plan_tools_node
 from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.cache.semantic_cache import build_partition_key
 from gdelt_intel.config import Settings
@@ -92,7 +90,7 @@ async def test_the_event_type_reaches_the_counting_tool() -> None:
 
 def test_questions_that_differ_in_a_number_never_share_a_cached_answer() -> None:
     def key(question: str) -> str:
-        intent = _build_deterministic_cache_intent(question, reference_date=TODAY)
+        intent = build_deterministic_cache_intent(question, reference_date=TODAY)
         return build_partition_key(
             tenant_id="acme_corp",
             role="public",
@@ -114,10 +112,10 @@ def test_questions_that_differ_in_a_number_never_share_a_cached_answer() -> None
 def test_every_model_call_adds_its_real_cost() -> None:
     """The daily spending limit once never tripped, because no call reported a cost to it."""
     haiku = LLMUsage(model="claude-haiku-5-5", input_tokens=1_000_000, output_tokens=1_000_000)
-    budget = _update_budget_tokens({}, haiku)
+    budget = update_budget_tokens({}, haiku)
     assert budget["cost_usd"] == pytest.approx(0.60)
     assert budget["input_tokens"] == 1_000_000 and budget["tokens_used"] == 2_000_000
-    unknown = _update_budget_tokens(budget, haiku.model_copy(update={"model": "new-model"}))
+    unknown = update_budget_tokens(budget, haiku.model_copy(update={"model": "new-model"}))
     assert unknown["cost_usd"] > 20, "a model without a price counts at the highest one"
 
 

@@ -17,7 +17,7 @@ flowchart LR
 1. **Sign in.** The token says who is asking: company, role, user. Nothing later can change that, not the question and not the
    model. ([`auth/`](../src/gdelt_intel/auth))
 2. **Plan.** Claude reads the question, code checks what it read, and the tool calls are fixed. No document has been read yet, so no document
-   can influence the plan. ([`agent/nodes.py`](../src/gdelt_intel/agent/nodes.py))
+   can influence the plan. ([`agent/steps/plan.py`](../src/gdelt_intel/agent/steps/plan.py))
 3. **Search.** Three searches run together: by meaning, by words, and by exact record number. The access rule is part of each
    SQL statement, so a forbidden passage is never fetched. ([`retrieval/`](../src/gdelt_intel/retrieval))
 4. **Rank.** A small model on the CPU puts the best passages first. A passage with the exact record number stays on top.

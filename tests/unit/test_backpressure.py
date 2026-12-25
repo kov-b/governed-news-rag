@@ -13,8 +13,9 @@ from fastapi import HTTPException
 from pydantic import BaseModel
 
 from gdelt_intel.agent.graph import build_agent_graph
-from gdelt_intel.agent.nodes import call_mcp_tools_node, generate_cited_answer_node
 from gdelt_intel.agent.state import AgentDeps, CitationResponse, CitedSentence
+from gdelt_intel.agent.steps.answer import generate_cited_answer_node
+from gdelt_intel.agent.steps.tools import call_mcp_tools_node
 from gdelt_intel.api.rate_limit import ConcurrencyGate, TenantTokenBucket
 from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.config import Settings
