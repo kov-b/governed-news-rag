@@ -10,9 +10,12 @@ from typing import Any
 
 import httpx
 from google.genai import errors as genai_errors
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from gdelt_intel.llm.base import LLMClient, LLMUsage
+from gdelt_intel.logging import get_logger
+
+_logger = get_logger("gdelt_intel.llm")
 
 _RETRYABLE_CODES = frozenset({429, 500, 502, 503, 504})
 
@@ -95,7 +98,16 @@ class ResilientLLMClient:
                     await asyncio.sleep(delay)
                     continue
                 self._record_failure()
-                raise ProviderUnavailableError(f"LLM provider unavailable: {exc}") from exc
+                # 401 is a wrong key, 402 no credit, 0 no answer at all. The alerts read this line.
+                _logger.warning(
+                    "llm_failed",
+                    status=getattr(exc, "status_code", 0),
+                    error_type=type(exc).__name__,
+                )
+                # Pydantic quotes what it couldn't read, and that is part of an answer. Whoever
+                # catches this writes it into the log, where no answer may be.
+                what = type(exc).__name__ if isinstance(exc, ValidationError) else exc
+                raise ProviderUnavailableError(f"LLM provider unavailable: {what}") from exc
 
     async def generate_text(
         self,

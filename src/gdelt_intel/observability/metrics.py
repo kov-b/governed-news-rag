@@ -17,6 +17,10 @@ from prometheus_client import (
     generate_latest,
 )
 
+from gdelt_intel.logging import get_logger
+
+_logger = get_logger("gdelt_intel.observability")
+
 METRICS_REGISTRY = CollectorRegistry(auto_describe=True)
 
 # ---------- Prometheus metrics (strictly low-cardinality labels) ----------
@@ -283,7 +287,12 @@ def record_offload(tool: str) -> None:
 
 
 def record_rate_limit_rejection(scope: str) -> None:
-    """Record a rate-limit or backpressure rejection."""
+    """Record a rate-limit or backpressure rejection: which limit it was, never who ran into it.
+
+    Nobody collects this container's own counters, so the log line is what the alerts in `infra/`
+    see.
+    """
+    _logger.info("turned_away", scope=scope)
     safe = scope if scope in {"api_concurrency", "api_tenant", "mcp_tenant"} else "other"
     PROM_RATE_LIMIT_REJECTIONS.labels(scope=safe).inc()
     _OTEL_RATELIMIT_COUNTER.add(1, {"scope": safe})

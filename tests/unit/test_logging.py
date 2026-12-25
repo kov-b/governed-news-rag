@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import pytest
+from opentelemetry import trace
+from opentelemetry.trace import NonRecordingSpan, SpanContext, TraceFlags
 
 from gdelt_intel.logging import _inject_trace_id, _redact_sensitive, configure_logging, trace_id_var
 
@@ -28,3 +30,12 @@ def test_logging_injects_trace_id_and_redacts_secrets() -> None:
         assert redacted["safe_field"] == "ok"
     finally:
         trace_id_var.reset(token)
+
+
+@pytest.mark.unit
+def test_the_lines_of_one_question_can_be_put_together() -> None:
+    """Online every line had the number "-", because only the tests ever set one."""
+    request = NonRecordingSpan(SpanContext(0xABC, 1, is_remote=True, trace_flags=TraceFlags(1)))
+    with trace.use_span(request):
+        assert _inject_trace_id(None, "info", {})["trace_id"] == f"{0xABC:032x}"
+    assert _inject_trace_id(None, "info", {})["trace_id"] == "-"

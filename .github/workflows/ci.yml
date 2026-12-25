@@ -115,3 +115,23 @@ jobs:
         run: |
           docker build -q -t app .
           docker run --rm app python -c "import gdelt_intel.api.main, gdelt_intel.mcp_server.app"
+
+  # What surrounds the service at Google. Nothing here signs in there: Terraform only pretends.
+  infra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.3" # as in deploy/setup.sh
+          terraform_wrapper: false
+      - name: Terraform is tidy, valid, and lets nobody else release
+        working-directory: infra
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false -input=false -lockfile=readonly
+          terraform validate
+          terraform test
+      - name: The scripts have no known traps
+        run: shellcheck --external-sources deploy/*.sh scripts/*.sh

@@ -27,3 +27,8 @@ coverage.xml
 # Editors
 .DS_Store
 *.swp
+
+# Terraform: what it downloads, and answers that belong in no file
+.terraform/
+*.tfvars
+*.tfstate*
