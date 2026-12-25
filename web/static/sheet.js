@@ -29,6 +29,7 @@ export async function ask(sheet, who, question, earlier = []) {
     const declined = run.summary.abstained;
     const outside = flags.abstain_reason_type === "out_of_scope";
     const spoken = declined && !outside ? drawRefusal(sheet, run) : drawAnswer(sheet, run);
+    if (outside) log.drop(); // nothing was searched, and beside numbers to call it would only be in the way
     return { run, declined, outside, inFull, spoken };
   } catch (error) {
     const spoken = error instanceof Error ? error.message : broken;
@@ -144,8 +145,8 @@ function withMarks(text, sheet) {
   });
 }
 
-/** @param {string | null} [iso] */
-const day = (iso) => (iso ? new Date(`${iso.slice(0, 10)}T12:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "");
+/** @param {string} iso */
+const day = (iso) => new Date(`${iso.slice(0, 10)}T12:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 /** @param {Citation} c */
 function source(c) {
@@ -155,5 +156,5 @@ function source(c) {
   const href = c.source_uri ?? "";
   const name = news && /^https?:\/\//.test(href) ? make("a", { href, target: "_blank", rel: "noopener noreferrer nofollow", textContent: title }) : make("span", { textContent: title });
   const kind = counted ? "added up by the database" : news ? "news event" : `company file, ${c.access_role || "internal"}`;
-  return make("li", {}, make("b", { textContent: String(c.index) }), make("div", {}, name, make("small", { textContent: [kind, day(c.event_date)].filter(Boolean).join(", ") })));
+  return make("li", {}, make("b", { textContent: String(c.index) }), make("div", {}, name, make("small", {}, kind, ...(c.event_date ? [", ", make("span", { className: "whole", textContent: day(c.event_date) })] : []))));
 }

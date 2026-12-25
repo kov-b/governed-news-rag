@@ -177,6 +177,7 @@ test("somebody in crisis sees the numbers to call, as they are and nothing aroun
   await expect(answer(page)).not.toContainText("evidence");
   await expect(answer(page)).not.toContainText("helpful");
   await expect(answer(page).getByRole("button")).toHaveCount(0);
+  await expect(answer(page)).not.toContainText("steps");
 });
 
 test("when Claude can't be reached, the page takes the blame", async ({ page }) => {

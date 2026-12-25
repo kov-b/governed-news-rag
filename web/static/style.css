@@ -47,6 +47,8 @@ em { font-style: normal; }
 header.top, main > section, footer { width: min(1240px, 100% - 2.5rem); margin-inline: auto; }
 main > section { padding-block: clamp(2.8rem, 5.6vw, 4.8rem); scroll-margin-top: 0.5rem; }
 .words { max-width: 46rem; display: grid; gap: 1rem; }
+/* no word alone on the last line */
+.words > p, .answer .before p, .boxes p, .facts p, .said, .why, .offer, .plain li, tbody th { text-wrap: pretty; }
 .words > p { max-width: 38rem; color: var(--soft); font-size: 1.12rem; }
 
 /* ---------- top ---------- */
@@ -66,6 +68,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 /* the two inks slip apart, because the question goes two ways */
 .ink-button:hover:not([aria-disabled="true"]), .ink-button:focus-visible { box-shadow: -5px 5px 0 var(--acme), 5px -5px 0 var(--beta); }
+.ink-button:focus-visible { outline-offset: 8px; }
 .ink-button:active:not([aria-disabled="true"]) { box-shadow: -2px 2px 0 var(--acme), 2px -2px 0 var(--beta); }
 .ink-button[aria-disabled="true"] { opacity: 0.55; }
 .quiet { border: 1px solid var(--line); border-radius: 3px; background: none; padding: 0.9rem 1.2rem; font-weight: 560; }
@@ -174,9 +177,10 @@ blockquote { margin: 0; padding-left: 0.95rem; border-left: 2px solid var(--ink)
 .library .beta canvas { aspect-ratio: 9 / 10; }
 .library figcaption { display: grid; gap: 0.05rem; margin-top: 0.8rem; padding-top: 0.55rem; border-top: 1px solid var(--line); font-size: 0.95rem; line-height: 1.4; }
 .library figcaption span { color: var(--soft); min-height: 1.4em; }
+.library strong { white-space: nowrap; }
 .library .acme strong { color: var(--acme); }
 .library .beta strong { color: var(--beta); }
-.count { font-family: var(--display); font-size: clamp(1.35rem, 1rem + 1.5vw, 2.1rem); line-height: 1.22; max-width: 46rem; min-height: 3.66em; }
+.count { font-family: var(--display); font-size: clamp(1.35rem, 1rem + 1.5vw, 2.1rem); line-height: 1.22; max-width: 46rem; min-height: 3.66em; text-wrap: balance; }
 
 /* ---------- ask ---------- */
 .ask { display: grid; gap: 2.2rem; }
@@ -226,7 +230,7 @@ td:last-child .bar b { width: 5.2rem; }
 
 /* ---------- tools ---------- */
 .own { display: grid; gap: 1.8rem; }
-pre { margin: 0; background: #16171b; color: #eceded; border-radius: 6px; padding: 1.3rem 1.4rem; font: 0.86rem/1.65 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; min-height: 8rem; }
+pre { margin: 0; border: 1px solid var(--line); background: #16171b; color: #eceded; border-radius: 6px; padding: 1.3rem 1.4rem; font: 0.86rem/1.65 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; min-height: 8rem; }
 
 footer { border-top: 1px solid var(--line); padding-block: 1.8rem 3rem; display: grid; gap: 0.5rem; color: var(--soft); font-size: 0.95rem; }
 

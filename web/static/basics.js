@@ -22,11 +22,11 @@ export const calm = matchMedia("(prefers-reduced-motion: reduce)");
 export const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /**
- * Record numbers and dates stay in one piece: "ACM-2066" mustn't break after the hyphen.
+ * Record numbers, dates and the name of a helpline stay in one piece: "ACM-2066" mustn't break after the hyphen.
  * @param {string} text
  */
 export const inOnePiece = (text) =>
-  text.split(/(\b[A-Z]{3}-\d{4}\b|\b\d{4}-\d{2}-\d{2}\b)/).map((part, i) => (i % 2 ? make("span", { className: "whole", textContent: part }) : part));
+  text.split(/(\b[A-Z]{3}-\d{4}\b|\b\d{4}-\d{2}-\d{2}\b|\bTele-MANAS\b)/).map((part, i) => (i % 2 ? make("span", { className: "whole", textContent: part }) : part));
 
 /**
  * Go through copies of a text, one after the other. A later call for the same text wins.

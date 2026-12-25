@@ -59,11 +59,12 @@ export function startLog(sheet) {
       doing();
       if (steps[name][1]) line(steps[name][1]);
     },
+    drop: () => list.replaceChildren(),
     /** Once there is an answer, the steps fold away below it. */
     fold() {
       doing();
       const count = list.children.length;
-      if (count) sheet.append(make("details", { className: "steps" }, make("summary", { textContent: `${count} steps in ${seconds()} seconds` }), list));
+      if (count) sheet.append(make("details", { className: "steps" }, make("summary", { textContent: `${count} ${count === 1 ? "step" : "steps"} in ${seconds()} seconds` }), list));
       else list.remove();
     },
   };
