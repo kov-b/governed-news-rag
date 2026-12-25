@@ -9,6 +9,7 @@ from collections.abc import MutableMapping
 from typing import Any
 
 import structlog
+from opentelemetry import trace
 
 trace_id_var: contextvars.ContextVar[str] = contextvars.ContextVar("trace_id", default="-")
 
@@ -27,7 +28,12 @@ _SENSITIVE_FRAGMENTS = (
 def _inject_trace_id(
     _logger: Any, _method_name: str, event_dict: MutableMapping[str, Any]
 ) -> MutableMapping[str, Any]:
-    event_dict.setdefault("trace_id", trace_id_var.get())
+    """Which question a line belongs to. Google gives every request such a number, and its own line
+    about the request carries it too."""
+    known, span = trace_id_var.get(), trace.get_current_span().get_span_context()
+    if known == "-" and span.is_valid:
+        known = trace.format_trace_id(span.trace_id)
+    event_dict.setdefault("trace_id", known)
     return event_dict
 
 
@@ -38,6 +44,14 @@ def _redact_sensitive(
         lowered = key.lower()
         if any(fragment in lowered for fragment in _SENSITIVE_FRAGMENTS):
             event_dict[key] = "[REDACTED]"
+    return event_dict
+
+
+def _name_severity(
+    _logger: Any, _method_name: str, event_dict: MutableMapping[str, Any]
+) -> MutableMapping[str, Any]:
+    """Google Cloud reads how bad a line is from `severity`, and ignores `level`."""
+    event_dict["severity"] = str(event_dict["level"]).upper()
     return event_dict
 
 
@@ -52,6 +66,7 @@ def configure_logging(log_level: str = "INFO") -> None:
             _inject_trace_id,
             _redact_sensitive,
             structlog.processors.add_log_level,
+            _name_severity,
             structlog.processors.TimeStamper(fmt="iso", utc=True),
             structlog.processors.JSONRenderer(),
         ],

@@ -12,40 +12,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-name=governed-news-rag
-region=${REGION:-us-west1}
+# shellcheck source=deploy/common.sh
+. deploy/common.sh
 secret=$name-claude-key
 signing=$name-signing-key
-quiet=(--quiet --verbosity=error)
 
-say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
-stop() {
-  printf '\n\033[1mStopped.\033[0m %s\n' "$*" >&2
-  exit 1
-}
-# New accounts and permissions take a minute to arrive everywhere at Google, so some steps need patience.
-patiently() {
-  local try
-  for try in 1 2 3 4 5 6; do
-    if "$@" 2>/tmp/$name.error; then return 0; fi
-    [ "$try" = 6 ] || sleep "${PATIENCE:-15}"
-  done
-  cat /tmp/$name.error >&2
-  return 1
-}
-
-command -v gcloud >/dev/null || stop "Please run this in Google's Cloud Shell: https://shell.cloud.google.com"
-# In every new session Cloud Shell asks if it may act for you, and until you say yes nothing works.
-may_act() { gcloud auth print-access-token "${quiet[@]}" >/dev/null 2>&1; }
-if ! may_act; then
-  echo 'Google asks if Cloud Shell may act for you. Please click "Authorize".'
-  for _ in $(seq 30); do
-    if may_act; then break; fi
-    sleep "${PATIENCE:-4}"
-  done
-  may_act || stop 'Google is still waiting for your permission. Run this again, and click "Authorize" in the window that opens.
-  If no window opens, this asks you in another way: gcloud auth login'
-fi
+sign_in
 # The demo gets a project of its own. That keeps it apart from everything else you have at Google, and
 # deleting that one project later removes all of it.
 own_project() {
@@ -72,15 +44,9 @@ own_project() {
   https://console.cloud.google.com/billing/projects"
 }
 
-project=$(gcloud config get-value project 2>/dev/null || true)
-[ "$project" != "(unset)" ] || project=""
-if [ -z "$project" ]; then # one that this script made before?
-  project=$(gcloud projects list --filter="labels.app=$name AND lifecycleState=ACTIVE" --limit=1 \
-    --format="value(projectId)" "${quiet[@]}" 2>/dev/null || true)
-fi
+find_project
 [ -n "$project" ] || own_project
-gcloud config set project "$project" "${quiet[@]}" 2>/dev/null || true
-export CLOUDSDK_CORE_PROJECT=$project
+use_project
 say "Project: $project, place: $region"
 
 say "1 of 5  Switching on the services (about a minute)"
@@ -158,14 +124,19 @@ in_the_cloud || {
 # One container is always awake. Google adds up to two when many people ask at once, because it sends
 # nobody to a container whose processor is busy, and turns visitors away when there is no other.
 say "5 of 5  Going online (about a minute)"
+# Every version says which one it replaced. deploy/rollback.sh goes back to that one.
+before=$(serving 2>/dev/null || true)
 patiently gcloud run deploy "$name" --image="$image" --region="$region" "${quiet[@]}" \
   --service-account="$name-run@$project.iam.gserviceaccount.com" \
   --set-secrets="ANTHROPIC_API_KEY=$secret:latest,SIGNING_KEY=$signing:latest" --set-env-vars=API_TRUSTED_PROXIES=1 \
   --allow-unauthenticated --port=8080 --execution-environment=gen2 --cpu=2 --memory=2Gi --cpu-boost \
   --min-instances="${ALWAYS_ON:-1}" --max-instances=3 --concurrency=20 --timeout=120 \
-  --startup-probe=httpGet.path=/health,httpGet.port=8080,periodSeconds=5,timeoutSeconds=4,failureThreshold=40 ||
+  --startup-probe=httpGet.path=/health,httpGet.port=8080,periodSeconds=5,timeoutSeconds=4,failureThreshold=40 \
+  ${before:+"--update-labels=replaces=$before"} ||
   stop "Google didn't start the demo. Copy the lines above and send them to whoever helps you."
-address=$(gcloud run services describe "$name" --region="$region" --format="value(status.url)" "${quiet[@]}")
+# After a release from GitHub or a rollback, visitors stay with that one version until they are told otherwise.
+patiently gcloud run services update-traffic "$name" --region="$region" "${quiet[@]}" --to-latest >/dev/null ||
+  stop "The new version is there, but visitors still get the old one. Run this again."
 
 say "Checking it, as a visitor would"
-python3 deploy/check.py "$address"
+python3 deploy/check.py "$(address)"

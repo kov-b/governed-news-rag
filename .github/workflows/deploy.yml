@@ -1,0 +1,47 @@
+name: Deploy
+
+# Puts the newest version online when the tests on main have passed. deploy/release.sh does it, and
+# says how. It costs one question to Claude, a tenth of a cent.
+#
+# It is skipped until deploy/setup.sh has run and its four variables are in the repository's
+# settings. So it does nothing in a copy of this repository.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time, and never stopped halfway.
+concurrency:
+  group: deploy
+
+jobs:
+  deploy:
+    # A stranger's pull request can come from a branch that is called main as well, and this workflow
+    # may change the public demo. So only what was pushed to this repository counts.
+    if: >-
+      vars.GOOGLE_SIGN_IN != '' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write # a badge from GitHub that says which workflow this is. Google lets it in without a key
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          project_id: ${{ vars.GOOGLE_PROJECT }}
+          workload_identity_provider: ${{ vars.GOOGLE_SIGN_IN }}
+          service_account: ${{ vars.GOOGLE_RELEASE_ACCOUNT }}
+      - name: Build it, check it, give it to the visitors
+        env:
+          REGION: ${{ vars.GOOGLE_REGION }}
+        run: bash deploy/release.sh
