@@ -1,0 +1,13 @@
+{
+ "kind": "caching",
+ "at": "2026-12-25T17:17:14+00:00",
+ "what": "How much of what Claude is sent stays the same from question to question, and could therefore come from its cache. The fixed parts are estimated at four characters a token; the total is Claude's own count in the run named below.",
+ "run": "dev__2026-12-24T06-09-01Z",
+ "fixed_tokens": {
+  "reading": 873,
+  "answering": 850,
+  "both": 1723
+ },
+ "input_tokens_median": 5125,
+ "share_that_could_be_cached": 0.336
+}

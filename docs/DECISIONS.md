@@ -1,0 +1,62 @@
+# Decisions
+
+Seven choices that somebody else might have made differently, each with its price. Newer ones are at the bottom.
+
+## 1. A fixed plan instead of a free agent
+
+**Chosen:** Code decides which searches to run before any document is read. **Instead of:** Claude choosing tools step by step.
+
+On the final test both do equally well: 209<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.correct.count]--> of 212 right with the plan, 210<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.correct.count]--> with free Claude and a page of instructions. The plan costs about
+half as much, and an order hidden in a document can't add a search, because the searches are over by then.
+
+**The price:** It can't follow a trail that only shows while reading. If questions need that, the free agent is the better choice, and it is already here: the same tools, over MCP.
+
+## 2. Access rules in the database, twice
+
+**Chosen:** The rule is part of every search statement, and PostgreSQL's row security checks again. **Instead of:** Filtering what was found in Python.
+
+Filtering afterwards has two holes: a page of ten results from which nine are removed tells that there were nine, and one forgotten filter shows everything.
+
+**The price:** Every search needs the person's rights, so nothing can be prepared for everybody. A new rule is a change to the database.
+
+## 3. The smallest Claude
+
+**Chosen:** Claude Haiku 5.5. **Instead of:** Sonnet or Opus.
+
+Code does what code can: dates, record numbers, counting, access, checking sources. What is left for Claude is reading a question and writing from passages it is given. Haiku gets 209 of 212 there, for
+US$0.87<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.cost_usd_per_1000]--> per 1,000 questions. The judge is a larger model, so that no model grades itself.
+
+**The price:** Little is left for hard questions that nobody has tested. The model is one setting, and the evaluation says what a change is worth.
+
+## 4. One container for the demo
+
+**Chosen:** App, tool server, database and Redis together. **Instead of:** Managed services.
+
+The demo's data never changes and nothing of a visitor's is kept, so every start is the same clean start, for about US$26 a month. [For a real customer](HOSTING.md#for-a-real-customer) it would be wrong.
+
+**The price:** 12 people at once wait 14.5<!--[src:evals/results/load__2026-12-25T04-46-46Z.json#runs[2].median_seconds]--> seconds, because ranking shares the processors with everything else.
+
+## 5. A judge that isn't believed blindly
+
+**Chosen:** Code grades what code can grade, a judge the rest, and a person checked the judge. **Instead of:** One number from a judge.
+
+The judge once saw less than Claude had seen and called right answers unsupported. [What was corrected](EVALUATION.md#a-correction).
+
+**The price:** Slower, and a person's afternoon.
+
+## 6. Somebody in danger is a question of its own
+
+**Chosen:** A small second request beside the answer that asks only this. **Instead of:** One more line in the instructions for the answer.
+
+On a live page a line in long instructions was overlooked. [How well the separate request works](EVALUATION.md#somebody-in-danger).
+
+**The price:** About US$0.10 for 1,000 questions, by our estimate, and now and then a kind message to somebody who is fine.
+
+## 7. Claude's cache is built in and switched off
+
+**Chosen:** `LLM_CACHE_PROMPTS=true` lets Claude keep the fixed part of each request. Off in the demo. **Instead of:** Always on.
+
+33.6%<!--[src:evals/results/caching__2026-12-25T17-17-14Z.json#share_that_could_be_cached]--> of what Claude is sent is the same for every question. Reading that from the cache costs a tenth. But the cache forgets after five minutes, and writing costs a quarter more than
+reading afresh. An app in use all day saves; a demo with a visitor now and then pays more.
+
+**The price:** One more setting to think about. The saving is worked out and not yet measured.

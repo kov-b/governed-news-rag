@@ -60,6 +60,7 @@ class AnthropicLLMClient:
         effort: Effort | None = None,
         thinking_headroom_tokens: int = 2048,
         refusal_fallback: bool = True,
+        cache_prompts: bool = False,
         cache: EvalDiskCache | None = None,
         client: Any | None = None,
     ) -> None:
@@ -67,6 +68,7 @@ class AnthropicLLMClient:
         self._effort = effort
         self._headroom = max(0, thinking_headroom_tokens)
         self._refusal_fallback = refusal_fallback
+        self._cache_prompts = cache_prompts
         self._cache = cache or EvalDiskCache(enabled=False)
         # An empty key falls through to the SDK's own credential chain (ANTHROPIC_API_KEY, an `ant
         # auth`
@@ -91,7 +93,11 @@ class AnthropicLLMClient:
             "max_tokens": answer_budget + self._headroom,
             "messages": [{"role": "user", "content": prompt}],
         }
-        if system_instruction:
+        if system_instruction and self._cache_prompts:
+            # everything up to here is the same for every question; what follows never is
+            marked = {"type": "text", "text": system_instruction}
+            kwargs["system"] = [{**marked, "cache_control": {"type": "ephemeral"}}]
+        elif system_instruction:
             kwargs["system"] = system_instruction
         if self._effort is not None:
             kwargs["output_config"] = {"effort": self._effort}
@@ -115,6 +121,8 @@ class AnthropicLLMClient:
             input_tokens=int(usage.input_tokens or 0) + cache_read + cache_write,
             # Output tokens include thinking tokens, which are billed as output.
             output_tokens=int(usage.output_tokens or 0),
+            cache_read_tokens=cache_read,
+            cache_write_tokens=cache_write,
             cached=False,
             latency_ms=round((time.perf_counter() - started) * 1000.0, 2),
         )

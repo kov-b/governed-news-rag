@@ -80,3 +80,16 @@ uv run python -m onboarding.cli check --tenant-id fintech --questions /tmp/finte
 The last command reports which questions found the right document and whether anyone was shown something they shouldn't see. When a
 user marks an answer as wrong, it can be turned into a test
 ([`feedback_triage.py`](../onboarding/feedback_triage.py)).
+
+## Where things are
+
+| You want to... | Look at |
+|---|---|
+| follow a question from the door to the reply | [`api/runs.py`](../src/gdelt_intel/api/runs.py), then [`agent/graph.py`](../src/gdelt_intel/agent/graph.py) |
+| change one step of the agent | [`agent/steps/`](../src/gdelt_intel/agent/steps), one file each, in this order: guard, follow_up, cache, intent, plan, tools, rank, grade, answer, finish |
+| see what Claude is told | [`agent/steps/prompts.py`](../src/gdelt_intel/agent/steps/prompts.py) |
+| understand who may read what | [`db/migrations/0001_init.sql`](../db/migrations/0001_init.sql), [`db/rls.py`](../src/gdelt_intel/db/rls.py) |
+| add a tool | [`mcp_server/tools.py`](../src/gdelt_intel/mcp_server/tools.py), its rules in [`policy.py`](../src/gdelt_intel/mcp_server/policy.py), then run [`scripts/generate_tools_lock.py`](../scripts/generate_tools_lock.py) |
+| use another model | [`llm/factory.py`](../src/gdelt_intel/llm/factory.py) and one setting |
+| know why it is built like this | [Decisions](DECISIONS.md) |
+| call it from a program | [For developers](API.md) |

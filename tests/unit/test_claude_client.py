@@ -231,3 +231,25 @@ async def test_claude_is_asked_three_times_at_most(
     with pytest.raises(ProviderUnavailableError):
         await client.generate_text(prompt="Hello?")
     assert attempts == 3
+
+
+@pytest.mark.unit
+async def test_the_fixed_part_is_marked_for_claudes_cache_only_when_asked() -> None:
+    reply = _message([{"type": "text", "text": "Yes."}], model="claude-haiku-5-5")
+    reply["usage"] |= {"cache_read_input_tokens": 1000, "cache_creation_input_tokens": 0}
+    seen: list[httpx2.Request] = []
+    plain, caching = _client([reply], seen), _client([reply], seen, cache_prompts=True)
+    await plain.generate_text(prompt="Hello?", system_instruction="Be brief.")
+    _, usage = await caching.generate_text(prompt="Hello?", system_instruction="Be brief.")
+    without, with_mark = (json.loads(request.content) for request in seen)
+    assert without["system"] == "Be brief."
+    (block,) = with_mark["system"]
+    assert block["text"] == "Be brief." and block["cache_control"] == {"type": "ephemeral"}
+    # the question changes every time, so it stands behind the mark and has none
+    assert with_mark["messages"] == [{"role": "user", "content": "Hello?"}]
+
+    # 1,040 tokens went in, 1,000 of them from the cache at a tenth of the price
+    assert (usage.input_tokens, usage.cache_read_tokens) == (1040, 1000)
+    price = PricingCatalog.load().get_price("claude-haiku-5-5")
+    expected = (40 + 100) / 1e6 * price.input_per_1m_usd + 25 / 1e6 * price.output_per_1m_usd
+    assert PricingCatalog.load().compute_cost_usd(usage) == pytest.approx(expected)

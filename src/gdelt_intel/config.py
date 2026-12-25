@@ -123,6 +123,9 @@ class Settings(BaseSettings):
     llm_model: str | None = None
     judge_model: str | None = None
     llm_temperature: float = Field(default=0.0, ge=0.0, le=2.0)
+    #: Let Claude keep the fixed part of a request for five minutes. Worth it for an app in use all
+    #: day; with a visitor now and then it writes and hardly ever reads (docs/DECISIONS.md).
+    llm_cache_prompts: bool = False
     llm_timeout_sec: int = Field(default=30, ge=1, le=300)
     llm_max_retries: int = Field(default=4, ge=0, le=10)
     eval_llm_cache: bool = False

@@ -15,6 +15,10 @@ class LLMUsage(BaseModel):
     model: str
     input_tokens: int = Field(default=0, ge=0)
     output_tokens: int = Field(default=0, ge=0)
+    #: Of the input: what Claude read from its cache, and what it wrote there. Zero without one.
+    cache_read_tokens: int = Field(default=0, ge=0)
+    cache_write_tokens: int = Field(default=0, ge=0)
+    #: The whole answer came from our own disk (evaluations only), so nothing was sent.
     cached: bool = False
     latency_ms: float = Field(default=0.0, ge=0.0)
 

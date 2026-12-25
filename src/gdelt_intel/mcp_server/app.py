@@ -37,6 +37,7 @@ from gdelt_intel.mcp_server.protocol import (
     JSONRPC_PARSE_ERROR,
     JSONRPC_RATE_LIMITED,
     JSONRPC_UNAUTHORIZED,
+    OLDER_METHODS,
     OLDER_VERSION,
     SUPPORTED_METHODS,
     UNSUPPORTED_PROTOCOL_VERSION,
@@ -146,7 +147,9 @@ def create_mcp_app(
         call.request_id, call.method = rpc.id, rpc.method
         call.trace_id = extract_trace_id(rpc.params)
         call.args_hash = hash_canonical_args(rpc.params.get("arguments", rpc.params))
-        call.older = rpc.method == "initialize" or mcp_protocol_version == OLDER_VERSION
+        # an older program names no version in its first request, and the older one afterwards
+        first = rpc.method == "initialize" and mcp_protocol_version is None
+        call.older = first or mcp_protocol_version == OLDER_VERSION
 
         with get_tracer("gdelt_intel.mcp_server").start_as_current_span(
             rpc.method,
@@ -222,7 +225,7 @@ def _headers_fit(
             message="Mcp-Method header does not match JSON-RPC method",
             status=400,
         )
-    if rpc.method not in SUPPORTED_METHODS:
+    if rpc.method not in (OLDER_METHODS if call.older else SUPPORTED_METHODS):
         return deny(
             call,
             "method_not_found",

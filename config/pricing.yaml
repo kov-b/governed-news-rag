@@ -4,6 +4,10 @@ retrieved_at: "2026-12-09"
 vertex_source_url: "https://cloud.google.com/vertex-ai/generative-ai/pricing"
 vertex_retrieved_at: "2026-12-14"
 currency: "USD"
+# Claude's prompt cache (https://platform.claude.com/docs/en/build-with-claude/prompt-caching, checked 2026-12-25):
+# writing costs a quarter more than reading afresh, reading from it about a tenth. Some models read for less still.
+cache_write_share: 1.25
+cache_read_share: 0.1
 models:
   # Claude rates: Anthropic first-party API list prices per 1M tokens (https://platform.claude.com/docs/en/about-claude/pricing),
   # checked on that page 2026-12-22. Thinking tokens are billed as output.

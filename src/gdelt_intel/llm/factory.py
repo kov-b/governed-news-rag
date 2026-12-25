@@ -41,6 +41,7 @@ def build_llm_client(
             refusal_fallback=(
                 settings.anthropic_refusal_fallback and model in settings.anthropic_fallback_models
             ),
+            cache_prompts=settings.llm_cache_prompts,
             cache=cache,
         )
     if provider == "gemini":

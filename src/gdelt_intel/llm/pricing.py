@@ -29,6 +29,9 @@ class PricingCatalog(BaseModel):
     vertex_source_url: str = ""
     vertex_retrieved_at: str = ""
     currency: str = "USD"
+    #: what Claude's cache costs, as a share of the price of the same tokens read afresh
+    cache_read_share: float = Field(default=1.0, ge=0.0)
+    cache_write_share: float = Field(default=1.0, ge=0.0)
     models: dict[str, ModelPrice]
 
     @classmethod
@@ -58,7 +61,10 @@ class PricingCatalog(BaseModel):
         if usage.cached:
             return 0.0
         price = self.get_price(usage.model, provider=provider)
-        in_cost = (usage.input_tokens / 1_000_000.0) * price.input_per_1m_usd
+        read, written = usage.cache_read_tokens, usage.cache_write_tokens
+        afresh = usage.input_tokens - read - written
+        tokens = afresh + read * self.cache_read_share + written * self.cache_write_share
+        in_cost = (tokens / 1_000_000.0) * price.input_per_1m_usd
         out_cost = (usage.output_tokens / 1_000_000.0) * price.output_per_1m_usd
         return round(in_cost + out_cost, 10)
 

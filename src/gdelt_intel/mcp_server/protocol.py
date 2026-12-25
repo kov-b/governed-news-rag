@@ -48,9 +48,6 @@ _ARTIFACT_URI_RE = re.compile(
 
 SUPPORTED_METHODS: frozenset[str] = frozenset(
     {
-        "initialize",
-        "notifications/initialized",
-        "ping",
         "server/discover",
         "tools/list",
         "tools/call",
@@ -61,6 +58,11 @@ SUPPORTED_METHODS: frozenset[str] = frozenset(
         "skills/get",
     }
 )
+OLDER_METHODS = SUPPORTED_METHODS - {"server/discover"} | {
+    "initialize",
+    "notifications/initialized",
+    "ping",
+}
 """`skills/list` and `skills/get` come from the Skills extension (SEP-2640, Beta), advertised in
 `server/discover` under `capabilities.extensions` only when the server has skills to offer."""
 
