@@ -37,10 +37,10 @@ jobs:
           uv run python scripts/privacy_check.py
           uv run ruff check .
           uv run ruff format --check .
-          uv run mypy --strict src evals onboarding scripts
+          uv run mypy --strict src evals onboarding scripts examples
 
       - name: Every number in the documents matches its results file
-        run: uv run python scripts/claims.py verify README.md SECURITY.md docs/*.md
+        run: uv run python scripts/claims.py verify README.md SECURITY.md docs/*.md examples/*/*.md
 
       - name: Tests
         run: uv run pytest --cov=gdelt_intel --cov-fail-under=85 -q

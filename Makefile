@@ -32,8 +32,8 @@ check:
 	uv run python scripts/privacy_check.py
 	uv run ruff check .
 	uv run ruff format --check .
-	uv run mypy --strict src evals onboarding scripts
-	uv run python scripts/claims.py verify README.md SECURITY.md docs/*.md
+	uv run mypy --strict src evals onboarding scripts examples
+	uv run python scripts/claims.py verify README.md SECURITY.md docs/*.md examples/*/*.md
 	uv run pytest --cov=gdelt_intel --cov-fail-under=85 -q
 
 # The evaluation. These three need no key and cost nothing.
