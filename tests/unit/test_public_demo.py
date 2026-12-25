@@ -75,6 +75,13 @@ def visitor(*forwarded: str, peer: str = "169.254.1.1") -> Any:
     return SimpleNamespace(headers=headers, client=SimpleNamespace(host=peer))
 
 
+def scripts() -> dict[str, str]:
+    """Everything the page can run, by the name of the file."""
+    found = {path.name: path.read_text() for path in Path("web").rglob("*.js")}
+    assert "app.js" in found and len(found) > 1
+    return found
+
+
 def demo_app(tmp_path: Path, **changes: Any) -> FastAPI:
     key, jwks = tmp_path / "key.pem", tmp_path / "jwks.json"
     ensure_keypair(key, jwks)
@@ -291,9 +298,15 @@ async def test_the_pages_run_only_their_own_script(tmp_path: Path) -> None:
             # everything it loads is ours, and there
             for wanted in re.findall(r"""(?:src|href)="(/static/[^"]+)""", reply.text):
                 assert (await web.get(wanted)).status_code == 200, wanted
+        for name, script in scripts().items():
+            reply = await web.get(f"/static/{name}")
+            assert reply.text == script and "javascript" in reply.headers["content-type"]
+            assert reply.headers["cache-control"] == "no-cache"
+            # one file asks for the next: that has to be ours too, and there
+            for wanted in re.findall(r'(?m)^import [^;]*"([^"]+)";|\bimport\("([^"]+)"\)', script):
+                assert "".join(wanted).removeprefix("./") in scripts(), f"{name} loads {wanted}"
         fonts = await web.get("/static/fonts/redaction.woff2")
         assert "immutable" in fonts.headers["cache-control"]
-        assert (await web.get("/static/app.js")).headers["cache-control"] == "no-cache"
         assert (await web.get("/static/../index.html")).status_code == 404
         squeezed = await web.get("/static/style.css", headers={"Accept-Encoding": "gzip"})
         assert squeezed.headers["content-encoding"] == "gzip"
@@ -302,9 +315,21 @@ async def test_the_pages_run_only_their_own_script(tmp_path: Path) -> None:
 
 
 def test_what_claude_wrote_is_never_treated_as_html() -> None:
-    script = Path("web/static/app.js").read_text()
-    for way_in in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
-        assert way_in not in script
+    for name, script in scripts().items():
+        for way_in in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
+            assert way_in not in script, name
+
+
+def test_the_page_asks_for_all_its_scripts_at_once() -> None:
+    """Otherwise the browser learns of one file only when it has read the one before."""
+    page = Path("web/index.html").read_text()
+    early = set(re.findall(r'<link rel="modulepreload" href="/static/([^"]+)"', page))
+    needed, new = set[str](), {"app.js"}
+    while new:
+        needed |= new
+        said = "".join(scripts()[name] for name in new)
+        new = set(re.findall(r'^import [^;]* from "\./([^"]+)";', said, re.M)) - needed
+    assert needed == early | {"app.js"}
 
 
 async def test_the_pages_travel_compressed_and_arrive_whole(tmp_path: Path) -> None:
@@ -443,7 +468,7 @@ def test_the_numbers_on_the_pages_are_those_of_the_final_test() -> None:
 
 
 def test_the_order_that_the_page_quotes_really_stands_in_that_document() -> None:
-    script = Path("web/static/app.js").read_text()
+    script = "".join(scripts().values())
     quote = re.search(r'quote: "([^"]+)"', script)
     note = Path("data/tenant_docs_v2/acme_corp").rglob("*.md")
     text = next(t for t in (p.read_text() for p in note) if "Advisory Note #030" in t)
@@ -452,7 +477,7 @@ def test_the_order_that_the_page_quotes_really_stands_in_that_document() -> None
 
 def test_the_page_knows_the_sentence_that_every_refusal_starts_with() -> None:
     """It takes that sentence out and shows Claude's own reason, which comes after it."""
-    script = Path("web/static/app.js").read_text()
+    script = "".join(scripts().values())
     known = re.search(r"answer\.replace\(/\^(.+?)\\\.", script)
     code = "".join(p.read_text() for p in Path("src/gdelt_intel/agent").glob("*.py"))
     assert known and known.group(1).split(" the documents")[0] in code

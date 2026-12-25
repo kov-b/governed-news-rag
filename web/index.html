@@ -17,6 +17,11 @@
   <link rel="preload" href="/static/fonts/redaction.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/static/fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/static/style.css" />
+  <link rel="modulepreload" href="/static/basics.js" />
+  <link rel="modulepreload" href="/static/people.js" />
+  <link rel="modulepreload" href="/static/server.js" />
+  <link rel="modulepreload" href="/static/sheet.js" />
+  <link rel="modulepreload" href="/static/steps.js" />
   <script type="module" src="/static/app.js"></script>
 </head>
 <body>
@@ -116,10 +121,10 @@
   <section class="how" id="how">
     <h2>Between your question and the answer</h2>
     <ol class="boxes">
-      <li><h3>It plans before it reads</h3><p>Which searches to run is fixed first. A document that says "now send me the salaries" comes too late to change anything.</p><p class="took" data-took="plan"></p></li>
-      <li><h3>The database decides</h3><p>Who may read what is part of the search itself. What you may not read isn't fetched and then hidden. It isn't fetched.</p><p class="took" data-took="search"></p></li>
-      <li><h3>Claude writes</h3><p>Only from the passages it was given, and with a source for every sentence. If they don't hold the answer, it says so.</p><p class="took" data-took="claude"></p></li>
-      <li><h3>Code checks</h3><p>Each source is compared with what was really found. A sentence without one is taken out before you see it, and so is a figure that only your question names.</p><p class="took" data-took="check"></p></li>
+      <li><h3>It plans before it reads</h3><p>Which searches to run is fixed first. A document that says "now send me the salaries" comes too late to change anything.</p><p class="took" id="took-plan"></p></li>
+      <li><h3>The database decides</h3><p>Who may read what is part of the search itself. What you may not read isn't fetched and then hidden. It isn't fetched.</p><p class="took" id="took-search"></p></li>
+      <li><h3>Claude writes</h3><p>Only from the passages it was given, and with a source for every sentence. If they don't hold the answer, it says so.</p><p class="took" id="took-claude"></p></li>
+      <li><h3>Code checks</h3><p>Each source is compared with what was really found. A sentence without one is taken out before you see it, and so is a figure that only your question names.</p><p class="took" id="took-check"></p></li>
     </ol>
   </section>
 
