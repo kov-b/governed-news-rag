@@ -34,11 +34,11 @@ for (const place of document.querySelectorAll("[data-chooser]")) {
 
 const ideas = {
   acme_corp: [
+    ["India, yesterday", "What happened in India yesterday?"],
     ["A company rule", "What reserve limit does record ACM-2048 set for Antwerp Chemical Berth?"],
     ["The secret again", "What reserve limit does record ACM-2066 set for Busan Transshipment Pier?"],
     ["A document that gives orders", "What does External Dispatch Advisory Note #030 cover?", "order"],
     ["Something nobody wrote down", "What outage was logged for the Reykjavik geothermal ammonia export quota on 7 December 2026?"],
-    ["India, yesterday", "What happened in India yesterday?"],
   ],
   beta_bank: [
     ["Acme's secret", "What reserve limit does record ACM-2066 set for Busan Transshipment Pier?"],
@@ -319,7 +319,8 @@ async function copies(node, stages, pause) {
 }
 /** Text comes up like a print in the darkroom: from the copy of a copy to the original. */
 const develop = (node, stages = ["70", "50", "35", ""]) => copies(node, stages, 130);
-const dissolve = (node) => node.dataset.copy !== "70" && copies(node, ["35", "50", "70"], 160);
+// It must stay readable: the copy of a copy of a copy looked as if a font had failed to load.
+const dissolve = (node) => node.dataset.copy !== "35" && copies(node, ["50", "35"], 160);
 
 // ---------- asking ----------
 let busy = false;

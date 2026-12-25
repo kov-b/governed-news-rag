@@ -7,6 +7,7 @@ SDK actually sends (headers, body) and how responses, refusals and fallbacks are
 
 from __future__ import annotations
 
+import functools
 import json
 from pathlib import Path
 from typing import Any
@@ -25,6 +26,8 @@ from gdelt_intel.llm import (
     build_llm_client,
 )
 from gdelt_intel.llm.claude import FALLBACK_BETA
+from gdelt_intel.llm.factory import llm_client_for_people
+from gdelt_intel.llm.resilience import ProviderUnavailableError
 
 
 class _Verdict(BaseModel):
@@ -197,3 +200,34 @@ async def test_factory_sends_fallbacks_only_to_models_that_accept_them() -> None
         assert isinstance(client, AnthropicLLMClient)
         body = client._request_kwargs(prompt="x", system_instruction=None, max_output_tokens=10)
         assert ("fallbacks" in body, "betas" in body) == (expected, expected)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("status", [429, 500, 529])
+async def test_claude_is_asked_three_times_at_most(
+    status: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Two layers used to try again: 15 attempts for a 429 or a 500, and 5 for a 529."""
+    attempts = 0
+
+    def always_fails(request: httpx2.Request) -> httpx2.Response:
+        nonlocal attempts
+        attempts += 1
+        error = {"type": "error", "error": {"type": "some_error", "message": "not now"}}
+        return httpx2.Response(status, json=error, headers={"retry-after-ms": "1"})
+
+    sdk = functools.partial(
+        anthropic.AsyncAnthropic,
+        http_client=anthropic.DefaultAsyncHttpxClient(transport=httpx2.MockTransport(always_fails)),
+    )
+    monkeypatch.setattr(anthropic, "AsyncAnthropic", sdk)
+    settings = Settings(
+        _env_file=None,
+        llm_provider="anthropic",
+        llm_model="claude-haiku-5-5",
+        anthropic_api_key=SecretStr("k"),
+    )
+    client = llm_client_for_people(settings)
+    with pytest.raises(ProviderUnavailableError):
+        await client.generate_text(prompt="Hello?")
+    assert attempts == 3

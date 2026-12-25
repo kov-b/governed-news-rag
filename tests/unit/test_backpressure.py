@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from typing import Any
 
 import httpx
@@ -256,3 +257,34 @@ async def test_full_graph_terminates_cleanly_on_mcp_down() -> None:
     )
     assert result["abstained"] is True
     assert result["abstain_reason"] == "tool_server_unavailable"
+
+
+class _SlowLLM:
+    model_name = "slow"
+
+    async def generate_structured(self, **_: Any) -> Any:
+        await asyncio.sleep(60)
+
+
+@pytest.mark.unit
+async def test_the_time_for_a_question_ends_while_claude_is_being_asked() -> None:
+    """It used to end only between two steps, and one request with its retries took minutes."""
+    deps = AgentDeps(
+        auth_ctx=RequestAuthContext(tenant_id="acme_corp", role="analyst", user_id="u1"),
+        mcp_client=_DownMCPClient(),
+        llm_client=_SlowLLM(),
+        settings=Settings(_env_file=None, harness_run_timeout_sec=1),
+        text_cache={"c1": "Sample retrieved evidence snippet."},
+    )
+    began = time.perf_counter()
+    said = await generate_cited_answer_node(
+        {
+            "question": "What happened?",
+            "retrieved": [{"chunk_id": "c1", "source_type": "gdelt_event"}],
+            "budgets": {"tokens_used": 0, "max_tokens": 5000},
+        },
+        config={"configurable": {"deps": deps}},
+    )
+    assert time.perf_counter() - began < 3
+    # the page then says that the fault is ours
+    assert said["abstained"] and said["abstain_reason"] == "provider_unavailable"

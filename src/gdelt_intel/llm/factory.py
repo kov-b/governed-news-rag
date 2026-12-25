@@ -8,6 +8,7 @@ from gdelt_intel.llm.cache import EvalDiskCache
 from gdelt_intel.llm.claude import AnthropicLLMClient
 from gdelt_intel.llm.gemini import GeminiLLMClient
 from gdelt_intel.llm.ollama import OllamaLLMClient
+from gdelt_intel.llm.resilience import ResilientLLMClient
 
 
 def build_llm_client(
@@ -75,3 +76,14 @@ def build_llm_client(
             cache=cache,
         )
     raise ValueError(f"Unsupported LLM_PROVIDER: {settings.llm_provider!r}")
+
+
+def llm_client_for_people(settings: Settings) -> ResilientLLMClient:
+    """The client for questions that somebody is waiting for: three attempts at most.
+
+    One layer tries again, the provider's own, because it knows how long to wait. There were two on
+    top of each other, and one failure could turn into 15 attempts. This one only stops asking for a
+    while when the provider keeps failing.
+    """
+    fewer = settings.model_copy(update={"llm_max_retries": min(2, settings.llm_max_retries)})
+    return ResilientLLMClient(build_llm_client(fewer), max_retries=0)

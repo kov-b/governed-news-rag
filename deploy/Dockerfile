@@ -8,7 +8,9 @@
 #   docker run --rm -p 8080:8080 -e ANTHROPIC_API_KEY governed-news-rag-demo
 
 FROM pgvector/pgvector:pg18@sha256:63e9cea029fb69c2afb405eadc3e39e40d0619028d7745d203c04fd3352d3f2d AS base
-RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin demo
+RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin demo \
+    && useradd --uid 10002 --create-home --shell /usr/sbin/nologin web \
+    && useradd --uid 10003 --create-home --shell /usr/sbin/nologin tools
 WORKDIR /app
 ENV PATH=/app/.venv/bin:/usr/lib/postgresql/18/bin:/usr/local/bin:/usr/bin:/bin \
     PYTHONPATH=/app/src:/app \
@@ -47,7 +49,7 @@ FROM base
 COPY --from=redis:7-bookworm@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669 /usr/local/bin/redis-server /usr/local/bin/
 COPY --from=build /opt/python /opt/python
 COPY --from=build /app/.venv /app/.venv
-COPY --from=build --chown=demo /opt/models /opt/models
+COPY --from=build --chown=root /opt/models /opt/models
 COPY --from=build --chown=demo /data /data
 COPY config ./config
 COPY skills ./skills
@@ -83,7 +85,8 @@ ENV APP_ENV=demo \
 ENV SSL_CERT_FILE=/app/.venv/lib/python3.12/site-packages/certifi/cacert.pem
 ARG GIT_SHA=unknown
 ENV GIT_SHA=$GIT_SHA
-USER demo
+# start.sh gives each part a user of its own
+USER root
 EXPOSE 8080
 STOPSIGNAL SIGTERM
 ENTRYPOINT ["/app/deploy/start.sh"]

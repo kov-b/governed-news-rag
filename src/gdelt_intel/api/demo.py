@@ -85,7 +85,8 @@ def demo_routes(cfg: Settings, ui_path: Path | None = None) -> APIRouter:
     def show(request: Request, path: Path) -> HTMLResponse:
         if not path.is_file():
             raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Demo UI not found")
-        return page(path, hosted=hosted, host=request.headers.get("host", ""))
+        zipped = "gzip" in request.headers.get("accept-encoding", "")
+        return page(path, hosted=hosted, host=request.headers.get("host", ""), zipped=zipped)
 
     # HEAD, because chats and uptime checks ask for it before they show or trust a link
     @router.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)

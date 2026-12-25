@@ -19,6 +19,7 @@ from langchain_core.runnables import RunnableConfig
 from opentelemetry import trace
 from pydantic import BaseModel
 
+from gdelt_intel.agent import care
 from gdelt_intel.agent.checkpoint import highest_evidence_role
 from gdelt_intel.agent.compaction import _extract_entities, maybe_compact_thread
 from gdelt_intel.agent.guardrails import (
@@ -79,13 +80,19 @@ async def _llm_structured_traced[T: BaseModel](
         span.set_attribute("gen_ai.operation.name", "chat")
         span.set_attribute("gen_ai.provider.name", provider)
         span.set_attribute("gen_ai.request.model", model_name)
-        result, usage = await llm.generate_structured(
-            prompt=prompt,
-            schema=schema,
-            system_instruction=system_instruction,
-            temperature=temperature,
-            max_output_tokens=max_output_tokens,
-        )
+        # the time for a question also ends while Claude is being asked, not only between two steps
+        left = deps.settings.harness_run_timeout_sec - (time.perf_counter() - deps.start_monotonic)
+        try:
+            async with asyncio.timeout(max(0.0, left)):
+                result, usage = await llm.generate_structured(
+                    prompt=prompt,
+                    schema=schema,
+                    system_instruction=system_instruction,
+                    temperature=temperature,
+                    max_output_tokens=max_output_tokens,
+                )
+        except TimeoutError as exc:
+            raise ProviderUnavailableError("Claude took longer than a question may take") from exc
         resolved_model = usage.model or model_name
         span.set_attribute("gen_ai.response.model", resolved_model)
         span.set_attribute("gen_ai.usage.input_tokens", usage.input_tokens)
@@ -430,6 +437,8 @@ async def input_guard_node(state: AgentState, config: RunnableConfig) -> dict[st
     await _emit(deps, "STEP_STARTED", stepName="input_guard")
     question = str(state.get("question", "")).strip()
     out_of_scope, reason = detect_out_of_scope(question)
+    if care.in_crisis(question):
+        out_of_scope, reason = True, care.REASON
     inj_signals = scan_input_for_injection(question)
 
     budgets: dict[str, Any] = {
@@ -801,7 +810,9 @@ async def refuse_node(state: AgentState, config: RunnableConfig) -> dict[str, An
         "answer": {
             "sentences": [],
             "citations": [],
-            "rendered_text": (
+            "rendered_text": care.SOMEONE_TO_CALL
+            if reason == care.REASON
+            else (
                 "I can only answer questions about world news events and the company documents "
                 "you have access to."
             ),
@@ -2176,6 +2187,11 @@ async def finalize_node(state: AgentState, config: RunnableConfig) -> dict[str, 
         abstained = True
         reason = "evidence_below_threshold"
 
+    # only what Claude says for itself: news with a source may well tell people to call such a line
+    of_its_own = "" if answer.get("citations") else str(answer.get("rendered_text", ""))
+    if care.sounds_worried(f"{of_its_own} {reason}"):
+        abstained, reason = True, care.REASON
+        answer = {"rendered_text": care.SOMEONE_TO_CALL}
     if abstained:
         has_prior_evidence = bool(
             answer.get("citations") or answer.get("sentences") or answer.get("timeline_entries")

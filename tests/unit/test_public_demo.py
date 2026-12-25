@@ -307,6 +307,19 @@ def test_what_claude_wrote_is_never_treated_as_html() -> None:
         assert way_in not in script
 
 
+async def test_the_pages_travel_compressed_and_arrive_whole(tmp_path: Path) -> None:
+    async with client(demo_app(tmp_path)) as web:
+        for path in ("/", "/about"):
+            plain = await web.get(path, headers={"Accept-Encoding": "identity"})
+            small = await web.get(path, headers={"Accept-Encoding": "gzip"})
+            assert "Content-Encoding" not in plain.headers
+            assert small.headers["Content-Encoding"] == "gzip"
+            assert int(small.headers["Content-Length"]) < len(plain.content) / 2
+            assert small.text == plain.text  # unpacked, it is the same page
+            for reply in (plain, small):  # a cache in between must not mix the two up
+                assert reply.headers["Vary"] == "Accept-Encoding"
+
+
 async def test_a_made_up_host_does_not_get_into_the_page(tmp_path: Path) -> None:
     async with client(demo_app(tmp_path)) as web:
         good = await web.get("/", headers={"Host": "news.example.com"})

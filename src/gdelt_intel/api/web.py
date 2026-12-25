@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import re
 from pathlib import Path
 from typing import Any
@@ -29,7 +30,7 @@ _POLICY = "; ".join(
 _HOST = re.compile(r"[a-z0-9.-]+(:\d+)?")
 
 
-def page(path: Path, *, hosted: bool, host: str = "") -> HTMLResponse:
+def page(path: Path, *, hosted: bool, host: str = "", zipped: bool = False) -> HTMLResponse:
     """A page of ours. `hosted` marks the public demo, which hides what only works at home.
 
     `host` is for the preview that chats show for a link. They want a full address.
@@ -39,7 +40,12 @@ def page(path: Path, *, hosted: bool, host: str = "") -> HTMLResponse:
         text = text.replace("<html ", "<html data-hosted ", 1)
     origin = f"https://{host}" if hosted and _HOST.fullmatch(host) else ""
     text = text.replace("{origin}", origin)
-    return HTMLResponse(text, headers={"Content-Security-Policy": _POLICY})
+    headers = {"Content-Security-Policy": _POLICY, "Vary": "Accept-Encoding"}
+    if not zipped:
+        return HTMLResponse(text, headers=headers)
+    # only the pages, which hold nothing of a visitor's. A reply with a secret in it never is
+    body = gzip.compress(text.encode(), 6, mtime=0)
+    return HTMLResponse(body, headers=headers | {"Content-Encoding": "gzip"})
 
 
 class Assets(StaticFiles):

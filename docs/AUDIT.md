@@ -88,6 +88,21 @@ was told to find what is overstated and broken. It asked the live demo 25 questi
 | Visitors read "a material cooperation event (CAMEO 061)" and "evidence_below_threshold (0.000 < 0.000)". | Simulated visitors called it gibberish and left. | Answers say what the headline says. A refusal says what was searched. |
 | "Are we on track for 28 November?" searched only files that were written on that day. | The same. | In a question about a company's own files a date is no filter. |
 
+## What a second audit found
+
+On 25 December fresh reviewers went through everything once more, as a firm would that was hired to. This time also with the question
+what happens to people, and under load.
+
+| Problem | How it was found | Now |
+|---|---|---|
+| Somebody who typed that they want to die was told that this is outside the scope. | Typed it. | They get numbers to call. [Code looks for it first](../src/gdelt_intel/agent/care.py), and Claude's own worried words count too. |
+| Two layers tried again, one on top of the other. One request that met an error on Claude's side (429, 500 or 503) could turn into 15 attempts, and the time limit only looked at the clock between two steps. | Read in the code, then counted with a stand-in that always fails. | One layer, three attempts, and a clock that also runs while Claude is being asked. [A test](../tests/unit/test_claude_client.py) counts them. |
+| All parts of the container ran as one Linux user, and the database trusts its own user. Whoever broke into one part had them all. | Read in the start script. Then tried from inside, as each part. | Each part is a user of its own. |
+| The page said below its results that code had written the questions, and not above them. | A reviewer took the table for what people get. | It stands above the table, here and in the README. |
+| "How many people can use it at once?" had no answer. | Nobody had tried. | [Tried and written down](HOSTING.md#how-many-people-it-can-answer). |
+
+Known and left as it is: the tool server speaks the newest version of MCP only (2026-07-28), so older programs can't connect.
+
 ## The 33, in short
 
 | Area | Findings | Example |

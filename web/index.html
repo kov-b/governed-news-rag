@@ -38,6 +38,10 @@
     <div class="pitch">
       <h1><span>Same question.</span> <span class="two">Two companies.</span> <span>One <em id="secret">secret</em>.</span></h1>
       <p class="lead">For companies where not everyone may read everything: an assistant that answers from world news and from the company's own files. It names its sources. And it can't tell anyone what they aren't allowed to read.</p>
+      <div class="glance" aria-hidden="true">
+        <div data-ink="acme"><strong>Acme Corp</strong><div class="paper"><i></i><i></i><i></i></div></div>
+        <div data-ink="beta"><strong>Beta Bank</strong><div class="paper gone"><i></i><i></i><i></i></div></div>
+      </div>
       <div class="go">
         <button class="ink-button" id="both" type="button">Ask as both companies</button>
         <a href="#ask">or ask something yourself</a>
@@ -122,7 +126,7 @@
   <section class="proof" id="proof">
     <div class="words">
       <h2>Does it work?</h2>
-      <p>292 questions were kept aside until the very end and asked once. The data answers 212 of them. The same small Claude tried in four different setups.</p>
+      <p>292 questions were kept aside until the very end and asked once. Code wrote them. The data answers 212 of them. The same small Claude tried in four different setups.</p>
     </div>
     <table>
       <thead><tr><th scope="col">Setup</th><th scope="col">Right answers, of 212</th><th scope="col">Price of 1,000 questions</th></tr></thead>

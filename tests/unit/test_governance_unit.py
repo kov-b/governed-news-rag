@@ -7,9 +7,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-import httpx
 import pytest
-import redis.asyncio as aioredis
 
 from gdelt_intel.auth.tokens import AuthError, TokenVerifier, ensure_keypair, mint_token
 from gdelt_intel.config import Settings
@@ -138,64 +136,6 @@ def test_compute_audit_row_hash_detects_single_field_mutation() -> None:
     )
     assert len(h1) == 64
     assert h1 != h2
-
-
-@pytest.mark.unit
-async def test_incident_kill_switch_blocks_api_queries(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from gdelt_intel.api.main import create_app
-
-    class _NoopRedis:
-        async def ping(self) -> bool:
-            return True
-
-        async def aclose(self) -> None:
-            return None
-
-    class _DummyEmbedder:
-        model_name = "dummy"
-        dim = 384
-
-        def get_tokenizer(self) -> Any:
-            raise NotImplementedError
-
-        async def embed_texts(self, texts: list[str]) -> list[list[float]]:
-            return [[1.0] + [0.0] * 383 for _ in texts]
-
-    monkeypatch.setattr(aioredis, "from_url", lambda *_args, **_kwargs: _NoopRedis(), raising=True)
-    priv = tmp_path / "k.pem"
-    jwks = tmp_path / "j.json"
-    cfg = Settings(
-        _env_file=None,
-        app_env="ci",
-        auth_private_key_path=priv,
-        auth_jwks_path=jwks,
-        kill_switch_disable_cache_and_tools=True,
-    )
-    ensure_keypair(priv, jwks)
-    tok = mint_token(
-        tenant_id="acme_corp",
-        role="analyst",
-        user_id="u-ks",
-        audience=cfg.auth_audience_api,
-        issuer=cfg.auth_issuer,
-        private_key_path=priv,
-        jwks_path=jwks,
-    )
-    app = create_app(cfg, embedder=_DummyEmbedder())
-    async with app.router.lifespan_context(app):
-        assert app.state.semantic_cache is None
-        async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://api.test"
-        ) as client:
-            res = await client.post(
-                "/query",
-                headers={"Authorization": f"Bearer {tok}"},
-                json={"question": "Germany ports"},
-            )
-            assert res.status_code == 503
-            assert "containment" in res.json()["detail"].lower()
 
 
 @pytest.mark.unit

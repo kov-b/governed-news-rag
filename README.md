@@ -7,6 +7,17 @@ It runs on Claude, through the Anthropic SDK, an MCP server and an Agent Skill.
 
 ![The demo: the same question asked by two companies. Acme Corp gets 970 tonnes, Beta Bank gets "Not enough evidence".](web/static/preview.png)
 
+## If you have five minutes
+
+1. Open the [live demo](https://governed-news-rag-rhlixkdzga-uw.a.run.app) and press **"Ask as both companies"**.
+2. Read three files. [Who may read what](db/migrations/0001_init.sql) is decided in the database.
+   [The plan stands before anything is read](src/gdelt_intel/agent/graph.py), so no document can change it.
+   [A sentence without a source that was really found](src/gdelt_intel/agent/guardrails.py) is removed.
+3. Know the weak spot: code wrote the test questions below. With visitors who asked in their own words, played by Claude,
+   38<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.helped.after.count]--> of 48<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.understood.after.of]--> replies helped.
+
+It was built with AI coding agents. A person set the goals and the rules, and checked the AI judge by hand.
+
 ## Try it
 
 **Live: https://governed-news-rag-rhlixkdzga-uw.a.run.app**. Press **"Ask as both companies"**. Acme Corp gets its answer, Beta Bank gets "not
@@ -24,8 +35,8 @@ protected: [The public demo](docs/HOSTING.md)
 
 ## Results
 
-The final test: 292 questions kept aside until the end, 212 of them with an answer in the data. Claude Haiku 5.5 answered them once, and
-this is what came out:
+The final test: 292 questions, written by code and kept aside until the end. For 212 of them the data has an answer. Claude Haiku 5.5
+answered them once, and this is what came out. It shows how well the app finds and uses a named fact, not how well it answers people:
 
 | | Right answers | Right when it answered | Price of 1,000 questions |
 |---|---:|---:|---:|
@@ -55,8 +66,8 @@ that no source links. A new instruction ended that: of 120<!--[src:evals/results
 [What was checked, and what came of it](docs/EVALUATION.md#checked-by-hand)
 
 **Read these numbers with care.** Code made the questions, from 16 sentence patterns, and 14 of these are in the practice questions as well.
-Half of the questions with an answer name an event by an internal number that no visitor would know. So this shows how well the app finds
-and uses a named fact, not how well it answers people. [How it was measured, and what is weak](docs/EVALUATION.md)
+Half of the questions with an answer name an event by an internal number that no visitor would know.
+[How it was measured, and what is weak](docs/EVALUATION.md)
 
 **People ask differently.** So 24 simulated visitors came, played by Claude: a reporter in a hurry, a boss who types four words, a student with little English.
 Twelve were for finding faults, and they found many. The other twelve were the test, with conversations nobody had read. Of their 48<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.understood.after.of]--> questions the app

@@ -56,8 +56,7 @@ from gdelt_intel.config import Settings
 from gdelt_intel.config_hash import build_canonical_config, compute_config_hash, get_git_sha
 from gdelt_intel.db.pool import DatabasePools
 from gdelt_intel.ingestion.embedder import EmbedderProtocol, FastEmbedder
-from gdelt_intel.llm import build_llm_client
-from gdelt_intel.llm.resilience import ResilientLLMClient
+from gdelt_intel.llm.factory import llm_client_for_people
 from gdelt_intel.logging import configure_logging, get_logger
 from gdelt_intel.mcp_client.client import MCPClient
 from gdelt_intel.observability.metrics import record_rbac_denial
@@ -548,10 +547,7 @@ def create_app(
     ) -> AgentState:
         active_llm = app.state.llm_client
         if active_llm is None:
-            active_llm = ResilientLLMClient(
-                build_llm_client(cfg),
-                max_retries=min(2, cfg.llm_max_retries),
-            )
+            active_llm = llm_client_for_people(cfg)
             app.state.llm_client = active_llm
 
         factory = app.state.mcp_client_factory
