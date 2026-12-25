@@ -26,7 +26,7 @@ from gdelt_intel.config import Settings
 from gdelt_intel.db.pool import DatabasePools
 from gdelt_intel.db.rls import tenant_tx
 from gdelt_intel.ingestion.embedder import EmbedderProtocol, FastEmbedder
-from gdelt_intel.logging import get_logger
+from gdelt_intel.logging import configure_logging, get_logger
 from gdelt_intel.mcp_server import methods
 from gdelt_intel.mcp_server.audit import hash_canonical_args, hash_user_id
 from gdelt_intel.mcp_server.calls import Call, Reply, deny, send
@@ -104,6 +104,7 @@ def create_mcp_app(
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+        configure_logging(cfg.log_level)
         configure_telemetry(cfg, service_name="gdelt-intel-mcp")
         instrument_fastapi_app(application)
         if pools is None:

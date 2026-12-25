@@ -475,3 +475,12 @@ async def test_the_next_search_never_sees_an_earlier_answer() -> None:
     older = [*turns[:2], *turns[:2], {"role": "user", "content": "x " * 40}]
     summary, _, compacted = await maybe_compact_thread(older, max_tokens=5, reference_date=TODAY)
     assert compacted and "restricted file" not in str(summary)
+
+
+async def test_a_day_somebody_isnt_sure_of_asks_for_one_story_and_no_list() -> None:
+    """The right story was of the 21st, and the question said "around the 19th"."""
+    tools = _Tools([_item()])
+    await _ask("What happened in Drumchapel park around the 19th of November?", _Claude(), tools)
+    (name, arguments), *_ = tools.calls
+    assert name == "hybrid_search"
+    assert (arguments["date_from"], arguments["date_to"]) == ("2026-11-15", "2026-11-23")

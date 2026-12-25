@@ -621,6 +621,18 @@ def _parse_root_code(query: str) -> str | None:
     return named.pop() if len(named) == 1 else None
 
 
+#: "Around the 19th of November": whoever says so isn't sure of the day.
+_ROUGHLY = re.compile(
+    rf"\b(?:around|roughly|approximately|circa|near|on or about)\s+(?:the\s+)?"
+    rf"(?:\d{{1,2}}\s+(?:{'|'.join(_MONTHS)})|(?:{'|'.join(_MONTHS)})\s+\d{{1,2}}|20\d{{2}}-\d{{2}}-\d{{2}})\b"
+)
+_GIVE_OR_TAKE = dt.timedelta(days=4)
+
+
+def isnt_sure_of_the_day(query: str) -> bool:
+    return bool(_ROUGHLY.search(_plain_dates(query)))
+
+
 def parse_query_filters(
     query: str,
     *,
@@ -634,6 +646,8 @@ def parse_query_filters(
         else (clock.today() if clock is not None else _SYSTEM_CLOCK.today())
     )
     date_from, date_to = _parse_dates(query, reference_date=resolved_ref)
+    if date_from and date_to and date_from == date_to and isnt_sure_of_the_day(query):
+        date_from, date_to = date_from - _GIVE_OR_TAKE, date_to + _GIVE_OR_TAKE
     countries, notes = _parse_countries(query)
     return QueryFilters(
         date_from=date_from,

@@ -204,6 +204,12 @@ def test_dates_as_people_say_them(
         ("from 28 December to 3 January", (2025, 12, 28), (2026, 1, 3)),
         ("on December 5th", (2026, 12, 5), (2026, 12, 5)),
         ("on the 5th of December", (2026, 12, 5), (2026, 12, 5)),
+        # not sure of the day: four days on either side
+        ("police in the park around the 19th of November", (2026, 11, 15), (2026, 11, 23)),
+        ("sometime around 20 November", (2026, 11, 16), (2026, 11, 24)),
+        ("an article circa November 10", (2026, 11, 6), (2026, 11, 14)),
+        ("a walk around Paris on 5 December", (2026, 12, 5), (2026, 12, 5)),
+        ("tell me about 5 December", (2026, 12, 5), (2026, 12, 5)),
         # not a range: one date, and a number that has nothing to do with it
         ("7 people and 3 dogs on 5 December", (2026, 12, 5), (2026, 12, 5)),
         ("ACM-2048 to 5 December", (2026, 12, 5), (2026, 12, 5)),

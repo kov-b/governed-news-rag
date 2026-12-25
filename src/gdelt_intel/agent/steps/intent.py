@@ -24,7 +24,7 @@ from gdelt_intel.agent.steps.prompts import SYSTEM_PARSE_INTENT
 from gdelt_intel.agent.steps.watch import start_the_look
 from gdelt_intel.ingestion.reference import load_reference_tables
 from gdelt_intel.retrieval.exact import extract_identifiers
-from gdelt_intel.retrieval.query_parser import parse_query_filters
+from gdelt_intel.retrieval.query_parser import isnt_sure_of_the_day, parse_query_filters
 
 _METRICS_KEYWORDS = (
     "how many events",
@@ -133,8 +133,15 @@ def deterministic_intent(
         task = "timeline"
     elif any(kw in low for kw in _COMPARE_KEYWORDS) and len(countries) >= 2:
         task = "compare"
-    elif date_from and date_to and date_from != date_to and not extract_identifiers(question):
-        task = "timeline"  # Whoever names one record or event wants that one, and no list.
+    elif (
+        date_from
+        and date_to
+        and date_from != date_to
+        # Whoever names one record, or a day they aren't sure of, wants one thing and no list.
+        and not extract_identifiers(question)
+        and not isnt_sure_of_the_day(question)
+    ):
+        task = "timeline"
 
     sub_queries: list[str] = []
     if task == "compare" and len(countries) >= 2:

@@ -166,3 +166,15 @@ async def test_without_a_token_there_is_no_handshake_either(tmp_path: Path) -> N
     ):
         reply = await nobody.post(URL, json=hello)
     assert reply.status_code == 401 and "protocolVersion" not in reply.text
+
+
+async def test_a_country_on_the_way_doesnt_hide_a_companys_own_file(connect: Any) -> None:
+    """The memo is filed under one country and tells of a container on its way through another. News
+    stays with its country, and a file of somebody else stays out of reach."""
+    async with connect() as client:
+        asked = {"query": "Which reserve ceiling holds for goods on their way through Singapore?"}
+        without = await client.call_tool("hybrid_search", asked | {"countries": ["SG"]})
+        assert "TST-80" in json.dumps(without.structured_content["items"])
+    async with connect(tenant="beta_bank") as stranger:
+        found = await stranger.call_tool("hybrid_search", asked | {"countries": ["SG"]})
+        assert "TST-80" not in json.dumps(found.structured_content["items"])

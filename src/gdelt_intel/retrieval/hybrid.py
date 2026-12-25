@@ -114,7 +114,7 @@ async def hybrid_retrieve(
     embed_ms = round((time.perf_counter() - t_emb_0) * 1000.0, 2)
 
     async def _run_both(
-        flt: QueryFilters | None,
+        flt: QueryFilters | None, only: Sequence[str] | None = source_types
     ) -> tuple[list[RetrievedChunk], list[RetrievedChunk], float, float]:
         t_d0 = time.perf_counter()
         d_hits = await dense_retrieve(
@@ -125,7 +125,7 @@ async def hybrid_retrieve(
             ef_search=ef_search,
             iterative_scan=iterative_scan,
             filters=flt,
-            source_types=source_types,
+            source_types=only,
             embed_column=embed_column,
         )
         d_ms = round((time.perf_counter() - t_d0) * 1000.0, 2)
@@ -137,7 +137,7 @@ async def hybrid_retrieve(
             auth_ctx=auth_ctx,
             top_k=candidate_k,
             filters=flt,
-            source_types=source_types,
+            source_types=only,
             tsv_column=tsv_column,
         )
         f_ms = round((time.perf_counter() - t_f0) * 1000.0, 2)
@@ -164,6 +164,14 @@ async def hybrid_retrieve(
         dense_ms = round(dense_ms + d2_ms, 2)
         fts_ms = round(fts_ms + f2_ms, 2)
         fused = rrf_fuse([dense_hits, fts_hits, d2, f2], k=rrf_k, top_k=top_k)
+
+    # News belongs to a country, a company's own file only mentions some. "Where did the container
+    # stop on its way from Singapore?" must not lose the memo that is filed under Germany.
+    if active_filters and active_filters.countries and not active_filters.date_from:
+        if source_types is None:
+            d3, f3, d3_ms, f3_ms = await _run_both(None, ["tenant_doc"])
+            dense_ms, fts_ms = round(dense_ms + d3_ms, 2), round(fts_ms + f3_ms, 2)
+            fused = rrf_fuse([dense_hits, fts_hits, d3, f3], k=rrf_k, top_k=top_k)
 
     rrf_ms = round((time.perf_counter() - t_rrf_0) * 1000.0, 2)
 
