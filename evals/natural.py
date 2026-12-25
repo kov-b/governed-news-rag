@@ -36,6 +36,8 @@ RESULTS = Path("evals/results")
 #: The day it is in the public demo, whose data the questions are about.
 TODAY = dt.date(2026, 12, 13)
 DEPTH = 20
+#: How many of them the agent has ranked (`steps/rank.py`): that takes most of the processor's time.
+RANKED = 12
 #: The search model wants this before a question (not before a document).
 PREFIX = "Represent this sentence for searching relevant passages: "
 
@@ -96,7 +98,10 @@ class Searches:
                 ef_search=160,
                 reference_date=TODAY,
             )
-        ranked, _ = await self.reranker.rerank(query=question, chunks=both, top_k=len(both) or 1)
+        first, _ = await self.reranker.rerank(
+            query=question, chunks=both[:RANKED], top_k=len(both[:RANKED]) or 1
+        )
+        ranked = [*first, *both[RANKED:]]
         found = {"words": by_words, "meaning": by_meaning, "both": both, "ranked": ranked}
         return {way: place_of(row["doc_id"], chunks) for way, chunks in found.items()}
 

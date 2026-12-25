@@ -171,10 +171,16 @@ async def test_without_a_token_there_is_no_handshake_either(tmp_path: Path) -> N
 async def test_a_country_on_the_way_doesnt_hide_a_companys_own_file(connect: Any) -> None:
     """The memo is filed under one country and tells of a container on its way through another. News
     stays with its country, and a file of somebody else stays out of reach."""
+    about = "Which reserve ceiling holds for goods on their way through Singapore?"
+    asked = {"query": about, "countries": ["SG"], "top_k": 12}  # the agent has 12 ranked
+
+    async def titles(person: Any) -> str:
+        result = await person.call_tool("hybrid_search", asked)
+        links = [str(part.uri) for part in result.content if part.type == "resource_link"]
+        whole = [(await person.read_resource(link)).contents[0].text for link in links]
+        return whole[0] if whole else result.content[0].text
+
     async with connect() as client:
-        asked = {"query": "Which reserve ceiling holds for goods on their way through Singapore?"}
-        without = await client.call_tool("hybrid_search", asked | {"countries": ["SG"]})
-        assert "TST-80" in json.dumps(without.structured_content["items"])
+        assert "Reserve ceiling (TST-80" in await titles(client)
     async with connect(tenant="beta_bank") as stranger:
-        found = await stranger.call_tool("hybrid_search", asked | {"countries": ["SG"]})
-        assert "TST-80" not in json.dumps(found.structured_content["items"])
+        assert "TST-80" not in await titles(stranger)
