@@ -106,4 +106,4 @@ All of it is written down in [The audit](docs/AUDIT.md), with what was changed a
 - It has never been used by real customers or tested by a security company.
 - It was built with AI coding agents: Google Antigravity, Cursor and Claude Code.
 - The code is free to use under the [MIT License](LICENSE). The data keeps the licences listed in [About the data](data/README.md).
-- `make check` runs every test. [CLAUDE.md](CLAUDE.md) has the rules for working on it.
+- `make check` runs every test, also those in a real browser, and needs Node 22 for them. [CLAUDE.md](CLAUDE.md) has the rules for working on it.

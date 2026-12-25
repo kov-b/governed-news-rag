@@ -7,7 +7,7 @@ Read `docs/HOW_IT_WORKS.md` first. It takes five minutes.
 
 - `make demo`: databases, the demo's data and the page at http://localhost:8000
 - `python3 deploy/check.py URL`: is a demo that is online all right? Costs one question
-- `make check`: everything the automatic checks run. Run it before you say something works.
+- `make check`: everything the automatic checks run. Run it before you say something works. It needs Node 22 for the page.
 - `uv run pytest tests/unit -q`: fast, needs no database
 - `make eval-search`: does search find the right source? Free, needs `make data` once
 - `make eval`: calls Claude and costs money. Ask first.
