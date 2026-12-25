@@ -9,3 +9,6 @@ it: nobody, an AI agent, or a person.
 `two_facts/dev.jsonl` (120) was made after the final test, by [`make_two_facts.py`](../make_two_facts.py), to measure one change: Claude
 must not link two facts that no source links. None of its records and events is in the other questions. In 70 of the 80 pairs the
 company record and the news event are from the same country and the same day.
+
+`natural/dev.jsonl` (46) and `natural/test.jsonl` (83) are questions in people's own words, without record or event numbers. An AI agent wrote each
+from one story or memo of the public demo and was told nothing about the search. No person has checked them.

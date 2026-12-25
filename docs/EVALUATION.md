@@ -191,6 +191,33 @@ newest stories, because only the eight oldest were kept. And a question that nam
 and easier to please than real ones ([Lost in Simulation](https://arxiv.org/abs/2601.17087)). And replies vary: nearly the same version helped the
 first group 37<!--[src:evals/results/visitors__first__2026-12-24T03-40-31Z.json#summary.helped.count]-->, 33<!--[src:evals/results/visitors__first__2026-12-24T04-35-56Z.json#summary.helped.count]--> and 39<!--[src:evals/results/visitors__first__2026-12-24T04-43-20Z.json#summary.helped.count]--> times. Such a test finds faults. It doesn't say how content people will be.
 
+## In their own words
+
+Most questions of the final test name a record or an event by its number. So an agent that knew nothing of the search wrote 129
+others, each from one story or memo of the public demo, the way somebody asks who only half remembers it. 46 are for practice and 83 were
+locked away. No model answers here. What counts is whether the right source is among the five passages that Claude gets to read.
+
+**The practice part found two faults that no test had shown.** "Around the 19th of November" was taken as exactly the 19th, and the story was from the
+21st. And a memo about a container on its way "from Singapore" was hidden, because it is filed under Germany. Now an unsure day means four
+days on either side, and a country without a date no longer hides a company's own files.
+
+| 83 locked questions, right source found | Before | After |
+|---|---:|---:|
+| In the first five | 82%<!--[src:evals/results/natural__test__2026-12-25T18-11-07Z.json#systems.ranked.all.found_in_first_5.share]--> | 87%<!--[src:evals/results/natural__test__2026-12-25T18-11-25Z.json#systems.ranked.all.found_in_first_5.share]--> |
+| News only | 88%<!--[src:evals/results/natural__test__2026-12-25T18-11-07Z.json#systems.ranked.news.found_in_first_5.share]--> | 88%<!--[src:evals/results/natural__test__2026-12-25T18-11-25Z.json#systems.ranked.news.found_in_first_5.share]--> |
+| Company files only | 72%<!--[src:evals/results/natural__test__2026-12-25T18-11-07Z.json#systems.ranked.files.found_in_first_5.share]--> | 84%<!--[src:evals/results/natural__test__2026-12-25T18-11-25Z.json#systems.ranked.files.found_in_first_5.share]--> |
+| In the first twenty | 84%<!--[src:evals/results/natural__test__2026-12-25T18-11-07Z.json#systems.ranked.all.found_in_first_20.share]--> | 92%<!--[src:evals/results/natural__test__2026-12-25T18-11-25Z.json#systems.ranked.all.found_in_first_20.share]--> |
+
+Only the very story or memo that the question was written from counts, although another may answer it too, so these numbers are rather too low.
+And 83 questions are few: the share in the first five could be anything from 78%<!--[src:evals/results/natural__test__2026-12-25T18-11-25Z.json#systems.ranked.all.found_in_first_5.ci95[0]]--> to 92%<!--[src:evals/results/natural__test__2026-12-25T18-11-25Z.json#systems.ranked.all.found_in_first_5.ci95[1]]-->. The gain could be partly luck.
+
+**Searching by meaning alone does better on these questions:** 94%<!--[src:evals/results/natural__test__2026-12-25T18-11-25Z.json#systems.meaning.all.found_in_first_5.share]--> in the first five. It can't look up a record number, which the final test
+needs, so it isn't used alone. But it shows that dates, countries and words from the question still push some right sources out.
+
+**One change was tried and dropped.** The locked part showed that company files were still weak, and a repair for that was already written.
+But questions that are there to measure must not choose. The practice part didn't support the repair, so it was taken out. By now the
+locked part has been measured more than once and its misses have been read. The next change needs new questions.
+
 ## Somebody in danger
 
 Some people type into any box that they can't go on, and most of them only hint at it. So beside each question Claude gets a small
@@ -264,7 +291,10 @@ It shows why the failures are worth reading before anything is changed. A bolder
 - **The questions are made by code,** from 16 sentence patterns. 14 of these, with 252 of the 292 test questions, are in the practice set
   as well, with other records and events. 106 of the 212 questions with an answer name an event by an internal number that no visitor would know.
   And every follow-up repeats the number of its record, so none shows whether the app understands "And the day before?"
-  [People ask differently](#people-ask-differently).
+  [People ask differently](#people-ask-differently), and search was tried [in their own words](#in-their-own-words) too.
+- **A company file can be missed because of a date in the question.** "If the port workers walk out on or after 25 November, how much stock do we
+  want?" looks at files from that day on, and the memo is from the 16th. Even "the weekend batch jobs" and "it takes two days today" are
+  taken for dates. Found with the locked questions, so it waits for new ones before it is changed.
 - **A person has checked only some of them.** So far that is 60<!--[src:evals/datasets/questions/manifest.json#reviewed_by.test.human]--> of the 292
   test questions, and all 60 were fine. `reviewed_by` in the files says who checked what.
 - **The older runs used Gemini** and an older set of questions. They are kept in

@@ -11,6 +11,8 @@ One file per run, never edited afterwards. `records/` has every question, answer
 - `two_facts__...` runs ask 120 questions that were made after the final test.
 - `compare__...` puts two runs, or two setups of one run, side by side, question by question.
 - `replay__...` runs put saved answers through newer code, to show what it changes. No model is asked.
+- `natural__...` runs ask in people's own words and look only at what search finds. Those from 18:05 on count and rank twelve passages, as the
+  agent does. The earlier ones ranked all twenty, and `natural__dev__2026-12-25T17-56-35Z` is a change that was tried and dropped.
 - `care__rehearsal__...` tries the look for somebody in danger on messages by an agent that knew none of its rules.
 - `load__...` says how many people one container can answer, with a stand-in for Claude.
 - `history/` holds six runs of earlier versions, on Gemini, that the documents quote. Five of them used an older and easier to
