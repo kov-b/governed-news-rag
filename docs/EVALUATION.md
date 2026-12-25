@@ -195,7 +195,11 @@ first group 37<!--[src:evals/results/visitors__first__2026-12-24T03-40-31Z.json#
 
 Most questions of the final test name a record or an event by its number. So an agent that knew nothing of the search wrote 129
 others, each from one story or memo of the public demo, the way somebody asks who only half remembers it. 46 are for practice and 83 were
-locked away. No model answers here. What counts is whether the right source is among the five passages that Claude gets to read.
+locked away.
+
+**This measures the search and not the whole app.** What counts is whether the right source is among the five passages that would go to Claude.
+Rules read the day and the country. In the app Claude also says whether a question is about the company's own files, and here it is taken to be right about
+that. Whether it is, and what it then answers, isn't in these numbers.
 
 **The practice part found two faults that no test had shown.** "Around the 19th of November" was taken as exactly the 19th, and the story was from the
 21st. And a memo about a container on its way "from Singapore" was hidden, because it is filed under Germany. Now an unsure day means four
@@ -203,20 +207,25 @@ days on either side, and a country without a date no longer hides a company's ow
 
 | 83 locked questions, right source found | Before | After |
 |---|---:|---:|
-| In the first five | 82%<!--[src:evals/results/natural__test__2026-12-25T18-11-07Z.json#systems.ranked.all.found_in_first_5.share]--> | 87%<!--[src:evals/results/natural__test__2026-12-25T18-11-25Z.json#systems.ranked.all.found_in_first_5.share]--> |
-| News only | 88%<!--[src:evals/results/natural__test__2026-12-25T18-11-07Z.json#systems.ranked.news.found_in_first_5.share]--> | 88%<!--[src:evals/results/natural__test__2026-12-25T18-11-25Z.json#systems.ranked.news.found_in_first_5.share]--> |
-| Company files only | 72%<!--[src:evals/results/natural__test__2026-12-25T18-11-07Z.json#systems.ranked.files.found_in_first_5.share]--> | 84%<!--[src:evals/results/natural__test__2026-12-25T18-11-25Z.json#systems.ranked.files.found_in_first_5.share]--> |
-| In the first twenty | 84%<!--[src:evals/results/natural__test__2026-12-25T18-11-07Z.json#systems.ranked.all.found_in_first_20.share]--> | 92%<!--[src:evals/results/natural__test__2026-12-25T18-11-25Z.json#systems.ranked.all.found_in_first_20.share]--> |
+| In the first five | 82%<!--[src:evals/results/natural__test__2026-12-25T22-28-10Z.json#systems.told_what_it_is_about.all.found_in_first_5.share]--> | 88%<!--[src:evals/results/natural__test__2026-12-25T22-28-30Z.json#systems.told_what_it_is_about.all.found_in_first_5.share]--> |
+| News only | 88%<!--[src:evals/results/natural__test__2026-12-25T22-28-10Z.json#systems.told_what_it_is_about.news.found_in_first_5.share]--> | 88%<!--[src:evals/results/natural__test__2026-12-25T22-28-30Z.json#systems.told_what_it_is_about.news.found_in_first_5.share]--> |
+| Company files only | 72%<!--[src:evals/results/natural__test__2026-12-25T22-28-10Z.json#systems.told_what_it_is_about.files.found_in_first_5.share]--> | 88%<!--[src:evals/results/natural__test__2026-12-25T22-28-30Z.json#systems.told_what_it_is_about.files.found_in_first_5.share]--> |
+| In the first twenty | 84%<!--[src:evals/results/natural__test__2026-12-25T22-28-10Z.json#systems.told_what_it_is_about.all.found_in_first_20.share]--> | 92%<!--[src:evals/results/natural__test__2026-12-25T22-28-30Z.json#systems.told_what_it_is_about.all.found_in_first_20.share]--> |
 
 Only the very story or memo that the question was written from counts, although another may answer it too, so these numbers are rather too low.
-And 83 questions are few: the share in the first five could be anything from 78%<!--[src:evals/results/natural__test__2026-12-25T18-11-25Z.json#systems.ranked.all.found_in_first_5.ci95[0]]--> to 92%<!--[src:evals/results/natural__test__2026-12-25T18-11-25Z.json#systems.ranked.all.found_in_first_5.ci95[1]]-->. The gain could be partly luck.
+And 83 questions are few: the share in the first five could be anything from 79%<!--[src:evals/results/natural__test__2026-12-25T22-28-30Z.json#systems.told_what_it_is_about.all.found_in_first_5.ci95[0]]--> to 93%<!--[src:evals/results/natural__test__2026-12-25T22-28-30Z.json#systems.told_what_it_is_about.all.found_in_first_5.ci95[1]]-->. The gain could be partly luck.
 
-**Searching by meaning alone does better on these questions:** 94%<!--[src:evals/results/natural__test__2026-12-25T18-11-25Z.json#systems.meaning.all.found_in_first_5.share]--> in the first five. It can't look up a record number, which the final test
+**Searching by meaning alone does better on these questions:** 94%<!--[src:evals/results/natural__test__2026-12-25T22-28-30Z.json#systems.meaning.all.found_in_first_5.share]--> in the first five. It can't look up a record number, which the final test
 needs, so it isn't used alone. But it shows that dates, countries and words from the question still push some right sources out.
 
-**One change was tried and dropped.** The locked part showed that company files were still weak, and a repair for that was already written.
-But questions that are there to measure must not choose. The practice part didn't support the repair, so it was taken out. By now the
-locked part has been measured more than once and its misses have been read. The next change needs new questions.
+**Three mistakes on the way:**
+
+- **The first measurement had more passages ranked than the app does,** and gave 92%<!--[src:evals/results/natural__test__2026-12-25T17-53-41Z.json#systems.ranked.all.found_in_first_5.share]-->.
+- **It also left out that Claude tells files from news.** So it called the question about the container repaired. Online it still wasn't, because then only the files
+  were searched and the repair wasn't used. One real question showed that, after 622 tests had passed. Now it is repaired there as well.
+- **The locked part nearly chose something.** It showed that company files were weak, and a repair for that was already written. But questions that are there to measure must not
+  choose. The practice part didn't support the repair, so it was taken out. By now the locked part has been measured several times and its misses have been read. The next change
+  needs new questions.
 
 ## Somebody in danger
 
