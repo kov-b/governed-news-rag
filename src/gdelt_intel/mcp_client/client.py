@@ -283,7 +283,12 @@ class MCPClient:
                             message=str(err.get("message", "Unknown MCP error")),
                             status_code=resp.status_code,
                         )
-                    return dict(data["result"])
+                    result = dict(data["result"])
+                    if result.get("isError"):  # the arguments didn't fit; the tool never ran
+                        outcome = "rpc_error"
+                        said = str((result.get("content") or [{}])[0].get("text", ""))
+                        raise MCPValidationError(said, code=JSONRPC_INVALID_PARAMS)
+                    return result
 
                 outcome = "error"
                 raise MCPError(f"MCP call failed after retries: {last_exc}")

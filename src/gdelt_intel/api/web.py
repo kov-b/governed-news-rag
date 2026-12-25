@@ -103,7 +103,9 @@ class BodyLimit:
             return
         announced = Headers(scope=scope).get("content-length", "0")
         if not announced.isdigit() or int(announced) > self._max_bytes:
-            reply = JSONResponse({"detail": "That request is too large."}, status_code=413)
+            reply = JSONResponse(
+                {"detail": "That request is too large.", "code": "too_large"}, status_code=413
+            )
             await reply(scope, receive, send)
             return
         got = 0

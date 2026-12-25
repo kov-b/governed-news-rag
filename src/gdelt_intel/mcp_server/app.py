@@ -37,6 +37,7 @@ from gdelt_intel.mcp_server.protocol import (
     JSONRPC_PARSE_ERROR,
     JSONRPC_RATE_LIMITED,
     JSONRPC_UNAUTHORIZED,
+    OLDER_VERSION,
     SUPPORTED_METHODS,
     UNSUPPORTED_PROTOCOL_VERSION,
     JsonRpcRequest,
@@ -145,6 +146,7 @@ def create_mcp_app(
         call.request_id, call.method = rpc.id, rpc.method
         call.trace_id = extract_trace_id(rpc.params)
         call.args_hash = hash_canonical_args(rpc.params.get("arguments", rpc.params))
+        call.older = rpc.method == "initialize" or mcp_protocol_version == OLDER_VERSION
 
         with get_tracer("gdelt_intel.mcp_server").start_as_current_span(
             rpc.method,
@@ -198,17 +200,21 @@ def _sign_in(
 def _headers_fit(
     call: Call, rpc: JsonRpcRequest, version: str | None, method: str | None
 ) -> Reply | None:
-    """A proxy in between may decide by the headers, so they must say the same as the body."""
-    if version != MCP_PROTOCOL_VERSION:
+    """A proxy in between may decide by the headers, so they must say the same as the body. The
+    older version has none that could."""
+    if not call.older and version != MCP_PROTOCOL_VERSION:
         return deny(
             call,
             "protocol_version_mismatch",
             code=UNSUPPORTED_PROTOCOL_VERSION,
             message=f"MCP-Protocol-Version header must equal {MCP_PROTOCOL_VERSION}",
             status=400,
-            data={"supported": [MCP_PROTOCOL_VERSION], "requested": str(version or "")[:32]},
+            data={
+                "supported": [MCP_PROTOCOL_VERSION, OLDER_VERSION],
+                "requested": str(version or "")[:32],
+            },
         )
-    if not method or method != rpc.method:
+    if not call.older and method != rpc.method:
         return deny(
             call,
             "header_body_mismatch",

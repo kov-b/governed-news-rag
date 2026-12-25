@@ -457,3 +457,35 @@ def test_the_page_knows_the_sentence_that_every_refusal_starts_with() -> None:
     known = re.search(r"answer\.replace\(/\^(.+?)\\\.", script)
     code = "".join(p.read_text() for p in Path("src/gdelt_intel/agent").glob("*.py"))
     assert known and known.group(1).split(" the documents")[0] in code
+
+
+async def test_a_yes_or_no_is_counted_without_question_or_answer(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    app = demo_app(tmp_path)
+    async with client(app) as web:
+        token = (await web.post("/demo/token", json={"identity": "acme_corp:public"})).json()
+        who = {"Authorization": f"Bearer {token['access_token']}"}
+        said = {"run_id": "run_0123456789ab", "helpful": True}
+        capsys.readouterr()
+        assert (await web.post("/demo/helpful", json=said, headers=who)).status_code == 204
+        logged = capsys.readouterr().out
+        assert '"visitor_said"' in logged and '"helpful": true' in logged
+        assert token["user_id"] not in logged
+        # nobody without a badge, and no room for a text
+        assert (await web.post("/demo/helpful", json=said)).status_code == 401
+        more = {**said, "comment": "my phone number is ..."}
+        reply = await web.post("/demo/helpful", json=more, headers=who)
+        assert reply.status_code == 422 and "phone" not in reply.text
+
+
+async def test_every_failure_has_a_sentence_and_a_code(tmp_path: Path) -> None:
+    async with client(demo_app(tmp_path)) as web:
+        for reply, code in (
+            (await web.get("/nowhere"), "not_found"),
+            (await web.post("/query", json={"question": "Hello?"}), "not_signed_in"),
+            (await web.post("/v1/query", json={"question": "Hello?"}), "not_signed_in"),
+            (await web.post("/demo/token", json={"who": "me"}), "invalid_request"),
+            (await web.post("/demo/token", json={"identity": "?"}), "bad_request"),
+        ):
+            assert reply.json()["code"] == code and reply.json()["detail"], reply.text

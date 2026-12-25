@@ -52,7 +52,9 @@ async def connect(tmp_path: Path) -> AsyncIterator[Any]:
         )
     app = create_mcp_app(settings=cfg, embedder=OneDirectionEmbedder())
 
-    def client(tenant: str = "acme_corp", role: Role = "public", user: str = "ann") -> Client:
+    def client(
+        tenant: str = "acme_corp", role: Role = "public", user: str = "ann", mode: str = "auto"
+    ) -> Client:
         token = mint_token(
             tenant_id=tenant,
             role=role,
@@ -67,7 +69,7 @@ async def connect(tmp_path: Path) -> AsyncIterator[Any]:
         http = httpx2.AsyncClient(
             transport=httpx2.ASGITransport(app=app), headers={"Authorization": f"Bearer {token}"}
         )
-        return Client(streamable_http_client(URL, http_client=http))
+        return Client(streamable_http_client(URL, http_client=http), mode=mode)
 
     try:
         async with app.router.lifespan_context(app):
@@ -119,3 +121,48 @@ async def test_a_large_result_is_shortened_and_linked_for_its_owner_only(connect
     async with connect(user="bob") as colleague:
         with pytest.raises(MCPError, match="not found or access is denied"):
             await colleague.read_resource(str(link.uri))
+
+
+async def test_a_program_of_the_older_version_finds_the_same(connect: Any) -> None:
+    """Most installed programs still begin with the handshake of 2025-11-25."""
+    async with connect(mode="legacy") as client:
+        assert client.protocol_version == "2025-11-25"
+        assert "cite source_id" in client.instructions
+        assert {t.name for t in (await client.list_tools()).tools} == {
+            "hybrid_search",
+            "query_event_metrics",
+        }
+        found = await client.call_tool("hybrid_search", {"query": "record TST-8007", "top_k": 1})
+        assert found.structured_content["items"][0]["title"] == "Reserve ceiling (TST-8007)"
+        text = await client.read_resource("skill://gdelt-event-research/SKILL.md")
+        assert "hybrid_search" in text.contents[0].text
+        await client.send_ping()
+
+
+@pytest.mark.parametrize("mode", ["auto", "legacy"])
+async def test_wrong_arguments_come_back_where_the_model_reads_them(
+    connect: Any, mode: str
+) -> None:
+    async with connect(mode=mode) as client:
+        reply = await client.call_tool("hybrid_search", {"query": "ports", "top_k": 5000})
+        assert reply.is_error
+        assert "The arguments don't fit: top_k" in reply.content[0].text
+
+
+async def test_the_older_version_has_no_more_rights(connect: Any) -> None:
+    async with connect(tenant="beta_bank", mode="legacy") as stranger:
+        found = await stranger.call_tool("hybrid_search", {"query": "record TST-8007"})
+        assert "TST-80" not in json.dumps(found.structured_content["items"])
+
+
+async def test_without_a_token_there_is_no_handshake_either(tmp_path: Path) -> None:
+    cfg = Settings(auth_private_key_path=tmp_path / "k", auth_jwks_path=tmp_path / "j")
+    ensure_keypair(cfg.auth_private_key_path, cfg.auth_jwks_path)
+    app = create_mcp_app(settings=cfg, embedder=OneDirectionEmbedder())
+    hello = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}
+    async with (
+        app.router.lifespan_context(app),
+        httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app)) as nobody,
+    ):
+        reply = await nobody.post(URL, json=hello)
+    assert reply.status_code == 401 and "protocolVersion" not in reply.text

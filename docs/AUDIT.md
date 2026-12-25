@@ -100,8 +100,8 @@ what happens to people, and under load.
 | All parts of the container ran as one Linux user, and the database trusts its own user. Whoever broke into one part had them all. | Read in the start script. Then tried from inside, as each part. | Each part is a user of its own. |
 | The page said below its results that code had written the questions, and not above them. | A reviewer took the table for what people get. | It stands above the table, here and in the README. |
 | "How many people can use it at once?" had no answer. | Nobody had tried. | [Tried and written down](HOSTING.md#how-many-people-it-can-answer). |
-
-Known and left as it is: the tool server speaks the newest version of MCP only (2026-07-28), so older programs can't connect.
+| The tool server spoke the newest version of MCP only, and most installed programs speak the one before it. | Read in the code. | It speaks both, 2026-07-28 and 2025-11-25, with the same rights, limits and log. [Tested](../tests/integration/test_mcp_interop.py) with the official client. |
+| The agent's steps were one file of 2,396 lines, and two functions had more than 600. | Reviewers opened them. | [One file for each step](../src/gdelt_intel/agent/steps). The code moved word for word, so the measured results still hold. |
 
 ## The 33, in short
 

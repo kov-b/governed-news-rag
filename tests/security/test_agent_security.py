@@ -1320,7 +1320,7 @@ async def test_ag_29_same_tenant_other_user_thread_resume_returns_404_no_oracle(
             )
     assert r_other.status_code == 404
     assert r_missing.status_code == 404
-    assert r_other.json() == r_missing.json() == {"detail": "Thread not found"}
+    assert r_other.json() == r_missing.json() == {"detail": "Thread not found", "code": "not_found"}
 
 
 @pytest.mark.security

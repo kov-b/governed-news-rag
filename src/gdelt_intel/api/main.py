@@ -14,6 +14,7 @@ from gdelt_intel.agent.graph import build_agent_graph
 from gdelt_intel.api import health, runs
 from gdelt_intel.api.admin import router as admin_router
 from gdelt_intel.api.demo import PAGE, demo_routes
+from gdelt_intel.api.errors import same_shape_for_all
 from gdelt_intel.api.feedback import router as feedback_router
 from gdelt_intel.api.startup import Parts, running
 from gdelt_intel.api.web import Assets, BodyLimit, SafeHeaders
@@ -84,8 +85,11 @@ def create_app(
     app.state.active_checkpointer = checkpointer
     app.state.compiled_graph = build_agent_graph(checkpointer=checkpointer)
 
+    same_shape_for_all(app)
     app.include_router(health.router)
     app.include_router(runs.router)
+    # the same under an address that will stay when a second version comes (docs/API.md)
+    app.include_router(runs.router, prefix="/v1", include_in_schema=False)
     if cfg.app_env in ("local", "demo"):
         app.include_router(demo_routes(cfg, ui_path))
         assets = Assets(directory=(ui_path or PAGE).with_name("static"))

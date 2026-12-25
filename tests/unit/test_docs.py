@@ -32,7 +32,8 @@ def test_every_link_to_a_file_works() -> None:
 
 def test_no_date_is_left_in_the_source() -> None:
     """A forgotten test date once froze "the last 48 hours" in December 2026 (audit N1)."""
+    names_of_mcp_versions = {'"2026-07-28"', '"2025-11-25"'}
     dated = re.compile(r"""["'](?:19|20)\d{2}-\d{2}-\d{2}["']|date\(\s*20\d{2}\s*,""")
     for path in Path("src").rglob("*.py"):
         found = dated.findall(path.read_text("utf-8"))
-        assert not [d for d in found if "2026-07-28" not in d], f"{path}: {found}"
+        assert not set(found) - names_of_mcp_versions, f"{path}: {found}"

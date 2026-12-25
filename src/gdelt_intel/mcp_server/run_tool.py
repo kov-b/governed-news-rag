@@ -20,10 +20,11 @@ from gdelt_intel.mcp_server.policy import (
 from gdelt_intel.mcp_server.protocol import (
     HEADER_MISMATCH,
     JSONRPC_INTERNAL_ERROR,
-    JSONRPC_INVALID_PARAMS,
     JSONRPC_TIMEOUT,
     fit_to_size,
+    jsonrpc_result,
     tool_result,
+    wrong_arguments,
 )
 from gdelt_intel.mcp_server.server import ToolServer
 from gdelt_intel.mcp_server.tools import (
@@ -47,7 +48,7 @@ async def run_tool(
     name_in_header: str | None,
 ) -> Reply:
     name = params.get("name")
-    if not isinstance(name, str) or not name_in_header or name_in_header != name:
+    if not isinstance(name, str) or (not call.older and name_in_header != name):
         return deny(
             call,
             "header_body_mismatch",
@@ -97,7 +98,8 @@ def _check(
     """The arguments as a typed object, or the reply that says why not."""
 
     def invalid(reason: str, message: str) -> Reply:
-        return deny(call, reason, code=JSONRPC_INVALID_PARAMS, message=message, action=_ACTION)
+        payload = jsonrpc_result(call.request_id, wrong_arguments(message))
+        return Reply(payload, "deny", reason, _ACTION)
 
     try:
         enforce_tool_policy(tool_name=name, claims=claims, settings=server.settings)
@@ -107,8 +109,9 @@ def _check(
         parsed: Arguments = form.model_validate(arguments)
         enforce_argument_bounds(tool_name=name, parsed_args=parsed, settings=server.settings)
     except ValidationError as exc:
-        first = exc.errors()[0]["msg"] if exc.errors() else "Invalid tool arguments"
-        return invalid("schema_validation_failed", first)
+        first = exc.errors()[0]
+        where = ".".join(str(part) for part in first["loc"])
+        return invalid("schema_validation_failed", f"{where}: {first['msg']}")
     except PolicyViolation as broken:
         return deny_by_policy(call, broken, _ACTION)
 

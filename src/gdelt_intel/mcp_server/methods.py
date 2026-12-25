@@ -13,6 +13,8 @@ from gdelt_intel.mcp_server.protocol import (
     ARTIFACT_UNAVAILABLE_MESSAGE,
     JSONRPC_NOT_FOUND,
     OFFLOAD_KEY,
+    OLDER_VERSION,
+    SERVER_INFO,
     JsonRpcRequest,
     parse_artifact_uri,
 )
@@ -33,6 +35,10 @@ async def answer(
     server: ToolServer, call: Call, rpc: JsonRpcRequest, claims: VerifiedTokenClaims
 ) -> Reply:
     match rpc.method:
+        case "initialize":
+            return _shake_hands(server, call)
+        case "ping" | "notifications/initialized":
+            return allow(call, {}, "mcp_rpc")
         case "server/discover":
             return _discover(server, call)
         case "tools/list":
@@ -61,15 +67,31 @@ async def answer(
             return await _read_stored_result(server, call, uri, claims)
 
 
-def _discover(server: ToolServer, call: Call) -> Reply:
-    capabilities: dict[str, Any] = {
+def _capabilities() -> dict[str, Any]:
+    return {
         "tools": {"listChanged": False},
         "resources": {"subscribe": False, "listChanged": False},
     }
+
+
+def _shake_hands(server: ToolServer, call: Call) -> Reply:
+    """How the older version begins. No session comes out of it, so any server may take the next
+    request."""
+    hello = {
+        "protocolVersion": OLDER_VERSION,
+        "capabilities": _capabilities(),
+        "serverInfo": SERVER_INFO,
+        "instructions": _INSTRUCTIONS,
+    }
+    return allow(call, hello, "initialize")
+
+
+def _discover(server: ToolServer, call: Call) -> Reply:
+    capabilities = _capabilities()
     if server.skills.skills:
         capabilities["extensions"] = {SKILLS_EXTENSION_ID: {}}
     found = {
-        "supportedVersions": [MCP_PROTOCOL_VERSION],
+        "supportedVersions": [MCP_PROTOCOL_VERSION],  # those without a handshake
         "capabilities": capabilities,
         "instructions": _INSTRUCTIONS,
     }

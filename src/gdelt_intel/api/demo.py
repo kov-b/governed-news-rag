@@ -14,11 +14,11 @@ from pathlib import Path
 from typing import Annotated
 
 import httpx
-from fastapi import APIRouter, Header, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
 from fastapi.responses import HTMLResponse, JSONResponse
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
-from gdelt_intel.api.dependencies import extract_raw_bearer
+from gdelt_intel.api.dependencies import extract_raw_bearer, get_auth_context
 from gdelt_intel.api.rate_limit import extract_client_ip
 from gdelt_intel.api.web import page
 from gdelt_intel.auth.context import RequestAuthContext, Role
@@ -26,7 +26,10 @@ from gdelt_intel.auth.exchange import exchange_api_to_mcp_token
 from gdelt_intel.auth.tokens import AuthError, mint_token
 from gdelt_intel.config import Settings
 from gdelt_intel.db.rls import tenant_tx
+from gdelt_intel.logging import get_logger
+from gdelt_intel.observability.metrics import record_feedback_event
 
+_logger = get_logger("gdelt_intel.demo")
 PAGE = Path(__file__).resolve().parents[3] / "web" / "index.html"
 
 IDENTITIES: dict[str, tuple[str, Role, str]] = {
@@ -53,6 +56,15 @@ class DemoTokenRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     identity: str = "acme_corp:analyst"
+
+
+class HelpfulRequest(BaseModel):
+    """A visitor's yes or no. The question and the answer stay with the visitor."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    run_id: str = Field(pattern=r"^run_[0-9a-f]{12}$")
+    helpful: bool
 
 
 @asynccontextmanager
@@ -150,6 +162,20 @@ def demo_routes(cfg: Settings, ui_path: Path | None = None) -> APIRouter:
                 # the visitor's own address, so that a deployment can check whom the limits count
                 "counted_as": visitor,
             }
+        )
+
+    @router.post("/demo/helpful", status_code=status.HTTP_204_NO_CONTENT)
+    async def was_it_helpful(
+        request: Request,
+        body: HelpfulRequest,
+        ctx: Annotated[RequestAuthContext, Depends(get_auth_context)],
+    ) -> None:
+        """Counted, and nothing else: the log gets the yes or no, not who said it or about what."""
+        visitor = extract_client_ip(request, cfg.api_trusted_proxies)
+        await request.app.state.sign_in_bucket.consume(visitor)
+        record_feedback_event("up" if body.helpful else "down", "other")
+        _logger.info(
+            "visitor_said", helpful=body.helpful, run_id=body.run_id, company=ctx.tenant_id
         )
 
     @router.post("/demo/tool-token")

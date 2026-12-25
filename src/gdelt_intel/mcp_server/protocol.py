@@ -34,6 +34,11 @@ SERVER_INFO_KEY = "io.modelcontextprotocol/serverInfo"
 #: Where our own client finds the handle of a result that was too large to send whole.
 OFFLOAD_KEY = "governed-news/offload"
 
+#: The version before this one, which most installed programs still speak. It begins with a
+#: handshake and has no headers that name the method. Rights, limits and log are the same.
+OLDER_VERSION = "2025-11-25"
+_ONLY_IN_THE_NEW = ("resultType", "ttlMs", "cacheScope")
+
 ARTIFACT_UNAVAILABLE_MESSAGE = "Requested artifact was not found or access is denied"
 
 _TRACEPARENT_RE = re.compile(r"^00-([0-9a-f]{32})-[0-9a-f]{16}-[0-9a-f]{2}$")
@@ -43,6 +48,9 @@ _ARTIFACT_URI_RE = re.compile(
 
 SUPPORTED_METHODS: frozenset[str] = frozenset(
     {
+        "initialize",
+        "notifications/initialized",
+        "ping",
         "server/discover",
         "tools/list",
         "tools/call",
@@ -130,6 +138,21 @@ def tool_result(
         )
         result["_meta"] = {OFFLOAD_KEY: offload}
     return result
+
+
+def wrong_arguments(message: str) -> dict[str, Any]:
+    """The specification wants these as the result of the tool, so that the model reads them and
+    tries again. An error of the protocol would only reach the program around it."""
+    text = f"The arguments don't fit: {sanitize_error_message(message)}"
+    return {"content": [{"type": "text", "text": text}], "isError": True}
+
+
+def for_older(payload: dict[str, Any]) -> dict[str, Any]:
+    """The same reply without what the older version doesn't know."""
+    if "result" not in payload:
+        return payload
+    known = {k: v for k, v in payload["result"].items() if k not in _ONLY_IN_THE_NEW}
+    return {**payload, "result": known}
 
 
 def fit_to_size(payload: dict[str, Any], max_bytes: int) -> dict[str, Any]:

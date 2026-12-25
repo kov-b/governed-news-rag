@@ -18,7 +18,7 @@ from gdelt_intel.mcp_server.audit import (
     write_auth_failure,
 )
 from gdelt_intel.mcp_server.policy import PolicyViolation, metric_category_for_deny_reason
-from gdelt_intel.mcp_server.protocol import jsonrpc_error, jsonrpc_result
+from gdelt_intel.mcp_server.protocol import for_older, jsonrpc_error, jsonrpc_result
 from gdelt_intel.observability.metrics import (
     record_mcp_server_duration,
     record_offload,
@@ -38,6 +38,8 @@ class Call:
     tenant_id: str = "anonymous"
     role: str = "none"
     tool: str | None = None
+    #: speaks the version before this one (`protocol.OLDER_VERSION`)
+    older: bool = False
     args_hash: str = field(default_factory=lambda: hash_canonical_args({}))
     began: float = field(default_factory=time.perf_counter)
 
@@ -102,7 +104,8 @@ def deny_by_policy(call: Call, broken: PolicyViolation, action: str) -> Reply:
 
 async def send(writer_pool: Any, call: Call, reply: Reply) -> Response:
     """The one way out for everybody who has signed in: counted, written to the audit log, sent."""
-    text = json.dumps(reply.payload, separators=(",", ":"), ensure_ascii=False)
+    payload = for_older(reply.payload) if call.older else reply.payload
+    text = json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
     record_mcp_server_duration(
         method=call.method,
         tool_name=call.tool or "",
@@ -135,7 +138,9 @@ async def send(writer_pool: Any, call: Call, reply: Reply) -> Response:
                 result_bytes=len(text.encode("utf-8")),
                 offloaded=reply.offloaded,
             )
-    return JSONResponse(status_code=reply.status, content=reply.payload, headers=reply.headers)
+    if call.method.startswith("notifications/"):  # nobody waits for a reply to these
+        return Response(status_code=202)
+    return JSONResponse(status_code=reply.status, content=payload, headers=reply.headers)
 
 
 class AuthFailures:
