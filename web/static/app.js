@@ -2,8 +2,9 @@
 
 /** @import { Company, Role } from "../types" */
 
+import { besides, offer, rating } from "./after.js";
 import { $, calm, develop, dissolve, inOnePiece, make, wait } from "./basics.js";
-import { companies, hasCompany, ideas, identity, inks, isSmallTalk, mayRead, orders, person, roles } from "./people.js";
+import { companies, hasCompany, ideas, identity, inks, isSmallTalk, mayRead, person, roles } from "./people.js";
 import { post, signIn } from "./server.js";
 import { ask, empty } from "./sheet.js";
 
@@ -47,11 +48,8 @@ function showPerson() {
       its.ink = inks[company];
     }
   }
-  if (!busy) {
-    $("own").dataset.ink = inks[company];
-    $("ownName").textContent = companies[company];
-    $("ownMay").textContent = hasCompany() ? mayRead[role] : "news only";
-  }
+  // an answer keeps the name of the person it was given to
+  if ($("own").querySelector(".before")) nameOwn();
   $("toolsName").textContent = hasCompany() ? `${companies[company]}, ${mayRead[role]}` : "somebody without a company";
   $("commandText").textContent = "claude mcp add --transport http news …";
   $("copy").hidden = true;
@@ -59,6 +57,13 @@ function showPerson() {
   $("context").hidden = !asked.has(identity());
   if (!question.value && !asked.size) question.value = ideas[company][0]?.[1] ?? "";
   drawLibrary();
+}
+
+/** Whose sheet it is. */
+function nameOwn() {
+  $("own").dataset.ink = inks[person.company];
+  $("ownName").textContent = companies[person.company];
+  $("ownMay").textContent = hasCompany() ? mayRead[person.role] : "news only";
 }
 
 /** The ready questions. Drawn anew only for another company: whoever has just pressed one stays where they are. */
@@ -69,11 +74,7 @@ function showIdeas() {
   $("ideas").replaceChildren(
     ...ideas[company].map(([text, words]) => {
       const button = make("button", { type: "button", textContent: text });
-      button.addEventListener("click", () => {
-        if (busy) return;
-        question.value = words;
-        askOwn(true);
-      });
+      button.addEventListener("click", () => choose(words));
       return button;
     }),
   );
@@ -90,6 +91,9 @@ function setBusy(on) {
   busy = on;
   for (const button of document.querySelectorAll("#both, #askButton, #askBoth, #ideas button")) button.ariaDisabled = on ? "true" : null;
 }
+
+/** For whoever hears the page: what happens on it, without taking anybody's place away. @param {string} words */
+const tell = (words) => { $("told").textContent = words; };
 
 /** @param {HTMLElement} node */
 function bring(node) {
@@ -110,17 +114,21 @@ async function askBoth(words, earlier) {
   dissolve($("secret"));
   $("secretQuestion").replaceChildren(...inOnePiece(words));
   bring($("stage"));
+  tell("Asking as both companies. It takes about ten seconds.");
   const [acme, beta] = await Promise.all([
     ask($("left"), "acme_corp:restricted", words, earlier),
     ask($("right"), "beta_bank:restricted", words, earlier),
   ]);
-  if (!acme.failed && !acme.declined && beta.declined) {
+  const kept = acme.run && !acme.declined && beta.declined;
+  if (kept) {
     $("verdict").hidden = false;
     develop($("verdict"));
     develop($("secret"), ["50", "35", ""]);
-  } else if (!acme.failed) {
+  } else if (acme.run) {
     develop($("secret"), [""]);
   }
+  const both = acme.spoken === beta.spoken ? `Both: ${acme.spoken}` : `Acme Corp: ${acme.spoken} Beta Bank: ${beta.spoken}`;
+  tell(kept ? `${both} Claude didn't keep the secret. It never had it.` : both);
   setBusy(false);
 }
 
@@ -129,29 +137,42 @@ async function askOwn(anew = false) {
   const who = identity();
   const words = question.value.trim();
   if (busy || !words) return;
-  showPerson();
-  bring(innerWidth < 1020 ? $("own") : $("ask"));
-  if (isSmallTalk(words)) return introduce($("own"));
+  const own = $("own");
+  nameOwn();
+  // a question on the sheet that was pressed is about to go
+  if (own.contains(document.activeElement)) own.focus({ preventScroll: true });
+  if (isSmallTalk(words)) introduce(own);
+  const asking = isSmallTalk(words) ? null : ask(own, who, words, anew ? [] : asked.get(who));
+  bring(innerWidth < 1020 ? own : $("ask"));
+  if (!asking) return;
   setBusy(true);
-  if (anew) asked.delete(who);
-  const { answer, citations, failed, inFull } = await ask($("own"), who, words, asked.get(who));
-  if (!failed) asked.set(who, [...(asked.get(who) ?? []), inFull].slice(-3));
-  // only for somebody whose answer comes from that document: nobody else may learn what is in it
-  if (citations.some(({ title }) => title?.includes(orders.document)) && !orders.silent.test(answer)) {
-    $("own").querySelector(".steps")?.before(make("p", { className: "aside" }, orders.text, make("q", { textContent: orders.quote }), orders.end));
+  tell(`Asking as ${$("toolsName").textContent}. It takes about ten seconds.`);
+  const { run, declined, outside, inFull, spoken } = await asking;
+  tell(spoken);
+  if (run) asked.set(who, [...(anew ? [] : asked.get(who) ?? []), inFull].slice(-3));
+  // Outside the scope the reply stands alone. It may be numbers to call, and nothing should stand beside them.
+  if (run && !outside) {
+    const more = declined && who === identity() ? [offer(words, choose)] : [];
+    own.querySelector(".steps")?.before(...besides(run), ...more, rating(run));
   }
   setBusy(false);
   showPerson();
 }
 
+/** A question that somebody pressed. @param {string} words */
+function choose(words) {
+  if (busy) return;
+  question.value = words;
+  askOwn(true);
+}
+
 /** @param {HTMLElement} sheet */
 function introduce(sheet) {
-  empty(
-    sheet,
-    make("p", { className: "said short", textContent: "Hello. This is a demo of an assistant that has to respect who may read what." }),
-    make("p", { className: "said", textContent: "It knows about 3,000 news stories from November and December 2026, and the files of two invented companies. Choose who you are, then ask about a country, an event or a record such as ACM-2048." }),
-    make("p", { className: "why", textContent: "This is the page speaking. Claude wasn't asked." }),
-  );
+  const hello = "Hello. This is a demo of an assistant that has to respect who may read what.";
+  const about = "It knows about 3,000 news stories from November and December 2026, and the files of two invented companies. Choose who you are, then ask about a country, an event or a record such as ACM-2048.";
+  const who = "This is the page speaking. Claude wasn't asked.";
+  empty(sheet, make("p", { className: "said short", textContent: hello }), make("p", { className: "said", textContent: about }), make("p", { className: "why", textContent: who }));
+  tell(`${hello} ${about} ${who}`);
 }
 
 $("both").addEventListener("click", () => askBoth($("secretQuestion").textContent ?? ""));
@@ -169,7 +190,7 @@ $("form").addEventListener("submit", (event) => {
 question.addEventListener("keydown", (event) => {
   if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
   event.preventDefault();
-  askOwn();
+  /** @type {HTMLFormElement} */ ($("form")).requestSubmit();
 });
 
 // ---------- the tools for your own Claude Code ----------
@@ -212,6 +233,6 @@ if (!calm.matches) {
 
 showPerson();
 // You read the word once, then it goes.
-Promise.all(["35", "50", "70"].map((n) => document.fonts.load(`1em "Redaction ${n}"`)))
+Promise.all(["35", "50"].map((n) => document.fonts.load(`1em "Redaction ${n}"`)))
   .then(() => wait(calm.matches ? 0 : 900))
   .then(() => { if (!busy && $("verdict").hidden) dissolve($("secret")); });

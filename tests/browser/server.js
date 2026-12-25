@@ -40,6 +40,7 @@ createServer(async (request, reply) => {
   for await (const piece of request) sent += piece;
   if (path === "/demo/library") return json(200, JSON.parse(await readFile(fileOf("library.json"), "utf8")));
   if (path === "/demo/token") return json(200, { access_token: JSON.parse(sent).identity });
+  if (path === "/demo/helpful") return reply.writeHead(204).end();
   if (path === "/demo/tool-token") return json(200, { access_token: "a-badge-for-the-tools" });
   if (path === "/stream") {
     const name = answerTo(JSON.parse(sent), request.headers.authorization);

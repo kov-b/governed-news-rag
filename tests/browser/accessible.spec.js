@@ -26,7 +26,7 @@ for (const colorScheme of /** @type {const} */ (["light", "dark"])) {
       await expect(page.locator("#count")).not.toBeEmpty();
       expect(await faults(page)).toEqual([]);
       await page.getByRole("button", { name: "Ask as both companies" }).click();
-      await expect(page.getByText("It never had it.")).toBeVisible();
+      await expect(page.locator("#verdict")).toBeVisible();
       for (const name of ["news", "nothing"]) {
         await ask(page, name);
         await expect(page.locator("#own .steps")).toBeVisible();

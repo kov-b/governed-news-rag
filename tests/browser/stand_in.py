@@ -21,12 +21,16 @@ PASSAGE = re.compile(
     re.S,
 )
 RECORD = re.compile(r"\b[A-Z]{3}-\d{4}\b")
+COUNT = "total_events"
 NAME = re.compile(r"(?<=[a-z] )[A-Z][a-z]+")
 MONTHS = "January February March April May June July August September October November December"
 
 
 def quote(title: str, text: str, wanted: str) -> str | None:
-    """The headline of a news event, what a file says about a record, or how a file begins."""
+    """A headline, a count, what a file says about a record, or how a file begins."""
+    if wanted == COUNT:
+        counted = re.search(rf'"{COUNT}":\s*(\d+)', text)
+        return f"There were {counted[1]} events." if counted else None
     if headline := re.search(r'Headline: "(.+?)"\.', text):
         said = headline[1] if headline[1][-1] in ".!?" else f"{headline[1]}."
         return said if wanted in text else None
@@ -40,6 +44,8 @@ def answer(prompt: str, *, as_list: bool) -> dict[str, Any]:
     question = question.partition("\n")[0]
     names = [name for name in NAME.findall(question) if name not in MONTHS]
     wanted = RECORD.findall(question)[:1] or names[:1] or ["Headline"]
+    if "How many" in question:
+        wanted = [COUNT]
     said = [
         {"text": text, "date": day, "source_ids": [source]}
         for source, day, title, passage in PASSAGE.findall(evidence)

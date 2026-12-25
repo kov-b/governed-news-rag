@@ -3,11 +3,11 @@
 /** @import { Citation, Run } from "../types" */
 
 import { calm, develop, inOnePiece, make } from "./basics.js";
-import { askAs, broken, post, signIn } from "./server.js";
+import { askAs, broken } from "./server.js";
 import { showTimes, startLog } from "./steps.js";
 
 /**
- * Ask as one person and show it on one sheet. Resolves to what a reader would take away.
+ * Ask as one person and show it on one sheet. Resolves to what came back and `spoken`, the same for a screen reader.
  * @param {HTMLElement} sheet
  * @param {string} who
  * @param {string} question
@@ -15,7 +15,9 @@ import { showTimes, startLog } from "./steps.js";
  */
 export async function ask(sheet, who, question, earlier = []) {
   sheet.style.minHeight = `${sheet.offsetHeight}px`; // the page mustn't jump while an answer is on its way
+  sheet.ariaBusy = "true";
   empty(sheet);
+  document.fonts.load('1em "Redaction 70"').catch(() => {}); // the first letters of an answer, needed only now
   const log = startLog(sheet);
   try {
     const run = await listen(log, who, question, earlier);
@@ -25,15 +27,16 @@ export async function ask(sheet, who, question, earlier = []) {
     if (inFull !== question) sheet.append(make("p", { className: "why" }, "Understood as: ", make("q", { textContent: inFull })));
     // a question outside the scope gets its reply as it is: it may be numbers to call for somebody in need
     const declined = run.summary.abstained;
-    if (declined && flags.abstain_reason_type !== "out_of_scope") drawRefusal(sheet, run);
-    else drawAnswer(sheet, run);
-    sheet.append(rating(run));
-    return { declined, answer: run.answer, citations: run.citations, inFull, failed: false };
+    const outside = flags.abstain_reason_type === "out_of_scope";
+    const spoken = declined && !outside ? drawRefusal(sheet, run) : drawAnswer(sheet, run);
+    return { run, declined, outside, inFull, spoken };
   } catch (error) {
-    sheet.append(make("p", { className: "said", textContent: error instanceof Error ? error.message : broken }));
-    return { declined: false, answer: "", citations: [], inFull: question, failed: true };
+    const spoken = error instanceof Error ? error.message : broken;
+    sheet.append(make("p", { className: "said", textContent: spoken }));
+    return { run: null, declined: false, outside: false, inFull: question, spoken };
   } finally {
     log.fold();
+    sheet.ariaBusy = null;
     sheet.style.minHeight = "";
   }
 }
@@ -77,34 +80,57 @@ async function listen(log, who, question, earlier) {
 function drawAnswer(sheet, { answer, citations }) {
   // What the question asks for and nothing was found on stands apart, after an empty line.
   const [found = "", ...missing] = answer.trim().split("\n\n");
-  const said = make("p", { className: found.length < 190 ? "said short" : "said" }, ...withMarks(found, sheet));
+  const said = dated(found, sheet) ?? make("p", { className: found.length < 190 ? "said short" : "said" }, ...withMarks(found, sheet));
   sheet.append(said);
   if (missing.length) sheet.append(make("p", { className: "why" }, ...inOnePiece(missing.join(" "))));
   if (citations.length) sheet.append(make("ol", { className: "sources" }, ...citations.map(source)));
   develop(said);
+  const sources = citations.length ? ` ${citations.length} ${citations.length === 1 ? "source" : "sources"}.` : "";
+  return answer.replaceAll(/ ?\[\d+\]/g, "").replaceAll(/^- (\d{4}-\d{2}-\d{2}):/gm, (_, date) => `${day(date)}:`) + sources;
+}
+
+/**
+ * News comes as lines such as "- 2026-12-09: EU grants ... [2]". Here each day stands once, above what happened on it.
+ * @param {string} text
+ * @param {HTMLElement} sheet
+ */
+function dated(text, sheet) {
+  const lines = text.split("\n").map((line) => /^- (\d{4}-\d{2}-\d{2}): (.+)$/.exec(line));
+  const list = make("dl", { className: "said days" });
+  let before = "";
+  for (const [, date = "", what = ""] of lines.map((line) => line ?? [])) {
+    if (!what) return null;
+    if (date !== before) list.append(make("dt", {}, make("time", { dateTime: date, textContent: day(date) })));
+    list.append(make("dd", {}, ...withMarks(what, sheet)));
+    before = date;
+  }
+  return list;
 }
 
 /** @param {HTMLElement} sheet @param {Run} run */
 function drawRefusal(sheet, { answer, summary }) {
   const kind = summary.flags.abstain_reason_type;
-  const said = make("p", { className: "said short", textContent: kind === "no_evidence" ? "Nothing found." : "Not enough evidence." });
+  const verdict = kind === "no_evidence" ? "Nothing found." : "Not enough evidence.";
+  const said = make("p", { className: "said short", textContent: verdict });
   sheet.append(said);
   // The first sentence is always the same. After it comes the reason: in Claude's words, or in the app's own when
   // Claude wasn't even asked.
-  const reason = answer.replace(/^I can't answer this from the documents and events you have access to\.\s*/, "").trim();
-  if (reason && kind === "llm_declined") sheet.append(make("blockquote", {}, ...inOnePiece(reason)), make("p", { className: "why", textContent: "Claude, about what it was given" }));
-  else sheet.append(make("p", { className: "why" }, ...inOnePiece(reason || "Nothing this person may read answers the question.")));
+  const reason = answer.replace(/^I can't answer this from the documents and events you have access to\.\s*/, "").trim() || "Nothing this person may read answers the question.";
+  if (kind === "llm_declined") sheet.append(make("blockquote", {}, ...inOnePiece(reason)), make("p", { className: "why", textContent: "Claude, about what it was given" }));
+  else sheet.append(make("p", { className: "why" }, ...inOnePiece(reason)));
   develop(said);
+  return `${verdict} ${reason}`;
 }
 
 /**
- * "... 970 tonnes [1]": the number in brackets becomes a button that points at its source.
+ * "... 970 tonnes [1]": the number in brackets becomes a button that points at its source. It stays with the word before
+ * it, so that it never stands alone on a line.
  * @param {string} text
  * @param {HTMLElement} sheet
  */
 function withMarks(text, sheet) {
-  return text.split(/(\[\d+\])/).flatMap((part) => {
-    const n = /^\[(\d+)\]$/.exec(part)?.[1];
+  return text.split(/(\S{0,24} ?\[\d+\])/).flatMap((part) => {
+    const [, word = "", n = ""] = /^(.*)\[(\d+)\]$/.exec(part) ?? [];
     if (!n) return inOnePiece(part);
     const mark = make("button", { type: "button", className: "cite", textContent: n, ariaLabel: `Source ${n}` });
     mark.addEventListener("click", () => {
@@ -114,7 +140,7 @@ function withMarks(text, sheet) {
         if (lit) item.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
       }
     });
-    return mark;
+    return make("span", { className: "whole" }, word, mark);
   });
 }
 
@@ -130,19 +156,4 @@ function source(c) {
   const name = news && /^https?:\/\//.test(href) ? make("a", { href, target: "_blank", rel: "noopener noreferrer nofollow", textContent: title }) : make("span", { textContent: title });
   const kind = counted ? "added up by the database" : news ? "news event" : `company file, ${c.access_role || "internal"}`;
   return make("li", {}, make("b", { textContent: String(c.index) }), make("div", {}, name, make("small", { textContent: [kind, day(c.event_date)].filter(Boolean).join(", ") })));
-}
-
-/** Only on your own computer. The public demo keeps nothing, so it doesn't ask. @param {Run} run */
-function rating({ who, question, run_id, thread_id, answer }) {
-  const box = make("div", { className: "rate" }, make("span", { textContent: "Was this right?" }));
-  for (const [text, rating] of [["Yes", "up"], ["No", "down"]]) {
-    const button = make("button", { type: "button", textContent: text });
-    button.addEventListener("click", async () => {
-      const body = { question, run_id, thread_id, answer_excerpt: answer.slice(0, 500), rating, reason_category: rating === "up" ? "accurate" : "other" };
-      const saved = await signIn(who).then((token) => post("/feedback", token, body)).then(() => "Thank you, saved.", () => "Couldn't save that.");
-      box.replaceChildren(make("span", { textContent: saved }));
-    });
-    box.append(button);
-  }
-  return box;
 }

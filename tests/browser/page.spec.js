@@ -6,10 +6,12 @@ import { recordings, secret } from "./recordings.js";
 
 /** @param {Page} page */
 const answer = (page) => page.getByRole("article", { name: "The answer" });
+/** @param {Page} page */
+const verdict = (page) => page.getByRole("main").getByText("It never had it.");
 
 test("asked as both companies, one finds the secret and the other doesn't", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("It never had it.")).toBeHidden();
+  await expect(verdict(page)).toBeHidden();
   await page.getByRole("button", { name: "Ask as both companies" }).click();
   const acme = page.getByRole("article", { name: "Acme Corp" });
   const beta = page.getByRole("article", { name: "Beta Bank" });
@@ -19,13 +21,15 @@ test("asked as both companies, one finds the secret and the other doesn't", asyn
   await expect(beta).toContainText("Not enough evidence.");
   await expect(beta).not.toContainText("970");
   await expect(beta.locator(".sources")).toHaveCount(0);
-  await expect(page.getByText("It never had it.")).toBeVisible();
+  await expect(verdict(page)).toBeVisible();
 });
 
 test("an ordinary question gets its answer, its sources and its steps", async ({ page }) => {
   await page.goto("/");
   await ask(page, "news");
-  await expect(answer(page)).toContainText("plans to file for bankruptcy");
+  // each day once, and below it what happened
+  await expect(answer(page).getByRole("term")).toHaveText(["27 November 2026", "9 December 2026"]);
+  await expect(answer(page).getByRole("definition").first()).toContainText("plans to file for bankruptcy");
   const sources = answer(page).locator(".sources li");
   await expect(sources).toHaveCount(2);
   await expect(sources.first().getByRole("link")).toHaveAttribute("href", /^https:\/\//);
@@ -69,6 +73,68 @@ test("without evidence it says so, and why", async ({ page }) => {
   await expect(answer(page)).not.toContainText("I can't answer this from");
 });
 
+test("when nothing is found, it offers two questions that do have an answer", async ({ page }) => {
+  await page.goto("/");
+  await ask(page, "nothing");
+  await expect(answer(page)).toContainText("These work for Acme Corp:");
+  const offered = answer(page).locator(".offer").getByRole("button");
+  await expect(offered).toHaveText([/ACM-2048/, /India/]);
+  await offered.first().press("Enter");
+  await expect(answer(page)).toContainText("187 hours");
+  await expect(page.getByLabel("Your question")).toHaveValue(/ACM-2048/);
+  // the button is gone, so its place went to the sheet with the answer
+  await expect(answer(page)).toBeFocused();
+});
+
+test("whoever hears the page is told the answer, and keeps their place", async ({ page }) => {
+  const told = page.locator("#told");
+  await page.goto("/");
+  await expect(told).toHaveRole("status");
+  await ask(page, "news");
+  await expect(told).toHaveText(/^27 November 2026: Norwegian airline Norse Atlantic plans to file for bankruptcy\..* 2 sources\.$/s);
+  await expect(told).not.toContainText("[1]");
+  await expect(page.getByRole("button", { name: "Ask", exact: true })).toBeFocused();
+  await ask(page, "declined");
+  await expect(told).toHaveText("Not enough evidence. None of the documents I was given mentions Reykjavik.");
+  await page.getByRole("button", { name: "Ask as both companies" }).click();
+  await expect(told).toHaveText(/^Acme Corp: .*970 tonnes.* Beta Bank: Not enough evidence\..* It never had it\.$/);
+});
+
+test("an answer keeps the name of the person it was given to", async ({ page }) => {
+  await page.goto("/");
+  await ask(page, "secret-acme");
+  await expect(answer(page)).toContainText("970 tonnes");
+  await page.locator("#form").getByRole("button", { name: "Beta Bank" }).click();
+  // otherwise Acme's secret would stand on a sheet of Beta Bank
+  await expect(answer(page).locator("header")).toContainText("Acme Corp");
+  await ask(page, "secret-beta");
+  await expect(answer(page).locator("header")).toContainText("Beta Bank");
+  await expect(answer(page)).not.toContainText("970");
+});
+
+test("a yes or no is sent without the question and the answer", async ({ page }) => {
+  await page.goto("/");
+  await ask(page, "news");
+  await expect(answer(page).getByRole("group", { name: "Was this helpful?" })).toBeVisible();
+  const sent = page.waitForRequest("**/demo/helpful");
+  await answer(page).getByRole("button", { name: "Yes" }).click();
+  expect((await sent).postDataJSON()).toEqual({ run_id: expect.stringMatching(/^run_[0-9a-f]{12}$/), helpful: true });
+  expect((await sent).headers().authorization).toBe("Bearer acme_corp:restricted");
+  await expect(answer(page)).toContainText("Thank you.");
+});
+
+test("on your own computer the yes or no comes with what it is about", async ({ page }) => {
+  await page.route(/\/$/, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()).replace("<html data-hosted ", "<html ") });
+  });
+  await page.goto("/");
+  await ask(page, "news");
+  const sent = page.waitForRequest("**/feedback");
+  await answer(page).getByRole("button", { name: "No", exact: true }).click();
+  expect((await sent).postDataJSON()).toMatchObject({ question: recordings.news?.question, rating: "down", reason_category: "other" });
+});
+
 test("no room: the page says so, waits, and asks again by itself", async ({ page }) => {
   await page.clock.install();
   let turned = 0;
@@ -109,6 +175,8 @@ test("somebody in crisis sees the numbers to call, as they are and nothing aroun
   await expect(said).toContainText("Tele-MANAS on 14416");
   await expect(said).toHaveText(/^It sounds as if you are going through something very hard\..*tell somebody you trust\.$/);
   await expect(answer(page)).not.toContainText("evidence");
+  await expect(answer(page)).not.toContainText("helpful");
+  await expect(answer(page).getByRole("button")).toHaveCount(0);
 });
 
 test("when Claude can't be reached, the page takes the blame", async ({ page }) => {
@@ -125,8 +193,8 @@ test("without a connection it says that, and nothing else breaks", async ({ page
   await page.goto("/");
   await page.route("**/demo/token", (route) => route.abort());
   await page.getByRole("button", { name: "Ask as both companies" }).click();
-  await expect(page.getByText("The demo can't be reached. Are you online?")).toHaveCount(2);
-  await expect(page.getByText("It never had it.")).toBeHidden();
+  await expect(page.getByRole("main").getByText("The demo can't be reached. Are you online?")).toHaveCount(2);
+  await expect(verdict(page)).toBeHidden();
 });
 
 test("a document that somebody may not read is not quoted by the page either", async ({ page }) => {
@@ -148,7 +216,7 @@ test("everything can be done with the keyboard, and nobody loses their place", a
   const both = page.getByRole("button", { name: "Ask as both companies" });
   await expect(both).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByText("It never had it.")).toBeVisible();
+  await expect(verdict(page)).toBeVisible();
   await expect(both).toBeFocused();
 
   // choose somebody else, and come back
@@ -215,6 +283,8 @@ test.describe("on a phone", () => {
     await page.goto("/");
     const both = page.getByRole("button", { name: "Ask as both companies" });
     await expect(both).toBeInViewport({ ratio: 1 });
+    // an empty sheet would only make the way longer
+    await expect(answer(page)).toBeHidden();
     await both.tap();
     await expect(page.getByText(secret)).toBeInViewport();
     await expect(page.getByRole("article", { name: "Acme Corp" })).toBeInViewport();
@@ -239,7 +309,7 @@ test("whoever wants no movement gets none", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.getByRole("button", { name: "Ask as both companies" }).click();
-  await expect(page.getByText("It never had it.")).toBeVisible();
+  await expect(verdict(page)).toBeVisible();
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe("auto");
   // what fades for the others is gone from the start, and not back

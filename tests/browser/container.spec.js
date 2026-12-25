@@ -14,7 +14,7 @@ test("Acme finds its secret on the page, and Beta doesn't", async ({ page }) => 
   await expect(page.getByRole("article", { name: "Acme Corp" })).toContainText("970 tonnes");
   await expect(beta).toContainText("None of the documents I was given mentions ACM-2066.");
   await expect(beta).not.toContainText("970");
-  await expect(page.getByText("It never had it.")).toBeVisible();
+  await expect(page.locator("#verdict")).toBeVisible();
 });
 
 test("news comes with its sources, and a follow-up is understood", async ({ page }) => {
@@ -24,6 +24,27 @@ test("news comes with its sources, and a follow-up is understood", async ({ page
   await ask(page, "follow-up");
   await expect(page.locator("#own")).toContainText("Understood as: What happened in Iceland this week?");
 });
+
+for (const company of ["Acme Corp", "Beta Bank", "No company"]) {
+  test(`${company}: the questions that the page offers do have an answer, whatever the person may read`, async ({ page }) => {
+    await page.goto("/");
+    const form = page.locator("#form");
+    await form.getByRole("button", { name: company }).click();
+    const questions = await page.evaluate(async (path) => {
+      const { answerable, person } = await import(path);
+      return /** @type {string[]} */ (answerable[person.company]);
+    }, "/static/people.js");
+    expect(questions).toHaveLength(3);
+    for (const role of company === "No company" ? [null] : ["Public files", "Analyst files too", "Everything"]) {
+      if (role) await form.getByRole("button", { name: role }).click();
+      for (const question of questions) {
+        await page.getByLabel("Your question").fill(question);
+        await page.getByRole("button", { name: "Ask", exact: true }).click();
+        await expect(page.locator("#told"), `${role}: ${question}`).toHaveText(/ \d sources?\.$/);
+      }
+    }
+  });
+}
 
 test("somebody in crisis gets numbers to call", async ({ page }) => {
   await page.goto("/");

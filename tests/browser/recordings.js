@@ -16,6 +16,7 @@ export const recordings = {
   "secret-acme": { who: "acme_corp:restricted", question: secret },
   "secret-beta": { who: "beta_bank:restricted", question: secret },
   "news": { who: "acme_corp:restricted", question: norway },
+  "rule": { who: "acme_corp:restricted", question: "What reserve limit does record ACM-2048 set for Antwerp Chemical Berth?" },
   "follow-up": { who: "acme_corp:restricted", question: "And in Iceland?", earlier: [norway] },
   "nothing": { who: "acme_corp:restricted", question: "What happened in Chile this week?" },
   "declined": { who: "acme_corp:restricted", question: "What outage was logged for the Reykjavik geothermal ammonia export quota on 7 December 2026?" },
