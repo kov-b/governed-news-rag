@@ -28,10 +28,10 @@ export async function ask(sheet, who, question, earlier = []) {
     if (declined && flags.abstain_reason_type !== "out_of_scope") drawRefusal(sheet, run);
     else drawAnswer(sheet, run);
     sheet.append(rating(run));
-    return { declined, answer: run.answer, inFull, failed: false };
+    return { declined, answer: run.answer, citations: run.citations, inFull, failed: false };
   } catch (error) {
     sheet.append(make("p", { className: "said", textContent: error instanceof Error ? error.message : broken }));
-    return { declined: false, answer: "", inFull: question, failed: true };
+    return { declined: false, answer: "", citations: [], inFull: question, failed: true };
   } finally {
     log.fold();
     sheet.style.minHeight = "";

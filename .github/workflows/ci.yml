@@ -69,6 +69,10 @@ jobs:
       - run: npm ci
       - name: Types and style
         run: npm run check
+      - run: npx playwright install --with-deps --only-shell chromium
+      # Recorded answers, so it needs no container. Whether the recordings are still true is a unit test.
+      - name: In a real browser
+        run: npm test
 
   # The container that goes online, with the memory it has there. Without Claude, so without a key.
   demo:
@@ -87,9 +91,25 @@ jobs:
       # It has no key here, so Claude refuses it. That is the proof that Claude was reached.
       - name: It can reach Claude
         run: docker exec --interactive demo python - < deploy/reach.py
-      - name: What it said
+
+      # The same container in a real browser. Claude is a stand-in that quotes what the search has found.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci && npx playwright install --with-deps --only-shell chromium
+      - name: Start it with a stand-in for Claude
+        run: |
+          docker run --detach --name answers --publish 8081:8080 --volume "$PWD/tests/browser:/stand-in:ro" \
+            --env ANTHROPIC_API_KEY=none --env ANTHROPIC_BASE_URL=http://127.0.0.1:18097 \
+            --env API_IP_RATE_LIMIT_PER_MIN=600 demo
+          for _ in $(seq 60); do curl --silent --fail localhost:8081/health && break; sleep 1; done
+          docker exec --detach answers python /stand-in/stand_in.py
+      - name: The page finds the secret for Acme, and not for Beta
+        run: SITE=http://localhost:8081 npm test
+      - name: What they said
         if: ${{ failure() }}
-        run: docker logs demo
+        run: docker logs demo; docker logs answers
 
   scans:
     runs-on: ubuntu-latest

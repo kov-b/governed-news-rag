@@ -57,17 +57,17 @@ nav a:hover { text-decoration: underline; }
 
 /* ---------- buttons ---------- */
 button { font: inherit; color: inherit; cursor: pointer; }
-button:disabled { cursor: progress; }
+[aria-disabled="true"] { cursor: progress; }
 .ink-button {
   position: relative; border: 0; border-radius: 3px; background: var(--toner); color: var(--paper);
   padding: 0.95rem 1.5rem; font-weight: 620; font-size: 1.06rem; transition: translate 0.16s, box-shadow 0.16s;
 }
 /* the two inks slip apart, because the question goes two ways */
-.ink-button:hover:not(:disabled), .ink-button:focus-visible { box-shadow: -5px 5px 0 var(--acme), 5px -5px 0 var(--beta); }
-.ink-button:active:not(:disabled) { box-shadow: -2px 2px 0 var(--acme), 2px -2px 0 var(--beta); }
-.ink-button:disabled { opacity: 0.55; }
+.ink-button:hover:not([aria-disabled="true"]), .ink-button:focus-visible { box-shadow: -5px 5px 0 var(--acme), 5px -5px 0 var(--beta); }
+.ink-button:active:not([aria-disabled="true"]) { box-shadow: -2px 2px 0 var(--acme), 2px -2px 0 var(--beta); }
+.ink-button[aria-disabled="true"] { opacity: 0.55; }
 .quiet { border: 1px solid var(--line); border-radius: 3px; background: none; padding: 0.9rem 1.2rem; font-weight: 560; }
-.quiet:hover:not(:disabled) { border-color: var(--toner); }
+.quiet:hover:not([aria-disabled="true"]) { border-color: var(--toner); }
 .textual { border: 0; padding: 0; background: none; text-decoration: underline; text-underline-offset: 0.18em; }
 .textual:hover { text-decoration-thickness: 2px; }
 .go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem 1.3rem; }
@@ -157,12 +157,15 @@ blockquote { margin: 0; padding-left: 0.95rem; border-left: 2px solid var(--ink)
 .keys button:disabled { color: var(--soft); border-color: var(--line); cursor: default; }
 .library { display: grid; gap: 1.4rem; grid-template-columns: 1fr 1fr; align-items: end; }
 .library .news { grid-column: 1 / -1; order: -1; }
-.library canvas { display: block; width: 100%; }
+/* the shape of the dots in dots.js, so that there is room for them before they are counted */
+.library canvas { display: block; width: 100%; aspect-ratio: 9 / 11; }
+.library .news canvas { aspect-ratio: 60 / 50; }
+.library .beta canvas { aspect-ratio: 9 / 10; }
 .library figcaption { display: grid; gap: 0.05rem; margin-top: 0.8rem; padding-top: 0.55rem; border-top: 1px solid var(--line); font-size: 0.95rem; line-height: 1.4; }
-.library figcaption span { color: var(--soft); }
+.library figcaption span { color: var(--soft); min-height: 1.4em; }
 .library .acme strong { color: var(--acme); }
 .library .beta strong { color: var(--beta); }
-.count { font-family: var(--display); font-size: clamp(1.35rem, 1rem + 1.5vw, 2.1rem); line-height: 1.22; max-width: 46rem; min-height: 2.4em; }
+.count { font-family: var(--display); font-size: clamp(1.35rem, 1rem + 1.5vw, 2.1rem); line-height: 1.22; max-width: 46rem; min-height: 3.66em; }
 
 /* ---------- ask ---------- */
 .ask { display: grid; gap: 2.2rem; }
@@ -172,7 +175,7 @@ blockquote { margin: 0; padding-left: 0.95rem; border-left: 2px solid var(--ink)
 textarea { width: 100%; font: inherit; font-size: 1.12rem; line-height: 1.45; color: inherit; background: var(--sheet); border: 1px solid var(--toner); border-radius: 3px; padding: 0.85rem 1rem; resize: vertical; }
 .ideas > div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .ideas button { border: 1px solid var(--line); background: var(--sheet); border-radius: 3px; padding: 0.5rem 0.8rem; font-size: 0.93rem; text-align: left; }
-.ideas button:hover:not(:disabled) { border-color: var(--toner); }
+.ideas button:hover:not([aria-disabled="true"]) { border-color: var(--toner); }
 .desk .chooser .keys button { background: var(--sheet); }
 .desk .chooser .keys button[aria-pressed="true"] { background: var(--ink, var(--toner)); }
 .desk .chooser .keys button:disabled { background: none; }
@@ -255,6 +258,9 @@ footer { border-top: 1px solid var(--line); padding-block: 1.8rem 3rem; display:
   .boxes li:nth-child(even) { border-left: 1px solid var(--toner); }
   .library { grid-template-columns: minmax(0, 1.15fr) minmax(0, 4.2fr) minmax(0, 1.15fr); gap: clamp(1.4rem, 3.4vw, 3.4rem); }
   .library .news { grid-column: auto; order: 0; }
+  .library .acme canvas { aspect-ratio: 8 / 12; }
+  .library .news canvas { aspect-ratio: 90 / 34; }
+  .library .beta canvas { aspect-ratio: 8 / 11; }
   .facts { grid-template-columns: 1fr 1fr 1.5fr; align-items: end; }
 }
 @media (min-width: 1020px) {
@@ -274,6 +280,7 @@ footer { border-top: 1px solid var(--line); padding-block: 1.8rem 3rem; display:
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  .paper.gone i::after { content: none; }
 }
 @media (forced-colors: active) {
   .ink-button, .cite { border: 1px solid; }

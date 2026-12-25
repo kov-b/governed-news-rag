@@ -17,7 +17,7 @@ from typing import Any
 
 PORT = 18097
 PASSAGE = re.compile(
-    r'<untrusted_document id="([^"]+)"[^>]*? date="([^"]*)"[^>]*>\n(.*?)\n</untrusted_document>',
+    r'<untrusted_document id="([^"]+)"[^>]*? date="([^"]*)"([^>]*)>\n(.*?)\n</untrusted_document>',
     re.S,
 )
 RECORD = re.compile(r"\b[A-Z]{3}-\d{4}\b")
@@ -25,15 +25,14 @@ NAME = re.compile(r"(?<=[a-z] )[A-Z][a-z]+")
 MONTHS = "January February March April May June July August September October November December"
 
 
-def quote(text: str, wanted: str) -> str | None:
-    """The headline of a news event, or the sentence of a file that sets something down."""
-    if wanted not in text:
-        return None
-    headline = re.search(r'Headline: "(.+?)"\.', text)
-    sentence = re.search(rf"[^.\n]*\brecord {wanted}\b[^.\n]*\.", text)
-    if headline:
-        return f"{headline[1]}."
-    return sentence[0].strip() if sentence else None
+def quote(title: str, text: str, wanted: str) -> str | None:
+    """The headline of a news event, what a file says about a record, or how a file begins."""
+    if headline := re.search(r'Headline: "(.+?)"\.', text):
+        said = headline[1] if headline[1][-1] in ".!?" else f"{headline[1]}."
+        return said if wanted in text else None
+    about = rf"^[^.\n]*\brecord {wanted}\b[^.\n]*\."
+    sentence = re.search(about if RECORD.match(wanted) else r"^[A-Z][^.\n]{40,}\.", text, re.M)
+    return sentence[0] if sentence and wanted in f"{title} {text}" else None
 
 
 def answer(prompt: str, *, as_list: bool) -> dict[str, Any]:
@@ -43,8 +42,8 @@ def answer(prompt: str, *, as_list: bool) -> dict[str, Any]:
     wanted = RECORD.findall(question)[:1] or names[:1] or ["Headline"]
     said = [
         {"text": text, "date": day, "source_ids": [source]}
-        for source, day, passage in PASSAGE.findall(evidence)
-        if (text := quote(passage, wanted[0]))
+        for source, day, title, passage in PASSAGE.findall(evidence)
+        if (text := quote(title, passage, wanted[0]))
     ]
     if not said:
         reason = f"None of the documents I was given mentions {wanted[0]}."
@@ -63,8 +62,9 @@ def fill_in(fields: dict[str, Any], prompt: str, instructions: str) -> dict[str,
     if "task" in fields:  # code reads places, days and record numbers itself
         return {"task": "timeline" if "What happened" in prompt else "lookup"}
     asked = re.findall(r"<(?:earlier|last)_question>(.*?)</", prompt) or ["news"]
-    if len(asked) > 1 and "day before" in asked[-1]:
-        asked.append(asked[-2].replace("yesterday", "on 11 December 2026"))
+    follow_up = re.fullmatch(r"And in (\w+)\?", asked[-1])
+    if follow_up and len(asked) > 1:
+        asked.append(NAME.sub(follow_up[1], asked[-2], count=1))
     return {"question": asked[-1], "query": asked[-1]}
 
 

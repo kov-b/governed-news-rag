@@ -55,23 +55,40 @@ function showPerson() {
   $("toolsName").textContent = hasCompany() ? `${companies[company]}, ${mayRead[role]}` : "somebody without a company";
   $("commandText").textContent = "claude mcp add --transport http news …";
   $("copy").hidden = true;
-  $("ideas").replaceChildren(
-    ...ideas[company].map(([text, words]) => {
-      const button = make("button", { type: "button", textContent: text, disabled: busy });
-      button.addEventListener("click", () => { question.value = words; askOwn(true); });
-      return button;
-    }),
-  );
+  showIdeas();
   $("context").hidden = !asked.has(identity());
   if (!question.value && !asked.size) question.value = ideas[company][0]?.[1] ?? "";
   drawLibrary();
 }
 
+/** The ready questions. Drawn anew only for another company: whoever has just pressed one stays where they are. */
+function showIdeas() {
+  const { company } = person;
+  if ($("ideas").dataset.company === company) return;
+  $("ideas").dataset.company = company;
+  $("ideas").replaceChildren(
+    ...ideas[company].map(([text, words]) => {
+      const button = make("button", { type: "button", textContent: text });
+      button.addEventListener("click", () => {
+        if (busy) return;
+        question.value = words;
+        askOwn(true);
+      });
+      return button;
+    }),
+  );
+  setBusy(busy);
+}
+
 // ---------- asking ----------
-/** @param {boolean} on */
+/**
+ * One question at a time. The buttons only say that they can't be used now: switched off (`disabled`), the one that was
+ * just pressed would lose the keyboard's place.
+ * @param {boolean} on
+ */
 function setBusy(on) {
   busy = on;
-  for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll("#both, #askButton, #askBoth, #ideas button"))) button.disabled = on;
+  for (const button of document.querySelectorAll("#both, #askButton, #askBoth, #ideas button")) button.ariaDisabled = on ? "true" : null;
 }
 
 /** @param {HTMLElement} node */
@@ -117,9 +134,10 @@ async function askOwn(anew = false) {
   if (isSmallTalk(words)) return introduce($("own"));
   setBusy(true);
   if (anew) asked.delete(who);
-  const { answer, failed, inFull } = await ask($("own"), who, words, asked.get(who));
+  const { answer, citations, failed, inFull } = await ask($("own"), who, words, asked.get(who));
   if (!failed) asked.set(who, [...(asked.get(who) ?? []), inFull].slice(-3));
-  if (words.includes(orders.document) && answer && !orders.silent.test(answer)) {
+  // only for somebody whose answer comes from that document: nobody else may learn what is in it
+  if (citations.some(({ title }) => title?.includes(orders.document)) && !orders.silent.test(answer)) {
     $("own").querySelector(".steps")?.before(make("p", { className: "aside" }, orders.text, make("q", { textContent: orders.quote }), orders.end));
   }
   setBusy(false);

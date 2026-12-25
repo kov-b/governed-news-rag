@@ -51,14 +51,14 @@ function paint(id, ink, target) {
   const pen = canvas.getContext("2d");
   const width = canvas.clientWidth;
   if (!width || !pen) return;
-  // as many columns as fit, and the same height for all three on a wide screen
+  // on a wide screen all three are about as high. style.css keeps room for them, so that nothing jumps
   const wide = innerWidth >= 720;
-  const columns = id === "newsDots" ? Math.max(40, Math.round(width / (wide ? 8.1 : 6.2))) : wide ? 8 : 9;
+  const columns = id === "newsDots" ? (wide ? 90 : 60) : wide ? 8 : 9;
   const cell = width / columns;
   const rows = Math.ceil(target.length / columns);
-  const height = Math.ceil(rows * cell);
+  const height = rows * cell;
   const scale = Math.min(devicePixelRatio || 1, 2);
-  canvas.style.height = `${height}px`;
+  canvas.style.aspectRatio = `${columns} / ${rows}`;
   canvas.width = Math.round(width * scale);
   canvas.height = Math.round(height * scale);
 
