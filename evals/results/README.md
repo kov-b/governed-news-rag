@@ -11,6 +11,7 @@ One file per run, never edited afterwards. `records/` has every question, answer
 - `two_facts__...` runs ask 120 questions that were made after the final test.
 - `compare__...` puts two runs, or two setups of one run, side by side, question by question.
 - `replay__...` runs put saved answers through newer code, to show what it changes. No model is asked.
+- `rounds__...` puts three rounds of the practice questions together. Two of them were never saved, so it holds what their logs say.
 - `natural__...` runs ask in people's own words and look only at what search finds. The documents use those from 22:22 on: they rank twelve passages, as the
   agent does, and `told_what_it_is_about` searches as the app does once Claude has told files from news. The earlier ones lack that, and the first four ranked
   all twenty. `natural__dev__2026-12-25T17-56-35Z` is a change that was tried and dropped.

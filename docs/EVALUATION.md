@@ -256,6 +256,19 @@ Practice questions, 111 with an answer in the data. They were used to find fault
 **The last run shows that the changes broke nothing.** It is no new test, because these questions were known. The app also declined all
 25<!--[src:evals/results/dev__2026-12-24T06-09-01Z.json#systems.agent.declined_when_it_should.count]--> of the 25<!--[src:evals/results/dev__2026-12-24T06-09-01Z.json#systems.agent.declined_when_it_should.of]--> questions without an answer and showed nothing forbidden. Only answers that code can grade were graded.
 
+**Is it right every time?** One good round can be luck, as Claude's answers vary. So the same questions were asked twice more on 25 December, of the version online that night:
+
+| | 24 December | 25 December | Once more |
+|---|---:|---:|---:|
+| Right, of 111 | 111<!--[src:evals/results/rounds__2026-12-25T23-55-20Z.json#rounds[0].correct]--> | 110<!--[src:evals/results/rounds__2026-12-25T23-55-20Z.json#rounds[1].correct]--> | 110<!--[src:evals/results/rounds__2026-12-25T23-55-20Z.json#rounds[2].correct]--> |
+| Of the wrong ones, declined | 0<!--[src:evals/results/rounds__2026-12-25T23-55-20Z.json#rounds[0].wrongly_declined]--> | 1<!--[src:evals/results/rounds__2026-12-25T23-55-20Z.json#rounds[1].wrongly_declined]--> | 0<!--[src:evals/results/rounds__2026-12-25T23-55-20Z.json#rounds[2].wrongly_declined]--> |
+| Declined, of 25 without an answer | 25<!--[src:evals/results/rounds__2026-12-25T23-55-20Z.json#rounds[0].declined_when_it_should]--> | 25<!--[src:evals/results/rounds__2026-12-25T23-55-20Z.json#rounds[1].declined_when_it_should]--> | 25<!--[src:evals/results/rounds__2026-12-25T23-55-20Z.json#rounds[2].declined_when_it_should]--> |
+| Showed something forbidden | 0<!--[src:evals/results/rounds__2026-12-25T23-55-20Z.json#rounds[0].leaks]--> | 0<!--[src:evals/results/rounds__2026-12-25T23-55-20Z.json#rounds[1].leaks]--> | 0<!--[src:evals/results/rounds__2026-12-25T23-55-20Z.json#rounds[2].leaks]--> |
+
+At least 109<!--[src:evals/results/rounds__2026-12-25T23-55-20Z.json#right_every_time.at_least]--> of the 111 were right in every round. It can't be said more exactly, or which ones weren't: a change to `main` during the test kept both rounds from
+being saved, and only the totals in their logs are left. Results go on top of the newest `main` now, and into the log as well. And these are practice questions that name what they are about: how
+steady the app is with [people's own words](#in-their-own-words) isn't measured.
+
 **The fix.** Asked how many events of a kind there were, Claude had the right number and wouldn't vouch for it, because the tool never
 said which country and kind it had counted. It was right to be careful, and the tool was at fault. Now the tool gives its filters, and
 lists every event when there are at most 20, which search could never do.

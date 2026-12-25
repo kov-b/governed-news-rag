@@ -137,7 +137,21 @@ jobs:
             echo "No results were written."
             exit 0
           fi
+          # Money was spent on them. So they are in the log as well, should the rest fail.
+          echo "::group::The results, packed: base64 -d | tar xz"
+          git diff --cached --name-only -z | tar cz --null -T - | base64
+          echo "::endgroup::"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "eval: ${SPLIT} on Claude"
-          git push origin "HEAD:refs/heads/${BRANCH}"
+          # On top of main as it is now. GitHub refuses a branch whose workflows are older than main's,
+          # and main may have moved while Claude was being asked. Two runs were lost that way.
+          results=$(git rev-parse HEAD)
+          for _ in 1 2 3; do
+            git fetch --depth=1 origin main
+            git checkout --force --detach FETCH_HEAD
+            git cherry-pick "$results"
+            if git push origin "HEAD:refs/heads/${BRANCH}"; then exit 0; fi
+            sleep 10
+          done
+          exit 1
