@@ -56,6 +56,20 @@ jobs:
       - name: Nobody can find a document they may not see
         run: uv run python -m evals.access
 
+  # The page has no build step and no libraries. These only check it.
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Types and style
+        run: npm run check
+
   # The container that goes online, with the memory it has there. Without Claude, so without a key.
   demo:
     runs-on: ubuntu-latest
