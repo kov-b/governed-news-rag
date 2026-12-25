@@ -62,7 +62,8 @@ back on main** (`git revert`). The next change goes online by itself, and would 
 gcloud logging read 'resource.labels.service_name="governed-news-rag" severity>=WARNING' --freshness=1h --limit=50
 ```
 
-It has no questions, answers or addresses in it, so it can't tell you what somebody asked. Lines with the same `trace_id` belong to the same question.
+The app writes no questions and no answers there, so it can't tell you what somebody asked. Google's own line for each request has the
+visitor's address in it: don't pass it on. Lines with the same `trace_id` belong to the same question.
 
 ## Try an alert
 

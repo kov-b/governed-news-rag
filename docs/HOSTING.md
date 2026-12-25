@@ -61,7 +61,7 @@ On your own computer: `docker build -f deploy/Dockerfile -t demo .` and `docker 
 | **The way back** | `bash deploy/rollback.sh`, about a minute. Every version says which one it replaced. |
 | **No key at GitHub** | GitHub vouches for the workflow, and Google lets it in for this one task. It has to be this repository, its main branch and [this one workflow](../.github/workflows/deploy.yml). [`release.tf`](../infra/release.tf) |
 | **Somebody is told** | An e-mail when the site is down, when questions end with an error, when answers are slow, when Claude doesn't answer, when the day's limit is reached, and when Google costs too much. [What each one means](RUNBOOK.md) |
-| **A page with charts** | Questions, errors, seconds, limits, and whether visitors said that an answer helped. The log it is made from has no question, answer or address in it. |
+| **A page with charts** | Questions, errors, seconds, limits, and whether visitors said that an answer helped. The app writes no question, answer or address into the log. Google notes the address of every request there by itself, and keeps it for 30 days. |
 
 What surrounds the service is written down in [`infra/`](../infra/main.tf), for Terraform: a program that compares a description with what is
 there, and changes what differs. The service itself belongs to `deploy/cloud-run.sh`, so that a release never waits for Terraform.
