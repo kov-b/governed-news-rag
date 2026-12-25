@@ -3,6 +3,9 @@
 For whoever looks after [the public demo](HOSTING.md). It says what each e-mail means and what to do first.
 The commands are for [Cloud Shell](https://shell.cloud.google.com), in the folder of this repository, after a `git pull`.
 
+**Google's e-mails begin once somebody has run `deploy/setup.sh`.** [How it is run](HOSTING.md) says whether that has happened. Until then only
+GitHub writes: once a day it asks the demo a question whose answer is known.
+
 **Who is told.** Google writes to the address that was given to `deploy/setup.sh`. Run it again to change it. About the cost Google also
 writes to whoever administers the billing account. GitHub writes to the person whose change started a release that failed.
 

@@ -57,7 +57,12 @@ def build_canonical_config(settings: Settings) -> dict[str, Any]:
         "reranker_model": settings.reranker_model,
         "llm_provider": settings.llm_provider,
         "llm_model": settings.llm_model or "",
-        "llm_temperature": float(settings.llm_temperature),
+        # Claude takes no temperature, so none is sent and none is shown (llm/claude.py).
+        **(
+            {}
+            if settings.llm_provider == "anthropic"
+            else {"llm_temperature": float(settings.llm_temperature)}
+        ),
         "abstain_rerank_threshold": (
             float(settings.abstain_rerank_threshold)
             if settings.abstain_rerank_threshold is not None

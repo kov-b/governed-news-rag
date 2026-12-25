@@ -145,7 +145,11 @@ async def send(writer_pool: Any, call: Call, reply: Reply) -> Response:
 
 class AuthFailures:
     """Notes down who failed to sign in, a few times a minute for each source at most: a stranger
-    must not be able to fill the database."""
+    must not be able to fill the database, nor the memory with sources that never come back."""
+
+    #: As many sources are remembered at once. More than that in a minute is an attack, and then
+    #: what is noted down is a sample.
+    MOST_SOURCES = 10_000
 
     def __init__(self, *, max_writes_per_min: int = 10, window_sec: float = 60.0) -> None:
         self._max_writes = max(1, int(max_writes_per_min))
@@ -157,6 +161,10 @@ class AuthFailures:
         cutoff = now - self._window_sec
         q = self._events.get(source_hash)
         if q is None:
+            if len(self._events) >= self.MOST_SOURCES:
+                self._events = {k: v for k, v in self._events.items() if v and v[-1] > cutoff}
+                if len(self._events) >= self.MOST_SOURCES:
+                    return False
             q = deque()
             self._events[source_hash] = q
         while q and q[0] <= cutoff:

@@ -130,7 +130,7 @@ jobs:
       - name: Known holes in the files
         if: ${{ !cancelled() }}
         run: >-
-          docker run --rm -v "$PWD:/work" -w /work aquasec/trivy:latest fs --quiet
+          docker run --rm -v "$PWD:/work" -w /work aquasec/trivy:0.77.0 fs --quiet
           --severity CRITICAL --exit-code 1 --skip-dirs .git /work
 
       # Two libraries have holes with no fixed version yet. Neither is reachable here: orjson comes in

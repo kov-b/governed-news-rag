@@ -22,8 +22,11 @@ from fastapi import HTTPException
 from pydantic import BaseModel
 
 from gdelt_intel.api.rate_limit import DailySpendKillSwitch
+from gdelt_intel.config import Settings
+from gdelt_intel.config_hash import build_canonical_config
 from gdelt_intel.llm.resilience import ProviderUnavailableError, ResilientLLMClient
 from gdelt_intel.logging import configure_logging
+from gdelt_intel.mcp_server.calls import AuthFailures
 
 pytestmark = pytest.mark.unit
 SITE = "https://demo-abc.a.run.app"
@@ -306,3 +309,21 @@ async def test_the_log_says_which_limit_turned_somebody_away(
         "timestamp",
         "trace_id",
     }
+
+
+def test_failed_sign_ins_are_a_sample_and_never_fill_the_memory(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    now = [0.0]
+    monkeypatch.setattr("gdelt_intel.mcp_server.calls.time.monotonic", lambda: now[0])
+    monkeypatch.setattr(AuthFailures, "MOST_SOURCES", 3)
+    seen = AuthFailures(max_writes_per_min=2)
+    assert [seen.allow("a") for _ in range(3)] == [True, True, False]
+    assert [seen.allow(who) for who in "bcd"] == [True, True, False]
+    now[0] = 61.0
+    assert seen.allow("d") and list(seen._events) == ["d"]
+
+
+def test_the_live_version_shows_only_settings_that_are_sent() -> None:
+    shown = build_canonical_config(Settings(_env_file=None, llm_provider="anthropic"))
+    assert "llm_temperature" not in shown and shown["llm_provider"] == "anthropic"
