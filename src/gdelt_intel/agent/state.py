@@ -230,6 +230,10 @@ class AgentDeps:
     #: the look for somebody in danger, running beside the other steps (`care.py`)
     watch: asyncio.Task[tuple[bool, LLMUsage | None]] | None = None
     start_monotonic: float = field(default_factory=time.perf_counter)
+    #: when each step began, and how long each took, for the line about a slow answer
+    step_began: dict[str, float] = field(default_factory=dict)
+    step_ms: dict[str, int] = field(default_factory=dict)
+    claude_ms: list[int] = field(default_factory=list)
 
 
 def extract_deps(config: RunnableConfig) -> AgentDeps:

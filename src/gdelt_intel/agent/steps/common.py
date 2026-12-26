@@ -57,6 +57,8 @@ async def llm_structured_traced[T: BaseModel](
                 )
         except TimeoutError as exc:
             raise ProviderUnavailableError("Claude took longer than a question may take") from exc
+        finally:
+            deps.claude_ms.append(round((time.perf_counter() - t0) * 1000))
         resolved_model = usage.model or model_name
         span.set_attribute("gen_ai.response.model", resolved_model)
         span.set_attribute("gen_ai.usage.input_tokens", usage.input_tokens)
@@ -78,6 +80,12 @@ RIGHT_NOW_RE = re.compile(r"\s*\b(?:as of )?today\b", re.IGNORECASE)
 
 
 async def emit(deps: AgentDeps, event_type: str, **payload: Any) -> None:
+    step = str(payload.get("stepName", ""))
+    if event_type == "STEP_STARTED":
+        deps.step_began[step] = time.perf_counter()
+    elif event_type == "STEP_FINISHED" and (began := deps.step_began.pop(step, None)):
+        took = round((time.perf_counter() - began) * 1000)
+        deps.step_ms[step] = deps.step_ms.get(step, 0) + took  # a second search is a second time
     if deps.event_sink is not None:
         await deps.event_sink({"type": event_type, **payload})
 
