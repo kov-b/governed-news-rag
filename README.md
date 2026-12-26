@@ -21,7 +21,8 @@ It was built with AI coding agents. A person set the goals and the rules, and ch
 ## Try it
 
 **Live: https://governed-news-rag-rhlixkdzga-uw.a.run.app**. Press **"Ask as both companies"**. Acme Corp gets its answer, Beta Bank gets "not
-enough evidence", and you see every step.
+enough evidence", and you see every step. Then add a short document of your own, say whose it is, and see that
+[the other company doesn't get it](SECURITY.md#a-document-that-a-visitor-brings-along).
 
 On your own computer you need Docker, [uv](https://docs.astral.sh/uv/) and a Claude API key.
 

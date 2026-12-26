@@ -21,8 +21,29 @@ curl -s $URL/v1/query -H "Authorization: Bearer $TOKEN" -H 'Content-Type: applic
 | `data_as_of`, `stale_warning` | How new the newest event is, and whether that is too old |
 | `budgets` | Tokens, dollars and milliseconds that the question took |
 
-Who is asking comes from the token alone. There is no field for a company or a role, and an unknown field is an error.
+Who is asking comes from the token alone. There is no field for your own company or role, and an unknown field is an error.
 A follow-up sends `thread_id` where conversations are kept, or up to three `earlier_questions` where nothing is, as in the demo.
+
+## Bring a document along
+
+Where it is switched on (`OWN_DOCUMENT_ENABLED=true`, as in the demo), a question may have one short document with it:
+
+```bash
+curl -s $URL/v1/query -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{
+  "question": "What is the salary budget for 2027?",
+  "own_document": {"title": "Salary budget 2027", "text": "The board has approved US$48.6 million for salaries in 2027.",
+                   "company": "acme_corp", "role": "restricted"}}'
+```
+
+| Field | What goes in |
+|---|---|
+| `title` | 1 to 80 characters. The answer names it as "Your document: ..." |
+| `text` | 20 to 3,000 characters, as plain text |
+| `company` | Whose it is: `acme_corp` or `beta_bank`. It doesn't say who is asking |
+| `role` | Who may read it there: `public`, `analyst` or `restricted` |
+
+It counts for this one question and isn't kept, so send it again with the next. As a source it has the `source_type` `own_document`. Somebody who
+may not read it gets the same reply as without it. Where it is switched off, the answer is 422.
 
 ## The same as a stream
 
