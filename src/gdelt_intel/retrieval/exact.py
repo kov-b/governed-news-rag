@@ -24,8 +24,9 @@ from typing import Any
 import psycopg
 from pgvector.psycopg import register_vector_async
 
-from gdelt_intel.auth.context import RequestAuthContext, allowed_roles
+from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.db.rls import tenant_tx
+from gdelt_intel.retrieval.access import MAY_READ, may_read
 from gdelt_intel.retrieval.dense import ALLOWED_EMBED_COLUMNS, RetrievedChunk
 
 #: "ACM-2048" style record numbers, and the cluster IDs this system gives to news events.
@@ -55,10 +56,7 @@ _EXACT_SQL_TEMPLATE = """
         WHERE c.deleted_at IS NULL
           AND c.tsv @@ phraseto_tsquery('english', %s)
           AND strpos(c.title || ' ' || c.text, %s) > 0
-          AND (
-              (c.tenant_id = 'global_public' AND c.access_role = 'public')
-              OR (c.tenant_id = %s AND c.access_role = ANY(%s))
-          )
+          AND __MAY_READ__
           AND (%s::text[] IS NULL OR c.source_type = ANY(%s::text[]))
     )
     SELECT
@@ -83,7 +81,8 @@ _EXACT_SQL_TEMPLATE = """
     LIMIT %s
 """
 _EXACT_SQL = {
-    col: _EXACT_SQL_TEMPLATE.replace("__EMBED_COL__", col) for col in ALLOWED_EMBED_COLUMNS
+    col: _EXACT_SQL_TEMPLATE.replace("__EMBED_COL__", col).replace("__MAY_READ__", MAY_READ)
+    for col in ALLOWED_EMBED_COLUMNS
 }
 
 
@@ -107,7 +106,6 @@ async def exact_retrieve(
         return []
     sql = _EXACT_SQL[embed_column]
     await register_vector_async(conn)
-    roles = list(allowed_roles(auth_ctx.role))
     kinds = list(source_types) if source_types else None
     vec = [float(v) for v in query_embedding]
 
@@ -120,8 +118,7 @@ async def exact_retrieve(
                     (
                         identifier,
                         identifier,
-                        auth_ctx.tenant_id,
-                        roles,
+                        *may_read(auth_ctx),
                         kinds,
                         kinds,
                         vec,

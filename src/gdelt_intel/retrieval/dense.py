@@ -12,8 +12,9 @@ import psycopg
 from pgvector.psycopg import register_vector_async
 from pydantic import BaseModel, Field
 
-from gdelt_intel.auth.context import RequestAuthContext, allowed_roles
+from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.db.rls import tenant_tx
+from gdelt_intel.retrieval.access import MAY_READ, may_read
 from gdelt_intel.retrieval.query_parser import QueryFilters
 
 ALLOWED_EMBED_COLUMNS = frozenset({"embedding", "embedding_ctx", "embedding_v2"})
@@ -60,10 +61,7 @@ _DENSE_SQL_TEMPLATE = """
             (1.0 - (c.__EMBED_COL__ <=> %s::vector)) AS cosine_similarity
         FROM chunks c
         WHERE c.deleted_at IS NULL
-          AND (
-              (c.tenant_id = 'global_public' AND c.access_role = 'public')
-              OR (c.tenant_id = %s AND c.access_role = ANY(%s))
-          )
+          AND __MAY_READ__
           AND (%s::date IS NULL OR c.event_date >= %s::date)
           AND (%s::date IS NULL OR c.event_date <= %s::date)
           AND (%s::text[] IS NULL OR TRIM(c.country_iso2) = ANY(%s::text[]))
@@ -93,7 +91,8 @@ _DENSE_SQL_TEMPLATE = """
 """
 
 _DENSE_SQL_MAP: dict[str, str] = {
-    col: _DENSE_SQL_TEMPLATE.replace("__EMBED_COL__", col) for col in ALLOWED_EMBED_COLUMNS
+    col: _DENSE_SQL_TEMPLATE.replace("__EMBED_COL__", col).replace("__MAY_READ__", MAY_READ)
+    for col in ALLOWED_EMBED_COLUMNS
 }
 
 
@@ -119,7 +118,6 @@ async def dense_retrieve(
         raise ValueError("query_embedding must have positive finite L2 norm")
 
     vec = [float(v) for v in query_embedding]
-    roles = list(allowed_roles(auth_ctx.role))
     await register_vector_async(conn)
 
     date_from = filters.date_from if filters is not None else None
@@ -134,8 +132,7 @@ async def dense_retrieve(
     sql = _DENSE_SQL_MAP[embed_column]
     params: tuple[Any, ...] = (
         vec,
-        auth_ctx.tenant_id,
-        roles,
+        *may_read(auth_ctx),
         date_from,
         date_from,
         date_to,

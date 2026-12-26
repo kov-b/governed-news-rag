@@ -17,6 +17,7 @@ from gdelt_intel.db.rls import tenant_tx
 from gdelt_intel.ingestion.embedder import EmbedderProtocol
 from gdelt_intel.ingestion.reference import load_reference_tables
 from gdelt_intel.observability.telemetry import get_tracer
+from gdelt_intel.retrieval.access import PUBLIC
 from gdelt_intel.retrieval.excerpt import best_excerpt
 from gdelt_intel.retrieval.hybrid import hybrid_retrieve
 from gdelt_intel.retrieval.query_parser import QueryFilters
@@ -317,7 +318,7 @@ _MOST_REPORTED_SQL = """
         FROM events e
         JOIN documents d ON d.cluster_id = e.cluster_id AND d.deleted_at IS NULL
         JOIN chunks c ON c.doc_id = d.doc_id AND c.chunk_index = 0 AND c.deleted_at IS NULL
-        WHERE c.tenant_id = 'global_public' AND c.access_role = 'public'
+        WHERE __PUBLIC__
           AND e.event_date >= %s::date
           AND e.event_date <= %s::date
           AND (%s::text IS NULL OR TRIM(e.action_country_iso2) = %s::text)
@@ -327,14 +328,14 @@ _MOST_REPORTED_SQL = """
     ) AS stories
     ORDER BY num_sources DESC, num_mentions DESC, cluster_id
     LIMIT %s
-"""
+""".replace("__PUBLIC__", PUBLIC)
 _LISTED_EVENTS_SQL = """
     SELECT c.chunk_id::text AS source_id, c.doc_id::text, c.tenant_id, c.access_role,
            e.cluster_id, e.event_date::text, c.title
     FROM events e
     JOIN documents d ON d.cluster_id = e.cluster_id AND d.deleted_at IS NULL
     JOIN chunks c ON c.doc_id = d.doc_id AND c.chunk_index = 0 AND c.deleted_at IS NULL
-    WHERE c.tenant_id = 'global_public' AND c.access_role = 'public'
+    WHERE __PUBLIC__
       AND e.event_date >= %s::date
       AND e.event_date <= %s::date
       AND (%s::text IS NULL OR TRIM(e.action_country_iso2) = %s::text)
@@ -342,7 +343,7 @@ _LISTED_EVENTS_SQL = """
       AND (%s::text IS NULL OR e.root_code = %s::text)
     ORDER BY e.event_date ASC, e.cluster_id ASC
     LIMIT %s
-"""
+""".replace("__PUBLIC__", PUBLIC)
 
 
 async def execute_hybrid_search(

@@ -10,8 +10,9 @@ from typing import Any
 
 import psycopg
 
-from gdelt_intel.auth.context import RequestAuthContext, allowed_roles
+from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.db.rls import tenant_tx
+from gdelt_intel.retrieval.access import MAY_READ, may_read
 from gdelt_intel.retrieval.dense import RetrievedChunk
 from gdelt_intel.retrieval.query_parser import QueryFilters
 
@@ -92,10 +93,7 @@ _FTS_SQL_TEMPLATE = """
              websearch_to_tsquery('english', %s) AS q
         WHERE c.deleted_at IS NULL
           AND c.__TSV_COL__ @@ q
-          AND (
-              (c.tenant_id = 'global_public' AND c.access_role = 'public')
-              OR (c.tenant_id = %s AND c.access_role = ANY(%s))
-          )
+          AND __MAY_READ__
           AND (%s::date IS NULL OR c.event_date >= %s::date)
           AND (%s::date IS NULL OR c.event_date <= %s::date)
           AND (%s::text[] IS NULL OR TRIM(c.country_iso2) = ANY(%s::text[]))
@@ -125,7 +123,8 @@ _FTS_SQL_TEMPLATE = """
 """
 
 _FTS_SQL_MAP: dict[str, str] = {
-    col: _FTS_SQL_TEMPLATE.replace("__TSV_COL__", col) for col in _ALLOWED_TSV_COLUMNS
+    col: _FTS_SQL_TEMPLATE.replace("__TSV_COL__", col).replace("__MAY_READ__", MAY_READ)
+    for col in _ALLOWED_TSV_COLUMNS
 }
 
 
@@ -139,7 +138,6 @@ async def _run_fts_query(
     source_types: Sequence[str] | None,
     tsv_column: str,
 ) -> list[RetrievedChunk]:
-    roles = list(allowed_roles(auth_ctx.role))
     date_from = filters.date_from if filters is not None else None
     date_to = filters.date_to if filters is not None else None
     countries = (
@@ -152,8 +150,7 @@ async def _run_fts_query(
     sql = _FTS_SQL_MAP[tsv_column]
     params: tuple[Any, ...] = (
         tsquery_input,
-        auth_ctx.tenant_id,
-        roles,
+        *may_read(auth_ctx),
         date_from,
         date_from,
         date_to,
