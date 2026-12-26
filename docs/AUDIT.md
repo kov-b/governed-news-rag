@@ -106,7 +106,7 @@ what happens to people, and under load.
 ## What a skeptical engineer found on 26 December
 
 A Claude agent that had never seen the project was asked whether it is good or only looks good. It tried things on the live site and found eight faults that no test had shown.
-Each has a test now.
+The six in the code have a test each now; the last two were about what the page said.
 
 | What was wrong | What it did | Now |
 |---|---|---|
