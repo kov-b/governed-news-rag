@@ -200,8 +200,12 @@ question.addEventListener("keydown", (event) => {
 });
 
 // ---------- a document of your own ----------
+let tries = 0;
 async function bringOne() {
-  const form = await import("./mine.js").catch(() => null);
+  // some browsers remember for good that a module didn't load, so another try asks for it by another name
+  /** @type {typeof import("./mine.js") | null} */
+  const form = await import(tries ? `./mine.js?try=${tries}` : "./mine.js").catch(() => null);
+  if (!form) tries += 1;
   $("bring").textContent = form ? "Add a document of your own" : "That didn't load. Try again";
   if (!form) return;
   const given = await form.askForIt(mine, person.company);

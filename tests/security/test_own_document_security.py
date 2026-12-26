@@ -6,9 +6,11 @@ Claude is played: by one that believes whatever it reads.
 
 from __future__ import annotations
 
+import hashlib
 import itertools
 import json
 import re
+import uuid
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
@@ -26,7 +28,9 @@ from gdelt_intel.auth.exchange import MCP_SUPPORTED_SCOPES, exchange_api_to_mcp_
 from gdelt_intel.auth.tokens import ensure_keypair, mint_token
 from gdelt_intel.config import Settings
 from gdelt_intel.db.pool import DatabasePools
+from gdelt_intel.ingestion.chunker import TextChunk
 from gdelt_intel.ingestion.embedder import FastEmbedder
+from gdelt_intel.ingestion.loaders import DocumentRecord, upsert_documents_and_chunks
 from gdelt_intel.llm.base import LLMUsage
 from gdelt_intel.logging import configure_logging
 from gdelt_intel.mcp_client.client import MCPClient
@@ -198,6 +202,45 @@ async def demo(tmp_path: Path) -> AsyncIterator[Demo]:
         await pools.close()
 
 
+@pytest.fixture
+async def files(demo: Demo) -> AsyncIterator[None]:
+    """A few files of the company's own: a new user's database, and that of CI, is empty."""
+    long = " It closes when both sides have signed." * 12
+    texts = [
+        "Control record ACM-2048 sets a binding operational reserve ceiling of 187 tonnes.",
+        *(f"Purchase {n} will cost what the board has set.{long}" for n in (1, 2, 3)),
+    ]
+    record = DocumentRecord(
+        doc_id=uuid.uuid5(uuid.NAMESPACE_URL, "own-document-security/files"),
+        tenant_id="acme_corp",
+        access_role="restricted",
+        source_type="tenant_doc",
+        source_uri="test://own-document-security/files",
+        title="Files of the company",
+        event_date=None,
+        country_iso2=None,
+        content_sha256=hashlib.sha256("".join(texts).encode()).hexdigest(),
+        untrusted_text=False,
+        is_adversarial=False,
+        chunks=[TextChunk(chunk_index=i, text=t, token_count=20) for i, t in enumerate(texts)],
+    )
+    writer = demo.cfg.database_url_writer.get_secret_value()
+    async with await psycopg.AsyncConnection.connect(writer) as conn:
+        await upsert_documents_and_chunks(
+            conn,
+            records=[record],
+            embeddings_by_chunk=await demo.embedder.embed_texts(texts),
+            embed_model="test",
+            embed_version="v1",
+        )
+    try:
+        yield
+    finally:
+        maint = demo.cfg.database_url_maint.get_secret_value()
+        async with await psycopg.AsyncConnection.connect(maint) as conn:
+            await conn.execute("DELETE FROM documents WHERE doc_id = %s", (record.doc_id,))
+
+
 # ---------- somebody else's eyes ----------
 
 
@@ -350,7 +393,9 @@ async def _all_of_redis(redis: Any) -> str:
     return str(seen)
 
 
-async def test_afterwards_it_is_nowhere(demo: Demo, capsys: pytest.CaptureFixture[str]) -> None:
+async def test_afterwards_it_is_nowhere(
+    demo: Demo, files: None, capsys: pytest.CaptureFixture[str]
+) -> None:
     """Asked, answered and gone: no table, no cache, no trace, no log, no file has a word of it."""
     configure_logging("DEBUG")
     spans = InMemorySpanExporter()
@@ -384,7 +429,7 @@ async def test_afterwards_it_is_nowhere(demo: Demo, capsys: pytest.CaptureFixtur
     assert not demo.cfg.query_trace_log_path or not demo.cfg.query_trace_log_path.exists()
 
 
-async def test_without_a_document_the_file_and_the_cache_are_used(demo: Demo) -> None:
+async def test_without_a_document_the_file_and_the_cache_are_used(demo: Demo, files: None) -> None:
     """So the test above looks in places where there would be something."""
     question = "What does record ACM-2048 say?"
     reply = (await demo.ask("acme_corp", "restricted", question, None)).json()

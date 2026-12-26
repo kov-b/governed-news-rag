@@ -41,6 +41,8 @@ At the end, `make check` runs everything that needs no container.
 - **A database keeps its plan.** Measure a new index on a new connection, or you measure the old plan.
 - **Two worktrees need two environments.** With a shared `.venv`, `uv run` tests the other worktree's code.
 - **A number that moved under load** (a tool hit its time limit) isn't a change in quality. Measure again on a quiet machine, and keep both files.
+- **Green here isn't green there.** Your database is full, a new user's is empty, and your browser may forgive what another remembers. Tests bring their own data. After a push, wait for
+  the result: `gh api repos/{owner}/{repo}/actions/runs?per_page=1`. A change is done when that is green.
 - **Never** weaken a test, edit a results file or use the `test` questions to get to green.
 
 ## Report

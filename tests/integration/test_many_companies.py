@@ -16,7 +16,6 @@ import pytest_asyncio
 
 from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.config import Settings
-from gdelt_intel.db.rls import tenant_tx
 from gdelt_intel.ingestion.chunker import TextChunk
 from gdelt_intel.ingestion.loaders import DocumentRecord, upsert_documents_and_chunks
 from gdelt_intel.retrieval.dense import dense_retrieve
@@ -88,18 +87,16 @@ async def test_a_crowd_of_nearer_neighbours_hides_nothing_of_ones_own(crowd: Non
     assert [f.chunk_index for f in found] == list(range(OWN))  # the nearest first
 
 
-async def test_a_search_by_words_uses_the_index_in_spite_of_row_security() -> None:
-    """Without the leave in db/roles.sql the database reads all the news for every question."""
-    ctx = RequestAuthContext(tenant_id="acme_corp", role="public", user_id="u")
-    question = """
-        EXPLAIN SELECT chunk_id FROM chunks
-        WHERE tsv @@ websearch_to_tsquery('english', 'volcano') AND deleted_at IS NULL
-          AND tenant_id = 'global_public' AND access_role = 'public'
+async def test_the_index_of_words_may_be_used_in_spite_of_row_security() -> None:
+    """Without the leave in db/roles.sql the database reads all the news for every question.
+
+    The leave is asked for itself, and not a plan that happens to use it: on an almost empty table,
+    as a new user has it, another index is just as quick.
     """
-    async with await psycopg.AsyncConnection.connect(
-        Settings().database_url.get_secret_value()
-    ) as conn:
-        async with tenant_tx(conn, ctx):
-            await conn.execute("SET LOCAL enable_seqscan = off")
-            plan = str(await (await conn.execute(question)).fetchall())
-    assert "idx_chunks_news_words" in plan or "idx_chunks_tsv_gin" in plan, plan
+    question = """
+        SELECT proleakproof FROM pg_proc
+        WHERE oid = 'pg_catalog.ts_match_vq(tsvector, tsquery)'::regprocedure
+    """
+    url = Settings().database_url.get_secret_value()
+    async with await psycopg.AsyncConnection.connect(url) as conn:
+        assert await (await conn.execute(question)).fetchone() == (True,)
