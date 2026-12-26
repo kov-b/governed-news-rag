@@ -34,11 +34,12 @@ _PIECE_TOKENS = 192
 _OVERLAP_TOKENS = 32
 #: An English text of the longest length allowed has five.
 MOST_PIECES = 6
-#: What the search model reads of a document at most, because its time grows with every token. An
-#: English text stays below this. In a script where each character is a token, only the beginning of
-#: each piece is read. Otherwise such a text would take longer than a tool may, and would be a cheap
-#: way to keep the demo busy.
-_MOST_TOKENS = 1000
+#: What the search model reads of a document at most. Of a longer one it reads the beginning of each
+#: piece. Its time grows with every token: at 1000 of them, six people with long documents at once
+#: took longer than a tool may. Little is lost: up to six pieces all go on to the better model that
+#: ranks them, whatever their score. The score decides only among more, as in a script where each
+#: character is a token, and to which part of a question a piece belongs.
+_MOST_TOKENS = 400
 
 _OWN_SQL = """
     SELECT c.piece, (1 - (c.embedding <=> %s::vector))::double precision AS score

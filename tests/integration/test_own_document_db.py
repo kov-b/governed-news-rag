@@ -23,7 +23,9 @@ from gdelt_intel.ingestion.embedder import FastEmbedder
 from gdelt_intel.ingestion.loaders import DocumentRecord, upsert_documents_and_chunks
 from gdelt_intel.mcp_server.tools import HybridSearchInput, execute_hybrid_search
 from gdelt_intel.own_document import OwnDocument
+from gdelt_intel.retrieval.dense import RetrievedChunk
 from gdelt_intel.retrieval.own import MOST_PIECES, search_own_document
+from gdelt_intel.retrieval.reranker import CrossEncoderReranker
 
 pytestmark = [pytest.mark.integration, pytest.mark.security]
 COMPANIES: tuple[Any, ...] = ("acme_corp", "beta_bank")
@@ -130,7 +132,7 @@ async def test_it_is_given_to_the_same_people_as_a_stored_file(
     assert len(by_our_rule) == (0 if company == "global_public" else ROLES.index(role) + 1)
 
 
-async def test_the_part_with_the_answer_comes_first_wherever_it_stands(
+async def test_the_part_with_the_answer_is_found_and_ranked_first_wherever_it_stands(
     reader: psycopg.AsyncConnection[Any],
 ) -> None:
     filler = "The canteen serves soup on Mondays, and the car park is swept on Tuesdays. "
@@ -147,7 +149,24 @@ async def test_the_part_with_the_answer_comes_first_wherever_it_stands(
         assert [p.score for p in found] == sorted((p.score for p in found), reverse=True)
         texts = [mine.text_of(piece) for piece in found]
         assert all(texts), "a reference doesn't lead back to the text"
-        assert "48.6 million" in str(texts[0]), f"behind {before} other sentences"
+        ranked, _ = await CrossEncoderReranker(
+            model_name=Settings().reranker_model, cache_dir=Settings().fastembed_cache_dir
+        ).rerank(
+            query="What is the salary budget for 2027?",
+            chunks=[
+                RetrievedChunk(
+                    chunk_id=piece.id,
+                    doc_id=piece.id,
+                    tenant_id="acme_corp",
+                    access_role="restricted",
+                    source_type="own_document",
+                    title="Your document: Pay plan",
+                    text=str(mine.text_of(piece))[:1024],  # all that this model gets of a passage
+                )
+                for piece in found
+            ],
+        )
+        assert "48.6 million" in ranked[0].text, f"behind {before} other sentences"
 
 
 async def test_a_day_and_a_country_hide_the_files_and_not_the_document(

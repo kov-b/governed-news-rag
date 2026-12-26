@@ -156,7 +156,7 @@ def test_the_pieces_cover_all_of_it_and_point_at_the_right_place() -> None:
 
 
 def test_a_text_with_very_many_tokens_does_not_keep_the_search_model_busy() -> None:
-    ordinary = document(text="Salaries rise in April. " * 40)
+    ordinary = document(text="Salaries rise in April. " * 25)
     pieces = own.cut(ordinary, _Embedder())
     assert own.to_embed(ordinary, pieces) == [f"Pay plan\n\n{pieces[0].text}"] + [
         p.text for p in pieces[1:]
@@ -165,7 +165,7 @@ def test_a_text_with_very_many_tokens_does_not_keep_the_search_model_busy() -> N
     pieces = own.cut(dense, _Embedder())
     assert sum(len(p.text) for p in pieces) > 3000
     read = own.to_embed(dense, pieces)
-    assert len(read) == len(pieces) and sum(map(len, read)) < 1100
+    assert len(read) == len(pieces) and sum(map(len, read)) < 450
 
 
 # ---------- where it is accepted ----------
