@@ -7,6 +7,7 @@ Read `docs/HOW_IT_WORKS.md` first. It takes five minutes.
 
 - `make demo`: databases, the demo's data and the page at http://localhost:8000
 - `python3 deploy/check.py URL`: is a demo that is online all right? Costs one question
+- The Skill `verify` (`.claude/skills/verify`) says which check proves which change. Use it after every change.
 - `make check`: everything the automatic checks run. Run it before you say something works. It needs Node 22 for the page.
 - `uv run pytest tests/unit -q`: fast, needs no database
 - `make eval-search`: does search find the right source? Free, needs `make data` once
