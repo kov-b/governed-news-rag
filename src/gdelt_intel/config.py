@@ -182,6 +182,8 @@ class Settings(BaseSettings):
     harness_compact_thread_tokens: int = Field(default=1500, ge=128)
     harness_max_tool_rounds: int = Field(default=4, ge=1, le=20)
     harness_run_timeout_sec: int = Field(default=60, ge=1, le=300)
+    #: An answer that took longer leaves a line in the log with the time of every step.
+    slow_answer_sec: float = Field(default=15.0, gt=0)
     #: Below this search score nothing is close enough, and the agent declines without asking the
     #: model. Chosen on practice questions. It once stood only in `.env.example`, which a container
     #: never sees, so the public demo ran without it and nobody noticed.

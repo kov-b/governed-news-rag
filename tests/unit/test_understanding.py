@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -538,3 +539,39 @@ async def test_last_week_gets_the_news_of_last_week() -> None:
 async def test_a_companys_own_file_may_be_of_any_day() -> None:
     result = await _ask("Which limit holds in Belgium this week?", _Claude(), _Tools([_item()]))
     assert result["retrieved"] and "outside_the_period" not in result["retrieved"][0]
+
+
+async def test_a_slow_answer_says_which_step_was_slow(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The live site once took 25 seconds, and nothing told us where they had gone."""
+    from gdelt_intel.api import runs
+
+    said: list[tuple[str, dict[str, Any]]] = []
+    monkeypatch.setattr(
+        runs, "_logger", SimpleNamespace(warning=lambda what, **how: said.append((what, how)))
+    )
+
+    async def nobody(_: dict[str, Any]) -> None:
+        return None
+
+    deps = AgentDeps(
+        auth_ctx=RequestAuthContext(tenant_id="acme_corp", role="public", user_id="u"),
+        mcp_client=_Tools([_item()]),
+        settings=Settings(_env_file=None),
+        llm_client=_Claude(),
+        reference_date=TODAY,
+        event_sink=nobody,
+    )
+    question = "Which limit holds for the port in Belgium?"
+    await build_agent_graph().ainvoke(
+        {"question": question}, config={"configurable": {"deps": deps}}
+    )
+    run = runs.Run.__new__(runs.Run)
+    run.run_id = "run_1"
+    run._say_what_was_slow(deps)
+    assert not said  # quick answers leave nothing
+    deps.start_monotonic -= 16
+    run._say_what_was_slow(deps)
+    [(what, how)] = said
+    assert what == "slow_answer" and how["took_ms"] >= 16_000
+    assert "generate_cited_answer" in how["steps_ms"] and how["claude_ms"]
+    assert question not in str(how) and "acme" not in str(how)

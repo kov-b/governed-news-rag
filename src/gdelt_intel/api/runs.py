@@ -20,6 +20,7 @@ from gdelt_intel.agent.checkpoint import (
     verify_and_touch_thread,
 )
 from gdelt_intel.agent.state import AgentDeps, AgentState
+from gdelt_intel.agent.steps.common import elapsed_ms
 from gdelt_intel.api.agui_stream import stream_agent_run
 from gdelt_intel.api.dependencies import extract_raw_bearer, get_auth_context
 from gdelt_intel.api.models import Answer, QueryRequest, QueryResponse, Totals
@@ -29,10 +30,12 @@ from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.auth.exchange import exchange_api_to_mcp_token
 from gdelt_intel.config import Settings
 from gdelt_intel.llm.factory import llm_client_for_people
+from gdelt_intel.logging import get_logger
 from gdelt_intel.mcp_client.client import MCPClient
 from gdelt_intel.observability.metrics import record_rbac_denial
 from gdelt_intel.observability.telemetry import get_tracer
 
+_logger = get_logger("gdelt_intel.api")
 router = APIRouter()
 Sink = Callable[[dict[str, Any]], Coroutine[Any, Any, None]]
 
@@ -245,8 +248,24 @@ class Run:
                 detail="Database temporarily unavailable.",
             ) from exc
         finally:
+            self._say_what_was_slow(deps)
             if ours:
                 await tools.aclose()
+
+    def _say_what_was_slow(self, deps: AgentDeps) -> None:
+        """An alarm that answers are slow is no help without the step that was. No question, no
+        answer and no name in it: only times."""
+        took = elapsed_ms(deps)
+        if took < deps.settings.slow_answer_sec * 1000:
+            return
+        _logger.warning(
+            "slow_answer",
+            run_id=self.run_id,
+            took_ms=round(took),
+            steps_ms=dict(deps.step_ms),
+            claude_ms=list(deps.claude_ms),
+            unfinished=sorted(deps.step_began),
+        )
 
     def _tools(self, cfg: Settings) -> MCPClient:
         """The person's token is exchanged for one that only the tool server accepts (S4)."""
