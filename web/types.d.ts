@@ -3,6 +3,15 @@
 export type Company = "acme_corp" | "beta_bank" | "global_public";
 export type Role = "public" | "analyst" | "restricted";
 
+/** A document that the visitor brought along. The page keeps it and sends it with each question. */
+export interface OwnDocument {
+  title: string;
+  text: string;
+  /** whose it is, never who is asking */
+  company: "acme_corp" | "beta_bank";
+  role: Role;
+}
+
 /** A source of the answer, checked on the server against what was really found. */
 export interface Citation {
   index: number;
@@ -23,6 +32,8 @@ export interface Summary {
 export interface Run {
   who: string;
   question: string;
+  /** what went along with it */
+  mine: OwnDocument | null;
   run_id: string;
   thread_id: string;
   answer: string;

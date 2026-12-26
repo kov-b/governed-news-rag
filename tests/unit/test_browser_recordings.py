@@ -99,8 +99,25 @@ _WHILE = {"RUN_STARTED", "STEP_STARTED", "STEP_FINISHED"} | {
 def test_the_words_that_the_browser_tests_look_for_are_those_of_the_app() -> None:
     assert text_of(recorded("crisis")) == care.SOMEONE_TO_CALL
     assert summary_of(recorded("crisis"))["abstain_reason"] == care.REASON
-    for name in ("secret-beta", "declined", "nothing", "nobody-there", "orders-not-for-you"):
+    for name in (
+        "secret-beta",
+        "declined",
+        "nothing",
+        "nobody-there",
+        "orders-not-for-you",
+        "mine-beta",
+    ):
         assert text_of(recorded(name)).startswith(DECLINE), name
+
+
+def test_only_who_may_read_the_visitors_document_has_it_in_their_recording() -> None:
+    acme, analyst, beta = (
+        (FOLDER / f"mine-{who}.sse").read_text() for who in ("acme", "analyst", "beta")
+    )
+    assert "US$48.6 million" in text_of(recorded("mine-acme"))
+    assert "Your document: Salary budget 2027" in acme
+    for other in (analyst, beta):
+        assert "48.6" not in other and "Salary budget 2027" not in other
 
 
 def test_only_the_company_it_belongs_to_has_the_secret_in_its_recording() -> None:

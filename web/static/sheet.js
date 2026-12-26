@@ -1,6 +1,6 @@
 // One person's sheet: asks for them, and draws what comes back. Answers are only ever set as text, never as HTML.
 
-/** @import { Citation, Run } from "../types" */
+/** @import { Citation, OwnDocument, Run } from "../types" */
 
 import { calm, develop, inOnePiece, make } from "./basics.js";
 import { askAs, broken } from "./server.js";
@@ -12,15 +12,16 @@ import { showTimes, startLog } from "./steps.js";
  * @param {string} who
  * @param {string} question
  * @param {string[]} [earlier]
+ * @param {OwnDocument | null} [mine]
  */
-export async function ask(sheet, who, question, earlier = []) {
+export async function ask(sheet, who, question, earlier = [], mine = null) {
   sheet.style.minHeight = `${sheet.offsetHeight}px`; // the page mustn't jump while an answer is on its way
   sheet.ariaBusy = "true";
   empty(sheet);
   document.fonts.load('1em "Redaction 70"').catch(() => {}); // the first letters of an answer, needed only now
   const log = startLog(sheet);
   try {
-    const run = await listen(log, who, question, earlier);
+    const run = await listen(log, who, question, earlier, mine);
     showTimes(log.over);
     const { flags } = run.summary;
     const inFull = flags.asked_in_full || question;
@@ -51,13 +52,14 @@ export const empty = (sheet, ...instead) => sheet.replaceChildren(...sheet.query
  * @param {string} who
  * @param {string} question
  * @param {string[]} earlier
+ * @param {OwnDocument | null} mine
  * @returns {Promise<Run>}
  */
-async function listen(log, who, question, earlier) {
+async function listen(log, who, question, earlier, mine) {
   /** @type {Run} */
-  const run = { who, question, run_id: "", thread_id: "", answer: "", citations: [], summary: { abstained: false, abstain_reason: "", flags: {} } };
+  const run = { who, question, mine, run_id: "", thread_id: "", answer: "", citations: [], summary: { abstained: false, abstain_reason: "", flags: {} } };
   log.doing("Signing in");
-  for await (const event of askAs(who, question, earlier, () => log.doing("Many people are asking right now. Waiting for a place"))) {
+  for await (const event of askAs(who, question, earlier, mine, () => log.doing("Many people are asking right now. Waiting for a place"))) {
     if (event.type === "RUN_STARTED") {
       run.run_id = event.runId;
       run.thread_id = event.threadId;
@@ -153,10 +155,11 @@ const day = (iso) => new Date(`${iso.slice(0, 10)}T12:00Z`).toLocaleDateString("
 /** @param {Citation} c */
 function source(c) {
   const counted = c.source_type === "gdelt_metrics";
-  const news = !counted && c.source_type !== "tenant_doc";
+  const yours = c.source_type === "own_document";
+  const news = !counted && !yours && c.source_type !== "tenant_doc";
   const title = counted ? "A count of news events" : c.title || "Untitled";
   const href = c.source_uri ?? "";
   const name = news && /^https?:\/\//.test(href) ? make("a", { href, target: "_blank", rel: "noopener noreferrer nofollow", textContent: title }) : make("span", { textContent: title });
-  const kind = counted ? "added up by the database" : news ? "news event" : `company file, ${c.access_role || "internal"}`;
+  const kind = counted ? "added up by the database" : news ? "news event" : yours ? `added by you, ${c.access_role}` : `company file, ${c.access_role || "internal"}`;
   return make("li", {}, make("b", { textContent: String(c.index) }), make("div", {}, name, make("small", {}, kind, ...(c.event_date ? [", ", make("span", { className: "whole", textContent: day(c.event_date) })] : []))));
 }

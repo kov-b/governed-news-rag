@@ -46,6 +46,29 @@ for (const company of ["Acme Corp", "Beta Bank", "No company"]) {
   });
 }
 
+test("a visitor's own document is found by the company it belongs to, and by nobody else", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Add a document of your own" }).click();
+  await page.getByRole("button", { name: "Put in an example" }).click();
+  await page.getByRole("button", { name: "Add it" }).click();
+  await page.getByRole("button", { name: "As both companies", exact: true }).click();
+  const beta = page.getByRole("article", { name: "Beta Bank" });
+  await expect(page.getByRole("article", { name: "Acme Corp" })).toContainText("US$48.6 million");
+  await expect(page.getByRole("article", { name: "Acme Corp" })).toContainText("Your document: Salary budget 2027");
+  await expect(beta).toContainText("Not enough evidence.");
+  await expect(beta).not.toContainText("48.6");
+  await expect(page.locator("#verdict")).toBeVisible();
+
+  // the same document, given to the other company this time
+  await page.getByRole("button", { name: "Change your document" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Beta Bank" }).click();
+  await page.getByRole("button", { name: "Add it" }).click();
+  await page.getByRole("button", { name: "As both companies", exact: true }).click();
+  await expect(beta).toContainText("US$48.6 million");
+  await expect(page.getByRole("article", { name: "Acme Corp" })).toContainText("Not enough evidence.");
+  await expect(page.getByRole("article", { name: "Acme Corp" })).not.toContainText("48.6");
+});
+
 test("somebody in crisis gets numbers to call", async ({ page }) => {
   await page.goto("/");
   await ask(page, "crisis");

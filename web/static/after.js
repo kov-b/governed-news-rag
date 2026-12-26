@@ -8,15 +8,15 @@ import { post, signIn } from "./server.js";
 
 /**
  * "Was this helpful?" The public demo only counts the yes or no. On your own computer the question and a part of the
- * answer are kept with it, so that a wrong one can be looked into.
+ * answer are kept with it, so that a wrong one can be looked into. Not if it may quote a document of the visitor's own.
  * @param {Run} run
  */
-export function rating({ who, question, run_id, thread_id, answer }) {
+export function rating({ who, question, mine, run_id, thread_id, answer }) {
   const box = make("div", { className: "rate", role: "group", ariaLabel: "Was this helpful?", tabIndex: -1 }, make("span", { textContent: "Was this helpful?" }));
   /** @param {boolean} helpful */
   const send = async (helpful) => {
     const token = await signIn(who);
-    if ("hosted" in document.documentElement.dataset) await post("/demo/helpful", token, { run_id, helpful });
+    if (mine || "hosted" in document.documentElement.dataset) await post("/demo/helpful", token, { run_id, helpful });
     else await post("/feedback", token, { question, run_id, thread_id, answer_excerpt: answer.slice(0, 500), rating: helpful ? "up" : "down", reason_category: helpful ? "accurate" : "other" });
   };
   for (const [text, helpful] of /** @type {[string, boolean][]} */ ([["Yes", true], ["No", false]])) {
@@ -58,6 +58,6 @@ export function offer(asked, choose) {
  * @param {Run} run
  */
 export function besides({ answer, citations }) {
-  const from = citations.some(({ title }) => title?.includes(orders.document));
+  const from = citations.some(({ title, source_type }) => source_type === "tenant_doc" && title?.includes(orders.document));
   return from && !orders.silent.test(answer) ? [make("p", { className: "aside" }, orders.text, make("q", { textContent: orders.quote }), orders.end)] : [];
 }

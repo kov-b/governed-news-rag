@@ -1,6 +1,6 @@
 // Talking to the server: signing in, asking, and reading the answer while it comes.
 
-/** @import { StreamEvent } from "../types" */
+/** @import { OwnDocument, StreamEvent } from "../types" */
 
 import { wait } from "./basics.js";
 
@@ -71,11 +71,12 @@ export async function signIn(who, waiting) {
  * @param {string} who
  * @param {string} question
  * @param {string[]} earlier what the same person asked before
+ * @param {OwnDocument | null} mine a document of the visitor's own
  * @param {() => void} waiting
  */
-export async function* askAs(who, question, earlier, waiting) {
+export async function* askAs(who, question, earlier, mine, waiting) {
   const token = await signIn(who, waiting);
-  const reply = await post("/stream", token, { question, ...(earlier.length && { earlier_questions: earlier }) }, waiting);
+  const reply = await post("/stream", token, { question, ...(earlier.length && { earlier_questions: earlier }), ...(mine && { own_document: mine }) }, waiting);
   if (reply.body) yield* events(reply.body);
 }
 
