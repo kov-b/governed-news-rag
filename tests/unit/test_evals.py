@@ -376,14 +376,42 @@ async def test_what_was_paid_for_survives_a_run_that_breaks(tmp_path: Path) -> N
                 raise RuntimeError("busy")
             return Reply(text=f"about {item.qid}", cost_usd=0.01)
 
-    async def run(claude: Claude) -> dict[str, Reply]:
-        paid = Paid(tmp_path / "saved" / "run.jsonl")
-        return await ask_all(claude, items, parallel=1, budget=Budget(1), retry=False, paid=paid)
+    path = tmp_path / "saved" / "run.jsonl"
+    this = {"model": "m", "config_hash": "c", "questions": "q"}
 
-    first, second = Claude(), Claude()
-    assert (await run(first))["q3"].error
-    # what broke is asked again, and nothing else
-    assert (await run(second))["q3"].text == "about q3" and second.asked == ["q3"]
+    async def run(claude: Claude) -> Paid:
+        paid = Paid(path, this)
+        replies = await ask_all(claude, items, parallel=1, budget=Budget(1), retry=False, paid=paid)
+        assert set(replies) == {item.qid for item in items}
+        return paid
+
+    first, second, third = Claude(), Claude(), Claude()
+    await run(first)
+    await run(second)  # what broke is asked again, and nothing else
+    assert second.asked == ["q3"]
+    # a run that is killed leaves half a line
+    whole = path.read_text(encoding="utf-8")
+    path.write_text(whole[:-20], encoding="utf-8")
+    paid = await run(third)
+    assert third.asked == ["q3"]
+    with pytest.raises(SystemExit, match="of another run"):
+        Paid(path, this | {"config_hash": "other"})
+    # only a part was graded: the other answers were paid for as well, and stay
+    paid = Paid(path, this)
+    rows = [_record(f"q{n}").model_copy(update={"system": "agent"}) for n in range(5)]
+    paid.done(rows[:1])
+    assert path.exists()
+    paid.done(rows)
+    assert not path.exists()
+
+
+def test_a_final_test_that_broke_can_be_finished_and_not_begun_again(tmp_path: Path) -> None:
+    began = tmp_path / "unfinished" / "questions__test__1.jsonl"
+    Paid(began, {"model": "haiku", "config_hash": "c", "questions": "q"})
+    refuse_second_test(tmp_path, "sonnet")
+    refuse_second_test(tmp_path, "haiku", began)
+    with pytest.raises(SystemExit, match="go on with --resume"):
+        refuse_second_test(tmp_path, "haiku")
 
 
 def test_a_set_without_a_single_answer_can_be_counted() -> None:

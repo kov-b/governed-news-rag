@@ -92,6 +92,7 @@ class VerifiedCitationResult:
     rejected_source_ids: list[str] = field(default_factory=list)
     moved_sources: int = 0
     unconfirmed_figures: int = 0
+    invented_figures: int = 0
 
 
 #: What can be looked up word for word: record numbers, dates, and figures of three digits or more.
@@ -176,6 +177,28 @@ def takes_it_from_the_question(
     for sid, meta in passages.items():
         only_asked -= facts_held(meta, texts.get(sid, ""))
     return bool(only_asked) and not _DENIES.search(sentence)
+
+
+def states_what_nobody_says(
+    sentence: str,
+    question: str,
+    passages: Mapping[str, Mapping[str, Any]],
+    texts: Mapping[str, str],
+) -> bool:
+    """Whether a sentence has a record number, a date or a figure that stands nowhere.
+
+    In 591 saved answers there was one: Claude had dated an event to 2025 that was from 2026. A
+    count can be worked with, such as two of them added up, so with one among the passages this
+    says nothing. Neither does it where the words of a passage are missing.
+    """
+    if any(meta.get("source_type") == "gdelt_metrics" for meta in passages.values()):
+        return False
+    if any(sid not in texts for sid in passages):
+        return False
+    known = facts_in(question)
+    for sid, meta in passages.items():
+        known |= facts_held(meta, texts.get(sid, ""))
+    return bool(facts_in(sentence) - known) and not _DENIES.search(sentence)
 
 
 def what_is_missing(
@@ -420,7 +443,7 @@ def verify_citations(
     cited chunk `event_date` within `±max_date_lag_days` and entries are sorted chronologically.
     With `texts`, what the passages say, a sentence's figures must stand in the parts it names, or
     the pointer moves to the part that has them. A figure that only the question names goes, with
-    its sentence.
+    its sentence, and so does one that stands nowhere at all.
     """
     if response.abstained:
         raw_r = response.abstain_reason or "insufficient_evidence"
@@ -457,6 +480,7 @@ def verify_citations(
     dropped = 0
     moved = 0
     unconfirmed = 0
+    invented = 0
     rejected_ids: list[str] = []
 
     for sentence in response.sentences:
@@ -478,6 +502,10 @@ def verify_citations(
         if texts is not None:
             if takes_it_from_the_question(text, question, authorized_by_id, texts):
                 unconfirmed += 1
+                dropped += 1
+                continue
+            if states_what_nobody_says(text, question, authorized_by_id, texts):
+                invented += 1
                 dropped += 1
                 continue
             right_ids = point_at_the_right_part(text, valid_ids, authorized_by_id, texts)
@@ -536,4 +564,5 @@ def verify_citations(
         rejected_source_ids=rejected_ids,
         moved_sources=moved,
         unconfirmed_figures=unconfirmed,
+        invented_figures=invented,
     )

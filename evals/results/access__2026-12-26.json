@@ -1,0 +1,9 @@
+{
+  "probes": 2160,
+  "restricted_documents": 60,
+  "leaks": 0,
+  "when": "2026-12-26",
+  "search": "with two shelves, a company's own files and the news (docs/SCALING.md)",
+  "forbidden_questions_in_the_final_test": 30,
+  "of_these_declined": 30
+}

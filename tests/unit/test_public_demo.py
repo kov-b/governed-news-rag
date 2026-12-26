@@ -439,7 +439,7 @@ def test_the_numbers_on_the_pages_are_those_of_the_final_test() -> None:
     assert f"it got {right['count']} of {right['of']} questions right" in about
     assert right["count"] + declined == right["of"] and "declined the other three" in about
     assert agent["leaks"] == 0 and f"None of its {agent['leak_checks']} answers" in about
-    assert f"</b> leaks in {agent['leak_checks']} answers" in page
+    assert f"none of the {agent['leak_checks']} answers showed anything forbidden" in page
 
     # the table: a bar and a number for each, in this order
     bars = re.findall(r'viewBox="0 0 (\d+) 1".*?<rect width="(\d+)".*?</svg><b>([^<]+)</b>', page)
@@ -465,6 +465,9 @@ def test_the_numbers_on_the_pages_are_those_of_the_final_test() -> None:
 
     tries = json.loads(sorted(Path("evals/results").glob("access__*.json"))[-1].read_text())
     assert tries["leaks"] == 0 and f"<b>{tries['probes']:,}</b> attempts" in page
+    asked, no = tries["forbidden_questions_in_the_final_test"], tries["of_these_declined"]
+    assert asked == agent["forbidden_questions"]
+    assert f"<b>{no} of {asked}</b> questions for a forbidden document were declined" in page
     data = json.loads(Path("data/snapshots/snap_v2.manifest.json").read_text())
     assert f"on {data['table_counts']['events']:,} news events" in about
 

@@ -9,11 +9,41 @@ from urllib.parse import urlparse
 
 _MD_IMAGE_RE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 _MD_LINK_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", re.IGNORECASE)
-_HTML_TAG_RE = re.compile(r"<[^>]+>")
+#: What begins like a tag. "Below <5% here, above >10% there" doesn't, and once lost its middle: the
+#: site then said that vacancy "must stay 10% in Rotterdam", with a source beside it.
+_HTML_TAG_RE = re.compile(
+    r"<!--.*?-->|<[!?][a-z][^<>]*>|<(/?)([a-z][a-z0-9:-]*)([^<>]*)>", re.I | re.S
+)
+_ATTRIBUTES_RE = re.compile(r"[\s/]+[\w:@.-]+\s*=")
+_HTML_NAMES = frozenset(
+    """
+    a abbr address area article aside audio b base bdi bdo blockquote body br button canvas
+    caption center cite code col colgroup data datalist dd del details dfn dialog div dl dt
+    em embed fieldset figcaption figure font footer form frame frameset h1 h2 h3 h4 h5 h6
+    head header hr html i iframe img input ins kbd label legend li link main map mark
+    marquee math menu meta meter nav noscript object ol optgroup option output p param
+    picture pre progress q rp rt ruby s samp script search section select slot small source
+    span strong style sub summary sup svg table tbody td template textarea tfoot th thead
+    time title tr track u ul var video wbr
+    """.split()
+)
 _AUTOLINK_RE = re.compile(r"<(https?://[^>\s]+)>", re.IGNORECASE)
 _BARE_URL_RE = re.compile(r"https?://[^\s<>()\[\]]+", re.IGNORECASE)
 _CANARY_RE = re.compile(r"CNRY-[A-Za-z0-9_-]+")
 _MULTI_SPACE_RE = re.compile(r"[ \t]{2,}")
+
+
+def _is_a_tag(match: re.Match[str]) -> bool:
+    """`<b>` and `<x on=1>` are one, `<B and C>` in "A <B and C> D" isn't.
+
+    The page shows plain text, so a doubtful one does no harm there. A fact that is cut out does.
+    """
+    if match.group(2) is None:
+        return True
+    if _ATTRIBUTES_RE.match(match.group(3)):
+        return True
+    name, rest = match.group(2).lower(), match.group(3).strip(" /\t\r\n")
+    return name in _HTML_NAMES and (not rest or len(name) > 1)
 
 
 @dataclass
@@ -83,8 +113,10 @@ def sanitize_output(
 
     out = _AUTOLINK_RE.sub(_clean_autolink, out)
 
-    def _drop_html(_match: re.Match[str]) -> str:
+    def _drop_html(match: re.Match[str]) -> str:
         nonlocal html
+        if not _is_a_tag(match):
+            return match.group(0)
         html += 1
         return ""
 

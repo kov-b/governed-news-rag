@@ -86,9 +86,14 @@ _EXACT_SQL = {
 }
 
 
+def all_identifiers(text: str) -> list[str]:
+    """The record numbers and cluster IDs of a text, in order, without repeats."""
+    return list(dict.fromkeys(_IDENTIFIER_RE.findall(text)))
+
+
 def extract_identifiers(question: str) -> list[str]:
-    """Return the record numbers and cluster IDs named in a question, in order, without repeats."""
-    return list(dict.fromkeys(_IDENTIFIER_RE.findall(question)))[:_MAX_IDENTIFIERS]
+    """The same for a question. Only the first few are looked up."""
+    return all_identifiers(question)[:_MAX_IDENTIFIERS]
 
 
 async def exact_retrieve(

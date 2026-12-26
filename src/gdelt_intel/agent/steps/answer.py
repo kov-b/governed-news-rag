@@ -34,7 +34,7 @@ from gdelt_intel.llm.resilience import ProviderUnavailableError
 from gdelt_intel.own_document import OWN_DOCUMENT
 from gdelt_intel.retrieval.budget import ContextBudgetPacker
 from gdelt_intel.retrieval.dense import RetrievedChunk
-from gdelt_intel.retrieval.exact import extract_identifiers
+from gdelt_intel.retrieval.exact import all_identifiers, extract_identifiers
 from gdelt_intel.retrieval.query_parser import calendar_note
 
 #: What marks the beginning and the end of a passage. Written inside one, it would end it early, and
@@ -49,8 +49,8 @@ def _asked_and_found(question: str, texts: list[str]) -> list[str]:
 
     Declining is suspicious then: in the final test it was a mistake each time.
     """
-    seen = "\n".join(texts).casefold()
-    return [name for name in extract_identifiers(question) if name.casefold() in seen]
+    seen = {name for text in texts for name in all_identifiers(text)}
+    return [name for name in extract_identifiers(question) if name in seen]
 
 
 async def generate_cited_answer_node(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
@@ -268,6 +268,7 @@ async def verify_citations_node(state: AgentState, config: RunnableConfig) -> di
     flags["rejected_source_ids"] = verified.rejected_source_ids
     flags["moved_sources"] = verified.moved_sources
     flags["unconfirmed_figures"] = verified.unconfirmed_figures
+    flags["invented_figures"] = verified.invented_figures
     flags["citation_support_ratio"] = verified.citation_support_ratio
     if verified.abstained and verified.abstain_reason_type:
         flags["abstain_reason_type"] = verified.abstain_reason_type

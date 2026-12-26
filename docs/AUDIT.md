@@ -1,4 +1,4 @@
-# The audit: 33 problems in the first version, 13 more in the second, 13 on the way online, and 10 that strangers found
+# The audit: 33 problems in the first version, 13 more in the second, 13 on the way online, and 18 that strangers found
 
 The first version of this project looked finished. It had 248 passing tests, clean types and good-looking scores. Then it was
 audited line by line, with the help of an AI agent, and the scores were worked out again from the raw answers. The audit found 33 problems. Rebuilding the
@@ -102,6 +102,22 @@ what happens to people, and under load.
 | "How many people can use it at once?" had no answer. | Nobody had tried. | [Tried and written down](HOSTING.md#how-many-people-it-can-answer). |
 | The tool server spoke the newest version of MCP only, and most installed programs speak the one before it. | Read in the code. | It speaks both, 2026-07-28 and 2025-11-25, with the same rights, limits and log. [Tested](../tests/integration/test_mcp_interop.py) with the official client. |
 | The agent's steps were one file of 2,396 lines, and two functions had more than 600. | Reviewers opened them. | [One file for each step](../src/gdelt_intel/agent/steps). The code moved word for word, so the measured results still hold. |
+
+## What a skeptical engineer found on 26 December
+
+A Claude agent that had never seen the project was asked whether it is good or only looks good. It tried things on the live site and found eight faults that no test had shown.
+Each has a test now.
+
+| What was wrong | What it did | Now |
+|---|---|---|
+| The clean-up of answers took "<5% here, and >10% there" for HTML | The site said that vacancy "must stay 10% in Rotterdam", with a source beside it. **The worst kind of fault here:** a changed fact | Only real tags go |
+| A figure that stands in no document was shown when any valid source was named | "999.5 hours" next to a source that says 150 | Its sentence goes. In the saved answers of six runs that would have taken out one sentence, and that one was wrong |
+| A question that Claude itself refuses counted as an outage | Three such calls closed the door for every visitor, for half a minute | It is no outage |
+| "ACM-213" counted as found inside "ACM-2137" | Claude was told that a record had been found that wasn't | Whole numbers only |
+| An interrupted evaluation couldn't go on after half a line, mixed with other settings, or lost what it hadn't graded | Paid answers were lost | It goes on, refuses another run's answers, and keeps the rest |
+| "The final test runs once" didn't see a test that had broken midway | It could be begun again | It can only be finished |
+| The front page set 209 beside 5 without saying how weak plain search is here | It flattered the app | It says so, and names the fair opponent |
+| The attempts to reach secret documents were older than today's search | The number was right, for other code | Tried again |
 
 ## The 33, in short
 

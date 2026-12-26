@@ -216,19 +216,39 @@ class Paid:
     """Every reply is written down as it comes. A run once broke in its last step, on a sum, and all
     that Claude had answered was gone with it."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, run: dict[str, str]) -> None:
+        """`run` says what is asked and with which settings. Answers of another run don't mix in."""
         self.path = path
         self.known: dict[tuple[str, str], Reply] = {}
-        if path.exists():
-            for line in path.read_text(encoding="utf-8").splitlines():
+        lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+        if not lines:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            self._write({"run": run})
+            return
+        if (was := json.loads(lines[0]).get("run")) != run:
+            raise SystemExit(f"{path} is of another run: {was}, and this one is {run}")
+        for number, line in enumerate(lines[1:], 2):
+            try:
                 row = json.loads(line)
-                self.known[row["system"], row["qid"]] = Reply.model_validate(row["reply"])
+            except json.JSONDecodeError:
+                if number < len(lines):
+                    raise
+                # a run that was killed leaves half a line, and that question is asked again
+                path.write_text("\n".join(lines[:-1]) + "\n", encoding="utf-8")
+                break
+            self.known[row["system"], row["qid"]] = Reply.model_validate(row["reply"])
 
-    def keep(self, system: str, qid: str, reply: Reply) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        row = {"system": system, "qid": qid, "reply": reply.model_dump(mode="json")}
+    def _write(self, row: dict[str, Any]) -> None:
         with self.path.open("a", encoding="utf-8") as out:
             out.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+    def keep(self, system: str, qid: str, reply: Reply) -> None:
+        self._write({"system": system, "qid": qid, "reply": reply.model_dump(mode="json")})
+
+    def done(self, graded: Sequence[Record]) -> None:
+        """Everything stands in the records now. If only a part was asked for, the rest is kept."""
+        if set(self.known) <= {(r.system, r.qid) for r in graded}:
+            self.path.unlink(missing_ok=True)
 
 
 async def ask_all(
@@ -437,12 +457,17 @@ def agreement(records: Sequence[Record]) -> dict[str, Any]:
     }
 
 
-def refuse_second_test(results: Path, model: str) -> None:
+def refuse_second_test(results: Path, model: str, resume: Path | None = None) -> None:
     """A test set you can retry until it looks good is not a test."""
     for path in sorted(results.glob("test__*.json")):
         run = json.loads(path.read_text(encoding="utf-8"))
         if run["models"]["answers"] == model:
             raise SystemExit(f"{model} already had its test run: {path}")
+    # one that broke has shown answers as well, so it can be finished and not begun again
+    for path in sorted((results / "unfinished").glob("questions__test__*.jsonl")):
+        with path.open(encoding="utf-8") as lines:
+            if json.loads(lines.readline())["run"]["model"] == model and path != resume:
+                raise SystemExit(f"{model} began its test run: go on with --resume {path}")
 
 
 def problems(report: RunReport, records: Sequence[Record]) -> list[str]:
@@ -503,7 +528,12 @@ async def evaluate(args: argparse.Namespace) -> tuple[RunReport, list[Record]]:
         None if args.search_only else build_llm_client(careful_enough, model_override=args.judge)
     )
 
-    paid = Paid(args.resume) if args.resume else None
+    run = {
+        "model": str(settings.llm_model),
+        "config_hash": compute_config_hash(settings),
+        "questions": hashlib.sha256(path.read_bytes()).hexdigest(),
+    }
+    args.paid = paid = Paid(args.resume, run) if args.resume else None
     if paid:  # it was spent before, so it counts and stops nothing
         budget.spent_usd = sum(reply.cost_usd for reply in paid.known.values())
     records: list[Record] = []
@@ -624,7 +654,7 @@ def main(argv: list[str] | None = None) -> int:
         if settings.llm_model == settings.judge_model:
             parser.error("the judge must not be the model that wrote the answers")
         if args.split == "test":
-            refuse_second_test(args.results, settings.llm_model)
+            refuse_second_test(args.results, settings.llm_model, args.resume)
 
         if args.resume is None:
             stamp = dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H-%M-%SZ")
@@ -639,8 +669,8 @@ def main(argv: list[str] | None = None) -> int:
     report_path = args.results / f"{report.run_id}.json"
     report_path.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
 
-    if args.resume:  # all of it stands in the records now
-        args.resume.unlink(missing_ok=True)
+    if args.paid:
+        args.paid.done(records)
 
     table = as_table(report)
     print(f"\n{table}\n\n{report_path}")

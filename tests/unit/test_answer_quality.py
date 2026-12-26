@@ -549,12 +549,17 @@ def test_the_pointer_never_moves_to_what_the_person_may_not_read() -> None:
     said = CitationResponse(
         sentences=[CitedSentence(text="ACM-2013 sets 423.7 USD.", source_ids=["intro"])]
     )
-    for role, cited in (("analyst", "intro"), ("restricted", "annex")):
+
+    def seen_by(role: Any) -> Any:
         asker = RequestAuthContext(tenant_id="acme_corp", role=role, user_id="u")
-        checked = verify_citations(said, found, asker, texts=texts)
-        assert [c["chunk_id"] for c in checked.citations] == [cited], role
-        assert checked.moved_sources == int(role == "restricted")
-        assert checked.rendered_text == "ACM-2013 sets 423.7 USD. [1]"
+        return verify_citations(said, found, asker, texts=texts)
+
+    may = seen_by("restricted")
+    assert [c["chunk_id"] for c in may.citations] == ["annex"] and may.moved_sources == 1
+    assert may.rendered_text == "ACM-2013 sets 423.7 USD. [1]"
+    # whoever may not read that part doesn't get the figure either, with whatever source beside it
+    may_not = seen_by("analyst")
+    assert may_not.abstained and not may_not.citations and "423.7" not in may_not.rendered_text
 
 
 class _Declines:
@@ -587,6 +592,8 @@ class _Declines:
         # the record wasn't found, or none is named: then a no is a no
         ("Which facility has the ceiling of ACM-2138?", 1, True, 1, True, None),
         ("Which facility has the highest ceiling?", 1, True, 1, True, None),
+        # a part of another number is no record that was found
+        ("Which facility has the ceiling of ACM-213?", 1, True, 1, True, None),
         ("Which facility has the ceiling of ACM-2137?", 0, True, 1, False, None),
         # it can't be reached the second time: the first answer stands, and that is no error
         ("Which facility has the ceiling of ACM-2137?", -1, True, 2, True, "failed"),
@@ -625,3 +632,32 @@ async def test_one_more_look_when_the_record_asked_about_was_found(
     if requests == 2:
         assert "ACM-2137 is in at least one of them" in claude.asked[1]
         assert claude.asked[1].startswith(claude.asked[0])  # nothing new is shown
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("says", "kept"),
+    [
+        ("The limit is 150 hours.", True),
+        ("The limit is 999.5 hours, signed by the CEO.", False),
+        ("The event was on 2025-11-25.", False),
+        ("The limit is 150 hours, and I found no limit of 999 hours.", True),
+        ("It applies to record ACM-2049.", False),
+        ("There are 12 of them.", True),  # too small a number to look up
+    ],
+)
+def test_a_figure_that_stands_nowhere_takes_its_sentence_along(says: str, kept: bool) -> None:
+    """A valid source beside it isn't enough: "999.5 hours" was shown with one that says 150."""
+    cid = str(uuid.UUID(int=1))
+    meta = {"chunk_id": cid, "doc_id": "d", "tenant_id": "global_public", "access_role": "public"}
+    texts = {cid: "Record ACM-2048 sets a limit of 150 hours from 2026-11-25."}
+    ctx = RequestAuthContext(tenant_id="acme_corp", role="public", user_id="u")
+
+    def check(meta: dict[str, Any], texts: dict[str, str]) -> Any:
+        reply = CitationResponse(sentences=[CitedSentence(text=says, source_ids=[cid])])
+        return verify_citations(reply, [meta], ctx, question="Which limit?", texts=texts)
+
+    assert bool(check(meta, texts).sentences) is kept
+    # sums of counts are fine, and without the words nothing can be said
+    assert check(meta | {"source_type": "gdelt_metrics"}, texts).sentences
+    assert check(meta, {}).sentences

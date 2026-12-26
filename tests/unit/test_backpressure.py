@@ -20,6 +20,7 @@ from gdelt_intel.api.rate_limit import ConcurrencyGate, TenantTokenBucket
 from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.config import Settings
 from gdelt_intel.llm.base import LLMUsage
+from gdelt_intel.llm.claude import LLMRefusalError
 from gdelt_intel.llm.resilience import ProviderUnavailableError, ResilientLLMClient
 
 
@@ -289,3 +290,23 @@ async def test_the_time_for_a_question_ends_while_claude_is_being_asked() -> Non
     assert time.perf_counter() - began < 3
     # the page then says that the fault is ours
     assert said["abstained"] and said["abstain_reason"] == "provider_unavailable"
+
+
+async def test_a_question_that_claude_refuses_closes_the_door_for_nobody_else() -> None:
+    class Claude:
+        model_name = "claude"
+        refuses = True
+
+        async def generate_text(self, **_: object) -> tuple[str, LLMUsage]:
+            if self.refuses:
+                raise LLMRefusalError("declined")
+            return "an answer", LLMUsage(model="claude")
+
+    inner = Claude()
+    client = ResilientLLMClient(inner, failure_threshold=3)
+    for _ in range(5):
+        with pytest.raises(ProviderUnavailableError):
+            await client.generate_text(prompt="something that Claude won't say")
+    assert not client.circuit_open
+    inner.refuses = False
+    assert (await client.generate_text(prompt="hello"))[0] == "an answer"

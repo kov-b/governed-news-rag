@@ -13,6 +13,7 @@ from google.genai import errors as genai_errors
 from pydantic import BaseModel, ValidationError
 
 from gdelt_intel.llm.base import LLMClient, LLMUsage
+from gdelt_intel.llm.claude import LLMRefusalError
 from gdelt_intel.logging import get_logger
 
 _logger = get_logger("gdelt_intel.llm")
@@ -97,7 +98,10 @@ class ResilientLLMClient:
                     attempt += 1
                     await asyncio.sleep(delay)
                     continue
-                self._record_failure()
+                # Claude was there and said no to this one question. That is no outage. Counted as
+                # one, three such calls closed the door for every other visitor.
+                if not isinstance(exc, LLMRefusalError):
+                    self._record_failure()
                 # 401 is a wrong key, 402 no credit, 0 no answer at all. The alerts read this line.
                 _logger.warning(
                     "llm_failed",

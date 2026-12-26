@@ -19,14 +19,17 @@ Here the database decides who may read what, before Claude is asked. Code then r
 |---|---|
 | Right answers in the final test, taken once, with Claude Haiku 5.5 | **209<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.correct.count]--> of 212**. Plain search with the same Claude: 5<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.plain.correct.count]--> |
 | Says so when nothing in the data answers | 48<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.declined_when_it_should.count]--> of 50 |
-| Forbidden documents shown | 0<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.leaks]--> in 292<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.leak_checks]--> answers |
+| Forbidden documents shown | 0<!--[src:evals/results/access__2026-12-26.json#leaks]--> in 2,160<!--[src:evals/results/access__2026-12-26.json#probes]--> attempts to reach one, and 0 in the 30<!--[src:evals/results/access__2026-12-26.json#forbidden_questions_in_the_final_test]--> questions of the final test that ask for one |
 | Price and time of a question | US$0.87<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.cost_usd_per_1000]--> for 1,000, and 7.6<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.seconds.p50]--> seconds |
 | Questions in people's own words, from visitors played by Claude | 38<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.helped.after.count]--> of 48<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.understood.after.of]--> replies helped |
 
 ## What these results don't show
 
 - Code wrote the final test, from 16 sentence patterns, and 14 of them are in the practice questions as well. The last row is closer to what you will see.
-- Claude with the same tools and a Skill, free to decide, is as good (210<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.correct.count]-->). The fixed steps cost about half as much, and no document can change them.
+- Plain search is an easy opponent: 166 of the 212 questions name an exact record or event, and search by meaning can't look one up. The fair opponent is Claude with the same
+  tools and a Skill, free to decide: 210<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.correct.count]-->, as good as this app. The fixed steps cost about half as much, and no document can change them.
+- The final test was taken by the version of 22 December. What changed since has [tests of its own](docs/EVALUATION.md). They found one weakness: asked for a detail that a record lacks, Claude
+  invented none in the last run of 42, and in the run before it gave one wrong answer.
 - An AI judged part of the answers. A person checked 40 of its verdicts by hand, and [one published number had to be withdrawn](docs/EVALUATION.md#a-correction).
 - The two companies are invented, and no real customer has used it. The news is real, from [GDELT](https://www.gdeltproject.org/).
 

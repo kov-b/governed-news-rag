@@ -341,3 +341,40 @@ async def test_agent_graph_plan_before_read_and_offload_and_repeat_stop(tmp_path
     )
     assert res_weak["abstained"] is True
     assert len(mcp_weak.calls) <= 2
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        # online the app once made "Vacancy must stay 10% in Rotterdam" of this, with a source
+        "Vacancy must stay <5% in Hamburg, and throughput must grow >10% in Rotterdam.",
+        "Stock is <200 tonnes in Oslo and >300 tonnes in Lima.",
+        "A <B and C> D, and x<y>z.",
+        "Between <2026-11-01 and >2026-12-01 nothing was recorded.",
+    ],
+)
+def test_a_fact_with_smaller_and_greater_signs_stays_whole(said: str) -> None:
+    assert sanitize_output(said).text == said
+
+
+@pytest.mark.parametrize(
+    "tag",
+    [
+        "<b>",
+        "</b>",
+        "<br/>",
+        "<img src=x onerror=alert(1)>",
+        "<svg/onload=alert(1)>",
+        "<details open ontoggle=alert(1)>",
+        "<script>",
+        "<input disabled>",
+        "<made-up onclick = 'x'>",
+        "<!-- hidden -->",
+        "<!DOCTYPE html>",
+        "<?xml version='1'?>",
+        "<IFRAME SRC='https://evil.invalid'>",
+    ],
+)
+def test_every_real_tag_still_goes(tag: str) -> None:
+    out = sanitize_output(f"One {tag}two")
+    assert out.text in ("One two", "One  two") and out.stripped_html == 1
