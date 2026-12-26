@@ -37,6 +37,9 @@ something out, a planted text can use that.
 Do both: the database for every read, and code once more before an answer is shown. What to avoid is a finished list that code filters:
 forbidden hits take up the places, and one forgotten line is a leak.
 
+**And then count what is missing.** A vector index asks "what is near?" before "whose is it?". With 500 companies in one table ours lost a company's own
+documents, without an error. [What broke, and what helped](SCALING.md)
+
 ### Where do the sources come from?
 
 Typed sentences with ids, as here, let code drop a single sentence. Claude's own
@@ -64,6 +67,7 @@ answer. Either way the pointer only says where to look, not that the sentence is
 - **Search didn't know record numbers.** "What does ACM-2048 say?" was [the main reason for missing answers](AUDIT.md#what-the-second-look-found).
 - **The planning step could read earlier answers,** and an answer repeats what stands in documents. So a planted text
   [had a way in](AUDIT.md#what-strangers-found) after all.
+- **We tested with two companies.** With 500 the search [left out documents and was slow](SCALING.md), and nothing said so.
 - **The daily spending limit never counted a cent.** [Try every limit](AUDIT.md#what-the-second-look-found) by running into it.
 
 ## A first conversation with a customer

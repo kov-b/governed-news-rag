@@ -12,7 +12,7 @@ import psycopg
 
 from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.db.rls import tenant_tx
-from gdelt_intel.retrieval.access import MAY_READ, may_read
+from gdelt_intel.retrieval.access import OWN, PUBLIC, may_read
 from gdelt_intel.retrieval.dense import RetrievedChunk
 from gdelt_intel.retrieval.query_parser import QueryFilters
 
@@ -60,6 +60,22 @@ _FTS_STOPWORDS = frozenset(
 )
 
 
+#: Words of the form that every news item is written in (`ingestion/cards.py`). To look for one of
+#: them among the news is to read all the news, and to learn nothing.
+IN_EVERY_NEWS_ITEM = frozenset(
+    "aggregated article articles average cameo category class cluster coverage first gdelt "
+    "goldstein lead mention mentions quad seen size source sources tone".split()
+)
+_YEAR = re.compile(r"(?:19\d|20[0-3])\d")
+
+
+def _for_the_news(or_query: str) -> str:
+    """The same words without those. The year goes too: it stands in every date, and the date of a
+    question is a filter of its own."""
+    words = or_query.split(" OR ")
+    return " OR ".join(w for w in words if w not in IN_EVERY_NEWS_ITEM and not _YEAR.fullmatch(w))
+
+
 def _salient_or_websearch(query: str) -> str:
     """Build an `OR`-joined websearch string from non-stopword query terms for FTS fallback."""
     seen: list[str] = []
@@ -74,56 +90,61 @@ def _salient_or_websearch(query: str) -> str:
     return " OR ".join(seen)
 
 
-_FTS_SQL_TEMPLATE = """
-    WITH fts_hits AS (
-        SELECT
-            c.chunk_id,
-            c.doc_id,
-            c.tenant_id,
-            c.access_role,
-            c.source_type,
-            c.title,
-            c.chunk_index,
-            c.text,
-            c.token_count,
-            c.event_date,
-            c.country_iso2,
-            ts_rank_cd(c.__TSV_COL__, q, 32)::double precision AS fts_score
+# Two shelves, as in dense.py: one's own files, and the news. Each has its half of the access rule
+# and its own words to look for, because a word that stands in every news item finds nothing
+# there.
+_ONE_SHELF = """
+        SELECT c.chunk_id, ts_rank_cd(c.__TSV_COL__, q, 32)::double precision AS fts_score
         FROM chunks c,
              websearch_to_tsquery('english', %s) AS q
         WHERE c.deleted_at IS NULL
           AND c.__TSV_COL__ @@ q
-          AND __MAY_READ__
+          AND __WHOSE__
           AND (%s::date IS NULL OR c.event_date >= %s::date)
           AND (%s::date IS NULL OR c.event_date <= %s::date)
           AND (%s::text[] IS NULL OR TRIM(c.country_iso2) = ANY(%s::text[]))
           AND (%s::text[] IS NULL OR c.source_type = ANY(%s::text[]))
         ORDER BY fts_score DESC, c.chunk_id ASC
+        LIMIT %s"""
+
+_FTS_SQL_TEMPLATE = """
+    WITH own_files AS (__OWN_FILES__
+    ),
+    news AS (__NEWS__
+    ),
+    best AS (
+        SELECT chunk_id, fts_score FROM own_files
+        UNION ALL
+        SELECT chunk_id, fts_score FROM news
+        ORDER BY fts_score DESC, chunk_id ASC
         LIMIT %s
     )
     SELECT
-        fh.chunk_id,
-        fh.doc_id,
-        fh.tenant_id,
-        fh.access_role,
-        fh.source_type,
+        c.chunk_id,
+        c.doc_id,
+        c.tenant_id,
+        c.access_role,
+        c.source_type,
         d.source_uri,
-        fh.title,
-        fh.chunk_index,
-        fh.text,
-        fh.token_count,
-        fh.event_date,
-        fh.country_iso2,
-        fh.fts_score,
+        c.title,
+        c.chunk_index,
+        c.text,
+        c.token_count,
+        c.event_date,
+        c.country_iso2,
+        b.fts_score,
         d.untrusted_text,
         d.is_adversarial
-    FROM fts_hits fh
-    JOIN documents d ON d.doc_id = fh.doc_id AND d.deleted_at IS NULL
-    ORDER BY fh.fts_score DESC, fh.chunk_id ASC
+    FROM best b
+    JOIN chunks c ON c.chunk_id = b.chunk_id
+    JOIN documents d ON d.doc_id = c.doc_id AND d.deleted_at IS NULL
+    ORDER BY b.fts_score DESC, c.chunk_id ASC
 """
 
 _FTS_SQL_MAP: dict[str, str] = {
-    col: _FTS_SQL_TEMPLATE.replace("__TSV_COL__", col).replace("__MAY_READ__", MAY_READ)
+    col: _FTS_SQL_TEMPLATE.replace("__OWN_FILES__", _ONE_SHELF.replace("__WHOSE__", OWN))
+    .replace("__NEWS__", _ONE_SHELF.replace("__WHOSE__", PUBLIC))
+    .replace("__TSV_COL__", col)
     for col in _ALLOWED_TSV_COLUMNS
 }
 
@@ -131,7 +152,8 @@ _FTS_SQL_MAP: dict[str, str] = {
 async def _run_fts_query(
     conn: psycopg.AsyncConnection[Any],
     *,
-    tsquery_input: str,
+    own_words: str,
+    news_words: str,
     auth_ctx: RequestAuthContext,
     top_k: int,
     filters: QueryFilters | None,
@@ -148,9 +170,7 @@ async def _run_fts_query(
     src_types = list(source_types) if source_types else None
 
     sql = _FTS_SQL_MAP[tsv_column]
-    params: tuple[Any, ...] = (
-        tsquery_input,
-        *may_read(auth_ctx),
+    narrowed = (
         date_from,
         date_from,
         date_to,
@@ -159,8 +179,10 @@ async def _run_fts_query(
         countries,
         src_types,
         src_types,
-        top_k,
     )
+    own_files = (own_words, *may_read(auth_ctx), *narrowed, top_k)
+    news = (news_words, *narrowed, top_k)
+    params: tuple[Any, ...] = (*own_files, *news, top_k)
     async with tenant_tx(conn, auth_ctx):
         async with conn.cursor() as cur:
             await cur.execute(sql, params)
@@ -215,7 +237,8 @@ async def fts_retrieve(
 
     strict_hits = await _run_fts_query(
         conn,
-        tsquery_input=clean_q,
+        own_words=clean_q,
+        news_words=clean_q,
         auth_ctx=auth_ctx,
         top_k=top_k,
         filters=filters,
@@ -231,7 +254,8 @@ async def fts_retrieve(
 
     broad_hits = await _run_fts_query(
         conn,
-        tsquery_input=or_q,
+        own_words=or_q,
+        news_words=_for_the_news(or_q),
         auth_ctx=auth_ctx,
         top_k=top_k,
         filters=filters,

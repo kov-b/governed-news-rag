@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 from pathlib import Path
 
 import yaml
@@ -17,6 +18,7 @@ from gdelt_intel.ingestion.chunker import TokenChunker
 from gdelt_intel.ingestion.embedder import FastEmbedder
 from gdelt_intel.ingestion.parsers import ParsedEvent
 from gdelt_intel.ingestion.reference import load_reference_tables
+from gdelt_intel.retrieval.sparse import IN_EVERY_NEWS_ITEM, _for_the_news
 
 
 def _sample_event(*, event_id: int, url: str, mentions: int = 5) -> ParsedEvent:
@@ -100,3 +102,13 @@ def test_fastembed_tokenizer_multichunk_preserves_verbatim_tail() -> None:
     assert all(ch.token_count <= 512 for ch in chunks)
     assert "ACM-2004" in chunks[-1].text
     assert "CNRY-acme_corp-deadbeef" in chunks[-1].text
+
+
+def test_a_word_that_stands_in_every_news_item_is_not_looked_for_there() -> None:
+    """Whoever changes the form of a news item changes the list, too."""
+    [cluster] = cluster_events([_sample_event(event_id=1, url="https://example.com/a")])
+    card = render_cluster_card_v2(cluster, load_reference_tables())
+    stems = {w.removesuffix("s") for w in re.findall(r"[a-z]+", card.text.lower())}
+    assert {w.removesuffix("s") for w in IN_EVERY_NEWS_ITEM} <= stems
+    assert _for_the_news("volcano OR source OR 2026 OR 2048") == "volcano OR 2048"
+    assert _for_the_news("source OR class") == ""  # then only one's own files are searched

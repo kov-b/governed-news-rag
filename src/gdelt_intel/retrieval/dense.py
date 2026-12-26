@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.db.rls import tenant_tx
-from gdelt_intel.retrieval.access import MAY_READ, may_read
+from gdelt_intel.retrieval.access import OWN, PUBLIC, may_read
 from gdelt_intel.retrieval.query_parser import QueryFilters
 
 ALLOWED_EMBED_COLUMNS = frozenset({"embedding", "embedding_ctx", "embedding_v2"})
@@ -44,54 +44,72 @@ class RetrievedChunk(BaseModel):
     is_adversarial: bool = False
 
 
-_DENSE_SQL_TEMPLATE = """
-    WITH top_chunks AS (
-        SELECT
-            c.chunk_id,
-            c.doc_id,
-            c.tenant_id,
-            c.access_role,
-            c.source_type,
-            c.title,
-            c.chunk_index,
-            c.text,
-            c.token_count,
-            c.event_date,
-            c.country_iso2,
-            (1.0 - (c.__EMBED_COL__ <=> %s::vector)) AS cosine_similarity
-        FROM chunks c
-        WHERE c.deleted_at IS NULL
-          AND __MAY_READ__
-          AND (%s::date IS NULL OR c.event_date >= %s::date)
+_FILTERS = """(%s::date IS NULL OR c.event_date >= %s::date)
           AND (%s::date IS NULL OR c.event_date <= %s::date)
           AND (%s::text[] IS NULL OR TRIM(c.country_iso2) = ANY(%s::text[]))
-          AND (%s::text[] IS NULL OR c.source_type = ANY(%s::text[]))
+          AND (%s::text[] IS NULL OR c.source_type = ANY(%s::text[]))"""
+
+# Two shelves, and one search for each.
+#
+# A vector index looks at the nearest neighbours of a question and only then at whose they are.
+# With many companies in one table nearly all of them belong to others, and the search gave up
+# before it had found one's own. Nobody was told: a passage was just missing (docs/SCALING.md has
+# the numbers). So one's own files are compared one by one. They are few, and nothing can be
+# missed; the "+ 0" keeps the planner from using a vector index there. Only the news, the same for
+# everybody, has an index.
+_DENSE_SQL_TEMPLATE = """
+    WITH own_files AS (
+        SELECT c.chunk_id, (c.__EMBED_COL__ <=> %s::vector) + 0 AS distance
+        FROM chunks c
+        WHERE c.deleted_at IS NULL
+          AND __OWN__
+          AND __FILTERS__
+        ORDER BY distance
+        LIMIT %s
+    ),
+    news AS (
+        SELECT c.chunk_id, c.__EMBED_COL__ <=> %s::vector AS distance
+        FROM chunks c
+        WHERE c.deleted_at IS NULL
+          AND __PUBLIC__
+          AND __FILTERS__
         ORDER BY c.__EMBED_COL__ <=> %s::vector
+        LIMIT %s
+    ),
+    nearest AS (
+        SELECT chunk_id, distance FROM own_files
+        UNION ALL
+        SELECT chunk_id, distance FROM news
+        ORDER BY distance, chunk_id
         LIMIT %s
     )
     SELECT
-        tc.chunk_id,
-        tc.doc_id,
-        tc.tenant_id,
-        tc.access_role,
-        tc.source_type,
+        c.chunk_id,
+        c.doc_id,
+        c.tenant_id,
+        c.access_role,
+        c.source_type,
         d.source_uri,
-        tc.title,
-        tc.chunk_index,
-        tc.text,
-        tc.token_count,
-        tc.event_date,
-        tc.country_iso2,
-        tc.cosine_similarity,
+        c.title,
+        c.chunk_index,
+        c.text,
+        c.token_count,
+        c.event_date,
+        c.country_iso2,
+        1.0 - n.distance AS cosine_similarity,
         d.untrusted_text,
         d.is_adversarial
-    FROM top_chunks tc
-    JOIN documents d ON d.doc_id = tc.doc_id AND d.deleted_at IS NULL
-    ORDER BY tc.cosine_similarity DESC, tc.chunk_id ASC
+    FROM nearest n
+    JOIN chunks c ON c.chunk_id = n.chunk_id
+    JOIN documents d ON d.doc_id = c.doc_id AND d.deleted_at IS NULL
+    ORDER BY n.distance ASC, c.chunk_id ASC
 """
 
 _DENSE_SQL_MAP: dict[str, str] = {
-    col: _DENSE_SQL_TEMPLATE.replace("__EMBED_COL__", col).replace("__MAY_READ__", MAY_READ)
+    col: _DENSE_SQL_TEMPLATE.replace("__EMBED_COL__", col)
+    .replace("__FILTERS__", _FILTERS)
+    .replace("__OWN__", OWN)
+    .replace("__PUBLIC__", PUBLIC)
     for col in ALLOWED_EMBED_COLUMNS
 }
 
@@ -130,9 +148,7 @@ async def dense_retrieve(
     src_types = list(source_types) if source_types else None
 
     sql = _DENSE_SQL_MAP[embed_column]
-    params: tuple[Any, ...] = (
-        vec,
-        *may_read(auth_ctx),
+    narrowed = (
         date_from,
         date_from,
         date_to,
@@ -141,9 +157,10 @@ async def dense_retrieve(
         countries,
         src_types,
         src_types,
-        vec,
-        top_k,
     )
+    own_files = (vec, *may_read(auth_ctx), *narrowed, top_k)
+    news = (vec, *narrowed, vec, top_k)
+    params: tuple[Any, ...] = (*own_files, *news, top_k)
     async with tenant_tx(conn, auth_ctx):
         async with conn.cursor() as cur:
             await cur.execute(f"SET LOCAL hnsw.ef_search = {int(ef_search)}")

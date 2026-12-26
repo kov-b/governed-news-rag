@@ -1,0 +1,116 @@
+{
+ "companies": 500,
+ "passages_of_companies": 249744,
+ "passages_of_news": 50997,
+ "largest_company": 12142,
+ "index_over_everything_mb": 587,
+ "index_of_the_news_mb": 99,
+ "top_k": 20,
+ "seed": 20261226,
+ "by_words": {
+  "questions": 60,
+  "same_found": 60,
+  "p50_ms_without_leave": 360,
+  "p50_ms": 65,
+  "p95_ms_without_leave": 668,
+  "p95_ms": 593
+ },
+ "ways": {
+  "one_index": {
+   "small": {
+    "questions": 60,
+    "found": 50.7,
+    "own_files_found": 88.6,
+    "nothing_missing": 0,
+    "fewer_than_asked": 14,
+    "p50_ms": 90,
+    "p95_ms": 138,
+    "of_other_companies": 0
+   },
+   "medium": {
+    "questions": 60,
+    "found": 76.3,
+    "own_files_found": 91.4,
+    "nothing_missing": 5,
+    "fewer_than_asked": 1,
+    "p50_ms": 69,
+    "p95_ms": 118,
+    "of_other_companies": 0
+   },
+   "large": {
+    "questions": 60,
+    "found": 90.2,
+    "own_files_found": 94.5,
+    "nothing_missing": 20,
+    "fewer_than_asked": 0,
+    "p50_ms": 20,
+    "p95_ms": 54,
+    "of_other_companies": 0
+   }
+  },
+  "one_index_deeper": {
+   "small": {
+    "questions": 60,
+    "found": 67.0,
+    "own_files_found": 98.0,
+    "nothing_missing": 1,
+    "fewer_than_asked": 0,
+    "p50_ms": 152,
+    "p95_ms": 307,
+    "of_other_companies": 0
+   },
+   "medium": {
+    "questions": 60,
+    "found": 80.5,
+    "own_files_found": 95.4,
+    "nothing_missing": 6,
+    "fewer_than_asked": 0,
+    "p50_ms": 80,
+    "p95_ms": 184,
+    "of_other_companies": 0
+   },
+   "large": {
+    "questions": 60,
+    "found": 91.9,
+    "own_files_found": 95.3,
+    "nothing_missing": 21,
+    "fewer_than_asked": 0,
+    "p50_ms": 23,
+    "p95_ms": 46,
+    "of_other_companies": 0
+   }
+  },
+  "the_app": {
+   "small": {
+    "questions": 60,
+    "found": 92.7,
+    "own_files_found": 100.0,
+    "nothing_missing": 21,
+    "fewer_than_asked": 0,
+    "p50_ms": 19,
+    "p95_ms": 26,
+    "of_other_companies": 0
+   },
+   "medium": {
+    "questions": 60,
+    "found": 97.8,
+    "own_files_found": 100.0,
+    "nothing_missing": 44,
+    "fewer_than_asked": 0,
+    "p50_ms": 22,
+    "p95_ms": 28,
+    "of_other_companies": 0
+   },
+   "large": {
+    "questions": 60,
+    "found": 99.4,
+    "own_files_found": 100.0,
+    "nothing_missing": 57,
+    "fewer_than_asked": 0,
+    "p50_ms": 32,
+    "p95_ms": 67,
+    "of_other_companies": 0
+   }
+  }
+ }
+}

@@ -89,7 +89,7 @@ number without saying what it had counted, so Claude, rightly, wouldn't vouch fo
 use this project's tools, one with the Claude Agent SDK and one with the loop written out. [Patterns](docs/PATTERNS.md) says how to decide between them,
 which mistakes we made, and what to ask a customer first.
 
-More in [How it works](docs/HOW_IT_WORKS.md). The rules and the test behind each one are in [Security](SECURITY.md).
+More in [How it works](docs/HOW_IT_WORKS.md), and what changes with more companies in [From two companies to 500](docs/SCALING.md). The rules and the test behind each one are in [Security](SECURITY.md).
 
 ## What went wrong on the way
 

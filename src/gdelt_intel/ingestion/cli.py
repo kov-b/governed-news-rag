@@ -291,7 +291,7 @@ async def _run_storage_stats(*, settings: Settings, report_path: Path) -> dict[s
     ) as conn:
         t0 = time.perf_counter()
         async with conn.cursor() as cur:
-            await cur.execute("REINDEX INDEX idx_chunks_embedding_hnsw")
+            await cur.execute("REINDEX INDEX idx_chunks_news_hnsw")
             await cur.execute("ANALYZE documents, chunks, events")
         reindex_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
@@ -317,7 +317,7 @@ async def _run_storage_stats(*, settings: Settings, report_path: Path) -> dict[s
                 WHERE n.nspname = 'public'
                   AND relname IN (
                       'documents', 'chunks', 'events',
-                      'idx_chunks_embedding_hnsw', 'idx_chunks_tsv_gin', 'idx_chunks_acl_date'
+                      'idx_chunks_news_hnsw', 'idx_chunks_tsv_gin', 'idx_chunks_acl_date'
                   )
                 ORDER BY relname
                 """

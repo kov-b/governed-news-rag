@@ -27,6 +27,11 @@ WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'gdelt_rag_eval')\ge
 
 \connect gdelt_rag_live
 CREATE EXTENSION IF NOT EXISTS vector;
+-- Row security makes PostgreSQL check who may read a row before it runs any function on it that could give
+-- something away. Whether a text has a word in it says yes or no and nothing else, to somebody whose search
+-- names the same rule about access itself. Vouched for here, or every search by words reads all the news
+-- (docs/SCALING.md). Only a superuser may say so: a managed database goes without, and is slower.
+ALTER FUNCTION pg_catalog.ts_match_vq(tsvector, tsquery) LEAKPROOF;
 ALTER SCHEMA public OWNER TO app_owner;
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 GRANT CONNECT ON DATABASE gdelt_rag_live TO app_writer, app_reader, app_checkpoint, app_auditor, app_maint;
@@ -36,6 +41,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE app_owner IN SCHEMA public REVOKE ALL ON TABLE
 
 \connect gdelt_rag_eval
 CREATE EXTENSION IF NOT EXISTS vector;
+ALTER FUNCTION pg_catalog.ts_match_vq(tsvector, tsquery) LEAKPROOF;
 ALTER SCHEMA public OWNER TO app_owner;
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 GRANT CONNECT ON DATABASE gdelt_rag_eval TO app_writer, app_reader, app_checkpoint, app_auditor, app_maint;

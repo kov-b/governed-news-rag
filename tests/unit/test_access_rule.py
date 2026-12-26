@@ -10,7 +10,7 @@ import pytest
 from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.mcp_server import tools
 from gdelt_intel.retrieval import dense, exact, sparse
-from gdelt_intel.retrieval.access import MAY_READ, PUBLIC, may_read
+from gdelt_intel.retrieval.access import MAY_READ, OWN, PUBLIC, may_read
 
 pytestmark = pytest.mark.unit
 
@@ -39,10 +39,21 @@ def test_with_the_rule_in_one_place_every_statement_is_what_it_was() -> None:
 
 def test_the_rule_comes_before_anything_is_ordered_or_cut_off() -> None:
     for name, sql in NOW.items():
-        rule = PUBLIC if name in {"most reported", "listed events"} else MAY_READ
-        assert sql.count(rule) == 1, name
         assert "__" not in sql, name
-        assert sql.index(rule) < sql.index("ORDER BY ") < sql.index("LIMIT %s"), name
+        in_two = name.startswith(("dense", "words"))
+        if in_two:  # two searches in one statement, and each has its half of the rule
+            own, news = sql.split("news AS (")
+            halves = [(OWN, own), (PUBLIC, news)]
+        else:
+            halves = [(PUBLIC if name in {"most reported", "listed events"} else MAY_READ, sql)]
+        for rule, part in halves:
+            assert part.count(rule) == 1, name
+            assert part.index(rule) < part.index("ORDER BY ") < part.index("LIMIT %s"), name
+        assert sql.count("FROM chunks c") == len(halves) or not in_two, name
+
+
+def test_the_two_halves_are_the_whole_rule() -> None:
+    assert " ".join(MAY_READ.split()) == f"( ({PUBLIC}) OR ({OWN}) )"
 
 
 def test_nobody_writes_the_rule_out_a_second_time() -> None:

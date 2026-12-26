@@ -12,13 +12,16 @@ from gdelt_intel.auth.context import RequestAuthContext, allowed_roles
 #: What everybody may read, also without a company: the news. `c` is the table of passages.
 PUBLIC = "c.tenant_id = 'global_public' AND c.access_role = 'public'"
 
-#: That, and what belongs to one's own company as far as one's role goes.
+#: What belongs to one's own company, as far as one's role goes.
+OWN = "c.tenant_id = %s AND c.access_role = ANY(%s)"
+
+#: Both together. A search may also ask for the two one after the other (`dense.py` says why).
 MAY_READ = f"""(
               ({PUBLIC})
-              OR (c.tenant_id = %s AND c.access_role = ANY(%s))
+              OR ({OWN})
           )"""
 
 
 def may_read(auth_ctx: RequestAuthContext) -> tuple[str, list[str]]:
-    """The two values that `MAY_READ` waits for. They come from the signed token alone (rule S1)."""
+    """The two values that `OWN` waits for. They come from the signed token alone (rule S1)."""
     return auth_ctx.tenant_id, list(allowed_roles(auth_ctx.role))

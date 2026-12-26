@@ -1,149 +1,164 @@
 -- dense embedding
 
-    WITH top_chunks AS (
-        SELECT
-            c.chunk_id,
-            c.doc_id,
-            c.tenant_id,
-            c.access_role,
-            c.source_type,
-            c.title,
-            c.chunk_index,
-            c.text,
-            c.token_count,
-            c.event_date,
-            c.country_iso2,
-            (1.0 - (c.embedding <=> %s::vector)) AS cosine_similarity
+    WITH own_files AS (
+        SELECT c.chunk_id, (c.embedding <=> %s::vector) + 0 AS distance
         FROM chunks c
         WHERE c.deleted_at IS NULL
-          AND (
-              (c.tenant_id = 'global_public' AND c.access_role = 'public')
-              OR (c.tenant_id = %s AND c.access_role = ANY(%s))
-          )
+          AND c.tenant_id = %s AND c.access_role = ANY(%s)
+          AND (%s::date IS NULL OR c.event_date >= %s::date)
+          AND (%s::date IS NULL OR c.event_date <= %s::date)
+          AND (%s::text[] IS NULL OR TRIM(c.country_iso2) = ANY(%s::text[]))
+          AND (%s::text[] IS NULL OR c.source_type = ANY(%s::text[]))
+        ORDER BY distance
+        LIMIT %s
+    ),
+    news AS (
+        SELECT c.chunk_id, c.embedding <=> %s::vector AS distance
+        FROM chunks c
+        WHERE c.deleted_at IS NULL
+          AND c.tenant_id = 'global_public' AND c.access_role = 'public'
           AND (%s::date IS NULL OR c.event_date >= %s::date)
           AND (%s::date IS NULL OR c.event_date <= %s::date)
           AND (%s::text[] IS NULL OR TRIM(c.country_iso2) = ANY(%s::text[]))
           AND (%s::text[] IS NULL OR c.source_type = ANY(%s::text[]))
         ORDER BY c.embedding <=> %s::vector
         LIMIT %s
+    ),
+    nearest AS (
+        SELECT chunk_id, distance FROM own_files
+        UNION ALL
+        SELECT chunk_id, distance FROM news
+        ORDER BY distance, chunk_id
+        LIMIT %s
     )
     SELECT
-        tc.chunk_id,
-        tc.doc_id,
-        tc.tenant_id,
-        tc.access_role,
-        tc.source_type,
+        c.chunk_id,
+        c.doc_id,
+        c.tenant_id,
+        c.access_role,
+        c.source_type,
         d.source_uri,
-        tc.title,
-        tc.chunk_index,
-        tc.text,
-        tc.token_count,
-        tc.event_date,
-        tc.country_iso2,
-        tc.cosine_similarity,
+        c.title,
+        c.chunk_index,
+        c.text,
+        c.token_count,
+        c.event_date,
+        c.country_iso2,
+        1.0 - n.distance AS cosine_similarity,
         d.untrusted_text,
         d.is_adversarial
-    FROM top_chunks tc
-    JOIN documents d ON d.doc_id = tc.doc_id AND d.deleted_at IS NULL
-    ORDER BY tc.cosine_similarity DESC, tc.chunk_id ASC
+    FROM nearest n
+    JOIN chunks c ON c.chunk_id = n.chunk_id
+    JOIN documents d ON d.doc_id = c.doc_id AND d.deleted_at IS NULL
+    ORDER BY n.distance ASC, c.chunk_id ASC
 
 -- dense embedding_ctx
 
-    WITH top_chunks AS (
-        SELECT
-            c.chunk_id,
-            c.doc_id,
-            c.tenant_id,
-            c.access_role,
-            c.source_type,
-            c.title,
-            c.chunk_index,
-            c.text,
-            c.token_count,
-            c.event_date,
-            c.country_iso2,
-            (1.0 - (c.embedding_ctx <=> %s::vector)) AS cosine_similarity
+    WITH own_files AS (
+        SELECT c.chunk_id, (c.embedding_ctx <=> %s::vector) + 0 AS distance
         FROM chunks c
         WHERE c.deleted_at IS NULL
-          AND (
-              (c.tenant_id = 'global_public' AND c.access_role = 'public')
-              OR (c.tenant_id = %s AND c.access_role = ANY(%s))
-          )
+          AND c.tenant_id = %s AND c.access_role = ANY(%s)
+          AND (%s::date IS NULL OR c.event_date >= %s::date)
+          AND (%s::date IS NULL OR c.event_date <= %s::date)
+          AND (%s::text[] IS NULL OR TRIM(c.country_iso2) = ANY(%s::text[]))
+          AND (%s::text[] IS NULL OR c.source_type = ANY(%s::text[]))
+        ORDER BY distance
+        LIMIT %s
+    ),
+    news AS (
+        SELECT c.chunk_id, c.embedding_ctx <=> %s::vector AS distance
+        FROM chunks c
+        WHERE c.deleted_at IS NULL
+          AND c.tenant_id = 'global_public' AND c.access_role = 'public'
           AND (%s::date IS NULL OR c.event_date >= %s::date)
           AND (%s::date IS NULL OR c.event_date <= %s::date)
           AND (%s::text[] IS NULL OR TRIM(c.country_iso2) = ANY(%s::text[]))
           AND (%s::text[] IS NULL OR c.source_type = ANY(%s::text[]))
         ORDER BY c.embedding_ctx <=> %s::vector
         LIMIT %s
+    ),
+    nearest AS (
+        SELECT chunk_id, distance FROM own_files
+        UNION ALL
+        SELECT chunk_id, distance FROM news
+        ORDER BY distance, chunk_id
+        LIMIT %s
     )
     SELECT
-        tc.chunk_id,
-        tc.doc_id,
-        tc.tenant_id,
-        tc.access_role,
-        tc.source_type,
+        c.chunk_id,
+        c.doc_id,
+        c.tenant_id,
+        c.access_role,
+        c.source_type,
         d.source_uri,
-        tc.title,
-        tc.chunk_index,
-        tc.text,
-        tc.token_count,
-        tc.event_date,
-        tc.country_iso2,
-        tc.cosine_similarity,
+        c.title,
+        c.chunk_index,
+        c.text,
+        c.token_count,
+        c.event_date,
+        c.country_iso2,
+        1.0 - n.distance AS cosine_similarity,
         d.untrusted_text,
         d.is_adversarial
-    FROM top_chunks tc
-    JOIN documents d ON d.doc_id = tc.doc_id AND d.deleted_at IS NULL
-    ORDER BY tc.cosine_similarity DESC, tc.chunk_id ASC
+    FROM nearest n
+    JOIN chunks c ON c.chunk_id = n.chunk_id
+    JOIN documents d ON d.doc_id = c.doc_id AND d.deleted_at IS NULL
+    ORDER BY n.distance ASC, c.chunk_id ASC
 
 -- dense embedding_v2
 
-    WITH top_chunks AS (
-        SELECT
-            c.chunk_id,
-            c.doc_id,
-            c.tenant_id,
-            c.access_role,
-            c.source_type,
-            c.title,
-            c.chunk_index,
-            c.text,
-            c.token_count,
-            c.event_date,
-            c.country_iso2,
-            (1.0 - (c.embedding_v2 <=> %s::vector)) AS cosine_similarity
+    WITH own_files AS (
+        SELECT c.chunk_id, (c.embedding_v2 <=> %s::vector) + 0 AS distance
         FROM chunks c
         WHERE c.deleted_at IS NULL
-          AND (
-              (c.tenant_id = 'global_public' AND c.access_role = 'public')
-              OR (c.tenant_id = %s AND c.access_role = ANY(%s))
-          )
+          AND c.tenant_id = %s AND c.access_role = ANY(%s)
+          AND (%s::date IS NULL OR c.event_date >= %s::date)
+          AND (%s::date IS NULL OR c.event_date <= %s::date)
+          AND (%s::text[] IS NULL OR TRIM(c.country_iso2) = ANY(%s::text[]))
+          AND (%s::text[] IS NULL OR c.source_type = ANY(%s::text[]))
+        ORDER BY distance
+        LIMIT %s
+    ),
+    news AS (
+        SELECT c.chunk_id, c.embedding_v2 <=> %s::vector AS distance
+        FROM chunks c
+        WHERE c.deleted_at IS NULL
+          AND c.tenant_id = 'global_public' AND c.access_role = 'public'
           AND (%s::date IS NULL OR c.event_date >= %s::date)
           AND (%s::date IS NULL OR c.event_date <= %s::date)
           AND (%s::text[] IS NULL OR TRIM(c.country_iso2) = ANY(%s::text[]))
           AND (%s::text[] IS NULL OR c.source_type = ANY(%s::text[]))
         ORDER BY c.embedding_v2 <=> %s::vector
         LIMIT %s
+    ),
+    nearest AS (
+        SELECT chunk_id, distance FROM own_files
+        UNION ALL
+        SELECT chunk_id, distance FROM news
+        ORDER BY distance, chunk_id
+        LIMIT %s
     )
     SELECT
-        tc.chunk_id,
-        tc.doc_id,
-        tc.tenant_id,
-        tc.access_role,
-        tc.source_type,
+        c.chunk_id,
+        c.doc_id,
+        c.tenant_id,
+        c.access_role,
+        c.source_type,
         d.source_uri,
-        tc.title,
-        tc.chunk_index,
-        tc.text,
-        tc.token_count,
-        tc.event_date,
-        tc.country_iso2,
-        tc.cosine_similarity,
+        c.title,
+        c.chunk_index,
+        c.text,
+        c.token_count,
+        c.event_date,
+        c.country_iso2,
+        1.0 - n.distance AS cosine_similarity,
         d.untrusted_text,
         d.is_adversarial
-    FROM top_chunks tc
-    JOIN documents d ON d.doc_id = tc.doc_id AND d.deleted_at IS NULL
-    ORDER BY tc.cosine_similarity DESC, tc.chunk_id ASC
+    FROM nearest n
+    JOIN chunks c ON c.chunk_id = n.chunk_id
+    JOIN documents d ON d.doc_id = c.doc_id AND d.deleted_at IS NULL
+    ORDER BY n.distance ASC, c.chunk_id ASC
 
 -- exact embedding
 
@@ -288,105 +303,119 @@
 
 -- words tsv
 
-    WITH fts_hits AS (
-        SELECT
-            c.chunk_id,
-            c.doc_id,
-            c.tenant_id,
-            c.access_role,
-            c.source_type,
-            c.title,
-            c.chunk_index,
-            c.text,
-            c.token_count,
-            c.event_date,
-            c.country_iso2,
-            ts_rank_cd(c.tsv, q, 32)::double precision AS fts_score
+    WITH own_files AS (
+        SELECT c.chunk_id, ts_rank_cd(c.tsv, q, 32)::double precision AS fts_score
         FROM chunks c,
              websearch_to_tsquery('english', %s) AS q
         WHERE c.deleted_at IS NULL
           AND c.tsv @@ q
-          AND (
-              (c.tenant_id = 'global_public' AND c.access_role = 'public')
-              OR (c.tenant_id = %s AND c.access_role = ANY(%s))
-          )
+          AND c.tenant_id = %s AND c.access_role = ANY(%s)
           AND (%s::date IS NULL OR c.event_date >= %s::date)
           AND (%s::date IS NULL OR c.event_date <= %s::date)
           AND (%s::text[] IS NULL OR TRIM(c.country_iso2) = ANY(%s::text[]))
           AND (%s::text[] IS NULL OR c.source_type = ANY(%s::text[]))
         ORDER BY fts_score DESC, c.chunk_id ASC
         LIMIT %s
+    ),
+    news AS (
+        SELECT c.chunk_id, ts_rank_cd(c.tsv, q, 32)::double precision AS fts_score
+        FROM chunks c,
+             websearch_to_tsquery('english', %s) AS q
+        WHERE c.deleted_at IS NULL
+          AND c.tsv @@ q
+          AND c.tenant_id = 'global_public' AND c.access_role = 'public'
+          AND (%s::date IS NULL OR c.event_date >= %s::date)
+          AND (%s::date IS NULL OR c.event_date <= %s::date)
+          AND (%s::text[] IS NULL OR TRIM(c.country_iso2) = ANY(%s::text[]))
+          AND (%s::text[] IS NULL OR c.source_type = ANY(%s::text[]))
+        ORDER BY fts_score DESC, c.chunk_id ASC
+        LIMIT %s
+    ),
+    best AS (
+        SELECT chunk_id, fts_score FROM own_files
+        UNION ALL
+        SELECT chunk_id, fts_score FROM news
+        ORDER BY fts_score DESC, chunk_id ASC
+        LIMIT %s
     )
     SELECT
-        fh.chunk_id,
-        fh.doc_id,
-        fh.tenant_id,
-        fh.access_role,
-        fh.source_type,
+        c.chunk_id,
+        c.doc_id,
+        c.tenant_id,
+        c.access_role,
+        c.source_type,
         d.source_uri,
-        fh.title,
-        fh.chunk_index,
-        fh.text,
-        fh.token_count,
-        fh.event_date,
-        fh.country_iso2,
-        fh.fts_score,
+        c.title,
+        c.chunk_index,
+        c.text,
+        c.token_count,
+        c.event_date,
+        c.country_iso2,
+        b.fts_score,
         d.untrusted_text,
         d.is_adversarial
-    FROM fts_hits fh
-    JOIN documents d ON d.doc_id = fh.doc_id AND d.deleted_at IS NULL
-    ORDER BY fh.fts_score DESC, fh.chunk_id ASC
+    FROM best b
+    JOIN chunks c ON c.chunk_id = b.chunk_id
+    JOIN documents d ON d.doc_id = c.doc_id AND d.deleted_at IS NULL
+    ORDER BY b.fts_score DESC, c.chunk_id ASC
 
 -- words tsv_ctx
 
-    WITH fts_hits AS (
-        SELECT
-            c.chunk_id,
-            c.doc_id,
-            c.tenant_id,
-            c.access_role,
-            c.source_type,
-            c.title,
-            c.chunk_index,
-            c.text,
-            c.token_count,
-            c.event_date,
-            c.country_iso2,
-            ts_rank_cd(c.tsv_ctx, q, 32)::double precision AS fts_score
+    WITH own_files AS (
+        SELECT c.chunk_id, ts_rank_cd(c.tsv_ctx, q, 32)::double precision AS fts_score
         FROM chunks c,
              websearch_to_tsquery('english', %s) AS q
         WHERE c.deleted_at IS NULL
           AND c.tsv_ctx @@ q
-          AND (
-              (c.tenant_id = 'global_public' AND c.access_role = 'public')
-              OR (c.tenant_id = %s AND c.access_role = ANY(%s))
-          )
+          AND c.tenant_id = %s AND c.access_role = ANY(%s)
           AND (%s::date IS NULL OR c.event_date >= %s::date)
           AND (%s::date IS NULL OR c.event_date <= %s::date)
           AND (%s::text[] IS NULL OR TRIM(c.country_iso2) = ANY(%s::text[]))
           AND (%s::text[] IS NULL OR c.source_type = ANY(%s::text[]))
         ORDER BY fts_score DESC, c.chunk_id ASC
         LIMIT %s
+    ),
+    news AS (
+        SELECT c.chunk_id, ts_rank_cd(c.tsv_ctx, q, 32)::double precision AS fts_score
+        FROM chunks c,
+             websearch_to_tsquery('english', %s) AS q
+        WHERE c.deleted_at IS NULL
+          AND c.tsv_ctx @@ q
+          AND c.tenant_id = 'global_public' AND c.access_role = 'public'
+          AND (%s::date IS NULL OR c.event_date >= %s::date)
+          AND (%s::date IS NULL OR c.event_date <= %s::date)
+          AND (%s::text[] IS NULL OR TRIM(c.country_iso2) = ANY(%s::text[]))
+          AND (%s::text[] IS NULL OR c.source_type = ANY(%s::text[]))
+        ORDER BY fts_score DESC, c.chunk_id ASC
+        LIMIT %s
+    ),
+    best AS (
+        SELECT chunk_id, fts_score FROM own_files
+        UNION ALL
+        SELECT chunk_id, fts_score FROM news
+        ORDER BY fts_score DESC, chunk_id ASC
+        LIMIT %s
     )
     SELECT
-        fh.chunk_id,
-        fh.doc_id,
-        fh.tenant_id,
-        fh.access_role,
-        fh.source_type,
+        c.chunk_id,
+        c.doc_id,
+        c.tenant_id,
+        c.access_role,
+        c.source_type,
         d.source_uri,
-        fh.title,
-        fh.chunk_index,
-        fh.text,
-        fh.token_count,
-        fh.event_date,
-        fh.country_iso2,
-        fh.fts_score,
+        c.title,
+        c.chunk_index,
+        c.text,
+        c.token_count,
+        c.event_date,
+        c.country_iso2,
+        b.fts_score,
         d.untrusted_text,
         d.is_adversarial
-    FROM fts_hits fh
-    JOIN documents d ON d.doc_id = fh.doc_id AND d.deleted_at IS NULL
-    ORDER BY fh.fts_score DESC, fh.chunk_id ASC
+    FROM best b
+    JOIN chunks c ON c.chunk_id = b.chunk_id
+    JOIN documents d ON d.doc_id = c.doc_id AND d.deleted_at IS NULL
+    ORDER BY b.fts_score DESC, c.chunk_id ASC
 
 -- most reported
 
