@@ -148,6 +148,11 @@ async def generate_cited_answer_node(state: AgentState, config: RunnableConfig) 
         note = f"\n(Today is {today}.)"  # and the question isn't about this one day
     else:
         note = calendar_note(question, reference_date=today, searched=searched)
+    if searched and any(it.get("outside_the_period") for it in meta_by_cid_ctx.values()):
+        note += (
+            f"\n(No news from {searched[0]} to {searched[1]} was found. The news below is of other "
+            "days. Say first that nothing was found for the days asked about, and give each date.)"
+        )
     prompt = f"Question: {question}{note}\n\nEvidence:\n" + "\n\n".join(doc_blocks)
     budgets = dict(state.get("budgets") or {})
     task = str((state.get("intent") or {}).get("task", "lookup"))

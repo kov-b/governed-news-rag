@@ -6,6 +6,7 @@ Every case here is something a simulated visitor or a reviewer ran into.
 from __future__ import annotations
 
 import datetime as dt
+import uuid
 from typing import Any
 
 import pytest
@@ -510,3 +511,30 @@ async def test_what_looks_best_is_shown_before_claude_answers_and_only_if_it_is_
     assert await shown(twice) == [["A new bridge"]]
     assert await shown([]) == []
     assert await shown(twice, abstain_rerank_threshold=1.0) == []
+
+
+def _story(title: str, day: str, chunk: str) -> dict[str, Any]:
+    return _item(
+        source_type="gdelt_event", title=title, event_date=day, country="NO", snippet=title
+    ) | {"source_id": chunk, "doc_id": chunk, "chunk_id": chunk}
+
+
+async def test_last_week_gets_the_news_of_last_week() -> None:
+    """The live site answered it with a story of 27 November as well, and didn't say so."""
+    old = _story("An airline files for bankruptcy", "2026-11-27", str(uuid.UUID(int=1)))
+    new = _story("A mine gets strategic status", "2026-12-09", str(uuid.UUID(int=2)))
+    claude = _Claude()
+    result = await _ask("What happened in Norway last week?", claude, _Tools([old, new]))
+    assert [it["title"] for it in result["retrieved"] if it["source_type"] == "gdelt_event"] == [
+        "A mine gets strategic status"
+    ]
+    claude = _Claude()
+    result = await _ask("What happened in Norway last week?", claude, _Tools([old]))
+    [only] = [it for it in result["retrieved"] if it["source_type"] == "gdelt_event"]
+    assert only["outside_the_period"]
+    assert "No news from 2026-12-06 to 2026-12-13 was found" in claude.requests[-1][1]
+
+
+async def test_a_companys_own_file_may_be_of_any_day() -> None:
+    result = await _ask("Which limit holds in Belgium this week?", _Claude(), _Tools([_item()]))
+    assert result["retrieved"] and "outside_the_period" not in result["retrieved"][0]

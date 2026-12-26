@@ -227,6 +227,7 @@ async def rerank_and_compact_node(state: AgentState, config: RunnableConfig) -> 
             "flags": flags,
             "budgets": budgets,
         }
+    search_items = _of_the_period(search_items, state)
     newest_first = bool((state.get("intent") or {}).get("newest_first"))
     reported = _some_of_each_count(
         [it for it in search_items if it.get("reported")], newest_first=newest_first
@@ -340,6 +341,26 @@ async def rerank_and_compact_node(state: AgentState, config: RunnableConfig) -> 
         "flags": flags,
         "budgets": budgets,
     }
+
+
+def _of_the_period(items: list[dict[str, Any]], state: AgentState) -> list[dict[str, Any]]:
+    """News of the days that were asked about. Search looks outside of them when it finds next to
+    nothing inside, and "last week" got a story of last month, without a word about it. So other
+    days count only when there is nothing else, and then they say so."""
+    intent = state.get("intent") or {}
+    first, last = intent.get("date_from"), intent.get("date_to")
+    if not (first and last) or extract_identifiers(str(state.get("question", ""))):
+        return items
+
+    def elsewhere(it: dict[str, Any]) -> bool:
+        day = str(it.get("event_date") or "")
+        # a company's file may be of any day, and a part of a question has days of its own
+        news = it.get("source_type") == "gdelt_event" and not it.get("hop_id")
+        return bool(news and day and not str(first) <= day <= str(last))
+
+    if any(it.get("source_type") == "gdelt_event" and not elsewhere(it) for it in items):
+        return [it for it in items if not elsewhere(it)]
+    return [it | {"outside_the_period": True} if elsewhere(it) else it for it in items]
 
 
 def _some_of_each_count(
