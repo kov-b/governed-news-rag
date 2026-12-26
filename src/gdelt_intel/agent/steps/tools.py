@@ -11,11 +11,14 @@ from typing import Any, Literal
 
 import httpx
 from langchain_core.runnables import RunnableConfig
+from pydantic import ValidationError
 
+from gdelt_intel.agent.guardrails import is_chunk_authorized
 from gdelt_intel.agent.state import AgentDeps, AgentState, extract_deps
 from gdelt_intel.agent.steps.common import check_budget, elapsed_ms, emit, logger, sigmoid
 from gdelt_intel.mcp_client.client import MCPError
 from gdelt_intel.observability.telemetry import get_tracer
+from gdelt_intel.own_document import DOC_ID, OWN_DOCUMENT, TITLE, OwnPiece
 
 #: Whoever wants every event gets every event. Anybody else gets the most important ones.
 _WANTS_ALL_RE = re.compile(r"\b(?:all|every|each|complete|list)\b", re.IGNORECASE)
@@ -55,7 +58,16 @@ async def _execute_single_tool(
     with tracer.start_as_current_span(f"execute_tool {name}") as span:
         span.set_attribute("gen_ai.operation.name", "execute_tool")
         span.set_attribute("gen_ai.tool.name", name)
-        raw = await deps.mcp_client.call_tool(name, args, verify_lock=True, resolve_offload=False)
+        # A visitor's own document goes beside the arguments, and these stay as they were planned.
+        beside: dict[str, Any] = (
+            {"own_document": deps.own_document}
+            if deps.own_document is not None and name == "hybrid_search"
+            else {}
+        )
+        raw = await deps.mcp_client.call_tool(
+            name, args, verify_lock=True, resolve_offload=False, **beside
+        )
+        own_pieces = raw.pop("own_pieces", [])
         handles: list[str] = []
         offloaded = False
         payload = raw
@@ -67,6 +79,8 @@ async def _execute_single_tool(
             resolved = resource.get("payload")
             if isinstance(resolved, dict):
                 payload = resolved
+        if own_pieces:
+            payload = {**payload, "own_pieces": own_pieces}
         span.set_attribute("gdelt.offloaded", offloaded)
 
     summary_content = json.dumps(
@@ -74,7 +88,8 @@ async def _execute_single_tool(
             "tool": name,
             "offloaded": offloaded,
             "handles": handles,
-            "returned_count": payload.get("returned_count", payload.get("total_events", 0)),
+            "returned_count": payload.get("returned_count", payload.get("total_events", 0))
+            + len(own_pieces),
         },
         separators=(",", ":"),
         ensure_ascii=False,
@@ -105,6 +120,7 @@ def _ingest_tool_results(
         hop_id = str(call_spec.get("hop_id") or "")
         sub_query = str(call_spec.get("sub_query") or "")
         if name == "hybrid_search":
+            _take_own_pieces(payload, deps, retrieved_by_id, hop_id=hop_id, sub_query=sub_query)
             for item in payload.get("items", []):
                 cid = str(item.get("source_id", ""))
                 if not cid:
@@ -198,6 +214,57 @@ def _ingest_tool_results(
                 "source_uri": "",
                 "snippet_hash": _snippet_sha256(metric_text),
             }
+
+
+def _take_own_pieces(
+    payload: dict[str, Any],
+    deps: AgentDeps,
+    retrieved_by_id: dict[str, dict[str, Any]],
+    *,
+    hop_id: str,
+    sub_query: str,
+) -> None:
+    """Fill in what the references to the visitor's own document mean. The text is here already.
+
+    Only the database decides who may read it, and only what it let through has a reference. For a
+    document in a table, row security checks that a second time. Here that can't be, so the check of
+    the sources (`guardrails.py`) does it, before Claude gets a word. If it ever has something to
+    object to, the first check is broken, and the log says so.
+    """
+    document = deps.own_document
+    if document is None:
+        return
+    for sent in payload.get("own_pieces", []):
+        try:
+            piece = OwnPiece.model_validate(sent)
+        except ValidationError:
+            continue
+        cid, text = str(piece.id), document.text_of(piece)
+        source: dict[str, Any] = {
+            "chunk_id": cid,
+            "doc_id": str(DOC_ID),
+            "score": piece.score,
+            "rerank_score": None,
+            "rerank_prob": min(1.0, max(0.0, piece.score)),
+            "tenant_id": document.company,
+            "access_role": document.role,
+            "title": TITLE.format(document.title),
+            "event_date": None,
+            "country": None,
+            "source_type": OWN_DOCUMENT,
+            "source_uri": "",
+            "exact_match": False,
+        }
+        if text is None or not is_chunk_authorized(source, deps.auth_ctx):
+            logger.error("own_document_reference_refused", known=text is not None)
+            continue
+        deps.text_cache.setdefault(cid, text)
+        known = retrieved_by_id.get(cid)
+        hops = [*(known or {}).get("hop_ids", []), *filter(None, [hop_id or sub_query])]
+        if known is None or piece.score > known["score"]:
+            # Every part of a question looks into it. A piece belongs to the part it is closest to.
+            known = source | {"hop_id": hop_id or None, "sub_query": sub_query or None}
+        retrieved_by_id[cid] = known | {"hop_ids": list(dict.fromkeys(hops))}
 
 
 def _search_beside_the_count(state: AgentState, plan: list[dict[str, Any]]) -> dict[str, Any]:

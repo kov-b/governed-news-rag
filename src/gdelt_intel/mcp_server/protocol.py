@@ -33,6 +33,10 @@ SERVER_INFO = {"name": "governed-news", "title": "Governed News", "version": "2.
 SERVER_INFO_KEY = "io.modelcontextprotocol/serverInfo"
 #: Where our own client finds the handle of a result that was too large to send whole.
 OFFLOAD_KEY = "governed-news/offload"
+#: In `_meta` of a request: a document that a visitor brought along. In `_meta` of the result:
+#: references to its pieces. Beside the arguments and the result, not in them, because neither
+#: the model nor the table of stored results may have anything to do with it (S18).
+OWN_DOCUMENT_KEY = "governed-news/own-document"
 
 #: The version before this one, which most installed programs still speak. It begins with a
 #: handshake and has no headers that name the method. Rights, limits and log are the same.
@@ -88,6 +92,13 @@ def extract_trace_id(params: dict[str, Any]) -> str:
             if match:
                 return match.group(1)
     return uuid.uuid4().hex
+
+
+def take_own_document(params: dict[str, Any]) -> Any:
+    """Take the visitor's document out of the request, so that nothing later can write it down:
+    not the log, not a trace, and not the fingerprint of the arguments in the audit log."""
+    meta = params.get("_meta")
+    return meta.pop(OWN_DOCUMENT_KEY, None) if isinstance(meta, dict) else None
 
 
 def parse_artifact_uri(uri: Any) -> uuid.UUID | None:

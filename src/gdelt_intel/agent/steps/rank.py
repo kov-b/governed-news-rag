@@ -13,6 +13,7 @@ from gdelt_intel.agent.compaction import maybe_compact_thread
 from gdelt_intel.agent.state import AgentDeps, AgentState, extract_deps
 from gdelt_intel.agent.steps.common import effective_ref_date, elapsed_ms, emit, sigmoid
 from gdelt_intel.db.rls import tenant_tx
+from gdelt_intel.own_document import OWN_DOCUMENT
 from gdelt_intel.retrieval.dense import RetrievedChunk
 from gdelt_intel.retrieval.exact import extract_identifiers
 
@@ -212,7 +213,9 @@ async def rerank_and_compact_node(state: AgentState, config: RunnableConfig) -> 
     flags["hydrated_full_text_count"] = int(flags.get("hydrated_full_text_count", 0)) + hydrated_db
     flags["snippet_fallback_count"] = int(flags.get("snippet_fallback_count", 0)) + snippet_fb
 
-    search_items = [it for it in retrieved if it.get("source_type") != "gdelt_metrics"]
+    others = ("gdelt_metrics", OWN_DOCUMENT)
+    search_items = [it for it in retrieved if it.get("source_type") not in others]
+    own_items = [it for it in retrieved if it.get("source_type") == OWN_DOCUMENT]
     metric_items = [it for it in retrieved if it.get("source_type") == "gdelt_metrics"]
     is_timeline = str((state.get("intent") or {}).get("task", "")) == "timeline"
     if any(it.get("listed") for it in search_items):
@@ -243,6 +246,9 @@ async def rerank_and_compact_node(state: AgentState, config: RunnableConfig) -> 
         candidates, distinct_hops = _select_multihop_pre_rerank(search_items, cand_limit=cand_limit)
         if len(distinct_hops) >= 2:
             keep_top_k = max(keep_top_k, 2 * len(distinct_hops))
+    # The visitor's own document is ranked with the rest and takes nobody's place: it is at most six
+    # pieces more, and an exact record still goes first.
+    candidates = [*candidates, *own_items]
 
     if deps.reranker is not None and candidates:
         chunk_models: list[RetrievedChunk] = []
@@ -313,6 +319,7 @@ async def rerank_and_compact_node(state: AgentState, config: RunnableConfig) -> 
             else:
                 search_items = reranked_meta
     else:
+        search_items = [*search_items, *own_items]
         search_items.sort(
             key=lambda it: (
                 not it.get("exact_match"),

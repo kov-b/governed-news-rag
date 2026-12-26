@@ -43,6 +43,7 @@ from gdelt_intel.mcp_server.protocol import (
     UNSUPPORTED_PROTOCOL_VERSION,
     JsonRpcRequest,
     extract_trace_id,
+    take_own_document,
 )
 from gdelt_intel.mcp_server.run_tool import run_tool
 from gdelt_intel.mcp_server.server import ToolExecutor, ToolServer
@@ -145,6 +146,7 @@ def create_mcp_app(
                 status=400,
             )
             return await server.auth_failures.send(server.pools.writer, call, reply, source)
+        own_document = take_own_document(rpc.params)
         call.request_id, call.method = rpc.id, rpc.method
         call.trace_id = extract_trace_id(rpc.params)
         call.args_hash = hash_canonical_args(rpc.params.get("arguments", rpc.params))
@@ -168,7 +170,7 @@ def create_mcp_app(
                 _headers_fit(call, rpc, mcp_protocol_version, mcp_method)
                 or await _within_the_limit(server, call)
                 or (
-                    await run_tool(server, call, rpc.params, claims, mcp_name)
+                    await run_tool(server, call, rpc.params, claims, mcp_name, own_document)
                     if rpc.method == "tools/call"
                     else await methods.answer(server, call, rpc, claims)
                 )

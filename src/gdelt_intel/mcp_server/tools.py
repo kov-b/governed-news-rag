@@ -23,7 +23,7 @@ from gdelt_intel.retrieval.hybrid import hybrid_retrieve
 from gdelt_intel.retrieval.query_parser import QueryFilters
 
 MCP_PROTOCOL_VERSION = default_mcp_protocol_version()
-_BGE_QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
+QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 _SNIPPET_MAX_CHARS = 900
 #: Up to this many matching events are listed one by one next to their count.
 _LISTED_EVENTS_MAX = 20
@@ -383,7 +383,7 @@ async def execute_hybrid_search(
             # A date in a question about a company's files is one that stands in them, not the day
             # they were written, so it is no filter there.
             use_query_parser=explicit_filters is None and params.source_types != ["tenant_doc"],
-            query_prefix=_BGE_QUERY_PREFIX,
+            query_prefix=QUERY_PREFIX,
             source_types=params.source_types,
             ef_search=160,
             iterative_scan="relaxed_order",

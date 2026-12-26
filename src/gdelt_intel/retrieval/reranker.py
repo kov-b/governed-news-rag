@@ -12,6 +12,7 @@ from typing import Any, Protocol
 
 from fastembed.rerank.cross_encoder import TextCrossEncoder
 
+from gdelt_intel.own_document import OWN_DOCUMENT
 from gdelt_intel.retrieval.dense import RetrievedChunk
 
 
@@ -53,7 +54,9 @@ class CrossEncoderReranker:
                 enable_cpu_mem_arena=False,
             )
 
-    def _score_sync(self, query: str, docs: list[str]) -> list[float]:
+    def _score_sync(
+        self, query: str, docs: list[str], forget: frozenset[int] = frozenset()
+    ) -> list[float]:
         keys = [
             hashlib.blake2b(f"{query}\0{doc}".encode(), digest_size=16).digest() for doc in docs
         ]
@@ -63,7 +66,7 @@ class CrossEncoderReranker:
             scores = self._model.rerank(query, [docs[i] for i in new], batch_size=self._batch_size)
             known |= {keys[i]: float(score) for i, score in zip(new, scores, strict=True)}
         if self._remember:
-            self._known |= known
+            self._known |= {key: known[key] for i, key in enumerate(keys) if i not in forget}
             while len(self._known) > self._remember:
                 del self._known[next(iter(self._known))]  # the oldest
         return [known[key] for key in keys]
@@ -86,9 +89,11 @@ class CrossEncoderReranker:
             return [], 0.0
 
         docs = [f"{ch.title}\n{ch.text}" if ch.title else ch.text for ch in chunks]
+        # Of what a visitor brought along nothing stays behind, not even its fingerprint.
+        forget = frozenset(i for i, ch in enumerate(chunks) if ch.source_type == OWN_DOCUMENT)
         t0 = time.perf_counter()
         scores = await asyncio.get_running_loop().run_in_executor(
-            self._worker, self._score_sync, query, docs
+            self._worker, self._score_sync, query, docs, forget
         )
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
