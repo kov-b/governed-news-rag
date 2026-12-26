@@ -7,7 +7,7 @@ const port = 18080;
 
 export default defineConfig({
   testDir: "tests/browser",
-  testMatch: site ? "container.spec.js" : ["page.spec.js", "accessible.spec.js"],
+  testMatch: site ? "container.spec.js" : ["page.spec.js", "mine.spec.js", "accessible.spec.js"],
   outputDir: "test-results",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),

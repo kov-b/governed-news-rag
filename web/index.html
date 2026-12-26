@@ -58,7 +58,7 @@
     </div>
 
     <div class="stage" id="stage">
-      <p class="slip"><span class="tag">Sent twice, at the same moment</span><q id="secretQuestion">What reserve limit does record ACM-2066 set for Busan Transshipment Pier?</q></p>
+      <p class="slip"><span class="tag">Sent twice, at the same moment</span><q id="secretQuestion">What reserve limit does record ACM-2066 set for Busan Transshipment Pier?</q><span class="note" id="with" hidden></span></p>
       <div class="sheets">
         <article class="sheet" id="left" data-ink="acme" aria-label="Acme Corp">
           <header><strong>Acme Corp</strong><span>cleared for restricted files</span></header>
@@ -106,6 +106,8 @@
         <label for="question">Your question</label>
         <textarea id="question" maxlength="1000" rows="3" required></textarea>
         <p class="note" id="context" hidden>You can ask a follow-up, such as “And the day before?” Claude also gets your last questions. <button class="textual" id="anew" type="button">Start afresh</button></p>
+        <div class="brought" id="mine" role="group" aria-label="Your document" hidden></div>
+        <button class="bring" id="bring" type="button" aria-haspopup="dialog">Add a document of your own</button>
         <div class="go">
           <button class="ink-button" id="askButton" type="submit">Ask</button>
           <button class="quiet" id="askBoth" type="button">As both companies</button>

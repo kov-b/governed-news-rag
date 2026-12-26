@@ -127,6 +127,11 @@ async def _open(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Service in incident containment mode",
         )
+    if body.own_document is not None and not state.settings.own_document_enabled:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="This server takes no documents of your own. Leave out own_document.",
+        )
     token = extract_raw_bearer(authorization)
     thread_id, release = await _admit(request, body, ctx)
     return Run(state, body, ctx, token, thread_id), release
@@ -227,18 +232,20 @@ class Run:
             clock=state.clock,
             settings=cfg,
             event_sink=event_sink,
+            own_document=self.body.own_document,
         )
         try:
             begin = await self._begin()
             result = await self._through_the_agent(begin, deps)
-            await append_redacted_usage_trace(
-                cfg,
-                run_id=self.run_id,
-                session_tag=self.body.session_tag,
-                ctx=self.ctx,
-                question=self.body.question,
-                result=result,
-            )
+            if self.body.own_document is None:  # that file has the beginning of each answer in it
+                await append_redacted_usage_trace(
+                    cfg,
+                    run_id=self.run_id,
+                    session_tag=self.body.session_tag,
+                    ctx=self.ctx,
+                    question=self.body.question,
+                    result=result,
+                )
             spent_usd = float((result.get("budgets") or {}).get("cost_usd", 0.0) or 0.0)
             await state.spend_kill_switch.settle(spent_usd)
             return result

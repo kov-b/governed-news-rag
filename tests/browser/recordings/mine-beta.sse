@@ -1,0 +1,76 @@
+data: {"type":"RUN_STARTED","threadId":"00e5bca5-761a-45ae-a173-fa2c1a2be180","runId":"run_c044408196cc"}
+
+data: {"type":"STEP_STARTED","stepName":"input_guard"}
+
+data: {"type":"STEP_FINISHED","stepName":"input_guard"}
+
+data: {"type":"STEP_STARTED","stepName":"cache_lookup"}
+
+data: {"type":"STEP_FINISHED","stepName":"cache_lookup"}
+
+data: {"type":"STEP_STARTED","stepName":"parse_intent"}
+
+data: {"type":"STEP_FINISHED","stepName":"parse_intent"}
+
+data: {"type":"STEP_STARTED","stepName":"plan_tools"}
+
+data: {"type":"STEP_FINISHED","stepName":"plan_tools"}
+
+data: {"type":"STEP_STARTED","stepName":"call_mcp_tools"}
+
+data: {"type":"TOOL_CALL_START","toolCallId":"tc_56a6127e5b1c","toolCallName":"hybrid_search"}
+
+data: {"type":"TOOL_CALL_ARGS","toolCallId":"tc_56a6127e5b1c","delta":"{\"query\":\"What is the salary budget for 2027?\",\"top_k\":20}"}
+
+data: {"type":"TOOL_CALL_END","toolCallId":"tc_56a6127e5b1c"}
+
+data: {"type":"TOOL_CALL_RESULT","toolCallId":"tc_56a6127e5b1c","content":"{\"tool\":\"hybrid_search\",\"offloaded\":true,\"handles\":[\"artifact://3e9eb90d-4803-44c1-819b-60cd78bf9347\"],\"returned_count\":20}"}
+
+data: {"type":"STEP_FINISHED","stepName":"call_mcp_tools"}
+
+data: {"type":"STEP_STARTED","stepName":"rerank_and_compact"}
+
+data: {"type":"STEP_FINISHED","stepName":"rerank_and_compact"}
+
+data: {"type":"STEP_STARTED","stepName":"injection_sensor"}
+
+data: {"type":"STEP_FINISHED","stepName":"injection_sensor"}
+
+data: {"type":"STEP_STARTED","stepName":"grade_evidence"}
+
+data: {"type":"STEP_FINISHED","stepName":"grade_evidence"}
+
+data: {"type":"CUSTOM","name":"found","value":["Azerbaijan proposes $3.5B state guarantee limit for 2027 budget","Belarus' 2027 social protection fund budget bill approved","Belgian PM to resubmit resignation over budget impasse"]}
+
+data: {"type":"STEP_STARTED","stepName":"generate_cited_answer"}
+
+data: {"type":"STEP_FINISHED","stepName":"generate_cited_answer"}
+
+data: {"type":"STEP_STARTED","stepName":"verify_citations"}
+
+data: {"type":"STEP_FINISHED","stepName":"verify_citations"}
+
+data: {"type":"STEP_STARTED","stepName":"sanitize_output"}
+
+data: {"type":"STEP_FINISHED","stepName":"sanitize_output"}
+
+data: {"type":"STEP_STARTED","stepName":"finalize"}
+
+data: {"type":"STEP_FINISHED","stepName":"finalize"}
+
+data: {"type":"TEXT_MESSAGE_START","messageId":"msg_c551e8ac31ad","role":"assistant"}
+
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_c551e8ac31ad","delta":"I can't answer this from the documents and event"}
+
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_c551e8ac31ad","delta":"s you have access to. None of the documents I wa"}
+
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_c551e8ac31ad","delta":"s given mentions that."}
+
+data: {"type":"TEXT_MESSAGE_END","messageId":"msg_c551e8ac31ad"}
+
+data: {"type":"CUSTOM","name":"citations","value":[]}
+
+data: {"type":"CUSTOM","name":"run_summary","value":{"abstained":true,"abstain_reason":"None of the documents I was given mentions that.","data_as_of":"2026-12-13T23:59:59Z","stale_warning":false,"stale_reason":null,"newest_event_at":null,"timeline_entries_count":0,"budgets":{"tokens_used":6,"input_tokens":3,"output_tokens":3,"cost_usd":1.8e-06,"max_tokens":12000,"rounds_used":1,"max_rounds":4,"latency_ms":2698.76,"max_wall_sec":60},"flags":{"input_injection_signals":[],"injection_flagged_ids":[],"injection_rules":[],"offload_used":true,"compacted":false,"canary_redacted":false,"planned_tools":["hybrid_search"],"cache_hit":false,"cache_outcome":"bypass_own_document","hydrated_full_text_count":20,"snippet_fallback_count":0,"stripped_images":0,"stripped_html":0,"stripped_urls":0,"abstain_reason_type":"llm_declined","confidence_features":{"top_rerank_prob":0.97325,"mean_rerank_prob":0.272228,"top_rerank_logit":3.594122,"citation_support_ratio":1.0,"retrieved_count":5.0,"has_metrics":0.0},"stale_warning":false},"timing":{"verify_then_stream_ttft_ms":2710.01,"pre_generation_ms":2686.04,"verify_gate_overhead_ms":23.97}}}
+
+data: {"type":"RUN_FINISHED","threadId":"00e5bca5-761a-45ae-a173-fa2c1a2be180","runId":"run_c044408196cc"}
+

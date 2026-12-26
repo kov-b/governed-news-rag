@@ -68,6 +68,13 @@ async def cache_lookup_node(state: AgentState, config: RunnableConfig) -> dict[s
         await emit(deps, "STEP_FINISHED", stepName="cache_lookup")
         return {"flags": flags}
 
+    if deps.own_document is not None:
+        # The answer may rest on it, so nobody else may get this one, nor this person a stored one.
+        flags["cache_hit"] = False
+        flags["cache_outcome"] = "bypass_own_document"
+        await emit(deps, "STEP_FINISHED", stepName="cache_lookup")
+        return {"flags": flags}
+
     if deps.semantic_cache is None or deps.pools is None:
         flags["cache_hit"] = False
         flags["cache_outcome"] = "disabled"

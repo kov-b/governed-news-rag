@@ -20,7 +20,8 @@ demo-data: up
 
 demo: demo-data
 	@echo "==> http://localhost:8000"
-	@export WARM_UP=true EVAL_REFERENCE_DATE=2026-12-13 MCP_TOKEN_TTL_SEC=3600; \
+	@export WARM_UP=true EVAL_REFERENCE_DATE=2026-12-13 MCP_TOKEN_TTL_SEC=3600 \
+		OWN_DOCUMENT_ENABLED=true SAVE_CONVERSATIONS=false; \
 	uv run uvicorn gdelt_intel.mcp_server.app:create_default_mcp_app --factory --host 127.0.0.1 --port 8001 & MCP_PID=$$!; \
 	trap "kill $$MCP_PID 2>/dev/null || true" EXIT INT TERM; \
 	uv run uvicorn gdelt_intel.api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers

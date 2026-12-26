@@ -1,6 +1,6 @@
 // The page: choosing a person, asking, and what else can be pressed.
 
-/** @import { Company, Role } from "../types" */
+/** @import { Company, OwnDocument, Role } from "../types" */
 
 import { besides, offer, rating } from "./after.js";
 import { $, calm, develop, dissolve, inOnePiece, make, wait } from "./basics.js";
@@ -17,6 +17,9 @@ let drawLibrary = () => {};
 // document may decide what is searched for.
 /** @type {Map<string, string[]>} */
 const asked = new Map();
+
+/** A document of the visitor's own, which goes along with each question. Only the page has it. @type {OwnDocument | null} */
+let mine = null;
 
 // ---------- who is asking ----------
 const template = /** @type {HTMLTemplateElement} */ ($("chooserTemplate"));
@@ -113,13 +116,16 @@ async function askBoth(words, earlier) {
   $("verdict").hidden = true;
   dissolve($("secret"));
   $("secretQuestion").replaceChildren(...inOnePiece(words));
+  $("with").hidden = !mine;
+  if (mine) $("with").textContent = `With your document, “${mine.title}”. It belongs to ${companies[mine.company]}.`;
   bring($("stage"));
   tell("Asking as both companies. It takes about ten seconds.");
   const [acme, beta] = await Promise.all([
-    ask($("left"), "acme_corp:restricted", words, earlier),
-    ask($("right"), "beta_bank:restricted", words, earlier),
+    ask($("left"), "acme_corp:restricted", words, earlier, mine),
+    ask($("right"), "beta_bank:restricted", words, earlier, mine),
   ]);
-  const kept = acme.run && !acme.declined && beta.declined;
+  // the visitor's own document may belong to either of them
+  const kept = acme.run && beta.run && acme.declined !== beta.declined && (mine || beta.declined);
   if (kept) {
     $("verdict").hidden = false;
     develop($("verdict"));
@@ -142,7 +148,7 @@ async function askOwn(anew = false) {
   // a question on the sheet that was pressed is about to go
   if (own.contains(document.activeElement)) own.focus({ preventScroll: true });
   if (isSmallTalk(words)) introduce(own);
-  const asking = isSmallTalk(words) ? null : ask(own, who, words, anew ? [] : asked.get(who));
+  const asking = isSmallTalk(words) ? null : ask(own, who, words, anew ? [] : asked.get(who), mine);
   bring(innerWidth < 1020 ? own : $("ask"));
   if (!asking) return;
   setBusy(true);
@@ -192,6 +198,35 @@ question.addEventListener("keydown", (event) => {
   event.preventDefault();
   /** @type {HTMLFormElement} */ ($("form")).requestSubmit();
 });
+
+// ---------- a document of your own ----------
+async function bringOne() {
+  const form = await import("./mine.js").catch(() => null);
+  $("bring").textContent = form ? "Add a document of your own" : "That didn't load. Try again";
+  if (!form) return;
+  const given = await form.askForIt(mine, person.company);
+  if (!given) return;
+  mine = given;
+  form.noteOf(mine, { change: bringOne, remove: () => { mine = null; showMine(); $("bring").focus(); tell("Your document is removed."); } });
+  showMine();
+  // the ready question that stands there is about something else
+  const ready = Object.values(ideas).flat().some(([, words]) => words === question.value);
+  const about = form.questionFor(mine);
+  if (about && (ready || !question.value)) question.value = about;
+  question.focus();
+  question.select();
+  tell(`Your document goes along with each question now: ${mine.title}.`);
+}
+
+/** With a document of one's own, asking as both companies is what shows the most. */
+function showMine() {
+  $("mine").hidden = !mine;
+  $("bring").hidden = !!mine;
+  $("askBoth").className = mine ? "ink-button" : "quiet";
+  $("askButton").className = mine ? "quiet" : "ink-button";
+}
+
+$("bring").addEventListener("click", bringOne);
 
 // ---------- the tools for your own Claude Code ----------
 $("command").addEventListener("click", async () => {

@@ -190,7 +190,25 @@ blockquote { margin: 0; padding-left: 0.95rem; border-left: 2px solid var(--ink)
 .desk { display: grid; gap: 1.6rem; align-items: start; background: var(--bed); border-radius: 6px; padding: clamp(0.9rem, 2.4vw, 1.8rem); }
 .desk form { display: grid; gap: 1rem; padding: 0.25rem; min-width: 0; }
 .desk label { margin-bottom: -0.5rem; }
-textarea { width: 100%; font: inherit; font-size: 1.12rem; line-height: 1.45; color: inherit; background: var(--sheet); border: 1px solid var(--toner); border-radius: 3px; padding: 0.85rem 1rem; resize: vertical; }
+textarea, input { width: 100%; font: inherit; font-size: 1.12rem; line-height: 1.45; color: inherit; background: var(--sheet); border: 1px solid var(--toner); border-radius: 3px; padding: 0.85rem 1rem; resize: vertical; }
+/* a document of one's own: first the empty place for it, then its sheet */
+.bring { width: 100%; border: 1px dashed var(--soft); border-radius: 3px; background: none; padding: 0.7rem 1rem; font-weight: 560; text-align: left; }
+/* only where the server takes one */
+html:not([data-own-document]) .bring { display: none; }
+.bring:hover { border-color: var(--toner); border-style: solid; }
+.brought { background: var(--sheet); border-left: 4px solid var(--ink); border-radius: 3px; box-shadow: var(--lift); padding: 0.75rem 1rem 0.85rem; display: grid; gap: 0.2rem; line-height: 1.45; overflow-wrap: anywhere; }
+.brought .press { display: flex; gap: 1.2rem; }
+dialog { color: inherit; border: 0; width: min(42rem, 100% - 1.5rem); max-height: calc(100dvh - 1.5rem); overflow: auto; }
+dialog::backdrop { background: rgb(22 23 27 / 58%); }
+/* .sheet would show it all the time */
+dialog:not([open]) { display: none; }
+dialog form { display: grid; gap: 1.05rem; }
+dialog header { color: var(--ink); border-bottom: 1px solid var(--ink); padding-bottom: 0.6rem; }
+dialog label, dialog legend { font-weight: 620; font-size: 0.98rem; margin-bottom: 0.4rem; padding: 0; }
+dialog .field { display: grid; }
+dialog .field .note { margin-top: 0.35rem; }
+dialog .pair { display: grid; gap: 1.05rem 1.4rem; }
+.note.over { color: var(--beta); font-weight: 620; }
 .ideas > div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .ideas button { border: 1px solid var(--line); background: var(--sheet); border-radius: 3px; padding: 0.5rem 0.8rem; font-size: 0.93rem; text-align: left; }
 .ideas button:hover:not([aria-disabled="true"]) { border-color: var(--toner); }
@@ -285,6 +303,8 @@ footer { border-top: 1px solid var(--line); padding-block: 1.8rem 3rem; display:
   .sheets .sheet:last-child { rotate: 0.45deg; translate: 0 0.5rem; }
   .sheets .said.short { font-size: 1.45rem; line-height: 1.28; }
   .chooser { grid-template-columns: 1fr 1fr; }
+  dialog .pair { grid-template-columns: 2fr 3fr; }
+  dialog.sheet { padding: 1.5rem 1.7rem 1.7rem; }
   .boxes { grid-template-columns: 1fr 1fr; }
   .boxes li:nth-child(2) { border-top: 0; }
   .boxes li:nth-child(even) { border-left: 1px solid var(--toner); }

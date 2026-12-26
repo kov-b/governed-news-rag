@@ -30,14 +30,24 @@ _POLICY = "; ".join(
 _HOST = re.compile(r"[a-z0-9.-]+(:\d+)?")
 
 
-def page(path: Path, *, hosted: bool, host: str = "", zipped: bool = False) -> HTMLResponse:
+def page(
+    path: Path,
+    *,
+    hosted: bool,
+    host: str = "",
+    zipped: bool = False,
+    own_document: bool = False,
+) -> HTMLResponse:
     """A page of ours. `hosted` marks the public demo, which hides what only works at home.
+    `own_document` says that a question may bring one along, so the page offers it.
 
     `host` is for the preview that chats show for a link. They want a full address.
     """
     text = path.read_text(encoding="utf-8")
     if hosted:
         text = text.replace("<html ", "<html data-hosted ", 1)
+    if own_document:
+        text = text.replace("<html ", "<html data-own-document ", 1)
     origin = f"https://{host}" if hosted and _HOST.fullmatch(host) else ""
     text = text.replace("{origin}", origin)
     headers = {"Content-Security-Policy": _POLICY, "Vary": "Accept-Encoding"}

@@ -51,6 +51,12 @@ and Claude first writes the new one out in full: "And the day before?" becomes "
 on it runs like any single question. Code checks that no record number got lost or was made up. Claude is given the earlier questions
 and never the earlier answers: an answer repeats what stands in documents, and an order planted there could otherwise steer the next search.
 
+**A document of the visitor's own.** In the demo you can bring one along and see for yourself who gets it. It is sent with each question, and
+never stored. The tool server cuts it into pieces and asks the database which of them this person may read, by the same rule as for every
+file. It sends back references without the text, and the app, which has the text, looks them up. From there on they are passages like any
+others: ranked with the rest, checked for orders, given to Claude as untrusted text, and named as a source. The day and the place in a
+question don't hide the document. ([`retrieval/own.py`](../src/gdelt_intel/retrieval/own.py), [what protects it](../SECURITY.md#a-document-that-a-visitor-brings-along))
+
 **PostgreSQL for everything.** Vectors, text search, access rules and the audit log share one database. A separate vector
 database might search faster, but then the access rule would have to be right in two places.
 
@@ -88,7 +94,7 @@ user marks an answer as wrong, it can be turned into a test
 | follow a question from the door to the reply | [`api/runs.py`](../src/gdelt_intel/api/runs.py), then [`agent/graph.py`](../src/gdelt_intel/agent/graph.py) |
 | change one step of the agent | [`agent/steps/`](../src/gdelt_intel/agent/steps), one file each, in this order: guard, follow_up, cache, intent, plan, tools, rank, grade, answer, finish |
 | see what Claude is told | [`agent/steps/prompts.py`](../src/gdelt_intel/agent/steps/prompts.py) |
-| understand who may read what | [`db/migrations/0001_init.sql`](../db/migrations/0001_init.sql), [`db/rls.py`](../src/gdelt_intel/db/rls.py) |
+| understand who may read what | [`retrieval/access.py`](../src/gdelt_intel/retrieval/access.py), [`db/migrations/0001_init.sql`](../db/migrations/0001_init.sql), [`db/rls.py`](../src/gdelt_intel/db/rls.py) |
 | add a tool | [`mcp_server/tools.py`](../src/gdelt_intel/mcp_server/tools.py), its rules in [`policy.py`](../src/gdelt_intel/mcp_server/policy.py), then run [`scripts/generate_tools_lock.py`](../scripts/generate_tools_lock.py) |
 | use another model | [`llm/factory.py`](../src/gdelt_intel/llm/factory.py) and one setting |
 | know why it is built like this | [Decisions](DECISIONS.md) |

@@ -7,6 +7,7 @@ from typing import Annotated, Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from gdelt_intel.auth.context import Role
+from gdelt_intel.own_document import OwnDocument
 
 
 class HealthResponse(BaseModel):
@@ -59,6 +60,9 @@ class QueryRequest(BaseModel):
     earlier_questions: list[Annotated[str, Field(min_length=1, max_length=1000)]] = Field(
         default_factory=list, max_length=3
     )
+    #: One short document of the visitor's, for this question only. It says whose it is and who may
+    #: read it, never who is asking: that is in the token (S1). Needs `OWN_DOCUMENT_ENABLED`.
+    own_document: OwnDocument | None = None
 
 
 class Sentence(BaseModel):

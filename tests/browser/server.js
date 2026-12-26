@@ -2,6 +2,7 @@
 // recordings. It needs no container, no database and no key, so the tests in the browser take seconds.
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
+import { isDeepStrictEqual } from "node:util";
 import { fileOf, recordings } from "./recordings.js";
 
 const web = new URL("../../web/", import.meta.url);
@@ -17,14 +18,14 @@ async function file(path) {
   const type = types[/** @type {keyof typeof types} */ (path.split(".").pop())];
   const body = await readFile(new URL(path, web));
   if (type !== types.html) return { type, body };
-  return { type, body: body.toString().replace("<html ", "<html data-hosted ").replaceAll("{origin}", "") };
+  return { type, body: body.toString().replace("<html ", "<html data-hosted data-own-document ").replaceAll("{origin}", "") };
 }
 
-/** @param {{ question: string, earlier_questions?: string[] }} body @param {string | undefined} badge */
-const answerTo = ({ question, earlier_questions: before = [] }, badge) =>
+/** @param {{ question: string, earlier_questions?: string[], own_document?: unknown }} body @param {string | undefined} badge */
+const answerTo = ({ question, earlier_questions: before = [], own_document: mine }, badge) =>
   Object.keys(recordings).find((name) => {
     const it = recordings[name];
-    return badge === `Bearer ${it?.who}` && it?.question === question && String(it.earlier ?? []) === String(before);
+    return badge === `Bearer ${it?.who}` && it?.question === question && String(it.earlier ?? []) === String(before) && isDeepStrictEqual(it.mine, mine);
   });
 
 /** Cut where it hurts: in the middle of a frame, and of a letter that takes more than one byte. @param {Buffer} text */

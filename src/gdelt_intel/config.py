@@ -176,6 +176,11 @@ class Settings(BaseSettings):
     # Agent Skills served over MCP (SEP-2640, Beta): one directory per skill, each with a SKILL.md
     mcp_skills_dir: Path = Path("skills")
 
+    # ---------- A visitor's own document ----------
+    #: Whether a question may bring a document along (`own_document.py`). For the app and for the
+    #: tool server: both have to agree. For demos, because it knows only the invented companies.
+    own_document_enabled: bool = False
+
     # ---------- Harness ----------
     harness_max_tool_bytes: int = Field(default=16_384, ge=256)
     harness_max_context_tokens: int = Field(default=2500, ge=128)
@@ -314,6 +319,13 @@ class Settings(BaseSettings):
             raise ValueError(f"APP_ENV=demo needs {', '.join(missing)}")
         self.demo_identities_only = True
         self.save_conversations = False
+        return self
+
+    @model_validator(mode="after")
+    def _no_own_document_where_things_are_kept(self) -> Settings:
+        """A saved conversation has the answers in it, and they quote the document."""
+        if self.own_document_enabled and self.save_conversations:
+            raise ValueError("OWN_DOCUMENT_ENABLED needs SAVE_CONVERSATIONS=false")
         return self
 
     @property

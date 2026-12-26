@@ -96,6 +96,12 @@ async def plan_tools_node(state: AgentState, config: RunnableConfig) -> dict[str
         str(st) for st in (intent.get("source_types") or []) if st in {"gdelt_event", "tenant_doc"}
     ][:2]
 
+    if deps.own_document is not None and task == "timeline":
+        # A list of dates has no place for a document without one, and "What changes next year?" may
+        # well be about the visitor's own. So then a question like that is searched for like others.
+        task = "lookup"
+        intent = {**intent, "task": task}
+
     plan: list[dict[str, Any]] = []
     #: One count for each country: a sum would hide the others, and the first alone did.
     places: list[str | None] = [*countries[:3]] or [None]
@@ -188,6 +194,11 @@ async def plan_tools_node(state: AgentState, config: RunnableConfig) -> dict[str
         if source_types:
             h_args["source_types"] = source_types
         plan.append({"name": "hybrid_search", "arguments": h_args})
+
+    if deps.own_document is not None and all(p["name"] != "hybrid_search" for p in plan):
+        # "How many jobs go in March?" is counted in the news, but it may stand in the document. All
+        # that matters here is that there is one. Nothing in it has been read yet (rule S5).
+        plan.append({"name": "hybrid_search", "arguments": {"query": query_text, "top_k": 5}})
 
     flags = dict(state.get("flags") or {})
     flags["planned_tools"] = [p["name"] for p in plan]

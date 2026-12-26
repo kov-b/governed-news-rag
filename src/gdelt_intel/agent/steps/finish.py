@@ -280,7 +280,8 @@ async def finalize_node(state: AgentState, config: RunnableConfig) -> dict[str, 
     flags["stale_warning"] = stale_warning
 
     if (
-        deps.semantic_cache is not None
+        deps.own_document is None
+        and deps.semantic_cache is not None
         and deps.pools is not None
         and not abstained
         and not flags.get("cache_hit")

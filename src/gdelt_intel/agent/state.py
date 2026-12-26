@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field, field_validator
 from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.clock import Clock, SystemClock
 from gdelt_intel.config import Settings
+from gdelt_intel.own_document import OwnDocument
 
 if TYPE_CHECKING:
     from gdelt_intel.cache.semantic_cache import SemanticCache
@@ -223,6 +224,9 @@ class AgentDeps:
     semantic_cache: SemanticCache | Any | None = None
     reference_date: dt.date | None = None
     clock: Clock = field(default_factory=SystemClock)
+    #: What the visitor brought along (`own_document.py`). Only here, never in the state: that can
+    #: be saved, and this must not be.
+    own_document: OwnDocument | None = None
     text_cache: dict[str, str] = field(default_factory=dict)
     snippet_cache: dict[str, str] = field(default_factory=dict)
     cache_key_intent: dict[str, Any] | None = None

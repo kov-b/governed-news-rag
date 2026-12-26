@@ -41,6 +41,27 @@ for (const colorScheme of /** @type {const} */ (["light", "dark"])) {
       expect(await faults(page)).toEqual([]);
     });
 
+    for (const width of [1366, 320]) {
+      test(`a document of one's own, ${width} wide`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 850 });
+        await page.goto("/");
+        await page.getByRole("button", { name: "Add a document of your own" }).click();
+        await expect(page.getByRole("dialog")).toBeVisible();
+        expect(await faults(page)).toEqual([]);
+        await page.getByLabel("Its text").fill("x".repeat(3001));
+        expect(await faults(page)).toEqual([]);
+        await page.getByRole("button", { name: "Put in an example" }).click();
+        await page.getByRole("dialog").getByRole("button", { name: "Beta Bank" }).click();
+        expect(await faults(page)).toEqual([]);
+        await page.getByRole("dialog").getByRole("button", { name: "Acme Corp" }).click();
+        await page.getByRole("button", { name: "Add it" }).click();
+        await page.getByRole("button", { name: "As both companies", exact: true }).click();
+        await expect(page.locator("#verdict")).toBeVisible();
+        expect(await faults(page)).toEqual([]);
+        expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+      });
+    }
+
     test("the page about it", async ({ page }) => {
       await page.goto("/about");
       expect(await faults(page)).toEqual([]);

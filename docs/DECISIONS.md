@@ -1,6 +1,6 @@
 # Decisions
 
-Seven choices that somebody else might have made differently, each with its price. Newer ones are at the bottom.
+Eight choices that somebody else might have made differently, each with its price. Newer ones are at the bottom.
 
 ## 1. A fixed plan instead of a free agent
 
@@ -60,3 +60,16 @@ On a live page a line in long instructions was overlooked. [How well the separat
 reading afresh. An app in use all day saves; a demo with a visitor now and then pays more.
 
 **The price:** One more setting to think about. The saving is worked out and not yet measured.
+
+## 8. A visitor's document travels with the question
+
+**Chosen:** The page keeps the document and sends it with each question. The tool server returns only references to it. **Instead of:** Storing it
+for a while, and returning the passages like all others.
+
+The demo runs in up to three containers that share nothing, so a stored document would be missing in the next one. And what isn't stored
+can't be found by the next visitor, or forgotten. Only references come back because a long search result is put into a table for an hour, and the
+visitor's words, the title too, must never be in one. The app has the text already.
+
+**The price:** A document of 3,000 characters at most, sent and read anew each time. Row security can't check it a second time
+([what does instead](../SECURITY.md#a-document-that-a-visitor-brings-along)). And while one goes along, "What happened in Norway this week?" is
+searched for like any other question, not told as a list of days, because such a list has no place for a document without a date.

@@ -15,6 +15,7 @@ Read `docs/HOW_IT_WORKS.md` first. It takes five minutes.
 ## Never
 
 - Put a company, role or user into a tool's fields, a prompt or a request body. They come from the signed token.
+  (`own_document` says whose a visitor's document is, and never who asks.)
 - Filter forbidden rows in Python. The access rule goes inside the SQL, before `ORDER BY` and `LIMIT`.
 - Let retrieved text choose a tool, or give the model a tool that writes, sends or fetches.
 - Build SQL from strings that a user or a model wrote.

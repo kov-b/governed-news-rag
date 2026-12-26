@@ -30,11 +30,15 @@ from gdelt_intel.agent.steps.prompts import (
     SYSTEM_TIMELINE_ANSWER,
 )
 from gdelt_intel.llm.resilience import ProviderUnavailableError
+from gdelt_intel.own_document import OWN_DOCUMENT
 from gdelt_intel.retrieval.budget import ContextBudgetPacker
 from gdelt_intel.retrieval.dense import RetrievedChunk
 from gdelt_intel.retrieval.exact import extract_identifiers
 from gdelt_intel.retrieval.query_parser import calendar_note
 
+#: What marks the beginning and the end of a passage. Written inside one, it would end it early, and
+#: whatever follows would stand among our own words.
+_MARK = re.compile(r"<(?=\s*/?\s*untrusted_document)", re.IGNORECASE)
 #: Room for a list of events. The usual limit for passages would cut off its end.
 _FULL_LIST_CONTEXT_TOKENS = 6000
 
@@ -124,11 +128,12 @@ async def generate_cited_answer_node(state: AgentState, config: RunnableConfig) 
         src_type = str(item.get("source_type", pch.source_type))
         # Without its title Claude called a part of a document "an unlabelled table".
         title = re.sub(r'[<>"\s]+', " ", str(item.get("title") or "")).strip()[:160]
-        title_attr = f' title="{title}"' if title and src_type == "tenant_doc" else ""
+        has_title = title and src_type in {"tenant_doc", OWN_DOCUMENT}
+        title_attr = f' title="{title}"' if has_title else ""
         doc_blocks.append(
             f'<untrusted_document id="{orig_cid}" source_type="{src_type}" '
             f'date="{item.get("event_date") or ""}" country="{item.get("country") or ""}"'
-            f"{title_attr}{hop_attr}>\n{pch.text}\n</untrusted_document>"
+            f"{title_attr}{hop_attr}>\n{_MARK.sub('(', pch.text)}\n</untrusted_document>"
         )
 
     if not doc_blocks:

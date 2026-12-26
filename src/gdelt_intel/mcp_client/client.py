@@ -23,10 +23,12 @@ from gdelt_intel.mcp_server.protocol import (
     JSONRPC_TIMEOUT,
     JSONRPC_UNAUTHORIZED,
     OFFLOAD_KEY,
+    OWN_DOCUMENT_KEY,
 )
 from gdelt_intel.mcp_server.tools import MCP_PROTOCOL_VERSION
 from gdelt_intel.observability.metrics import record_mcp_client_duration
 from gdelt_intel.observability.telemetry import get_tracer, inject_w3c_traceparent
+from gdelt_intel.own_document import OwnDocument
 
 
 class MCPError(Exception):
@@ -213,6 +215,7 @@ class MCPClient:
         tool_name: str | None = None,
         traceparent: str | None = None,
         extra_headers: dict[str, str] | None = None,
+        beside: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         req_id = str(uuid.uuid4())
         span_name = f"{method} {tool_name}" if tool_name else method
@@ -228,7 +231,7 @@ class MCPClient:
                 span.set_attribute("gen_ai.tool.name", tool_name)
 
             merged_params = dict(params or {})
-            merged_params["_meta"] = self._build_meta(traceparent)
+            merged_params["_meta"] = self._build_meta(traceparent) | (beside or {})
 
             headers: dict[str, str] = {
                 "Authorization": f"Bearer {self._token}",
@@ -397,8 +400,13 @@ class MCPClient:
         verify_lock: bool = True,
         resolve_offload: bool = False,
         traceparent: str | None = None,
+        own_document: OwnDocument | None = None,
     ) -> dict[str, Any]:
-        """Verify tool manifest hash cleanly, call tool, and optionally resolve `artifact://`."""
+        """Verify tool manifest hash cleanly, call tool, and optionally resolve `artifact://`.
+
+        A visitor's own document goes beside the arguments. References to what was found in it come
+        back beside the result, here under `own_pieces`.
+        """
         if verify_lock:
             await self.list_tools(verify_lock=True)
 
@@ -408,14 +416,17 @@ class MCPClient:
                 params={"name": name, "arguments": arguments},
                 tool_name=name,
                 traceparent=traceparent,
+                beside={OWN_DOCUMENT_KEY: own_document.model_dump()} if own_document else None,
             )
         except Exception:
             self.invalidate_manifest_cache()
             raise
-        result = dict(result.get("_meta", {}).get(OFFLOAD_KEY) or result["structuredContent"])
+        meta = result.get("_meta", {})
+        own = {"own_pieces": meta[OWN_DOCUMENT_KEY]} if meta.get(OWN_DOCUMENT_KEY) else {}
+        result = dict(meta.get(OFFLOAD_KEY) or result["structuredContent"]) | own
         if resolve_offload and result.get("truncated") and isinstance(result.get("handle"), str):
             resource = await self.read_resource(result["handle"])
             payload = resource.get("payload")
             if isinstance(payload, dict):
-                return payload
+                return payload | own
         return result

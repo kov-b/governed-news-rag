@@ -70,9 +70,9 @@ async def grade_evidence_node(state: AgentState, config: RunnableConfig) -> dict
     threshold = deps.settings.abstain_rerank_threshold
 
     search_items = [it for it in retrieved if it.get("source_type") != "gdelt_metrics"]
-    if metrics_results and not search_items:
+    counted = str((state.get("intent") or {}).get("task", "")) == "metrics"
+    if metrics_results and (counted or not search_items):
         # "None" is an answer to "how many". And where a count finds nothing, no other words will.
-        counted = str((state.get("intent") or {}).get("task", "")) == "metrics"
         await emit(deps, "STEP_FINISHED", stepName="grade_evidence")
         if counted or any(int(m.get("total_events", 0)) for m in metrics_results):
             return {"abstained": False, "abstain_reason": ""}

@@ -1,9 +1,10 @@
 """Stands in for Claude, so that the real container can be tried in a real browser for nothing.
 
 It has no opinion and no memory. It looks through the passages it was given for the record, or else
-the names, that the question mentions, and quotes what stands there. If nothing there mentions them
-it declines, as Claude would. So what it says shows what this person's search has found, and Acme's
-secret can only come out of it if the database handed the secret over.
+the names, that the question mentions, and quotes what stands there. A question without either gets
+the sentence that has most of its words. If nothing there mentions them it declines, as Claude
+would. So what it says shows what this person's search has found, and Acme's secret can only come
+out of it if the database handed the secret over.
 
     docker exec --detach CONTAINER python /stand-in/stand_in.py
 """
@@ -23,6 +24,7 @@ PASSAGE = re.compile(
 RECORD = re.compile(r"\b[A-Z]{3}-\d{4}\b")
 COUNT = "total_events"
 NAME = re.compile(r"(?<=[a-z] )[A-Z][a-z]+")
+WORD = re.compile(r"\b(?!(?:what|when|which|does|will|have|much|many)\b)[a-z0-9]{4,}", re.I)
 MONTHS = "January February March April May June July August September October November December"
 
 
@@ -39,20 +41,29 @@ def quote(title: str, text: str, wanted: str) -> str | None:
     return sentence[0] if sentence and wanted in f"{title} {text}" else None
 
 
+def closest(question: str, text: str) -> str | None:
+    """The sentence that has most words in common with the question. Fewer than three are chance."""
+    asked = {word.lower() for word in WORD.findall(question)}
+    sentences = re.split(r"(?<=[.!?])\s+|\n+", text)
+    shared = [len(asked & {word.lower() for word in WORD.findall(s)}) for s in sentences]
+    return sentences[shared.index(max(shared))] if max(shared) >= 3 else None
+
+
 def answer(prompt: str, *, as_list: bool) -> dict[str, Any]:
     question, _, evidence = prompt.partition("\n\nEvidence:\n")
     question = question.partition("\n")[0]
     names = [name for name in NAME.findall(question) if name not in MONTHS]
-    wanted = RECORD.findall(question)[:1] or names[:1] or ["Headline"]
+    of_news = ["Headline"] if re.search(r"news|happen", question) else []
+    wanted = RECORD.findall(question)[:1] or names[:1] or of_news
     if "How many" in question:
         wanted = [COUNT]
     said = [
         {"text": text, "date": day, "source_ids": [source]}
         for source, day, title, passage in PASSAGE.findall(evidence)
-        if (text := quote(title, passage, wanted[0]))
+        if (text := quote(title, passage, wanted[0]) if wanted else closest(question, passage))
     ]
     if not said:
-        reason = f"None of the documents I was given mentions {wanted[0]}."
+        reason = f"None of the documents I was given mentions {wanted[0] if wanted else 'that'}."
         return {"sentences": [], "abstained": True, "abstain_reason": reason}
     if as_list:
         return {"timeline_entries": said[:3]}
