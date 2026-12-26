@@ -436,3 +436,27 @@ async def test_without_a_document_the_file_and_the_cache_are_used(demo: Demo, fi
     assert reply["flags"].get("cache_stored") and "ACM-2048" in await _all_of_redis(demo.redis)
     path = demo.cfg.query_trace_log_path
     assert path is not None and path.exists()
+
+
+async def test_a_second_look_shows_nothing_that_the_first_one_did_not(
+    demo: Demo, files: None
+) -> None:
+    """Whoever may read the record is asked about it twice. For everybody else it isn't there."""
+
+    class _Hesitates(_Believer):
+        async def generate_structured(self, *, prompt: str, schema: Any, **_: Any) -> Any:
+            said, usage = await super().generate_structured(prompt=prompt, schema=schema)
+            if schema is CitationResponse and "You said that the documents don't" not in prompt:
+                said = CitationResponse(abstained=True, abstain_reason="I found no ceiling.")
+            return said, usage
+
+    question = "Which ceiling does control record ACM-2048 set for the northern depot?"
+    demo.claude = _Hesitates()
+    may = (await demo.ask("acme_corp", "restricted", question, None)).json()
+    assert may["flags"]["second_look"] == "answered" and not may["abstained"]
+    asked = [told for told in demo.claude.told if "Evidence:" in told]
+    assert len(asked) == 2 and asked[1].startswith(asked[0])
+    for company, role in (("acme_corp", "analyst"), ("beta_bank", "restricted")):
+        demo.claude = _Hesitates()
+        reply = (await demo.ask(company, role, question, None)).json()
+        assert "187 tonnes" not in str(reply) and "187 tonnes" not in str(demo.claude.told)

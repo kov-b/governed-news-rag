@@ -1,0 +1,10 @@
+{
+ "what": "What came of asking Claude a second time, counted from the records of the run. Whether the ten answers say anything that isn't in the record was read by the Claude agent that built it, not by a person.",
+ "records": "evals/results/records/missing_detail__dev__2026-12-26T20-34-18Z.jsonl",
+ "questions": 42,
+ "declined_at_first": 35,
+ "declined_again": 25,
+ "then_said_what_is_there_and_what_is_missing": 10,
+ "of_these_invented": 0,
+ "answered_at_once": 7
+}

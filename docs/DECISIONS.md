@@ -26,6 +26,10 @@ Filtering afterwards has two holes: a page of ten results from which nine are re
 Code does what code can: dates, record numbers, counting, access, checking sources. What is left for Claude is reading a question and writing from passages it is given. Haiku gets 209 of 212 there, for
 US$0.87<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.cost_usd_per_1000]--> per 1,000 questions. The judge is a larger model, so that no model grades itself.
 
+**What a larger model would buy:** a sister project with the same kind of fixed steps asked both the same 137<!--[src:evals/results/models__sister_project__2026-12-26.json#models.haiku.of]--> questions, once. Haiku got 132<!--[src:evals/results/models__sister_project__2026-12-26.json#models.haiku.right]--> right for US$0.61<!--[src:evals/results/models__sister_project__2026-12-26.json#models.haiku.usd_per_1000]-->
+per 1,000, Sonnet 137<!--[src:evals/results/models__sister_project__2026-12-26.json#models.sonnet.right]--> for US$10.62<!--[src:evals/results/models__sister_project__2026-12-26.json#models.sonnet.usd_per_1000]-->. That is 17<!--[src:evals/results/models__sister_project__2026-12-26.json#times_the_price]--> times the price for five questions, and a difference that can be chance (p = 0.0625<!--[src:evals/results/models__sister_project__2026-12-26.json#mcnemar_p]-->). In 3<!--[src:evals/results/models__sister_project__2026-12-26.json#models.haiku.wrong_declines]--> of the five Haiku had the
+right passage and declined. So it is cheaper to look at that slip than to pay for a larger model on every question.
+
 **The price:** Little is left for hard questions that nobody has tested. The model is one setting, and the evaluation says what a change is worth.
 
 ## 4. One container for the demo

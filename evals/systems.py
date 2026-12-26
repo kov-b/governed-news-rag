@@ -132,6 +132,7 @@ class Agent:
             passages=await self._read_passages(body["retrieved"], user),
             cited=[str(c.get("chunk_id")) for c in body["answer"].get("citations") or []],
             tools=[str(t) for t in (body.get("flags") or {}).get("planned_tools") or []],
+            second_look=str((body.get("flags") or {}).get("second_look") or ""),
             input_tokens=int(spent.get("input_tokens", 0)),
             output_tokens=int(spent.get("output_tokens", 0)),
             cost_usd=float(spent.get("cost_usd", 0.0)),

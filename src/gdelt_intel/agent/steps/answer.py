@@ -23,6 +23,7 @@ from gdelt_intel.agent.steps.common import (
     update_budget_tokens,
 )
 from gdelt_intel.agent.steps.prompts import (
+    SECOND_LOOK,
     SYSTEM_CITED_ANSWER,
     SYSTEM_CONNECTING_ANSWER,
     SYSTEM_FULL_LIST_ANSWER,
@@ -41,6 +42,15 @@ from gdelt_intel.retrieval.query_parser import calendar_note
 _MARK = re.compile(r"<(?=\s*/?\s*untrusted_document)", re.IGNORECASE)
 #: Room for a list of events. The usual limit for passages would cut off its end.
 _FULL_LIST_CONTEXT_TOKENS = 6000
+
+
+def _asked_and_found(question: str, texts: list[str]) -> list[str]:
+    """The records that the question names and that stand in a passage.
+
+    Declining is suspicious then: in the final test it was a mistake each time.
+    """
+    seen = "\n".join(texts).casefold()
+    return [name for name in extract_identifiers(question) if name.casefold() in seen]
 
 
 async def generate_cited_answer_node(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
@@ -186,6 +196,28 @@ async def generate_cited_answer_node(state: AgentState, config: RunnableConfig) 
             max_output_tokens=max_out_tokens,
         )
         budgets = update_budget_tokens(budgets, usage)
+        flags = dict(state.get("flags") or {})
+        found = _asked_and_found(question, [pch.text for pch in packed_chunks])
+        if cited_resp.abstained and found and deps.settings.second_look_enabled:
+            # Only what this person may read is among the passages, so a second look shows nothing
+            # that the first one didn't.
+            try:
+                again, usage = await llm_structured_traced(
+                    deps,
+                    prompt=f"{prompt}\n\n{SECOND_LOOK.format(names=' and '.join(found))}",
+                    schema=CitationResponse,
+                    system_instruction=sys_instruction,
+                    temperature=0.0,
+                    max_output_tokens=max_out_tokens,
+                )
+            except Exception as exc:  # then the first answer stands
+                logger.warning("second_look_failed", error=str(exc))
+                flags["second_look"] = "failed"
+            else:
+                budgets = update_budget_tokens(budgets, usage)
+                flags["second_look"] = "declined again" if again.abstained else "answered"
+                if not again.abstained:
+                    cited_resp = again
     except ProviderUnavailableError as exc:
         logger.warning("generate_cited_answer_provider_unavailable", error=str(exc))
         await emit(deps, "STEP_FINISHED", stepName="generate_cited_answer")
@@ -202,6 +234,7 @@ async def generate_cited_answer_node(state: AgentState, config: RunnableConfig) 
         "abstained": cited_resp.abstained,
         "abstain_reason": cited_resp.abstain_reason or "",
         "budgets": budgets,
+        "flags": flags,
     }
 
 

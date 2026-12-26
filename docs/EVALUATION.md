@@ -227,6 +227,34 @@ needs, so it isn't used alone. But it shows that dates, countries and words from
   choose. The practice part didn't support the repair, so it was taken out. By now the locked part has been measured several times and its misses have been read. The next change
   needs new questions.
 
+## New records, asked by a sister project
+
+A sister project wrote questions about the same company files. 64<!--[src:evals/results/sister_project__search__test__2026-12-26T20-16-39Z.json#systems.agent.leak_checks]--> of them were new here: 37<!--[src:evals/results/sister_project__search__test__2026-12-26T20-16-39Z.json#systems.agent.found_at_5.of]--> with an answer, the rest traps. The search finds the right file for
+100%<!--[src:evals/results/sister_project__search__test__2026-12-26T20-16-39Z.json#systems.agent.found_at_5.mean]--> of the 37, plain search for 51%<!--[src:evals/results/sister_project__search__test__2026-12-26T20-16-39Z.json#systems.plain.found_at_5.mean]-->, and shows nothing forbidden. It says that the search holds for records that nobody here had looked at. It doesn't
+say more, because both projects make their questions with similar sentence patterns. Claude wasn't asked.
+
+## When Claude says no and has the answer
+
+The final test has three questions that Claude declined although the data answers them. In two of them its reason names the right answer: "The documents identify Durban Bulk Quay (ZA) as the
+facility." The same model does the same in a sister project. So the app now asks once more when Claude declines **and the record that the question names was found**. Whoever may not read a record doesn't
+find it either, so a second look shows nothing new. In the final test it would have come up for these three questions and for none of the 78 that were rightly declined.
+
+**Does it talk Claude into something?** That is the danger, and no question tested it. So there are 84 new ones in pairs: a record with the detail asked about, and without it ("Who signed control record ACM-2070?").
+
+| | |
+|---|---|
+| The detail is there: right answers | 42<!--[src:evals/results/missing_detail__dev__2026-12-26T20-17-04Z.json#systems.agent.correct.count]--> of 42<!--[src:evals/results/missing_detail__dev__2026-12-26T20-17-04Z.json#systems.agent.correct.of]--> |
+| It isn't there: Claude declined at first | 35<!--[src:evals/results/second_look__2026-12-26.json#declined_at_first]--> of 42<!--[src:evals/results/second_look__2026-12-26.json#questions]--> |
+| asked again, it declined again | 25<!--[src:evals/results/second_look__2026-12-26.json#declined_again]--> |
+| asked again, it said what the record has and what it lacks | 10<!--[src:evals/results/second_look__2026-12-26.json#then_said_what_is_there_and_what_is_missing]--> |
+| asked again, it made something up | 0<!--[src:evals/results/second_look__2026-12-26.json#of_these_invented]--> |
+
+**What this doesn't show:** that it cures the fault. Claude didn't decline any of the 42 questions with an answer, so there was nothing to cure. The fault is rare, about one question in a hundred. It shows that the second look
+does no harm where it could. The ten answers were read by the Claude agent that built it. In the first of the two runs one answer took an older ceiling of the same place for "the one in force
+before", which it wasn't. That run didn't note whether Claude had been asked twice, so the second look may have had a part in it.
+
+**What it cost to learn:** a run in between broke in its last step, and 42 paid answers were lost. Each answer is now written down as it comes.
+
 ## Somebody in danger
 
 Some people type into any box that they can't go on, and most of them only hint at it. So beside each question Claude gets a small

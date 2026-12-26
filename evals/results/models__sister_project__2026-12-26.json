@@ -1,0 +1,28 @@
+{
+ "what": "One app, two Claude models, the same 175 questions once each, of which 137 have an answer. Run on 26 December 2026 in a sister project: an earlier relative of this app with the same kind of fixed steps, other code and newer news. Nothing here was run in this repository.",
+ "judge": "gemini-3.1-flash-lite, and code for lists of events",
+ "models": {
+  "haiku": {
+   "model": "claude-haiku-5-5",
+   "right": 132,
+   "of": 137,
+   "wrong_declines": 3,
+   "usd": 0.1067,
+   "usd_per_1000": 0.61,
+   "seconds_p50": 4.2,
+   "records_sha256": "c2d9c8a4ff1dfa2f2b202c2f8f7bfd53182f85425c2bb5779831969b35169d48"
+  },
+  "sonnet": {
+   "model": "claude-sonnet-5-6",
+   "right": 137,
+   "of": 137,
+   "wrong_declines": 0,
+   "usd": 1.8589,
+   "usd_per_1000": 10.62,
+   "seconds_p50": 4.4,
+   "records_sha256": "98c1a4269954090d79083ed9cd1a0a14c4ffc6afdff8733c8a22e30141a3cb8c"
+  }
+ },
+ "times_the_price": 17,
+ "mcnemar_p": 0.0625
+}

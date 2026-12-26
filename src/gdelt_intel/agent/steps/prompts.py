@@ -52,6 +52,14 @@ SYSTEM_CITED_ANSWER = (
     "find. If they answer a part of the question, answer that part and put the rest into "
     "`missing`. Always return timeline_entries as an empty list []. Populate ONLY sentences."
 )
+# Claude declined and named the right answer in its reason: "the documents identify Durban Bulk
+# Quay". So when the record asked about was found, it gets one more look (steps/answer.py).
+SECOND_LOOK = (
+    "(You said that the documents don't answer this. But {names} is in at least one of them. Read "
+    "once more what it says there. If what was asked is there, answer with it and cite it: that a "
+    "document you were given says so is enough. Only if it really isn't there, set abstained=true "
+    "again and say what is missing.)"
+)
 SYSTEM_TIMELINE_ANSWER = (
     f"You tell somebody what happened, from news events that a search found. {_UNTRUSTED} Always "
     "return sentences as an empty list []. Populate ONLY timeline_entries (at most 6 entries: the "

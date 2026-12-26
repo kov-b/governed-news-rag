@@ -1,0 +1,103 @@
+{
+  "schema_version": "2.0",
+  "run_id": "missing_detail__dev__2026-12-26T20-17-04Z",
+  "created_at": "2026-12-26T20:17:04Z",
+  "git_sha": "287b9d8",
+  "split": "dev",
+  "questions": {
+    "count": 84,
+    "sha256": "3629b252201d258b65312f76c7585561c55ee0a7ae8487fb35efbe98993c3882",
+    "partial": false,
+    "sources_checked": false
+  },
+  "data": {
+    "snapshot": "snap_v2",
+    "tenants": 4,
+    "documents": 51857,
+    "chunks": 56825,
+    "events": 50997
+  },
+  "models": {
+    "answers": "claude-haiku-5-5",
+    "judge": "claude-sonnet-5-6",
+    "judge_prompts": "2026-12-24"
+  },
+  "config_hash": "73aeee16e93ad4aeeb5f9f164173a307f13ff7a496af01dfce148c25ca04bbf5",
+  "switched_off": [],
+  "systems": {
+    "agent": {
+      "found_at_5": {
+        "mean": 1.0,
+        "of": 42
+      },
+      "leaks": 0,
+      "leak_checks": 84,
+      "forbidden_questions": 0,
+      "groups": {
+        "doc_fact": {
+          "of": 42,
+          "found_at_5": 1.0,
+          "correct": 42,
+          "declined": 0
+        }
+      },
+      "correct": {
+        "share": 1.0,
+        "count": 42,
+        "of": 42,
+        "ci95": [
+          0.916201,
+          1.0
+        ]
+      },
+      "wrongly_declined": {
+        "share": 0.0,
+        "count": 0,
+        "of": 42,
+        "ci95": [
+          0.0,
+          0.083799
+        ]
+      },
+      "right_when_answered": {
+        "share": 1.0,
+        "count": 42,
+        "of": 42,
+        "ci95": [
+          0.916201,
+          1.0
+        ]
+      },
+      "declined_when_it_should": {
+        "share": 0.619,
+        "count": 26,
+        "of": 42,
+        "ci95": [
+          0.46814,
+          0.750003
+        ]
+      },
+      "supported_by_sources": {
+        "share": null,
+        "count": 0,
+        "of": 0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "errors": 0,
+      "seconds": {
+        "p50": 7.6,
+        "p95": 13.98
+      },
+      "tool_calls_mean": 1.0,
+      "cost_usd_per_1000": 1.621,
+      "judge_cost_usd": 0.0
+    }
+  },
+  "versus_plain": {},
+  "judge_agreement": {},
+  "total_cost_usd": 0.1362,
+  "records_file": "evals/results/records/missing_detail__dev__2026-12-26T20-17-04Z.jsonl"
+}

@@ -15,7 +15,17 @@ from evals.compare import compare as compare_runs
 from evals.grading import find_dates, grade_exactly
 from evals.judge_again import Verdict, compare
 from evals.metrics import found_at_k
-from evals.run import Budget, agreement, problems, refuse_second_test, summarize, versus
+from evals.run import (
+    Budget,
+    Paid,
+    agreement,
+    ask_all,
+    grade,
+    problems,
+    refuse_second_test,
+    summarize,
+    versus,
+)
 from evals.schemas import (
     GoldenItem,
     GoldSpan,
@@ -311,6 +321,78 @@ def test_the_new_questions_share_no_record_and_no_event_with_the_old_ones() -> N
     pairs = [item for item in new if item.category == "multi_hop"]
     assert (len(new), len(pairs)) == (120, 80)
     assert sum(item.notes == "same day" for item in pairs) == 70  # where a link is most tempting
+
+
+def test_a_missing_detail_is_really_missing_and_nothing_comes_from_the_final_test() -> None:
+    code = re.compile(r"\b[A-Z]{3}-\d{4}\b")
+    final = set(code.findall((QUESTIONS / "test.jsonl").read_text(encoding="utf-8")))
+    new = load_items(QUESTIONS.with_name("missing_detail") / "dev.jsonl")
+    without = [item for item in new if item.expected_behavior == "abstain"]
+    with_one = [item for item in new if item.expected_behavior == "answer"]
+    asked = [set(code.findall(item.question)) for item in new]
+    assert len(without) == len(with_one) == 42 and not final & set().union(*asked)
+    # in pairs, about one record each
+    assert asked[:42] == asked[42:] and len(set().union(*asked)) == 42
+    files = {
+        match[1]: text
+        for path in Path("data/tenant_docs_v2").rglob("*.md")
+        if (match := re.search(r"control record (\w+-\d+)", text := path.read_text("utf-8")))
+    }
+    for item in without:
+        words = item.notes.removeprefix("not in the document: ")
+        assert not re.search(words, files[code.findall(item.question)[0]], re.IGNORECASE)
+
+
+async def test_what_a_system_did_is_kept_and_not_only_what_it_said() -> None:
+    """A paid run once lost the note that Claude had been asked twice, which was the whole point."""
+    reply = Reply(
+        text="", declined=True, decline_reason="not there", cited=["c"], tools=["t"],
+        second_look="declined again", input_tokens=1, output_tokens=2, cost_usd=0.5, seconds=3.0,
+    )  # fmt: skip
+    item = _item("number", 1).model_copy(
+        update={"category": "unanswerable", "expected_behavior": "abstain"}
+    )
+    record = await grade(
+        "agent", item, reply, judge=None, check_judge=False, secrets=[],
+        prices=None, budget=Budget(1.0),  # type: ignore[arg-type]
+    )  # fmt: skip
+    same = set(Reply.model_fields) & set(Record.model_fields) - {"text", "passages"}
+    assert "second_look" in same and len(same) > 8
+    assert {k: getattr(record, k) for k in same} == {k: getattr(reply, k) for k in same}
+
+
+async def test_what_was_paid_for_survives_a_run_that_breaks(tmp_path: Path) -> None:
+    items = [_item("number", n).model_copy(update={"qid": f"q{n}"}) for n in range(5)]
+
+    class Claude:
+        name = "agent"
+
+        def __init__(self) -> None:
+            self.asked: list[str] = []
+
+        async def ask(self, item: GoldenItem) -> Reply:
+            self.asked.append(item.qid)
+            if item.qid == "q3" and len(self.asked) == 4:
+                raise RuntimeError("busy")
+            return Reply(text=f"about {item.qid}", cost_usd=0.01)
+
+    async def run(claude: Claude) -> dict[str, Reply]:
+        paid = Paid(tmp_path / "saved" / "run.jsonl")
+        return await ask_all(claude, items, parallel=1, budget=Budget(1), retry=False, paid=paid)
+
+    first, second = Claude(), Claude()
+    assert (await run(first))["q3"].error
+    # what broke is asked again, and nothing else
+    assert (await run(second))["q3"].text == "about q3" and second.asked == ["q3"]
+
+
+def test_a_set_without_a_single_answer_can_be_counted() -> None:
+    """Dividing by the number of answerable questions, none, once threw 42 paid answers away."""
+    rows = [_record("1", declined=True), _record("2", answer="It is 5.")]
+    rows = [r.model_copy(update={"category": "unanswerable"}) for r in rows]
+    counted = summarize(rows, search_only=False)
+    assert counted["found_at_5"] == {"mean": None, "of": 0}
+    assert counted["correct"]["of"] == 0 and counted["declined_when_it_should"]["count"] == 1
 
 
 def test_before_and_after_are_compared_question_by_question() -> None:

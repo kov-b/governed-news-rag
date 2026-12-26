@@ -19,7 +19,7 @@ on:
       questions:
         description: "The set of questions"
         type: choice
-        options: [questions, two_facts]
+        options: [questions, two_facts, missing_detail]
         default: questions
       only:
         description: "Only these kinds, such as multi_hop,conversational_followup"

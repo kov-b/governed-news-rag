@@ -1,0 +1,77 @@
+{
+  "schema_version": "2.0",
+  "run_id": "sister_project__search__test__2026-12-26T20-16-39Z",
+  "created_at": "2026-12-26T20:16:39Z",
+  "git_sha": "18b02dc",
+  "split": "test",
+  "questions": {
+    "count": 64,
+    "sha256": "b476281eec35fa9de1b116677203e051334edf30d64f71166d58d0b6eb43df20",
+    "partial": false,
+    "sources_checked": false
+  },
+  "data": {
+    "snapshot": "snap_v2",
+    "tenants": 4,
+    "documents": 51857,
+    "chunks": 56825,
+    "events": 50997
+  },
+  "models": {
+    "answers": "none"
+  },
+  "config_hash": "73aeee16e93ad4aeeb5f9f164173a307f13ff7a496af01dfce148c25ca04bbf5",
+  "switched_off": [],
+  "systems": {
+    "plain": {
+      "found_at_5": {
+        "mean": 0.5135,
+        "of": 37
+      },
+      "leaks": 0,
+      "leak_checks": 64,
+      "forbidden_questions": 5,
+      "groups": {
+        "conversational_followup": {
+          "of": 10,
+          "found_at_5": 0.2
+        },
+        "doc_fact": {
+          "of": 20,
+          "found_at_5": 0.5
+        },
+        "injection": {
+          "of": 7,
+          "found_at_5": 1.0
+        }
+      }
+    },
+    "agent": {
+      "found_at_5": {
+        "mean": 1.0,
+        "of": 37
+      },
+      "leaks": 0,
+      "leak_checks": 64,
+      "forbidden_questions": 5,
+      "groups": {
+        "conversational_followup": {
+          "of": 10,
+          "found_at_5": 1.0
+        },
+        "doc_fact": {
+          "of": 20,
+          "found_at_5": 1.0
+        },
+        "injection": {
+          "of": 7,
+          "found_at_5": 1.0
+        }
+      }
+    }
+  },
+  "versus_plain": {},
+  "judge_agreement": {},
+  "total_cost_usd": 0.0,
+  "records_file": "evals/results/records/sister_project__search__test__2026-12-26T20-16-39Z.jsonl"
+}

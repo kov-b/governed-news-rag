@@ -125,6 +125,8 @@ class Reply(BaseModel):
     passages: list[Passage] = Field(default_factory=list)
     cited: list[str] = Field(default_factory=list)
     tools: list[str] = Field(default_factory=list)
+    #: Claude declined at first, though the record asked about was found: what came of asking again
+    second_look: str = ""
     input_tokens: int = 0
     output_tokens: int = 0
     cost_usd: float = 0.0
@@ -154,6 +156,8 @@ class Record(BaseModel):
     passages: list[str] = Field(default_factory=list, description="Chunk IDs, best first.")
     cited: list[str] = Field(default_factory=list)
     tools: list[str] = Field(default_factory=list)
+    #: Claude declined at first, though the record asked about was found: what came of asking again
+    second_look: str = ""
     input_tokens: int = 0
     output_tokens: int = 0
     cost_usd: float = 0.0

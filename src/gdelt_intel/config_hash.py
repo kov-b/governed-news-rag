@@ -10,6 +10,7 @@ from typing import Any
 
 from gdelt_intel.agent.steps.prompts import (
     PROMPT_VERSION,
+    SECOND_LOOK,
     SYSTEM_CITED_ANSWER,
     SYSTEM_FULL_LIST_ANSWER,
     SYSTEM_IN_FULL,
@@ -37,6 +38,7 @@ def build_prompt_hashes() -> dict[str, str]:
         "timeline_answer": _sha256_text(SYSTEM_TIMELINE_ANSWER),
         "full_list_answer": _sha256_text(SYSTEM_FULL_LIST_ANSWER),
         "multihop_answer": _sha256_text(SYSTEM_MULTIHOP_ANSWER),
+        "second_look": _sha256_text(SECOND_LOOK),
         "in_full": _sha256_text(SYSTEM_IN_FULL),
         "naive_rag": _sha256_text(_SYSTEM_NAIVE_PROMPT),
     }
@@ -53,6 +55,7 @@ def build_canonical_config(settings: Settings) -> dict[str, Any]:
         "embedding_dim": settings.embedding_dim,
         "exact_lookup_enabled": settings.exact_lookup_enabled,
         "strict_links_enabled": settings.strict_links_enabled,
+        "second_look_enabled": settings.second_look_enabled,
         "reranker_enabled": settings.reranker_enabled,
         "reranker_model": settings.reranker_model,
         "llm_provider": settings.llm_provider,

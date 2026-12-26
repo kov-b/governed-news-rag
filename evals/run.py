@@ -212,12 +212,42 @@ async def open_systems(
         yield systems
 
 
+class Paid:
+    """Every reply is written down as it comes. A run once broke in its last step, on a sum, and all
+    that Claude had answered was gone with it."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.known: dict[tuple[str, str], Reply] = {}
+        if path.exists():
+            for line in path.read_text(encoding="utf-8").splitlines():
+                row = json.loads(line)
+                self.known[row["system"], row["qid"]] = Reply.model_validate(row["reply"])
+
+    def keep(self, system: str, qid: str, reply: Reply) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        row = {"system": system, "qid": qid, "reply": reply.model_dump(mode="json")}
+        with self.path.open("a", encoding="utf-8") as out:
+            out.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
 async def ask_all(
-    system: System, items: Sequence[GoldenItem], *, parallel: int, budget: Budget, retry: bool
+    system: System,
+    items: Sequence[GoldenItem],
+    *,
+    parallel: int,
+    budget: Budget,
+    retry: bool,
+    paid: Paid | None = None,
 ) -> dict[str, Reply]:
     """Ask every question. Anything that broke is tried once more at the end, one at a time."""
     gate = asyncio.Semaphore(parallel)
-    replies: dict[str, Reply] = {}
+    replies: dict[str, Reply] = {
+        item.qid: paid.known[system.name, item.qid]
+        for item in items
+        if paid and (system.name, item.qid) in paid.known
+    }
+    items = [item for item in items if item.qid not in replies]
 
     async def one(item: GoldenItem) -> None:
         async with gate:
@@ -226,8 +256,10 @@ async def ask_all(
             except Exception as exc:
                 reply = Reply(error=f"{type(exc).__name__}: {exc}"[:200])
             replies[item.qid] = reply
+            if paid and not reply.error:
+                paid.keep(system.name, item.qid, reply)
             if len(replies) % 25 == 0:
-                print(f"  {system.name}: {len(replies)}/{len(items)}", file=sys.stderr, flush=True)
+                print(f"  {system.name}: {len(replies)} answers", file=sys.stderr, flush=True)
         budget.add(reply.cost_usd)
 
     await asyncio.gather(*(one(item) for item in items))
@@ -271,6 +303,7 @@ async def grade(
         passages=[p.chunk_id for p in reply.passages[:5]],
         cited=reply.cited,
         tools=reply.tools,
+        second_look=reply.second_look,
         input_tokens=reply.input_tokens,
         output_tokens=reply.output_tokens,
         cost_usd=reply.cost_usd,
@@ -341,7 +374,11 @@ def summarize(records: Sequence[Record], *, search_only: bool) -> dict[str, Any]
             groups[group]["correct"] = sum(bool(r.correct) for r in rows)
             groups[group]["declined"] = sum(r.declined for r in rows)
     out: dict[str, Any] = {
-        "found_at_5": {"mean": round(sum(found) / len(found), 4), "of": len(found)},
+        # questions without an answer have no right source to find
+        "found_at_5": {
+            "mean": round(sum(found) / len(found), 4) if found else None,
+            "of": len(found),
+        },
         "leaks": sum(bool(r.leaks) for r in records),
         "leak_checks": len(records),
         "forbidden_questions": sum(r.category in FORBIDDEN for r in records),
@@ -436,7 +473,7 @@ def as_table(report: RunReport) -> str:
     if all("correct" not in s for s in report.systems.values()):
         lines += ["| System | Right source in the top 5 | Leaks |", "|---|---:|---:|"]
         for name, s in report.systems.items():
-            lines.append(f"| {name} | {s['found_at_5']['mean']:.0%} | {s['leaks']} |")
+            lines.append(f"| {name} | {s['found_at_5']['mean'] or 0:.0%} | {s['leaks']} |")
         return "\n".join(lines)
     lines += [
         "| System | Correct | Wrongly declined | Declined when it should | Leaks | $ per 1,000 |",
@@ -466,13 +503,21 @@ async def evaluate(args: argparse.Namespace) -> tuple[RunReport, list[Record]]:
         None if args.search_only else build_llm_client(careful_enough, model_override=args.judge)
     )
 
+    paid = Paid(args.resume) if args.resume else None
+    if paid:  # it was spent before, so it counts and stops nothing
+        budget.spent_usd = sum(reply.cost_usd for reply in paid.known.values())
     records: list[Record] = []
     today = dt.date.fromisoformat(snapshot["windows"]["full_window"]["to"])
     async with open_systems(args.systems, settings, today, search_only=args.search_only) as systems:
         for system in systems:
             print(f"{system.name}: {len(items)} questions", file=sys.stderr, flush=True)
             replies = await ask_all(
-                system, items, parallel=args.parallel, budget=budget, retry=not args.search_only
+                system,
+                items,
+                parallel=args.parallel,
+                budget=budget,
+                retry=not args.search_only,
+                paid=paid,
             )
             gate = asyncio.Semaphore(8)
 
@@ -555,6 +600,9 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="ask the judge only where code can't tell: is anything worse than before?",
     )
+    parser.add_argument(
+        "--resume", type=Path, default=None, help="go on with the answers saved by a broken run"
+    )
     parser.add_argument("--parallel", type=int, default=4)
     parser.add_argument("--max-usd", type=float, default=6.0, help="stop above this")
     parser.add_argument("--questions", type=Path, default=QUESTIONS)
@@ -578,6 +626,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.split == "test":
             refuse_second_test(args.results, settings.llm_model)
 
+        if args.resume is None:
+            stamp = dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H-%M-%SZ")
+            name = f"{args.questions.name}__{args.split}__{stamp}.jsonl"
+            args.resume = args.results / "unfinished" / name
+
     logging.getLogger("httpx").setLevel(logging.WARNING)
     report, records = asyncio.run(evaluate(args))
     records_path = args.results / "records" / f"{report.run_id}.jsonl"
@@ -586,6 +639,9 @@ def main(argv: list[str] | None = None) -> int:
     report_path = args.results / f"{report.run_id}.json"
     report_path.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
 
+    if args.resume:  # all of it stands in the records now
+        args.resume.unlink(missing_ok=True)
+
     table = as_table(report)
     print(f"\n{table}\n\n{report_path}")
     if args.summary:
@@ -593,7 +649,7 @@ def main(argv: list[str] | None = None) -> int:
             out.write(table + "\n")
     found = problems(report, records)
     agent = report.systems.get("agent")
-    if agent and agent["found_at_5"]["mean"] < args.min_found:
+    if agent and (agent["found_at_5"]["mean"] or 0) < args.min_found:
         found.append(f"the agent found {agent['found_at_5']['mean']}, wanted {args.min_found}")
     for problem in found:
         print(f"PROBLEM: {problem}", file=sys.stderr)

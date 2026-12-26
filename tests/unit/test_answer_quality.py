@@ -21,6 +21,7 @@ from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.clock import FixedClock
 from gdelt_intel.config import Settings
 from gdelt_intel.llm.base import LLMUsage
+from gdelt_intel.llm.resilience import ProviderUnavailableError
 
 
 @pytest.mark.unit
@@ -554,3 +555,73 @@ def test_the_pointer_never_moves_to_what_the_person_may_not_read() -> None:
         assert [c["chunk_id"] for c in checked.citations] == [cited], role
         assert checked.moved_sources == int(role == "restricted")
         assert checked.rendered_text == "ACM-2013 sets 423.7 USD. [1]"
+
+
+class _Declines:
+    """Says no as often as it is told to, with the right answer in its reason, and then answers."""
+
+    model_name = "declines"
+
+    def __init__(self, times: int) -> None:
+        self.times, self.asked = times, list[str]()
+
+    async def generate_structured(self, *, prompt: str, schema: Any, **_: Any) -> Any:
+        self.asked.append(prompt)
+        usage = LLMUsage(model=self.model_name, input_tokens=10, output_tokens=10)
+        if self.times < 0 and len(self.asked) == 2:
+            raise ProviderUnavailableError("busy")
+        if len(self.asked) <= abs(self.times):
+            why = "The documents identify Durban Bulk Quay, but the figure isn't confirmed."
+            return CitationResponse(abstained=True, abstain_reason=why), usage
+        said = CitedSentence(text="It is Durban Bulk Quay.", source_ids=[str(uuid.UUID(int=1))])
+        return CitationResponse(sentences=[said]), usage
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("asks", "times", "enabled", "requests", "declined", "flag"),
+    [
+        ("Which facility has the ceiling of ACM-2137?", 1, True, 2, False, "answered"),
+        ("Which facility has the ceiling of ACM-2137?", 2, True, 2, True, "declined again"),
+        ("Which facility has the ceiling of ACM-2137?", 1, False, 1, True, None),
+        # the record wasn't found, or none is named: then a no is a no
+        ("Which facility has the ceiling of ACM-2138?", 1, True, 1, True, None),
+        ("Which facility has the highest ceiling?", 1, True, 1, True, None),
+        ("Which facility has the ceiling of ACM-2137?", 0, True, 1, False, None),
+        # it can't be reached the second time: the first answer stands, and that is no error
+        ("Which facility has the ceiling of ACM-2137?", -1, True, 2, True, "failed"),
+    ],
+)
+async def test_one_more_look_when_the_record_asked_about_was_found(
+    asks: str, times: int, enabled: bool, requests: int, declined: bool, flag: str | None
+) -> None:
+    claude = _Declines(times)
+    chunk = str(uuid.UUID(int=1))
+    text = "Control record ACM-2137 for Durban Bulk Quay sets a ceiling of 737.4 percent."
+    deps = AgentDeps(
+        auth_ctx=RequestAuthContext(tenant_id="acme_corp", role="analyst", user_id="u"),
+        mcp_client=None,
+        settings=Settings(second_look_enabled=enabled),
+        llm_client=claude,
+        clock=FixedClock(dt.datetime(2026, 12, 13, tzinfo=dt.UTC)),
+        text_cache={chunk: text},
+    )
+    item = {
+        "chunk_id": chunk,
+        "doc_id": str(uuid.UUID(int=2)),
+        "tenant_id": "acme_corp",
+        "access_role": "analyst",
+        "source_type": "tenant_doc",
+        "title": "Memo",
+        "snippet": text,
+        "score": 1.0,
+    }
+    out = await generate_cited_answer_node(
+        {"question": asks, "retrieved": [item], "flags": {"kept": True}},
+        {"configurable": {"deps": deps}},
+    )
+    assert len(claude.asked) == requests and out["abstained"] is declined
+    assert out["flags"].get("second_look") == flag and out["flags"]["kept"]
+    if requests == 2:
+        assert "ACM-2137 is in at least one of them" in claude.asked[1]
+        assert claude.asked[1].startswith(claude.asked[0])  # nothing new is shown

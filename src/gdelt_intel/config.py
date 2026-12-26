@@ -150,6 +150,8 @@ class Settings(BaseSettings):
     #: Claude must not link two facts that no source links. Off, it gets the instruction of the
     #: final test, which asked it to connect documents with events.
     strict_links_enabled: bool = True
+    #: Claude declined, though the record that the question names was found: ask once more.
+    second_look_enabled: bool = True
 
     # ---------- GDELT ingestion ----------
     gdelt_lastupdate_url: AnyHttpUrl = Field(
