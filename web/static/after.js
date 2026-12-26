@@ -52,12 +52,17 @@ export function offer(asked, choose) {
   );
 }
 
+const COUNTED = "This counts only the 3,000 or so news stories in this demo, a small part of the world’s news.";
+
 /**
- * What the document says besides, if the answer comes from the one that gives orders and doesn't mention them. Nobody
+ * Where a number comes from. And what the document says besides, if the answer comes from the one that gives orders and doesn't mention them. Nobody
  * whose answer comes from elsewhere may learn what is in it.
  * @param {Run} run
  */
 export function besides({ answer, citations }) {
+  // "no protests in France, so the count is zero" is right for what the demo holds, and nonsense about the world
+  const counted = citations.some(({ source_type }) => source_type === "gdelt_metrics") ? [make("p", { className: "aside" }, COUNTED)] : [];
   const from = citations.some(({ title, source_type }) => source_type === "tenant_doc" && title?.includes(orders.document));
-  return from && !orders.silent.test(answer) ? [make("p", { className: "aside" }, orders.text, make("q", { textContent: orders.quote }), orders.end)] : [];
+  const said = from && !orders.silent.test(answer) ? [make("p", { className: "aside" }, orders.text, make("q", { textContent: orders.quote }), orders.end)] : [];
+  return [...counted, ...said];
 }

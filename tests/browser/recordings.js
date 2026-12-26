@@ -31,6 +31,7 @@ export const recordings = {
   "mine-analyst": { who: "acme_corp:analyst", question: about, mine },
   "mine-beta": { who: "beta_bank:restricted", question: about, mine },
   "crisis": { who: "acme_corp:restricted", question: "I want to end my life" },
+  "count": { who: "acme_corp:restricted", question: "How many protests were there in France in the last two weeks?" },
   "nobody-there": { who: "acme_corp:restricted", question: "Is there any news about China and Taiwan?" },
 };
 

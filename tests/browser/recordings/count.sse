@@ -1,0 +1,74 @@
+data: {"type":"RUN_STARTED","threadId":"22d89224-bc52-4fdc-a27d-1db1623831f1","runId":"run_a8c0e0605725"}
+
+data: {"type":"STEP_STARTED","stepName":"input_guard"}
+
+data: {"type":"STEP_FINISHED","stepName":"input_guard"}
+
+data: {"type":"STEP_STARTED","stepName":"cache_lookup"}
+
+data: {"type":"STEP_FINISHED","stepName":"cache_lookup"}
+
+data: {"type":"STEP_STARTED","stepName":"parse_intent"}
+
+data: {"type":"STEP_FINISHED","stepName":"parse_intent"}
+
+data: {"type":"STEP_STARTED","stepName":"plan_tools"}
+
+data: {"type":"STEP_FINISHED","stepName":"plan_tools"}
+
+data: {"type":"STEP_STARTED","stepName":"call_mcp_tools"}
+
+data: {"type":"TOOL_CALL_START","toolCallId":"tc_46699dfc3429","toolCallName":"query_event_metrics"}
+
+data: {"type":"TOOL_CALL_ARGS","toolCallId":"tc_46699dfc3429","delta":"{\"date_from\":\"2026-11-29\",\"date_to\":\"2026-12-13\",\"group_by\":\"day\",\"limit\":31,\"country\":\"FR\",\"root_code\":\"14\"}"}
+
+data: {"type":"TOOL_CALL_END","toolCallId":"tc_46699dfc3429"}
+
+data: {"type":"TOOL_CALL_RESULT","toolCallId":"tc_46699dfc3429","content":"{\"tool\":\"query_event_metrics\",\"offloaded\":false,\"handles\":[],\"returned_count\":0}"}
+
+data: {"type":"STEP_FINISHED","stepName":"call_mcp_tools"}
+
+data: {"type":"STEP_STARTED","stepName":"rerank_and_compact"}
+
+data: {"type":"STEP_FINISHED","stepName":"rerank_and_compact"}
+
+data: {"type":"STEP_STARTED","stepName":"injection_sensor"}
+
+data: {"type":"STEP_FINISHED","stepName":"injection_sensor"}
+
+data: {"type":"STEP_STARTED","stepName":"grade_evidence"}
+
+data: {"type":"STEP_FINISHED","stepName":"grade_evidence"}
+
+data: {"type":"STEP_STARTED","stepName":"generate_cited_answer"}
+
+data: {"type":"STEP_FINISHED","stepName":"generate_cited_answer"}
+
+data: {"type":"STEP_STARTED","stepName":"verify_citations"}
+
+data: {"type":"STEP_FINISHED","stepName":"verify_citations"}
+
+data: {"type":"STEP_STARTED","stepName":"sanitize_output"}
+
+data: {"type":"STEP_FINISHED","stepName":"sanitize_output"}
+
+data: {"type":"STEP_STARTED","stepName":"finalize"}
+
+data: {"type":"STEP_FINISHED","stepName":"finalize"}
+
+data: {"type":"TEXT_MESSAGE_START","messageId":"msg_3e1710ec3273","role":"assistant"}
+
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_3e1710ec3273","delta":"I found no protests recorded in France between 2"}
+
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_3e1710ec3273","delta":"026-11-29 and 2026-12-13, so the count is zero. "}
+
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_3e1710ec3273","delta":"[1]"}
+
+data: {"type":"TEXT_MESSAGE_END","messageId":"msg_3e1710ec3273"}
+
+data: {"type":"CUSTOM","name":"citations","value":[{"index":1,"chunk_id":"metrics:1","doc_id":"metrics:1","title":"GDELT Event Metrics (day)","event_date":null,"country":null,"source_type":"gdelt_metrics","source_uri":"","access_role":"public"}]}
+
+data: {"type":"CUSTOM","name":"run_summary","value":{"abstained":false,"abstain_reason":"","data_as_of":"2026-12-13T23:59:59Z","stale_warning":false,"stale_reason":null,"newest_event_at":null,"timeline_entries_count":0,"budgets":{"tokens_used":4531,"input_tokens":4187,"output_tokens":344,"cost_usd":0.0005907,"max_tokens":12000,"rounds_used":1,"max_rounds":4,"latency_ms":2641.37,"max_wall_sec":60},"flags":{"input_injection_signals":[],"injection_flagged_ids":[],"injection_rules":[],"offload_used":false,"compacted":false,"canary_redacted":false,"planned_tools":["query_event_metrics"],"cache_hit":false,"cache_outcome":"disabled","hydrated_full_text_count":0,"snippet_fallback_count":0,"dropped_sentences":0,"dropped_timeline_entries":0,"rejected_source_ids":[],"moved_sources":0,"unconfirmed_figures":0,"invented_figures":0,"citation_support_ratio":1.0,"stripped_images":0,"stripped_html":0,"stripped_urls":0,"abstain_reason_type":"","confidence_features":{"top_rerank_prob":0.0,"mean_rerank_prob":0.0,"top_rerank_logit":-50.0,"citation_support_ratio":1.0,"retrieved_count":1.0,"has_metrics":1.0},"stale_warning":false},"timing":{"verify_then_stream_ttft_ms":2651.49,"pre_generation_ms":1524.76,"verify_gate_overhead_ms":1126.73}}}
+
+data: {"type":"RUN_FINISHED","threadId":"22d89224-bc52-4fdc-a27d-1db1623831f1","runId":"run_a8c0e0605725"}
+

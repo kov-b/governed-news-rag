@@ -193,6 +193,15 @@ test("when Claude can't be reached, the page takes the blame", async ({ page }) 
   await expect(answer(page).locator(".sources li")).toHaveCount(2);
 });
 
+test("a number says what it was counted in", async ({ page }) => {
+  await page.goto("/");
+  await ask(page, "count");
+  await expect(answer(page)).toContainText("France");
+  await expect(answer(page)).toContainText("counts only the 3,000 or so news stories in this demo");
+  await ask(page, "rule"); // and no other answer has that
+  await expect(answer(page)).not.toContainText("counts only");
+});
+
 test("without a connection it says that, and nothing else breaks", async ({ page }) => {
   await page.goto("/");
   await page.route("**/demo/token", (route) => route.abort());
