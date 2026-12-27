@@ -10,6 +10,7 @@ from enum import StrEnum
 from typing import Any, Literal
 
 from gdelt_intel.agent import counts
+from gdelt_intel.agent.language import nothing_about
 from gdelt_intel.agent.state import CitationResponse, CitedSentence, TimelineEntry
 from gdelt_intel.auth.context import RequestAuthContext, allowed_roles
 
@@ -255,12 +256,45 @@ def what_is_missing(
 ) -> str:
     """What Claude says it didn't find. It has no source, so it may not bring in anything new."""
     text = (missing or "").strip()
+    denies = _DENIES.search(text) or _DENIES_ELSEWHERE.search(text)
     known = facts_in(question)
     for sid, meta in passages.items():
         known |= facts_held(meta, texts.get(sid, ""))
-    if not text or len(text) > 300 or not _DENIES.search(text) or facts_in(text) - known:
+    if not text or len(text) > 300 or not denies or facts_in(text) - known:
         return ""
     return text
+
+
+#: "Ich habe nichts dazu gefunden" was taken out, because it doesn't deny anything in English.
+_DENIES_ELSEWHERE = re.compile(
+    r"\b(?:nichts|nicht|kein\w*|rien|aucun\w*|pas|nada|ning\w+n\w*|niente|nulla|nessun\w*|non"
+    r"|n[ãa]o|nenhum\w*|geen|niets|inte|ingen\w*|nie|nic|brak)\b",
+    re.IGNORECASE,
+)
+
+
+def _parts_not_found(response: CitationResponse, missing: str, typed: str) -> str:
+    """The parts of a question that nothing was found on, where Claude's own words leave one out.
+
+    A visitor asked for six subjects and got one, without a word about the other five. The names of
+    the parts have no source, so each needs a word of the question in it, and no figure of its own.
+    """
+    asked = set(re.findall(r"[^\W\d_]{4,}", typed.lower()))
+    unnamed = []
+    for part in response.parts:
+        words = set(re.findall(r"[^\W\d_]{4,}", part.asked.lower()))
+        of_the_question = words & asked and not facts_in(part.asked) - facts_in(typed)
+        if not part.found and of_the_question and not any(w in missing.lower() for w in words):
+            unnamed.append(part.asked.strip(" .?"))
+    if not unnamed or len(unnamed) == len(response.parts):
+        return missing
+    return f"{missing} {nothing_about(unnamed, typed)}".strip()
+
+
+def is_about_something_else(sentence: str) -> bool:
+    """ "Amazon withdrew its application. This is about Amazon, not Acme Corp." Claude says itself
+    that nobody asked for it, and a visitor got two such stories in place of "nothing"."""
+    return bool(re.search(r"\b(?:this|it|that) is about\b[^.]{2,80}\bnot\b", sentence, re.I))
 
 
 def is_chunk_authorized(meta: dict[str, Any], auth_ctx: RequestAuthContext) -> bool:
@@ -495,6 +529,7 @@ def verify_citations(
     question: str = "",
     texts: Mapping[str, str] | None = None,
     newest_first: bool = False,
+    typed: str = "",
 ) -> VerifiedCitationResult:
     """Enforce deterministic ID-based citation grounding against authorized retrieved chunks.
 
@@ -525,6 +560,12 @@ def verify_citations(
             authorized_by_id[cid] = item
 
     missing = what_is_missing(response.missing, question, authorized_by_id, texts or {})
+    missing = _parts_not_found(response, missing, typed or question)
+    sentences = [s for s in response.sentences if not is_about_something_else(s.text)]
+    entries = [e for e in response.timeline_entries if not is_about_something_else(e.text)]
+    if not (sentences or entries) and (response.sentences or response.timeline_entries):
+        return _nothing_but_that(missing or "I found nothing about that.")
+    response = response.model_copy(update={"sentences": sentences, "timeline_entries": entries})
     if task == "timeline" or (not response.sentences and bool(response.timeline_entries)):
         return _verify_timeline_citations(
             list(response.timeline_entries),

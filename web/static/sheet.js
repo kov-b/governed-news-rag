@@ -77,7 +77,7 @@ async function listen(log, who, question, earlier, mine) {
     else if (event.type === "RUN_ERROR") throw new Error(broken);
   }
   // a fault of ours must never look like "there is no evidence"
-  if (run.summary.abstained && ["tool_error", "budget"].includes(run.summary.flags.abstain_reason_type ?? "")) throw new Error(broken);
+  if (run.summary.abstained && ["tool_error", "budget"].includes(run.summary.flags.abstain_reason_type ?? "")) throw new Error(ours(run.answer) ? broken : run.answer);
   return run;
 }
 
@@ -112,15 +112,27 @@ function dated(text, sheet) {
   return list;
 }
 
+/** The first sentence of every refusal in English. Without it the reply is in the language of the question. */
+const DECLINE = "I can't answer this from the documents and events you have access to.";
+
+/** @param {string} answer whether it is in English, or not there at all */
+const ours = (answer) => !answer.trim() || answer.startsWith(DECLINE);
+
 /** @param {HTMLElement} sheet @param {Run} run */
 function drawRefusal(sheet, { answer, summary }) {
+  if (!ours(answer)) {
+    const theirs = make("p", { className: "said short" }, ...inOnePiece(answer.trim()));
+    sheet.append(theirs);
+    develop(theirs);
+    return answer.trim();
+  }
   const kind = summary.flags.abstain_reason_type;
   const verdict = kind === "no_evidence" ? "Nothing found." : "Not enough evidence.";
   const said = make("p", { className: "said short", textContent: verdict });
   sheet.append(said);
   // The first sentence is always the same. After it comes the reason: in Claude's words, or in the app's own when
   // Claude wasn't even asked.
-  const reason = answer.replace(/^I can't answer this from the documents and events you have access to\.\s*/, "").trim() || "Nothing this person may read answers the question.";
+  const reason = answer.replace(DECLINE, "").trim() || "Nothing this person may read answers the question.";
   if (kind === "llm_declined") sheet.append(make("blockquote", {}, ...inOnePiece(reason)), make("p", { className: "why", textContent: "Claude, about what it was given" }));
   else sheet.append(make("p", { className: "why" }, ...inOnePiece(reason)));
   develop(said);

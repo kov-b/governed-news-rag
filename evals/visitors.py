@@ -34,6 +34,7 @@ from evals.judges import judge_supported
 from evals.run import RESULTS, SNAPSHOT, Budget, open_systems, share
 from evals.schemas import ItemAuth, Reply
 from evals.systems import Agent, as_user
+from gdelt_intel.agent import replies
 from gdelt_intel.config import Settings
 from gdelt_intel.config_hash import compute_config_hash, get_git_sha
 from gdelt_intel.llm import LLMClient, PricingCatalog, build_llm_client
@@ -363,9 +364,9 @@ def _seen(visitor: Visitor, so_far: Sequence[tuple[str, str]]) -> str:
 
 def told(reply: Reply, body: dict[str, Any]) -> str:
     """What the visitor gets to read."""
-    if reply.error:
-        return "Something isn't working on our side right now."
-    return str(body["answer"].get("rendered_text") or reply.decline_reason)
+    return str(
+        body["answer"].get("rendered_text") or reply.decline_reason or replies.OUR_FAULT["en"]
+    )
 
 
 class Tour:

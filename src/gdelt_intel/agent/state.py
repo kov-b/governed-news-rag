@@ -123,6 +123,13 @@ class Intent(BaseModel):
     newest_first: bool = Field(
         default=False, description="True if the question asks for the latest or the newest."
     )
+    asks_nothing: bool = Field(
+        default=False,
+        description=(
+            "True only if the message asks for nothing at all: a thank you, a goodbye, a greeting "
+            "or a remark in passing. False as soon as anything is asked, claimed or named."
+        ),
+    )
 
 
 class InFull(BaseModel):
@@ -193,17 +200,34 @@ class TimelineEntry(BaseModel):
 _STRAY_END = re.compile(r"(?<=[.!?])[\s()\"']*[\[\]{}](?!\d+\]).*$", re.DOTALL)
 
 
+class Part(BaseModel):
+    """One thing that a question asks for."""
+
+    asked: str = Field(
+        max_length=120, description="In two to six words, in the language of the question."
+    )
+    found: bool = Field(description="Whether any of the documents says something about it.")
+
+
 class CitationResponse(BaseModel):
     """Structured grounded answer emitted by `generate_cited_answer`."""
 
+    parts: list[Part] = Field(
+        default_factory=list,
+        max_length=8,
+        description=(
+            "Only if the question asks for two or more separate things, such as a list of "
+            "subjects: each of them, before anything else. Otherwise empty."
+        ),
+    )
     sentences: list[CitedSentence] = Field(default_factory=list)
     timeline_entries: list[TimelineEntry] = Field(default_factory=list)
     missing: str | None = Field(
         default=None,
         description=(
-            "What the question asks for and none of the documents contain, in one short sentence "
-            "that begins with 'I found nothing'. Or, if it asks for an opinion or a prediction, "
-            "that you don't give one. Null if nothing is missing."
+            "What the question asks for and none of the documents contain, every such part by its "
+            "name, in one short sentence that begins with 'I found nothing'. Or, if it asks for "
+            "an opinion or a prediction, that you don't give one. Null if nothing is missing."
         ),
     )
     abstained: bool = False
@@ -232,6 +256,8 @@ class AgentDeps:
     reranker: CrossEncoderReranker | Any | None = None
     semantic_cache: SemanticCache | Any | None = None
     reference_date: dt.date | None = None
+    #: The first and the last day that there is news of (`replies.py`).
+    news_from_to: tuple[dt.date, dt.date] | None = None
     clock: Clock = field(default_factory=SystemClock)
     #: What the visitor brought along (`own_document.py`). Only here, never in the state: that can
     #: be saved, and this must not be.

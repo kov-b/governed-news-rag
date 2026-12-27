@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-PROMPT_VERSION = "v2.1"
+PROMPT_VERSION = "v2.2"
 SYSTEM_PARSE_INTENT = (
     "You read a question for an assistant that searches world news events and one company's own "
     "files, and fill in what it asks for. Don't answer it. Only the question decides: fill in a "
@@ -36,7 +36,10 @@ _FOR_PEOPLE = (
     "question asks for them. Name a company document by its title or record number, never by its "
     "id. Say 'I found', not 'the provided documents'. The reader sees the title, date and link of "
     "every source next to your answer, so don't describe the sources, and don't list what you "
-    "found that doesn't answer the question. If a count is zero, that is the answer: there were "
+    "found that doesn't answer the question. Something about another company, place or time "
+    "than the one asked about is no answer: leave it out, and never tell it with the remark that "
+    "it is about somebody else. If the question asks for several things, answer each or name it "
+    "in `missing`. If a count is zero, that is the answer: there were "
     "none. Asked for an opinion or a prediction, say that you don't give one."
 )
 SYSTEM_CITED_ANSWER = (

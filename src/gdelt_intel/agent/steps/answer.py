@@ -8,6 +8,7 @@ import uuid
 from typing import Any
 
 from langchain_core.runnables import RunnableConfig
+from pydantic import ValidationError
 
 from gdelt_intel.agent.guardrails import verify_citations
 from gdelt_intel.agent.sanitize import extract_allowed_domains, sanitize_output
@@ -30,6 +31,7 @@ from gdelt_intel.agent.steps.prompts import (
     SYSTEM_MULTIHOP_ANSWER,
     SYSTEM_TIMELINE_ANSWER,
 )
+from gdelt_intel.llm.claude import LLMRefusalError
 from gdelt_intel.llm.resilience import ProviderUnavailableError
 from gdelt_intel.own_document import OWN_DOCUMENT
 from gdelt_intel.retrieval.budget import ContextBudgetPacker
@@ -40,6 +42,8 @@ from gdelt_intel.retrieval.query_parser import calendar_note
 #: What marks the beginning and the end of a passage. Written inside one, it would end it early, and
 #: whatever follows would stand among our own words.
 _MARK = re.compile(r"<(?=\s*/?\s*untrusted_document)", re.IGNORECASE)
+#: Claude was there and wouldn't answer this one question. Nothing of ours is broken.
+CLAUDE_REFUSED = "claude_refused"
 #: Room for a list of events. The usual limit for passages would cut off its end.
 _FULL_LIST_CONTEXT_TOKENS = 6000
 
@@ -194,17 +198,32 @@ async def generate_cited_answer_node(state: AgentState, config: RunnableConfig) 
         await emit(deps, "STEP_FINISHED", stepName="generate_cited_answer")
         return {"abstained": True, "abstain_reason": "no_llm_client"}
 
+    flags = dict(state.get("flags") or {})
     try:
-        cited_resp, usage = await llm_structured_traced(
-            deps,
-            prompt=prompt,
-            schema=CitationResponse,
-            system_instruction=sys_instruction,
-            temperature=0.0,
-            max_output_tokens=max_out_tokens,
-        )
+        try:
+            cited_resp, usage = await llm_structured_traced(
+                deps,
+                prompt=prompt,
+                schema=CitationResponse,
+                system_instruction=sys_instruction,
+                temperature=0.0,
+                max_output_tokens=max_out_tokens,
+            )
+        except ProviderUnavailableError as exc:
+            if not isinstance(exc.__cause__, ValidationError):
+                raise
+            # Claude did answer, and the end was cut off. That was "something on our side" too.
+            max_out_tokens *= 2
+            flags["asked_with_more_room"] = True
+            cited_resp, usage = await llm_structured_traced(
+                deps,
+                prompt=prompt,
+                schema=CitationResponse,
+                system_instruction=sys_instruction,
+                temperature=0.0,
+                max_output_tokens=max_out_tokens,
+            )
         budgets = update_budget_tokens(budgets, usage)
-        flags = dict(state.get("flags") or {})
         found = _asked_and_found(question, [pch.text for pch in packed_chunks])
         if cited_resp.abstained and found and deps.settings.second_look_enabled:
             # Only what this person may read is among the passages, so a second look shows nothing
@@ -227,9 +246,21 @@ async def generate_cited_answer_node(state: AgentState, config: RunnableConfig) 
                 if not again.abstained:
                     cited_resp = again
     except ProviderUnavailableError as exc:
-        logger.warning("generate_cited_answer_provider_unavailable", error=str(exc))
+        # what it was goes into every result, so that nobody has to guess again
+        flags["failed_with"] = type(exc.__cause__ or exc).__name__
+        logger.warning(
+            "generate_cited_answer_provider_unavailable",
+            error=str(exc),
+            error_type=flags["failed_with"],
+        )
+        refused = isinstance(exc.__cause__, LLMRefusalError)
         await emit(deps, "STEP_FINISHED", stepName="generate_cited_answer")
-        return {"abstained": True, "abstain_reason": "provider_unavailable", "budgets": budgets}
+        return {
+            "abstained": True,
+            "abstain_reason": CLAUDE_REFUSED if refused else "provider_unavailable",
+            "budgets": budgets,
+            "flags": flags,
+        }
     except Exception as exc:
         logger.warning("generate_cited_answer_failed", error=str(exc))
         await emit(deps, "STEP_FINISHED", stepName="generate_cited_answer")
@@ -268,6 +299,7 @@ async def verify_citations_node(state: AgentState, config: RunnableConfig) -> di
         question=str(state.get("question", "")),
         texts=deps.text_cache,
         newest_first=bool((state.get("intent") or {}).get("newest_first")),
+        typed=str((state.get("flags") or {}).get("asked_in_their_language") or ""),
     )
 
     flags = dict(state.get("flags") or {})

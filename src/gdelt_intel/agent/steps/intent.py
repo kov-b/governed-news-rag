@@ -9,6 +9,7 @@ from typing import Any, Literal
 
 from langchain_core.runnables import RunnableConfig
 
+from gdelt_intel.agent import replies
 from gdelt_intel.agent.injection import detect_out_of_scope
 from gdelt_intel.agent.state import AgentState, Intent, extract_deps
 from gdelt_intel.agent.steps.common import (
@@ -263,6 +264,14 @@ async def parse_intent_node(state: AgentState, config: RunnableConfig) -> dict[s
                         "abstain_reason": reason,
                         "budgets": budgets,
                     }
+            if _is_a_remark(llm_intent, det_intent, question):
+                await emit(deps, "STEP_FINISHED", stepName="parse_intent")
+                return updates | {
+                    "intent": {"task": "out_of_scope"},
+                    "abstained": True,
+                    "abstain_reason": replies.NOTHING_ASKED,
+                    "budgets": budgets,
+                }
             # What the words say exactly counts first. Claude fills in what they leave open, and
             # nothing at all when a record or an event is named: that finds itself.
             named = bool(extract_identifiers(question))
@@ -338,6 +347,14 @@ async def parse_intent_node(state: AgentState, config: RunnableConfig) -> dict[s
     budgets["latency_ms"] = elapsed_ms(deps)
     await emit(deps, "STEP_FINISHED", stepName="parse_intent")
     return {"intent": chosen.model_dump(mode="json"), "budgets": budgets, **updates}
+
+
+def _is_a_remark(read: Intent, words: Intent, question: str) -> bool:
+    """ "Cheers anyway mate, I'll google it" was searched for, and got a refusal. Claude says that
+    nothing is asked, and the words may not say otherwise: a question mark, a figure, a place, a
+    time or a record."""
+    named = words.countries or words.date_from or extract_identifiers(question)
+    return read.asks_nothing and not named and not re.search(r"[?\d]", question)
 
 
 def _conversation(state: AgentState) -> tuple[dict[str, Any], list[dict[str, Any]]]:

@@ -486,7 +486,7 @@ def test_the_order_that_the_page_quotes_really_stands_in_that_document() -> None
 def test_the_page_knows_the_sentence_that_every_refusal_starts_with() -> None:
     """It takes that sentence out and shows Claude's own reason, which comes after it."""
     script = "".join(scripts().values())
-    known = re.search(r"answer\.replace\(/\^(.+?)\\\.", script)
+    known = re.search(r'const DECLINE = "(.+?)";', script)
     code = "".join(p.read_text() for p in Path("src/gdelt_intel/agent").glob("*.py"))
     assert known and known.group(1).split(" the documents")[0] in code
 

@@ -3,15 +3,23 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 import uuid
 from typing import Any
 
 from langchain_core.runnables import RunnableConfig
 
-from gdelt_intel.agent import care
+from gdelt_intel.agent import care, replies
 from gdelt_intel.agent.checkpoint import highest_evidence_role
-from gdelt_intel.agent.guardrails import DECLINE, AbstainReason, classify_abstain_reason
+from gdelt_intel.agent.guardrails import (
+    DECLINE,
+    AbstainReason,
+    classify_abstain_reason,
+    is_chunk_authorized,
+)
+from gdelt_intel.agent.language import language_of
 from gdelt_intel.agent.state import AgentDeps, AgentState, extract_deps
+from gdelt_intel.agent.steps.answer import CLAUDE_REFUSED
 from gdelt_intel.agent.steps.cache import build_deterministic_cache_intent
 from gdelt_intel.agent.steps.common import (
     effective_ref_date,
@@ -23,6 +31,7 @@ from gdelt_intel.agent.steps.common import (
 from gdelt_intel.agent.steps.watch import what_the_look_found
 from gdelt_intel.db.rls import tenant_tx
 from gdelt_intel.ingestion.reference import load_reference_tables
+from gdelt_intel.llm.base import LLMUsage
 from gdelt_intel.observability.metrics import record_abstention
 
 
@@ -109,20 +118,18 @@ async def _resolve_newest_event_ts(
     return max(candidates) if candidates else None
 
 
-def _whom_to_ask(tenant_id: str) -> str:
-    """ "Who could give me access?" got the same refusal three times."""
-    company = tenant_id.replace("_", " ").title()
-    return f"Whoever gives out access to files at {company} can tell you."
-
-
-def _why_not(state: AgentState, tenant_id: str, role: str, reason: str) -> str:
+def _why_not(
+    state: AgentState, tenant_id: str, reason: str, span: tuple[dt.date, dt.date] | None
+) -> str:
     """Why there is no answer, in words. Claude's own reason if it gave one. Otherwise where the
     search looked, because "nothing found" helps only somebody who knows what was searched for."""
     kind = classify_abstain_reason(reason)
     if kind is AbstainReason.LLM_DECLINED:
+        if reason == CLAUDE_REFUSED:
+            return "Claude didn't want to answer this one. Other words may help."
         own_files = (state.get("intent") or {}).get("source_types") == ["tenant_doc"]
-        may_be_more = own_files and role != "restricted"
-        return f"{reason} {_whom_to_ask(tenant_id)}" if may_be_more else reason
+        asked = str(state.get("question", ""))
+        return " ".join(filter(None, [reason, replies.nobody_is_named(asked) if own_files else ""]))
     if kind is AbstainReason.CITATION_DROP:
         return "An answer was written, but none of it had a source that could be checked."
     if kind not in {AbstainReason.NO_EVIDENCE, AbstainReason.BELOW_THRESHOLD}:
@@ -135,20 +142,63 @@ def _why_not(state: AgentState, tenant_id: str, role: str, reason: str) -> str:
     files = f"the {tenant_id.replace('_', ' ').title()} files open to you"
     # Somebody who was "given access" elsewhere learns here that it changes nothing.
     unseen = " Files that aren't open to you I can't see either, so I can't say if there are any."
-    if role != "restricted":  # who may read all of them needs nobody else
-        unseen += f" {_whom_to_ask(tenant_id)}"
+    if nobody := replies.nobody_is_named(str(state.get("question", ""))):
+        unseen = f" {nobody}"
     if tenant_id == "global_public":
         searched, unseen = "the news", ""
     elif intent.get("source_types") == ["tenant_doc"]:
         searched = files
     else:
         searched = f"the news and {files}"
+    if too_early := replies.before_the_news(intent.get("date_to"), span):
+        return too_early
     period = " to ".join(dict.fromkeys(days))
     details = ", ".join(filter(None, [where, period]))
     looked = f"I searched {searched}{f' ({details})' if details else ''}"
     if kind is AbstainReason.NO_EVIDENCE:
         return f"{looked} and found nothing.{unseen}"
     return f"{looked}, but nothing there comes close to the question.{unseen}"
+
+
+async def _refusal(
+    state: AgentState, deps: AgentDeps, reason: str, already_said: str
+) -> tuple[str, LLMUsage | None]:
+    """Why there is no answer, what there is instead, and all of it in the language of the
+    question. A refusal was a dead end, and a Spanish grandmother got hers in English."""
+    kind = classify_abstain_reason(reason)
+    typed = str((state.get("flags") or {}).get("asked_in_their_language") or "")
+    question = str(state.get("question", ""))
+    if not typed and language_of(question) != "en":
+        typed = question  # turned down before Claude was asked for a translation
+    if kind is AbstainReason.OUT_OF_SCOPE and already_said:
+        # no such day, or not for this app. A kind word is in their language already.
+        fixed = reason == replies.NOTHING_ASKED or not typed
+        return (already_said, None) if fixed else await _in_theirs(deps, already_said, typed)
+    if kind in {AbstainReason.TOOL_ERROR, AbstainReason.BUDGET}:
+        return replies.our_fault(typed or question), None
+    span = await replies.news_from_to(deps)
+    said = already_said or f"{DECLINE} {_why_not(state, deps.auth_ctx.tenant_id, reason, span)}"
+    intent = state.get("intent") or {}
+    names = load_reference_tables().iso2_to_name
+    # where nothing was found, the same place is no advice
+    named = [] if kind is AbstainReason.NO_EVIDENCE else intent.get("countries") or []
+    places = [names[c] for c in named if c in names]
+    own_files = intent.get("source_types") == ["tenant_doc"]
+    closest = [
+        str(it.get("title") or "")
+        for it in state.get("retrieved") or []
+        if it.get("source_type") == "tenant_doc" and is_chunk_authorized(it, deps.auth_ctx)
+    ]
+    seen = re.sub(r"[<>\"\[\]\s]+", " ", closest[0]).strip()[:120] if closest else ""
+    hint = replies.what_to_ask(
+        deps, span, place=" ".join(places[:1]), own_files=own_files, seen=seen
+    )
+    said = f"{said.strip()} {hint}"
+    return await _in_theirs(deps, said, typed) if typed else (said, None)
+
+
+async def _in_theirs(deps: AgentDeps, said: str, typed: str) -> tuple[str, LLMUsage | None]:
+    return await replies.in_their_language(deps, said, typed)
 
 
 async def finalize_node(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
@@ -183,12 +233,15 @@ async def finalize_node(state: AgentState, config: RunnableConfig) -> dict[str, 
         rendered_refusal = (
             "" if has_prior_evidence else str(answer.get("rendered_text", "")).strip()
         )
-        why_not = _why_not(state, deps.auth_ctx.tenant_id, deps.auth_ctx.role, reason)
+        if reason != care.REASON:
+            rendered_refusal, translated = await _refusal(state, deps, reason, rendered_refusal)
+            if translated is not None:
+                budgets = update_budget_tokens(budgets, translated)
         answer = {
             "sentences": [],
             "timeline_entries": [],
             "citations": [],
-            "rendered_text": (rendered_refusal or f"{DECLINE} {why_not}").strip(),
+            "rendered_text": rendered_refusal.strip(),
         }
     if danger == "perhaps" and reason != care.REASON:
         # A kind word too many costs nothing, as long as they get their answer as well. Where there
@@ -197,6 +250,8 @@ async def finalize_node(state: AgentState, config: RunnableConfig) -> dict[str, 
         answer["rendered_text"] = (
             said.replace(DECLINE, f"{DECLINE} {care.BESIDE_THE_ANSWER}\n\n", 1)
             if abstained and said.startswith(DECLINE)
+            else f"{care.BESIDE_THE_ANSWER}\n\n{said}"
+            if abstained and (state.get("flags") or {}).get("asked_in_their_language")
             else f"{said}\n\n{care.BESIDE_THE_ANSWER}"
         )
 

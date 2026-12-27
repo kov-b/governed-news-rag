@@ -8,6 +8,7 @@ from typing import Any
 
 from langchain_core.runnables import RunnableConfig
 
+from gdelt_intel.agent import replies
 from gdelt_intel.agent.state import AgentDeps, AgentState, extract_deps
 from gdelt_intel.agent.steps.common import effective_ref_date, emit
 from gdelt_intel.retrieval.exact import extract_identifiers
@@ -96,6 +97,18 @@ async def plan_tools_node(state: AgentState, config: RunnableConfig) -> dict[str
         str(st) for st in (intent.get("source_types") or []) if st in {"gdelt_event", "tenant_doc"}
     ][:2]
 
+    apart = [sq for sq in (intent.get("sub_queries") or []) if str(sq).strip()]
+    if (
+        task == "timeline"
+        and intent.get("about") == "both"
+        and len(apart) >= 2
+        and deps.auth_ctx.tenant_id != "global_public"
+    ):
+        # "What happened in Mexico, and which of our rules apply there?" A list of dates has no
+        # place for a rule, and so that half was never searched for.
+        task = "lookup"
+        intent = {**intent, "task": task}
+
     if deps.own_document is not None and task == "timeline":
         # A list of dates has no place for a document without one, and "What changes next year?" may
         # well be about the visitor's own. So then a question like that is searched for like others.
@@ -131,6 +144,10 @@ async def plan_tools_node(state: AgentState, config: RunnableConfig) -> dict[str
             plan.append({"name": "hybrid_search", "arguments": args, "hop_id": f"hop_{hop}"})
         # Not a list of dates: the date of a memo would pass for the day its rule began.
         intent = {**intent, "task": "lookup"}
+    elif task == "timeline" and replies.before_the_news(dt_end, await replies.news_from_to(deps)):
+        # Other days would be found, and somebody who asked about June got the news of November.
+        await emit(deps, "STEP_FINISHED", stepName="plan_tools")
+        return {"plan": [], "intent": intent}
     elif task == "timeline":
         lookback = min(14, deps.settings.mcp_max_window_days)
         t_df = df or (today - dt.timedelta(days=lookback)).isoformat()

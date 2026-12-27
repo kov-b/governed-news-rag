@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from langchain_core.runnables import RunnableConfig
 
-from gdelt_intel.agent import care
+from gdelt_intel.agent import care, replies
 from gdelt_intel.agent.injection import detect_out_of_scope, scan_input_for_injection
 from gdelt_intel.agent.state import AgentState, extract_deps
 from gdelt_intel.agent.steps.common import (
@@ -32,6 +32,8 @@ async def input_guard_node(state: AgentState, config: RunnableConfig) -> dict[st
         out_of_scope, reason = True, care.REASON
     elif not out_of_scope and no_such_day(question, reference_date=effective_ref_date(deps)):
         out_of_scope, reason = True, NO_SUCH_DAY
+    elif replies.nothing_asked(question):
+        out_of_scope, reason = True, replies.NOTHING_ASKED
     inj_signals = scan_input_for_injection(question)
 
     budgets: dict[str, Any] = {
@@ -90,6 +92,7 @@ async def refuse_node(state: AgentState, config: RunnableConfig) -> dict[str, An
     start_the_look(state, deps)
     await emit(deps, "STEP_STARTED", stepName="refuse")
     reason = str(state.get("abstain_reason") or "out_of_scope")
+    typed = str((state.get("flags") or {}).get("asked_in_their_language") or state["question"])
     day = no_such_day(str(state.get("question", "")), reference_date=effective_ref_date(deps))
     await emit(deps, "STEP_FINISHED", stepName="refuse")
     return {
@@ -102,6 +105,8 @@ async def refuse_node(state: AgentState, config: RunnableConfig) -> dict[str, An
             if reason == care.REASON
             else f"There is no {day}. Which day do you mean?"
             if reason == NO_SUCH_DAY
+            else replies.nothing_asked(typed) or replies.a_kind_word(typed)
+            if reason == replies.NOTHING_ASKED
             else (
                 "I can only answer questions about world news events and the company documents "
                 "you have access to."

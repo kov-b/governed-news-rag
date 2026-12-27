@@ -291,7 +291,8 @@ async def test_a_country_without_news_is_not_a_fault_of_ours() -> None:
     assert result["answer"]["rendered_text"] == (
         f"{DECLINE} I searched the news and the Acme Corp files open to you (Chile, 2026-12-06 to "
         "2026-12-13) and found nothing. Files that aren't open to you I can't see either, so I "
-        "can't say if there are any. Whoever gives out access to files at Acme Corp can tell you."
+        "can't say if there are any. Here is news and the Acme Corp files open to you. You could "
+        "ask what was in the news from one country, or what a file says about one of your sites."
     )
     assert [name for name, _ in claude.requests] == ["Intent"]  # and no money goes into it
 
@@ -498,7 +499,9 @@ async def test_an_honest_nothing_is_not_an_answer_without_a_source() -> None:
         claude = _FoundNothing(Intent(task=task))
         result = await _ask("Any protests in Brazil?", claude, _Tools([_item()], events=30))
         assert result["answer"]["rendered_text"] == (
-            f"{DECLINE} I found nothing about protests in Brazil."
+            f"{DECLINE} I found nothing about protests in Brazil. Here is news and the Acme Corp "
+            "files open to you. You could ask what was in the news from Brazil, or what a file "
+            "says about one of your sites."
         )
         assert result["flags"]["abstain_reason_type"] == "llm_declined"
 
