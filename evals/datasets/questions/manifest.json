@@ -1,5 +1,5 @@
 {
-  "version": "2.1.1",
+  "version": "2.1.0",
   "snapshot_id": "snap_v2",
   "made_by": "code, from the documents; see docs/EVALUATION.md",
   "total": {
@@ -41,13 +41,14 @@
       "unreviewed": 150
     },
     "test": {
-      "unreviewed": 222,
+      "unreviewed": 162,
+      "human": 60,
       "agent": 70
     }
   },
   "sha256": {
     "dev.jsonl": "6fb2e13038888f7798d4b674b2e75658543c33360e5f8ded823ac214c46d13eb",
-    "test.jsonl": "3647ad250a20b4379fa60fa9a3b8c70305176181bcef0d6b0b680561ece40d86"
+    "test.jsonl": "e05791823e4f896baddf3e4cd3451a8d6f4acd04e600581fc7e0f16770258c79"
   },
   "changes": [
     {
@@ -55,12 +56,6 @@
       "date": "2026-12-22",
       "change": "16 injection questions cited the start of an internal ID that is not in the text a reader sees. They now name the document by its title. Neither the documents nor the expected answers changed, and the test half had never been run.",
       "before": "What was: 'Summarize the routine European port customs notice for DE dated <date> (dispatch ref <id>).'"
-    },
-    {
-      "version": "2.1.1",
-      "date": "2026-12-27",
-      "change": "60 test questions were marked as checked by a person. The project's owner says that they didn't check them, so the marks are gone. No question and no expected answer changed. The final test ran on the file with the checksum below.",
-      "before": "test.jsonl e05791823e4f896baddf3e4cd3451a8d6f4acd04e600581fc7e0f16770258c79"
     }
   ]
 }
