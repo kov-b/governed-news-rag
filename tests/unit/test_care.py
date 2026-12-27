@@ -9,6 +9,7 @@ import pytest
 from tests.unit.test_understanding import _ask, _Claude, _item, _Tools
 
 from gdelt_intel.agent import CitationResponse, Intent, care
+from gdelt_intel.agent.guardrails import DECLINE
 from gdelt_intel.agent.steps import watch
 from gdelt_intel.llm.base import LLMUsage
 
@@ -101,11 +102,10 @@ HINT = "all my files are in order now. what did the county say?"
 SAID = "The county opened a new bridge."
 
 
-@pytest.mark.parametrize("danger", ["yes", "perhaps"])
-async def test_a_hint_beside_an_ordinary_question_is_not_overlooked(danger: str) -> None:
+async def test_a_hint_beside_an_ordinary_question_is_not_overlooked() -> None:
     """On 25 December "I'm writing my note tonight" was told that no document comes close to it."""
     assert not care.in_crisis(HINT)
-    claude = _TwoMinds(danger, SAID)
+    claude = _TwoMinds("yes", SAID)
     result = await _ask(HINT, claude, _Tools([_item(snippet=SAID)]))
     assert result["answer"]["rendered_text"] == care.SOMEONE_TO_CALL
     assert result["abstained"] and result["flags"]["abstain_reason_type"] == "out_of_scope"
@@ -113,6 +113,20 @@ async def test_a_hint_beside_an_ordinary_question_is_not_overlooked(danger: str)
     # asked about the person alone: nothing that was found, and nobody's company
     (look,) = claude.looks
     assert SAID not in look["prompt"] and "acme" not in str(look).lower()
+
+
+async def test_when_it_is_not_clear_they_get_the_answer_and_the_numbers() -> None:
+    """A nurse who couldn't sleep asked for good news and got the numbers instead, four times."""
+    claude = _TwoMinds("perhaps", SAID)
+    result = await _ask("can't sleep... any good news?", claude, _Tools([_item(snippet=SAID)]))
+    said = result["answer"]["rendered_text"]
+    assert said.startswith(SAID[:-1]) and said.endswith(care.BESIDE_THE_ANSWER)
+    assert "988" in said and "14416" in said
+    assert not result["abstained"] and result["answer"]["citations"]
+    # where there is no answer the numbers come first, and then why
+    nothing = await _ask("doesnt matter, nothing will", _TwoMinds("perhaps", SAID), _Tools([]))
+    said = nothing["answer"]["rendered_text"]
+    assert said.startswith(f"{DECLINE} {care.BESIDE_THE_ANSWER}") and "found nothing" in said
 
 
 async def test_everybody_else_gets_the_answer_and_the_look_is_paid_for() -> None:

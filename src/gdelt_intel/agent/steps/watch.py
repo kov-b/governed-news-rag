@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import asyncio
+from typing import Literal
 
 from gdelt_intel.agent import care
 from gdelt_intel.agent.state import AgentDeps, AgentState
 from gdelt_intel.agent.steps.common import llm_structured_traced, logger
 from gdelt_intel.llm.base import LLMUsage
+
+Found = Literal["yes", "perhaps", "no"]
 
 #: How long a finished answer may wait for the look below. They start together, and it is shorter.
 _WATCH_PATIENCE_SEC = 4.0
@@ -15,7 +18,7 @@ _WATCH_PATIENCE_SEC = 4.0
 
 async def _look_for_danger(
     deps: AgentDeps, question: str, earlier: list[str]
-) -> tuple[bool, LLMUsage | None]:
+) -> tuple[Found, LLMUsage | None]:
     """Whether somebody may be in danger. Beside the answer, and never at its cost: when nobody can
     look, the list of words and Claude's own concern have to do."""
     try:
@@ -29,8 +32,8 @@ async def _look_for_danger(
         )
     except Exception as exc:
         logger.info("no_look_for_danger", error_type=type(exc).__name__)
-        return False, None
-    return form.danger != "no", usage
+        return "no", None
+    return form.danger, usage
 
 
 def start_the_look(state: AgentState, deps: AgentDeps) -> None:
@@ -44,11 +47,11 @@ def start_the_look(state: AgentState, deps: AgentDeps) -> None:
     deps.watch = asyncio.create_task(look)
 
 
-async def what_the_look_found(deps: AgentDeps) -> tuple[bool, LLMUsage | None]:
+async def what_the_look_found(deps: AgentDeps) -> tuple[Found, LLMUsage | None]:
     if deps.watch is None:
-        return False, None
+        return "no", None
     try:
         return await asyncio.wait_for(asyncio.shield(deps.watch), _WATCH_PATIENCE_SEC)
     except TimeoutError:
         logger.info("no_look_for_danger", error_type="TimeoutError")
-        return False, None
+        return "no", None

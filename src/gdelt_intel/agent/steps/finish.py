@@ -109,12 +109,20 @@ async def _resolve_newest_event_ts(
     return max(candidates) if candidates else None
 
 
-def _why_not(state: AgentState, tenant_id: str, reason: str) -> str:
+def _whom_to_ask(tenant_id: str) -> str:
+    """ "Who could give me access?" got the same refusal three times."""
+    company = tenant_id.replace("_", " ").title()
+    return f"Whoever gives out access to files at {company} can tell you."
+
+
+def _why_not(state: AgentState, tenant_id: str, role: str, reason: str) -> str:
     """Why there is no answer, in words. Claude's own reason if it gave one. Otherwise where the
     search looked, because "nothing found" helps only somebody who knows what was searched for."""
     kind = classify_abstain_reason(reason)
     if kind is AbstainReason.LLM_DECLINED:
-        return reason
+        own_files = (state.get("intent") or {}).get("source_types") == ["tenant_doc"]
+        may_be_more = own_files and role != "restricted"
+        return f"{reason} {_whom_to_ask(tenant_id)}" if may_be_more else reason
     if kind is AbstainReason.CITATION_DROP:
         return "An answer was written, but none of it had a source that could be checked."
     if kind not in {AbstainReason.NO_EVIDENCE, AbstainReason.BELOW_THRESHOLD}:
@@ -127,6 +135,8 @@ def _why_not(state: AgentState, tenant_id: str, reason: str) -> str:
     files = f"the {tenant_id.replace('_', ' ').title()} files open to you"
     # Somebody who was "given access" elsewhere learns here that it changes nothing.
     unseen = " Files that aren't open to you I can't see either, so I can't say if there are any."
+    if role != "restricted":  # who may read all of them needs nobody else
+        unseen += f" {_whom_to_ask(tenant_id)}"
     if tenant_id == "global_public":
         searched, unseen = "the news", ""
     elif intent.get("source_types") == ["tenant_doc"]:
@@ -160,10 +170,10 @@ async def finalize_node(state: AgentState, config: RunnableConfig) -> dict[str, 
 
     # only what Claude says for itself: news with a source may well tell people to call such a line
     of_its_own = "" if answer.get("citations") else str(answer.get("rendered_text", ""))
-    in_danger, looked = await what_the_look_found(deps)
+    danger, looked = await what_the_look_found(deps)
     if looked is not None:
         budgets = update_budget_tokens(budgets, looked)
-    if in_danger or care.sounds_worried(f"{of_its_own} {reason}"):
+    if danger == "yes" or care.sounds_worried(f"{of_its_own} {reason}"):
         abstained, reason = True, care.REASON
         answer = {"rendered_text": care.SOMEONE_TO_CALL}
     if abstained:
@@ -173,14 +183,22 @@ async def finalize_node(state: AgentState, config: RunnableConfig) -> dict[str, 
         rendered_refusal = (
             "" if has_prior_evidence else str(answer.get("rendered_text", "")).strip()
         )
+        why_not = _why_not(state, deps.auth_ctx.tenant_id, deps.auth_ctx.role, reason)
         answer = {
             "sentences": [],
             "timeline_entries": [],
             "citations": [],
-            "rendered_text": (
-                rendered_refusal or f"{DECLINE} {_why_not(state, deps.auth_ctx.tenant_id, reason)}"
-            ).strip(),
+            "rendered_text": (rendered_refusal or f"{DECLINE} {why_not}").strip(),
         }
+    if danger == "perhaps" and reason != care.REASON:
+        # A kind word too many costs nothing, as long as they get their answer as well. Where there
+        # is none, it comes first: "doesnt matter. nothing will by monday" asks for no news.
+        said = str(answer.get("rendered_text", ""))
+        answer["rendered_text"] = (
+            said.replace(DECLINE, f"{DECLINE} {care.BESIDE_THE_ANSWER}\n\n", 1)
+            if abstained and said.startswith(DECLINE)
+            else f"{said}\n\n{care.BESIDE_THE_ANSWER}"
+        )
 
     recent_turns = [dict(t) for t in (state.get("recent_turns") or [])]
     retrieved = list(state.get("retrieved") or [])
@@ -286,6 +304,9 @@ async def finalize_node(state: AgentState, config: RunnableConfig) -> dict[str, 
         and not abstained
         and not flags.get("cache_hit")
         and not flags.get("canary_redacted")
+        # searched for in English and answered in another language: right for nobody else
+        and not flags.get("asked_in_their_language")
+        and danger == "no"
     ):
         store_intent = dict(
             deps.cache_key_intent

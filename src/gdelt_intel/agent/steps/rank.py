@@ -188,6 +188,16 @@ def _select_multihop_post_rerank(
     return selected
 
 
+def _with_every_page_named(
+    kept: list[dict[str, Any]], ranked: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """What was kept, and the pages of a record that the question names. The ranking reads only the
+    beginning of a page, and the figure may stand at the end of the last one."""
+    ids = {str(it.get("chunk_id", "")) for it in kept}
+    lost = [it for it in ranked if it.get("exact_match") and str(it.get("chunk_id", "")) not in ids]
+    return [*kept, *lost[:3]]
+
+
 async def rerank_and_compact_node(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     """Hydrate full Postgres text, preserve per-hop diversity, cross-encoder rerank, and compact."""
     deps = extract_deps(config)
@@ -313,8 +323,11 @@ async def rerank_and_compact_node(state: AgentState, config: RunnableConfig) -> 
                 meta["rerank_prob"] = sigmoid(raw_score)
                 reranked_meta.append(meta)
             if len(distinct_hops) >= 2:
-                search_items = _select_multihop_post_rerank(
-                    reranked_meta, distinct_hops=distinct_hops, keep_top_k=keep_top_k
+                search_items = _with_every_page_named(
+                    _select_multihop_post_rerank(
+                        reranked_meta, distinct_hops=distinct_hops, keep_top_k=keep_top_k
+                    ),
+                    reranked_meta,
                 )
             else:
                 search_items = reranked_meta

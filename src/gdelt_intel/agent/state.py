@@ -111,6 +111,15 @@ class Intent(BaseModel):
             "understood alone, with its own place and time."
         ),
     )
+    in_english: str | None = Field(
+        default=None,
+        max_length=1000,
+        description=(
+            "Only if the question is in another language than English: the whole question in "
+            "English, with every name, number and date as it stands, and sub_queries in English "
+            "too. Otherwise null."
+        ),
+    )
     newest_first: bool = Field(
         default=False, description="True if the question asks for the latest or the newest."
     )
@@ -232,7 +241,7 @@ class AgentDeps:
     cache_key_intent: dict[str, Any] | None = None
     event_sink: Callable[[dict[str, Any]], Awaitable[None]] | None = None
     #: the look for somebody in danger, running beside the other steps (`care.py`)
-    watch: asyncio.Task[tuple[bool, LLMUsage | None]] | None = None
+    watch: asyncio.Task[tuple[Literal["yes", "perhaps", "no"], LLMUsage | None]] | None = None
     start_monotonic: float = field(default_factory=time.perf_counter)
     #: when each step began, and how long each took, for the line about a slow answer
     step_began: dict[str, float] = field(default_factory=dict)

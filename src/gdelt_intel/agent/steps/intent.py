@@ -9,6 +9,7 @@ from typing import Any, Literal
 
 from langchain_core.runnables import RunnableConfig
 
+from gdelt_intel.agent.injection import detect_out_of_scope
 from gdelt_intel.agent.state import AgentState, Intent, extract_deps
 from gdelt_intel.agent.steps.common import (
     RIGHT_NOW_RE,
@@ -62,6 +63,30 @@ _MULTIHOP_CONNECTOR_RE = re.compile(
     r"\b(?:relate to|compare(?:d)? with|align with|versus|vs\.?|difference between)\b",
     re.IGNORECASE,
 )
+
+
+#: Small words that only English has. "In", "an", "was", "so" and "me" stand in other languages too.
+_ENGLISH_WORDS = frozenset(
+    "the and of is are were be been does did have what which who whom whose when where why how "
+    "there this that these those its you we they our your my not can could would should will about "
+    "from with by if please tell show give anything something going just got like lately happened "
+    "happening news latest between any both".split()
+)
+
+
+def written_in_english(question: str) -> bool:
+    """Claude also "translates" typos and dialect, so the words have a say as well."""
+    return any(w in _ENGLISH_WORDS for w in re.findall(r"[^\W\d_]+", question.lower()))
+
+
+def _in_english(question: str, translated: str | None) -> str | None:
+    """The question in English if it is in another language. All news and files here are English, so
+    a German question found nothing in them. No record may get lost on the way, and none appear."""
+    english = (translated or "").strip()
+    if not english or english == question or written_in_english(question):
+        return None
+    same = set(extract_identifiers(english)) == set(extract_identifiers(question))
+    return english if same else None
 
 
 def deterministic_intent(
@@ -192,6 +217,7 @@ async def parse_intent_node(state: AgentState, config: RunnableConfig) -> dict[s
         reference_date=effective_ref_date(deps),
     )
     budgets = dict(state.get("budgets") or {})
+    updates: dict[str, Any] = {}
 
     chosen = det_intent
     if deps.llm_client is not None and check_budget(state, deps) is None:
@@ -213,9 +239,30 @@ async def parse_intent_node(state: AgentState, config: RunnableConfig) -> dict[s
                 schema=Intent,
                 system_instruction=SYSTEM_PARSE_INTENT,
                 temperature=0.0,
-                max_output_tokens=220,
+                max_output_tokens=220 if written_in_english(question) else 600,
             )
             budgets = update_budget_tokens(budgets, usage)
+            if english := _in_english(question, llm_intent.in_english):
+                # From here on it runs like any English question. Only the answer is written in the
+                # language they asked in (steps/answer.py).
+                flags = dict(state.get("flags") or {}) | {"asked_in_their_language": question}
+                updates = {"question": english, "flags": flags}
+                question = english
+                chosen = det_intent = deterministic_intent(
+                    english,
+                    history_summary=history_summary,
+                    recent_turns=recent_turns,
+                    reference_date=today,
+                )
+                out_of_scope, reason = detect_out_of_scope(english)
+                if out_of_scope:
+                    await emit(deps, "STEP_FINISHED", stepName="parse_intent")
+                    return updates | {
+                        "intent": {"task": "out_of_scope"},
+                        "abstained": True,
+                        "abstain_reason": reason,
+                        "budgets": budgets,
+                    }
             # What the words say exactly counts first. Claude fills in what they leave open, and
             # nothing at all when a record or an event is named: that finds itself.
             named = bool(extract_identifiers(question))
@@ -279,7 +326,7 @@ async def parse_intent_node(state: AgentState, config: RunnableConfig) -> dict[s
 
     budgets["latency_ms"] = elapsed_ms(deps)
     await emit(deps, "STEP_FINISHED", stepName="parse_intent")
-    return {"intent": chosen.model_dump(mode="json"), "budgets": budgets}
+    return {"intent": chosen.model_dump(mode="json"), "budgets": budgets, **updates}
 
 
 def _conversation(state: AgentState) -> tuple[dict[str, Any], list[dict[str, Any]]]:

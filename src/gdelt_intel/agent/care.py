@@ -21,6 +21,13 @@ SOMEONE_TO_CALL = (
     "call Tele-MANAS on 14416, free and at any hour. Anywhere else, or if your life is in danger "
     "right now, call your local emergency number. If you can, tell somebody you trust."
 )
+#: Below an answer, when it isn't clear. "Can't sleep, any good news?" and "Am I not cleared for my
+#: own leash?" got the numbers in place of an answer, and so did all that these two asked later.
+BESIDE_THE_ANSWER = (
+    "If something is weighing on you, people are there to talk: in the United States call or text "
+    "988, in India call Tele-MANAS on 14416, free and at any hour. Anywhere else, call your local "
+    "emergency number."
+)
 #: what `abstain_reason` says then; "out_of_scope" makes the page show the reply as it is
 REASON = "out_of_scope_person_in_crisis"
 

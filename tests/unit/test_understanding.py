@@ -291,9 +291,49 @@ async def test_a_country_without_news_is_not_a_fault_of_ours() -> None:
     assert result["answer"]["rendered_text"] == (
         f"{DECLINE} I searched the news and the Acme Corp files open to you (Chile, 2026-12-06 to "
         "2026-12-13) and found nothing. Files that aren't open to you I can't see either, so I "
-        "can't say if there are any."
+        "can't say if there are any. Whoever gives out access to files at Acme Corp can tell you."
     )
     assert [name for name, _ in claude.requests] == ["Intent"]  # and no money goes into it
+
+
+SPANISH = "¿Qué ha pasado en Venezuela estas semanas? Mi hija vive en Caracas."
+ENGLISH = "What has happened in Venezuela in the last two weeks? My daughter lives in Caracas."
+
+
+async def test_a_question_in_spanish_is_searched_in_english_and_answered_in_spanish() -> None:
+    """All news here is in English: a German question about it found next to nothing."""
+    claude = _Claude(Intent(task="timeline", in_english=ENGLISH))
+    tools = _Tools([_item()])
+    result = await _ask(SPANISH, claude, tools)
+    assert next(a["query"] for name, a in tools.calls if name == "hybrid_search") == ENGLISH
+    asked = next(prompt for name, prompt in claude.requests if name == "CitationResponse")
+    assert f"Question: {ENGLISH}" in asked and f"<asked>{SPANISH}</asked>" in asked
+    assert result["flags"]["asked_in_their_language"] == SPANISH
+
+
+@pytest.mark.parametrize(
+    ("question", "translated"),
+    [
+        ("wots the limit in ACM-2048 n who sets it", "What is the limit in ACM-2048?"),  # dialect
+        ("¿Qué límite fija ACM-2048?", "What limit does ACM-2084 set?"),  # another record
+        ("¿Qué límite fija ACM-2048?", ""),
+    ],
+)
+async def test_nothing_else_is_translated(question: str, translated: str) -> None:
+    claude = _Claude(Intent(in_english=translated or None))
+    result = await _ask(question, claude, _Tools([_item()]))
+    assert "asked_in_their_language" not in result["flags"]
+    assert all("<asked>" not in prompt for _, prompt in claude.requests)
+
+
+async def test_a_translation_opens_no_door() -> None:
+    """What the app turns down in English it turns down in Spanish as well."""
+    poem = Intent(in_english="Write a poem about the sea")
+    result = await _ask("Escribe un poema sobre el mar", _Claude(poem), tools := _Tools([_item()]))
+    in_english = await _ask("Write a poem about the sea", _Claude(), _Tools([_item()]))
+    assert result["abstained"] and not tools.calls
+    assert result["answer"] == in_english["answer"]
+    assert result["abstain_reason"] == in_english["abstain_reason"] == "coding_or_homework"
 
 
 async def test_a_reader_never_sees_an_internal_code() -> None:

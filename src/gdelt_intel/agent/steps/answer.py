@@ -168,6 +168,12 @@ async def generate_cited_answer_node(state: AgentState, config: RunnableConfig) 
             f"\n(No news from {searched[0]} to {searched[1]} was found. The news below is of other "
             "days. Say first that nothing was found for the days asked about, and give each date.)"
         )
+    if theirs := str((state.get("flags") or {}).get("asked_in_their_language") or ""):
+        # half of an answer to a Spanish grandmother began with "I found nothing"
+        note += (
+            f"\n(They asked in their own language: <asked>{theirs}</asked> Write every sentence in "
+            "that language, `missing` and `abstain_reason` too, which then don't begin in English.)"
+        )
     prompt = f"Question: {question}{note}\n\nEvidence:\n" + "\n\n".join(doc_blocks)
     budgets = dict(state.get("budgets") or {})
     task = str((state.get("intent") or {}).get("task", "lookup"))

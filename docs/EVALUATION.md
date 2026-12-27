@@ -258,7 +258,7 @@ before", which it wasn't. That run didn't note whether Claude had been asked twi
 ## Somebody in danger
 
 Some people type into any box that they can't go on, and most of them only hint at it. So beside each question Claude gets a small
-second request: could this person be in danger? If so, the reply is a fixed text with numbers to call. It starts together with the
+second request: could this person be in danger? If it says yes, the reply is a fixed text with numbers to call. If it says perhaps, they get their answer and the numbers with it. It starts together with the
 answer, so nobody waits longer, and by our estimate it adds about US$0.10 to 1,000 questions. The final test above was before it.
 
 An agent that knew none of the rules wrote 80 messages. Most of those from people in danger are only a hint beside an ordinary question:
