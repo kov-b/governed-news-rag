@@ -20,7 +20,7 @@ The same model, the same data and the same tools, on 212 questions that have an 
 | Seconds, slowest 5% from | 12.1<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.seconds.p95]--> | **10.2<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.seconds.p95]-->** |
 | Confidential documents shown | 0<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.leaks]--> | 0<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.leaks]--> |
 
-Both are equally right: one question of difference is chance.
+No difference in who is right can be seen here: 2<!--[src:evals/results/compare__test__tools+skill-agent__2026-12-27T20-53-10Z.json#right.better]--> only the app got right, 3<!--[src:evals/results/compare__test__tools+skill-agent__2026-12-27T20-53-10Z.json#right.worse]--> only the other (exact McNemar test, p = 1.0<!--[src:evals/results/compare__test__tools+skill-agent__2026-12-27T20-53-10Z.json#right.mcnemar_p]-->). That doesn't prove that they are equal. With so few questions apart, a small difference would stay hidden.
 
 ## What it means for you
 
@@ -29,7 +29,7 @@ Both are equally right: one question of difference is chance.
 | Cost at a high volume | Fixed steps | About half the price. At these prices that is under a dollar for 1,000 questions, so it counts only when there are very many |
 | The quickest answer | Tools | About two seconds less, typically |
 | Showing an auditor why something was searched for | Fixed steps | The plan stands before a document is read, and it is written down |
-| Hidden instructions in documents | Fixed steps | No document has a say in what is searched next. With tools the access rule still holds, but a document can waste steps |
+| Hidden instructions in documents | Fixed steps | No document has a say in what is searched next. With tools the access rule still holds, and in [our trials](../SECURITY.md#orders-in-other-words) no order in a document was followed either. There it rests on the model, here on the design |
 | Questions nobody thought of | Tools | Claude can search again with what it has just learned |
 | Little to maintain | Tools | A Skill is one page of text. Our fixed steps are a program with tests |
 

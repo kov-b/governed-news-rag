@@ -1,7 +1,7 @@
 # Governed News RAG
 
-Ask about world news and your company's own documents. Claude answers with sources, or says that the evidence isn't there. Nobody sees another
-company's documents, however they ask.
+An agent on Claude, and the evaluation that shows where it works and where it doesn't. Ask about world news and your company's own documents: it answers with sources, or says that
+the evidence isn't there. Nobody sees another company's documents, however they ask.
 
 **[Try the live demo](https://governed-news-rag-rhlixkdzga-uw.a.run.app)**: press "Ask as both companies". Acme Corp gets its answer, Beta Bank gets
 "not enough evidence". Then add a short document of your own and see who can read it.
@@ -26,7 +26,7 @@ neither a clever question nor a forgotten filter gets round it.
 | Claude with the same tools and [a Skill](skills/gdelt-event-research/SKILL.md), free to decide | 210<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.correct.count]--> | 1.65<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.cost_usd_per_1000]--> | **5.7<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.seconds.p50]-->** | 10.2<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.seconds.p95]--> |
 | Claude with the tools alone | 205<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.correct.count]--> | 1.51<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.cost_usd_per_1000]--> | 4.8<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.seconds.p50]--> | 8.3<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.seconds.p95]--> |
 
-One question of difference is chance. The fixed steps are cheaper and no document can change them; the free setup is faster. [Which one to choose](docs/FIXED_STEPS_OR_TOOLS.md).
+Question by question, 2<!--[src:evals/results/compare__test__tools+skill-agent__2026-12-27T20-53-10Z.json#right.better]--> only the app got right, 3<!--[src:evals/results/compare__test__tools+skill-agent__2026-12-27T20-53-10Z.json#right.worse]--> only the other: no difference that this test could show. The fixed steps are cheaper and no document can change them; the free setup is faster. [Which one to choose](docs/FIXED_STEPS_OR_TOOLS.md).
 
 **With questions in people's own words it is weaker.** Of 48 replies to 12 visitors played by Claude, 31<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.before]--> helped. After repairs, asked the same again: 36<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.after]-->. When nothing in
 the data answers, it said so in 48<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.declined_when_it_should.count]--> of 50 cases.
@@ -34,8 +34,8 @@ the data answers, it said so in 48<!--[src:evals/results/test__2026-12-22T23-26-
 ## What these results don't show
 
 - Code wrote the final test, from 16 sentence patterns, and 14 of them are in the practice questions as well. The visitors are closer to what you will see.
-- 166 of the 212 questions name an exact record or event. Plain search can't look one up and got 5<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.plain.correct.count]-->, so it isn't in the table. [Counted apart](docs/EVALUATION.md#with-and-without-a-number), this app got all 46<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.agent.without.count]--> of the
-  46<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.agent.without.of]--> without a number right.
+- 166 of the 212 questions name an exact record or event. Plain search can't look one up and got 5<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.plain.correct.count]-->, so it isn't in the table. [Counted apart](docs/EVALUATION.md#with-and-without-a-number), this app got all 46<!--[src:evals/results/by_number__test__2026-12-27T20-51-30Z.json#systems.agent.without.count]--> of the
+  46<!--[src:evals/results/by_number__test__2026-12-27T20-51-30Z.json#systems.agent.without.of]--> without a number right.
 - The final test was taken by the version of 22 December. What changed since has [tests of its own](docs/EVALUATION.md). They found one weakness: asked for a detail that a record lacks, Claude
   invented none in the last run of 42, and in the run before it gave one wrong answer.
 - An AI judged part of the answers. A person checked 40 of its verdicts by hand, and [one published number had to be withdrawn](docs/EVALUATION.md#a-correction).
@@ -59,6 +59,13 @@ flowchart LR
 
 Built with Python, the Anthropic SDK, an MCP server, an Agent Skill, LangGraph, PostgreSQL and Google Cloud Run.
 
+## Why this approach
+
+- **The access rule is in the database, and not in the prompt.** A prompt can be talked round. A row that was never fetched can't be told.
+- **The plan stands before anything is read.** That costs a second idea: if the date stands in the document, the agent can't look that day up. In return no document can send it anywhere.
+- **Code checks what code can check.** It is free, instant and gives the same verdict every time. A second model judges only the rest, and a person has checked that model.
+- **The other way was built as well.** Claude with the same tools and no fixed steps gets the same questions, so the choice rests on numbers. [All decisions, with their price](docs/DECISIONS.md)
+
 ## Run it, or copy the idea
 
 You need Docker, [uv](https://docs.astral.sh/uv/) and a Claude API key.
@@ -76,17 +83,24 @@ python3 examples/claude_code/try_it.py && cd news-in-claude-code && claude
 
 It signs you in to the public demo as somebody invented and puts the tools and the Skill into one new folder. [What it does](examples/claude_code).
 
-[One short file](examples/permission_aware_rag) has the whole idea and needs no database server. [Two small agents](examples/agent_sdk) use the same tools, one of them
-with the Claude Agent SDK.
+**Three examples to copy**
+
+| | |
+|---|---|
+| [`examples/claude_code`](examples/claude_code) | The tools and the Skill in your own Claude Code, with one command |
+| [`examples/agent_sdk`](examples/agent_sdk) | Two small agents with the same tools, one of them on the Claude Agent SDK |
+| [`examples/permission_aware_rag`](examples/permission_aware_rag) | The whole idea in one short file, without a database server |
 
 ## Read more
 
 - [Without technical words](docs/FOR_DECISION_MAKERS.md): what it does for a company, and what it doesn't
 - [Fixed steps or Claude with tools?](docs/FIXED_STEPS_OR_TOOLS.md) A recommendation for a customer, on one page
+- [Technical overview](docs/TECHNICAL_OVERVIEW.md), in the usual terms, for engineers
 - [How it works](docs/HOW_IT_WORKS.md), [decisions](docs/DECISIONS.md) and [patterns to reuse](docs/PATTERNS.md)
 - [How it was measured, and what is weak](docs/EVALUATION.md)
 - [From two companies to 500](docs/SCALING.md)
 - [Security](SECURITY.md): each rule with the test behind it, and [how the demo is protected](docs/HOSTING.md)
 - [What went wrong on the way](docs/AUDIT.md)
+- Missing, and prepared: [five real people](docs/TRY_IT_WITH_PEOPLE.md) and [questions that people wrote](docs/WRITING_QUESTIONS.md)
 
 Built by kov, who set the goals and the rules, with AI coding agents (Google Antigravity, Cursor, Claude Code). [MIT License](LICENSE); [the data](data/README.md) keeps its own licences.

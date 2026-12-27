@@ -1,4 +1,4 @@
-# The audit: 33 problems in the first version, 13 more in the second, 13 on the way online, and 18 that strangers found
+# The audit: 33 problems in the first version, 13 more in the second, 13 on the way online, and more that strangers found
 
 The first version of this project looked finished. It had 248 passing tests, clean types and good-looking scores. Then it was
 audited line by line, with the help of an AI agent, and the scores were worked out again from the raw answers. The audit found 33 problems. Rebuilding the
@@ -131,11 +131,40 @@ It read all of the code and tried to break it. These faults were real, and each 
 | Any employee could list the feedback of colleagues with more rights | It holds their questions, and a question can say as much as a document. The public demo has no such list | The rule for documents holds for feedback too, in the query and in the database |
 | The summary for a new customer said "0 documents", always | It asked the database without saying for whom | It counts them |
 
+**That check was itself wrong for counts.** The 1,698 sentences leave out 66<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#saved_answers.answers]--> saved answers that rest on a count, because their tables were never saved. So nobody saw that any sum or difference of two
+counts would do as proof. "The United States, India and Israel had 1,677 events together" is right, adds up three, and was taken out. And in a table of 50 countries most wrong figures got through. Now a sentence has to give the
+figure of what it [names](../src/gdelt_intel/agent/counts.py):
+
+| Countries in the table | Right sentences taken out, before | now | Wrong figures for one country shown, before | now |
+|---|---:|---:|---:|---:|
+| 7 | 23<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.7.before.right_sentences_removed.count]--> of 110<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.7.before.right_sentences_removed.of]--> | 0<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.7.now.right_sentences_removed.count]--> of 110<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.7.now.right_sentences_removed.of]--> | 67<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.7.before.wrong_figures_for_one_shown.count]--> of 900<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.7.before.wrong_figures_for_one_shown.of]--> | 0<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.7.now.wrong_figures_for_one_shown.count]--> of 900<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.7.now.wrong_figures_for_one_shown.of]--> |
+| 10 | 23<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.10.before.right_sentences_removed.count]--> of 116<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.10.before.right_sentences_removed.of]--> | 0<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.10.now.right_sentences_removed.count]--> of 116<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.10.now.right_sentences_removed.of]--> | 225<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.10.before.wrong_figures_for_one_shown.count]--> of 1,285<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.10.before.wrong_figures_for_one_shown.of]--> | 0<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.10.now.wrong_figures_for_one_shown.count]--> of 1,285<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.10.now.wrong_figures_for_one_shown.of]--> |
+| 30 | 3<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.30.before.right_sentences_removed.count]--> of 154<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.30.before.right_sentences_removed.of]--> | 0<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.30.now.right_sentences_removed.count]--> of 154<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.30.now.right_sentences_removed.of]--> | 2,787<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.30.before.wrong_figures_for_one_shown.count]--> of 3,857<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.30.before.wrong_figures_for_one_shown.of]--> | 0<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.30.now.wrong_figures_for_one_shown.count]--> of 3,857<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.30.now.wrong_figures_for_one_shown.of]--> |
+| 50 | 1<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.50.before.right_sentences_removed.count]--> of 137<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.50.before.right_sentences_removed.of]--> | 0<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.50.now.right_sentences_removed.count]--> of 137<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.50.now.right_sentences_removed.of]--> | 5,250<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.50.before.wrong_figures_for_one_shown.count]--> of 6,428<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.50.before.wrong_figures_for_one_shown.of]--> | 0<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.50.now.wrong_figures_for_one_shown.count]--> of 6,428<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#countries.50.now.wrong_figures_for_one_shown.of]--> |
+
+The table is the one of the public demo. The sentences are ours, in the wordings we thought of, so a 0 means only that none of *those* fails. That matters: with all of ours passing, the first version still took out right sentences of
+the real saved answers, because of the "and" in "between 14 November and 3 December". Their tables were then asked from the database again. Today 0<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#saved_answers.taken_out]--> of their 92<!--[src:evals/results/count_check__2026-12-27T20-51-22Z.json#saved_answers.sentences]--> sentences go. In
+languages other than English names of countries aren't known to it, and any single count of the table is let through.
+
 **What the check of figures still doesn't see:** figures written as words ("forty-two hours"), one or two digits without a unit, dates like
 "5 December", and what a sentence denies ("I found no limit of 999 hours").
 
 **Left as it is:** the head of a bank's desk who jokes about jumping still gets the numbers to call below each answer. That is one kind message too
 many. A rule that stops it could miss somebody who means it.
+
+## What visitors' failed replies still held
+
+Asked again after the first repairs, 36<!--[src:evals/results/visitors__third__2026-12-27T02-25-15Z.json#summary.helped.count]--> of 48<!--[src:evals/results/visitors__third__2026-12-27T02-25-15Z.json#summary.helped.of]--> replies had helped the third group of visitors. The others were read one by one, and the causes were repaired, not the sentences. Each has a [test](../tests/unit/test_replies.py).
+
+| What they ran into | The cause | Now |
+|---|---|---|
+| "Cheers anyway mate, I'll google it" got "I can't answer this" | Every message was searched for | A kind word, and no search. The look for somebody in danger still comes first |
+| Six subjects asked for, one answered, and not a word about the other five | A sentence that says what is missing had to deny something in English. "Ich habe nichts gefunden" was taken out | Each part that nothing was found on is named |
+| A refusal repeated word for word | It said what was searched, and nothing else | It also says what there is here, and one question that it can answer |
+| "Who could give me access?" "Whoever gives out access can tell you." | A sentence that sounded like help | "None of the files open to you says who that is, so I don't know" |
+| Nothing about Acme Corp, but two stories about other companies | Claude added them "for completeness" | They go, by instruction and by code |
+| Refusals and errors in English for a Spanish grandmother | They were fixed texts | In the language of the question. Figures and record numbers are compared afterwards |
+| "Something isn't working on our side" | Two things that are no outage were reported as one: an answer that was cut off, and one that Claude refuses. Which of the two it was can't be found out any more, because nothing had written it down | A cut-off answer gets more room. A refusal says so. And the cause is in every result |
 
 ## The 33, in short
 

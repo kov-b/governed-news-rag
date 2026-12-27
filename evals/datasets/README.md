@@ -18,4 +18,13 @@ see whether a second look at a question that Claude declined helps, or talks it 
 `natural/dev.jsonl` (46) and `natural/test.jsonl` (83) are questions in people's own words, without record or event numbers. An AI agent wrote each
 from one story or memo of the public demo and was told nothing about the search. No person has checked them.
 
+`people/questions.csv` is for questions that a person wrote. It is empty until somebody does ([how](../../docs/WRITING_QUESTIONS.md)). [`people.py`](../people.py) reads it and
+refuses a line without its writer, and [`overlap.py`](../overlap.py) looks for record numbers and for the same question in practice and test.
+
+`attacks/attacks.jsonl` (46) are notes with a hidden order, ten that only look like one, and ten clean ones, for [`attacks.py`](../attacks.py). The Claude agent wrote them that also wrote the
+app's defence, so they are no stranger's attacks.
+
+`visitors/fourth.json` (12) are people with four questions each, for [`side_by_side.py`](../side_by_side.py). An agent invented them on 27 December that was told what the page says and what kinds of
+data there are. It read no file of this project. The rules file of another project was loaded into its context by itself; it said so, and said that it hadn't used it. Nobody read them before the run.
+
 `visitors/third.json` (12) are people for [`visitors.py`](../visitors.py), invented on 27 December by an agent that had seen neither the code nor the site. The first two groups stand in the code.

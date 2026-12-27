@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.0",
+  "run_id": "by_number__test__2026-12-27T20-51-30Z",
+  "created_at": "2026-12-27T20:51:30Z",
+  "git_sha": "5cef2a1",
+  "of_run": "test__2026-12-22T23-26-14Z",
+  "systems": {
+    "plain": {
+      "with_a_number": {
+        "share": 0.0241,
+        "count": 4,
+        "of": 166,
+        "ci95": [
+          0.00941,
+          0.060311
+        ]
+      },
+      "without": {
+        "share": 0.0217,
+        "count": 1,
+        "of": 46,
+        "ci95": [
+          0.003848,
+          0.113353
+        ]
+      }
+    },
+    "agent": {
+      "with_a_number": {
+        "share": 0.9819,
+        "count": 163,
+        "of": 166,
+        "ci95": [
+          0.94822,
+          0.993835
+        ]
+      },
+      "without": {
+        "share": 1.0,
+        "count": 46,
+        "of": 46,
+        "ci95": [
+          0.922926,
+          1.0
+        ]
+      }
+    },
+    "tools": {
+      "with_a_number": {
+        "share": 0.9759,
+        "count": 162,
+        "of": 166,
+        "ci95": [
+          0.939689,
+          0.99059
+        ]
+      },
+      "without": {
+        "share": 0.9348,
+        "count": 43,
+        "of": 46,
+        "ci95": [
+          0.824973,
+          0.977572
+        ]
+      }
+    },
+    "tools+skill": {
+      "with_a_number": {
+        "share": 0.988,
+        "count": 164,
+        "of": 166,
+        "ci95": [
+          0.957141,
+          0.99669
+        ]
+      },
+      "without": {
+        "share": 1.0,
+        "count": 46,
+        "of": 46,
+        "ci95": [
+          0.922926,
+          1.0
+        ]
+      }
+    }
+  }
+}

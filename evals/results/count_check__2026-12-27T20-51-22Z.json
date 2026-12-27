@@ -1,0 +1,417 @@
+{
+  "schema_version": "1.0",
+  "run_id": "count_check__2026-12-27T20-51-22Z",
+  "created_at": "2026-12-27T20:51:22Z",
+  "git_sha": "5cef2a1",
+  "countries": {
+    "7": {
+      "rows": 7,
+      "before": {
+        "right_sentences_removed": {
+          "share": 0.2091,
+          "count": 23,
+          "of": 110,
+          "ci95": [
+            0.143564,
+            0.294251
+          ]
+        },
+        "wrong_figures_for_one_shown": {
+          "share": 0.0744,
+          "count": 67,
+          "of": 900,
+          "ci95": [
+            0.059045,
+            0.093461
+          ]
+        },
+        "other_wrong_figures_shown": {
+          "share": 0.2469,
+          "count": 59,
+          "of": 239,
+          "ci95": [
+            0.196487,
+            0.305245
+          ]
+        },
+        "examples_removed": [
+          "Israel (IL), United Kingdom (GB) and Canada (CA) had 334 events together.",
+          "In all, Israel (IL), United Kingdom (GB), Canada (CA) and India (IN) account for 449 events.",
+          "United States (US), XX and Israel (IL) had 1,650 events together.",
+          "In all, United States (US), XX, Israel (IL) and Canada (CA) account for 1,770 events.",
+          "China (CN), India (IN) and Canada (CA) had 319 events together.",
+          "In all, China (CN), India (IN), Canada (CA) and Israel (IL) account for 415 events.",
+          "Canada (CA), United Kingdom (GB) and United States (US) had 1,012 events together.",
+          "In all, Canada (CA), United Kingdom (GB), United States (US) and India (IN) account for 1,127 events."
+        ],
+        "examples_shown": [
+          "India (IN) had 780 events and XX had 115.",
+          "United Kingdom (GB) had 774 events and United States (US) had 118.",
+          "XX had 120 events and Canada (CA) had 780.",
+          "Canada (CA) had 780 events and XX had 120.",
+          "China (CN) had 120 events and Canada (CA) had 84.",
+          "Canada (CA) had 115 events and India (IN) had 120.",
+          "United States (US) had 84 events and China (CN) had 774.",
+          "Canada (CA) had 84 events and China (CN) had 120."
+        ]
+      },
+      "now": {
+        "right_sentences_removed": {
+          "share": 0.0,
+          "count": 0,
+          "of": 110,
+          "ci95": [
+            0.0,
+            0.033744
+          ]
+        },
+        "wrong_figures_for_one_shown": {
+          "share": 0.0,
+          "count": 0,
+          "of": 900,
+          "ci95": [
+            0.0,
+            0.00425
+          ]
+        },
+        "other_wrong_figures_shown": {
+          "share": 0.0,
+          "count": 0,
+          "of": 239,
+          "ci95": [
+            0.0,
+            0.015819
+          ]
+        },
+        "examples_removed": [],
+        "examples_shown": []
+      }
+    },
+    "10": {
+      "rows": 10,
+      "before": {
+        "right_sentences_removed": {
+          "share": 0.1983,
+          "count": 23,
+          "of": 116,
+          "ci95": [
+            0.135913,
+            0.279982
+          ]
+        },
+        "wrong_figures_for_one_shown": {
+          "share": 0.1751,
+          "count": 225,
+          "of": 1285,
+          "ci95": [
+            0.155294,
+            0.196837
+          ]
+        },
+        "other_wrong_figures_shown": {
+          "share": 0.2832,
+          "count": 64,
+          "of": 226,
+          "ci95": [
+            0.22845,
+            0.345169
+          ]
+        },
+        "examples_removed": [
+          "Nigeria (NG), India (IN) and Australia (AU) had 220 events together.",
+          "In all, Nigeria (NG), India (IN), Australia (AU) and United States (US) account for 994 events.",
+          "United States (US), Pakistan (PK) and India (IN) had 938 events together.",
+          "In all, United States (US), Pakistan (PK), India (IN) and China (CN) account for 1,022 events.",
+          "Australia (AU), Israel (IL) and India (IN) had 263 events together.",
+          "China (CN), Canada (CA) and United Kingdom (GB) had 322 events together.",
+          "In all, China (CN), Canada (CA), United Kingdom (GB) and United States (US) account for 1,096 events.",
+          "Nigeria (NG), United States (US) and Australia (AU) had 879 events together."
+        ],
+        "examples_shown": [
+          "XX had 53 events and Nigeria (NG) had 780.",
+          "Israel (IL) had 120 events and Canada (CA) had 96.",
+          "United Kingdom (GB) had 120 events and Canada (CA) had 118.",
+          "Israel (IL) had 780 events and XX had 96.",
+          "United States (US) had 115 events and India (IN) had 774.",
+          "Australia (AU) had 774 events and United States (US) had 52.",
+          "Nigeria (NG) had 115 events and India (IN) had 53.",
+          "XX had 115 events and India (IN) had 780."
+        ]
+      },
+      "now": {
+        "right_sentences_removed": {
+          "share": 0.0,
+          "count": 0,
+          "of": 116,
+          "ci95": [
+            0.0,
+            0.032055
+          ]
+        },
+        "wrong_figures_for_one_shown": {
+          "share": 0.0,
+          "count": 0,
+          "of": 1285,
+          "ci95": [
+            0.0,
+            0.002981
+          ]
+        },
+        "other_wrong_figures_shown": {
+          "share": 0.0,
+          "count": 0,
+          "of": 226,
+          "ci95": [
+            0.0,
+            0.016714
+          ]
+        },
+        "examples_removed": [],
+        "examples_shown": []
+      }
+    },
+    "30": {
+      "rows": 30,
+      "before": {
+        "right_sentences_removed": {
+          "share": 0.0195,
+          "count": 3,
+          "of": 154,
+          "ci95": [
+            0.006647,
+            0.055703
+          ]
+        },
+        "wrong_figures_for_one_shown": {
+          "share": 0.7226,
+          "count": 2787,
+          "of": 3857,
+          "ci95": [
+            0.708236,
+            0.736485
+          ]
+        },
+        "other_wrong_figures_shown": {
+          "share": 0.8874,
+          "count": 134,
+          "of": 151,
+          "ci95": [
+            0.827101,
+            0.928511
+          ]
+        },
+        "examples_removed": [
+          "In all, United States (US), Bangladesh (BD), Spain (ES) and Ukraine (UA) account for 848 events.",
+          "XX, Vietnam (VN) and Mexico (MX) had 802 events together.",
+          "The top three together had 1,674 events."
+        ],
+        "examples_shown": [
+          "Egypt (EG), Mexico (MX) and Saudi Arabia (SA) had 139 events together.",
+          "United Kingdom (GB) had 32 events and Russia (RU) had 118.",
+          "United Kingdom (GB) and Russia (RU) had 162 events together.",
+          "I found 162 events in total.",
+          "United Kingdom (GB), Russia (RU) and Ghana (GH) had 199 events together.",
+          "Indonesia (ID), Bahrain (BH) and Malaysia (MY) had 796 events together.",
+          "Ghana (GH), Bangladesh (BD) and Saudi Arabia (SA) had 145 events together.",
+          "Israel (IL) and Spain (ES) had 130 events together."
+        ]
+      },
+      "now": {
+        "right_sentences_removed": {
+          "share": 0.0,
+          "count": 0,
+          "of": 154,
+          "ci95": [
+            0.0,
+            0.024337
+          ]
+        },
+        "wrong_figures_for_one_shown": {
+          "share": 0.0,
+          "count": 0,
+          "of": 3857,
+          "ci95": [
+            0.0,
+            0.000995
+          ]
+        },
+        "other_wrong_figures_shown": {
+          "share": 0.0,
+          "count": 0,
+          "of": 151,
+          "ci95": [
+            0.0,
+            0.024809
+          ]
+        },
+        "examples_removed": [],
+        "examples_shown": []
+      }
+    },
+    "50": {
+      "rows": 50,
+      "before": {
+        "right_sentences_removed": {
+          "share": 0.0073,
+          "count": 1,
+          "of": 137,
+          "ci95": [
+            0.00129,
+            0.040186
+          ]
+        },
+        "wrong_figures_for_one_shown": {
+          "share": 0.8167,
+          "count": 5250,
+          "of": 6428,
+          "ci95": [
+            0.807093,
+            0.826007
+          ]
+        },
+        "other_wrong_figures_shown": {
+          "share": 0.9302,
+          "count": 80,
+          "of": 86,
+          "ci95": [
+            0.856039,
+            0.967635
+          ]
+        },
+        "examples_removed": [
+          "The top three together had 1,674 events."
+        ],
+        "examples_shown": [
+          "Canada (CA) had 7 events and Libya (LY) had 120.",
+          "Canada (CA) and Libya (LY) had 134 events together.",
+          "I found 134 events in total.",
+          "Canada (CA), Libya (LY) and Armenia (AM) had 137 events together.",
+          "Israel (IL) and Iran (IR) had 154 events together.",
+          "I found 154 events in total.",
+          "Israel (IL), Iran (IR) and Indonesia (ID) had 151 events together.",
+          "Pakistan (PK), Saudi Arabia (SA) and Brazil (BR) had 184 events together."
+        ]
+      },
+      "now": {
+        "right_sentences_removed": {
+          "share": 0.0,
+          "count": 0,
+          "of": 137,
+          "ci95": [
+            0.0,
+            0.027275
+          ]
+        },
+        "wrong_figures_for_one_shown": {
+          "share": 0.0,
+          "count": 0,
+          "of": 6428,
+          "ci95": [
+            0.0,
+            0.000597
+          ]
+        },
+        "other_wrong_figures_shown": {
+          "share": 0.0,
+          "count": 0,
+          "of": 86,
+          "ci95": [
+            0.0,
+            0.042758
+          ]
+        },
+        "examples_removed": [],
+        "examples_shown": []
+      }
+    }
+  },
+  "days": {
+    "rows": 30,
+    "before": {
+      "right_sentences_removed": {
+        "share": 0.0779,
+        "count": 12,
+        "of": 154,
+        "ci95": [
+          0.045134,
+          0.131254
+        ]
+      },
+      "wrong_figures_for_one_shown": {
+        "share": 0.2473,
+        "count": 953,
+        "of": 3853,
+        "ci95": [
+          0.233972,
+          0.261211
+        ]
+      },
+      "other_wrong_figures_shown": {
+        "share": 1.0,
+        "count": 120,
+        "of": 120,
+        "ci95": [
+          0.968981,
+          1.0
+        ]
+      },
+      "examples_removed": [
+        "In all, 2026-12-04, 2026-11-29, 2026-12-06 and 2026-11-22 account for 400 events.",
+        "In all, 2026-11-23, 2026-11-20, 2026-11-16 and 2026-11-22 account for 400 events.",
+        "In all, 2026-12-10, 2026-12-01, 2026-11-24 and 2026-11-22 account for 400 events.",
+        "In all, 2026-11-25, 2026-12-10, 2026-11-26 and 2026-11-19 account for 400 events.",
+        "In all, 2026-11-21, 2026-12-13, 2026-11-29 and 2026-12-10 account for 400 events.",
+        "In all, 2026-11-16, 2026-12-07, 2026-12-13 and 2026-12-04 account for 400 events.",
+        "In all, 2026-12-02, 2026-12-04, 2026-11-16 and 2026-12-03 account for 400 events.",
+        "In all, 2026-12-10, 2026-11-27, 2026-12-08 and 2026-12-07 account for 400 events."
+      ],
+      "examples_shown": [
+        "2026-12-06 and 2026-12-10 had 300 events together.",
+        "I found 300 events in total.",
+        "2026-11-17 and 2026-11-26 had 300 events together.",
+        "I found 300 events in total.",
+        "2026-12-13 and 2026-12-07 had 300 events together.",
+        "I found 300 events in total.",
+        "2026-12-08 and 2026-12-05 had 300 events together.",
+        "I found 300 events in total."
+      ]
+    },
+    "now": {
+      "right_sentences_removed": {
+        "share": 0.0,
+        "count": 0,
+        "of": 154,
+        "ci95": [
+          0.0,
+          0.024337
+        ]
+      },
+      "wrong_figures_for_one_shown": {
+        "share": 0.0,
+        "count": 0,
+        "of": 3853,
+        "ci95": [
+          0.0,
+          0.000996
+        ]
+      },
+      "other_wrong_figures_shown": {
+        "share": 0.0,
+        "count": 0,
+        "of": 120,
+        "ci95": [
+          0.0,
+          0.031019
+        ]
+      },
+      "examples_removed": [],
+      "examples_shown": []
+    }
+  },
+  "saved_answers": {
+    "answers": 66,
+    "sentences": 92,
+    "taken_out": 0,
+    "which": []
+  }
+}

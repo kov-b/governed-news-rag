@@ -16,6 +16,12 @@ One file per run, never edited afterwards. `records/` has every question, answer
   agent does, and `told_what_it_is_about` searches as the app does once Claude has told files from news. The earlier ones lack that, and the first four ranked
   all twenty. `natural__dev__2026-12-25T17-56-35Z` is a change that was tried and dropped.
 - `care__rehearsal__...` tries the look for somebody in danger on messages by an agent that knew none of its rules.
+- `side_by_side__...` is the app against Claude with the tools and the Skill, on questions of new people in their own words.
+- `look_again__...` asks the questions once more that hadn't helped a visitor. Nothing judges the replies: they are there to be read.
+- `attacks__2026-...` asks both setups about notes with a hidden order. `attacks__graded_again__...` are the same answers by a better rule: the first took each
+  mention of the false figure for an order that was followed. `attacks__sensor__...` is the sensor alone, without a model.
+- `count_check__...` tries the check of counts on the table of the public demo, by the rule of today and the one before.
+- `overlap__...` says how much of the test was there to practise with. `trace__...` is one question with the time of every part.
 - `load__...` says how many people one container can answer, with a stand-in for Claude.
 - `history/` holds six runs of earlier versions, on Gemini, that the documents quote. Five of them used an older and easier to
   misjudge set of questions, so don't compare them with newer ones.

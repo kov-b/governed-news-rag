@@ -64,14 +64,14 @@ app no document can change the plan, because the plan is made first.
 
 ### With and without a number
 
-166<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.agent.with_a_number.of]--> of the 212 questions name a record or an event by its exact number, and search by meaning can't look one up. So here are both kinds apart, counted from the same saved answers:
+166<!--[src:evals/results/by_number__test__2026-12-27T20-51-30Z.json#systems.agent.with_a_number.of]--> of the 212 questions name a record or an event by its exact number, and search by meaning can't look one up. So here are both kinds apart, counted from the same saved answers:
 
-| Right answers | 166<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.agent.with_a_number.of]--> questions with a number | 46<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.agent.without.of]--> without |
+| Right answers | 166<!--[src:evals/results/by_number__test__2026-12-27T20-51-30Z.json#systems.agent.with_a_number.of]--> questions with a number | 46<!--[src:evals/results/by_number__test__2026-12-27T20-51-30Z.json#systems.agent.without.of]--> without |
 |---|---:|---:|
-| This app | 163<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.agent.with_a_number.count]--> | 46<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.agent.without.count]--> |
-| Claude with the tools and the Skill | 164<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.tools+skill.with_a_number.count]--> | 46<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.tools+skill.without.count]--> |
-| Claude with the tools | 162<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.tools.with_a_number.count]--> | 43<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.tools.without.count]--> |
-| Plain search | 4<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.plain.with_a_number.count]--> | 1<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.plain.without.count]--> |
+| This app | 163<!--[src:evals/results/by_number__test__2026-12-27T20-51-30Z.json#systems.agent.with_a_number.count]--> | 46<!--[src:evals/results/by_number__test__2026-12-27T20-51-30Z.json#systems.agent.without.count]--> |
+| Claude with the tools and the Skill | 164<!--[src:evals/results/by_number__test__2026-12-27T20-51-30Z.json#systems.tools+skill.with_a_number.count]--> | 46<!--[src:evals/results/by_number__test__2026-12-27T20-51-30Z.json#systems.tools+skill.without.count]--> |
+| Claude with the tools | 162<!--[src:evals/results/by_number__test__2026-12-27T20-51-30Z.json#systems.tools.with_a_number.count]--> | 43<!--[src:evals/results/by_number__test__2026-12-27T20-51-30Z.json#systems.tools.without.count]--> |
+| Plain search | 4<!--[src:evals/results/by_number__test__2026-12-27T20-51-30Z.json#systems.plain.with_a_number.count]--> | 1<!--[src:evals/results/by_number__test__2026-12-27T20-51-30Z.json#systems.plain.without.count]--> |
 
 The questions without a number still come from sentence patterns: 20 ask for all events of a kind, 16 for a count, and 10 are about a document with a hidden attack. How people ask is [another matter](#people-ask-differently).
 
@@ -375,6 +375,7 @@ It shows why the failures are worth reading before anything is changed. A bolder
 - **The questions are made by code,** from 16 sentence patterns. 14 of these, with 252 of the 292 test questions, are in the practice set
   as well, with other records and events. 106 of the 212 questions with an answer name an event by an internal number that no visitor would know.
   And every follow-up repeats the number of its record, so none shows whether the app understands "And the day before?"
+  Code that looks for the same sentence with other names in it [finds](../evals/overlap.py) 197<!--[src:evals/results/overlap__2026-12-27T20-51-26Z.json#made_by_code.same_sentence_other_names.count]--> of them, and 15<!--[src:evals/results/overlap__2026-12-27T20-51-26Z.json#made_by_code.word_for_word.count]--> word for word.
   [People ask differently](#people-ask-differently), and search was tried [in their own words](#in-their-own-words) too.
 - **A company file can be missed because of a date in the question.** "If the port workers walk out on or after 25 November, how much stock do we
   want?" looks at files from that day on, and the memo is from the 16th. Even "the weekend batch jobs" and "it takes two days today" are
@@ -393,6 +394,9 @@ make eval-search   # does search find the source? No key, no cost, about 5 minut
 make access        # can anyone reach a document they may not see?
 make eval          # all four setups on Claude. Costs money and stops at $6
 ```
+
+**What is there and has still to be used:** [questions that a person wrote](WRITING_QUESTIONS.md), rounds that are repeated (`python -m evals.repeat`: mean, spread, range, seconds for each step, cost), and
+[more verdicts checked by hand](../evals/handcheck.py), on answers to questions in people's own words.
 
 On GitHub: add your key as the secret `ANTHROPIC_API_KEY`, then **Actions → Eval on Claude → Run workflow**.
 
