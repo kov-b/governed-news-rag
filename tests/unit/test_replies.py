@@ -183,6 +183,25 @@ async def test_a_goodbye_in_ones_own_words_is_understood_by_claude() -> None:
     assert DECLINE not in said(result)
 
 
+async def test_a_goodbye_after_a_talk_is_not_written_out_as_a_question() -> None:
+    """ "Cheers, I'll google it" became a question about football, and that was searched for."""
+
+    class Helpful(_Claude):
+        async def generate_structured(self, *, schema: Any, **more: Any) -> Any:
+            made, usage = await super().generate_structured(schema=schema, **more)
+            if schema is InFull:
+                made = InFull(question="Is there news of Napoli this week?", asks_nothing=True)
+            return made, usage
+
+    tools = _Tools()
+    typed = "Haha no footy at all then. Cheers anyway mate, I'll bloody google it."
+    result = await ask(typed, Helpful(), tools, earlier_questions=["any footy news?"])
+    assert tools.calls == [] and DECLINE not in said(result)
+    # a question mark says otherwise, whatever Claude made of it
+    await ask("Cheers, and Kenya?", Helpful(), tools, earlier_questions=["any footy news?"])
+    assert tools.calls
+
+
 async def test_the_look_for_danger_comes_before_any_kind_word() -> None:
     result = await ask("Thanks, bye", _Claude(danger="yes"))
     assert said(result) == care.SOMEONE_TO_CALL
@@ -267,6 +286,25 @@ async def test_a_time_before_the_news_begins() -> None:
     result = await ask("What happened in Sudan from June to August 2026?", _Claude(read), tools)
     assert "signed an agreement" not in said(result)
     assert "The news here begins on 14 November 2026" in said(result)
+
+
+async def test_counting_a_time_before_the_news_begins() -> None:
+    """ "June to August" was cut to its last month, and the reply said that June wasn't covered."""
+    read = Intent(task="metrics", countries=["SD"], date_from="2026-06-01", date_to="2026-08-31")
+    tools = _Tools()
+    result = await ask("How many events in Sudan from June to August 2026?", _Claude(read), tools)
+    assert tools.calls == []
+    assert said(result).count("14 November 2026") == 1
+    assert "The news here begins on 14 November 2026" in said(result)
+
+
+async def test_soldiers_of_one_country_in_another() -> None:
+    """ "American soldiers in Caracas" is no question about the United States alone."""
+    read = Intent(task="lookup", about="news", countries=["VE"])
+    tools = _Tools()
+    await ask("American soldiers in Caracas, what does that agreement say?", _Claude(read), tools)
+    searched = [args for name, args in tools.calls if name == "hybrid_search"]
+    assert set(searched[0]["countries"]) == {"US", "VE"}
 
 
 # ---------- nothing found, and nothing else in its place ----------

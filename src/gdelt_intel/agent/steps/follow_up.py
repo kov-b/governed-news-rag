@@ -6,6 +6,7 @@ from typing import Any
 
 from langchain_core.runnables import RunnableConfig
 
+from gdelt_intel.agent import replies
 from gdelt_intel.agent.injection import detect_out_of_scope
 from gdelt_intel.agent.state import AgentState, InFull, extract_deps
 from gdelt_intel.agent.steps.common import (
@@ -18,6 +19,7 @@ from gdelt_intel.agent.steps.common import (
 from gdelt_intel.agent.steps.prompts import SYSTEM_IN_FULL
 from gdelt_intel.agent.steps.watch import start_the_look
 from gdelt_intel.retrieval.exact import extract_identifiers
+from gdelt_intel.retrieval.query_parser import parse_query_filters
 
 
 async def ask_in_full_node(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
@@ -54,6 +56,13 @@ async def ask_in_full_node(state: AgentState, config: RunnableConfig) -> dict[st
     else:
         updates["budgets"] = update_budget_tokens(dict(state.get("budgets") or {}), usage)
         updates["flags"] = {**dict(state.get("flags") or {}), "stands_alone": True}
+        if written.asks_nothing and replies.may_be_a_remark(question) and not _names(question):
+            await emit(deps, "STEP_FINISHED", stepName="ask_in_full")
+            return updates | {
+                "intent": {"task": "out_of_scope"},
+                "abstained": True,
+                "abstain_reason": replies.NOTHING_ASKED,
+            }
         in_full = written.question.strip()
         if in_full != question and _says_the_same(in_full, question, earlier):
             out_of_scope, reason = detect_out_of_scope(in_full)
@@ -67,6 +76,12 @@ async def ask_in_full_node(state: AgentState, config: RunnableConfig) -> dict[st
                 }
     await emit(deps, "STEP_FINISHED", stepName="ask_in_full")
     return updates
+
+
+def _names(question: str) -> bool:
+    """A place or a time in it, and it may well be a question: "right, Nigeria this week"."""
+    found = parse_query_filters(question)
+    return bool(found.countries or found.date_from)
 
 
 def _says_the_same(in_full: str, question: str, earlier: list[str]) -> bool:

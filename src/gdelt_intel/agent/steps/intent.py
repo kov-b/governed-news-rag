@@ -319,17 +319,23 @@ async def parse_intent_node(state: AgentState, config: RunnableConfig) -> dict[s
             if set(extract_identifiers(question)) - parts_name:
                 # "Reserve ceiling of the Gdansk yard" without its number finds every other yard
                 merged_sub_queries = []
+            # "American soldiers in Caracas" names the United States, and is about Venezuela too
+            abroad = (
+                chosen_task == "lookup"
+                and read.about == "news"
+                and bool(det_intent.countries)
+                and not set(read.countries) <= set(det_intent.countries)
+            )
             chosen = Intent(
                 task=chosen_task,
                 about=read.about,
                 query_rewrite=search_words[:512],
                 date_from=date_from,
                 date_to=date_to,
-                # "American soldiers in Caracas" names the United States, and asks about Venezuela
                 countries=list(
                     dict.fromkeys(
-                        [*det_intent.countries, *(read.countries if of_events else [])]
-                        if updates
+                        [*det_intent.countries, *(read.countries if of_events or abroad else [])]
+                        if updates or abroad
                         else det_intent.countries or (read.countries if of_events else [])
                     )
                 )[:5],
@@ -354,7 +360,7 @@ def _is_a_remark(read: Intent, words: Intent, question: str) -> bool:
     nothing is asked, and the words may not say otherwise: a question mark, a figure, a place, a
     time or a record."""
     named = words.countries or words.date_from or extract_identifiers(question)
-    return read.asks_nothing and not named and not re.search(r"[?\d]", question)
+    return read.asks_nothing and not named and replies.may_be_a_remark(question)
 
 
 def _conversation(state: AgentState) -> tuple[dict[str, Any], list[dict[str, Any]]]:

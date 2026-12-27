@@ -118,6 +118,14 @@ async def plan_tools_node(state: AgentState, config: RunnableConfig) -> dict[str
     plan: list[dict[str, Any]] = []
     #: One count for each country: a sum would hide the others, and the first alone did.
     places: list[str | None] = [*countries[:3]] or [None]
+    if (
+        task in {"metrics", "timeline"}
+        and deps.own_document is None
+        and replies.before_the_news(dt_end, await replies.news_from_to(deps))
+    ):
+        # Other days would be found, and somebody who asked about June got the news of November.
+        await emit(deps, "STEP_FINISHED", stepName="plan_tools")
+        return {"plan": [], "intent": intent}
     if task == "metrics":
         lookback = min(6, deps.settings.mcp_max_window_days)
         m_df = df or (today - dt.timedelta(days=lookback)).isoformat()
@@ -144,10 +152,6 @@ async def plan_tools_node(state: AgentState, config: RunnableConfig) -> dict[str
             plan.append({"name": "hybrid_search", "arguments": args, "hop_id": f"hop_{hop}"})
         # Not a list of dates: the date of a memo would pass for the day its rule began.
         intent = {**intent, "task": "lookup"}
-    elif task == "timeline" and replies.before_the_news(dt_end, await replies.news_from_to(deps)):
-        # Other days would be found, and somebody who asked about June got the news of November.
-        await emit(deps, "STEP_FINISHED", stepName="plan_tools")
-        return {"plan": [], "intent": intent}
     elif task == "timeline":
         lookback = min(14, deps.settings.mcp_max_window_days)
         t_df = df or (today - dt.timedelta(days=lookback)).isoformat()

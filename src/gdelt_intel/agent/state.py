@@ -136,6 +136,13 @@ class InFull(BaseModel):
     """A follow-up question, written so that it needs no earlier one."""
 
     question: str = Field(min_length=1, max_length=1000)
+    asks_nothing: bool = Field(
+        default=False,
+        description=(
+            "True only if the last question isn't one: a thank you, a goodbye or a remark in "
+            "passing, that asks for nothing."
+        ),
+    )
 
 
 class ReformulatedQuery(BaseModel):

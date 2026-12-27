@@ -91,6 +91,11 @@ def nothing_asked(typed: str) -> str:
     return ""
 
 
+def may_be_a_remark(typed: str) -> bool:
+    """Whether the words allow it that nothing is asked, when Claude says so."""
+    return not _ASKS.search(typed)
+
+
 def a_kind_word(typed: str) -> str:
     """For a goodbye in somebody's own words."""
     return _KIND_WORDS.get(language_of(typed), _KIND_WORDS["en"])
