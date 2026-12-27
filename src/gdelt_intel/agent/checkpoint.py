@@ -52,14 +52,6 @@ def make_thread_id(tenant_id: str, user_hash: str, conversation_id: str) -> str:
     return f"{tenant_id}:{user_hash}:{clean_conv}"
 
 
-def parse_thread_tenant(thread_id: str) -> str:
-    """Extract leading tenant identifier from legacy `{tenant}:{user_hash}:{conversation}`."""
-    parts = thread_id.split(":", 2)
-    if len(parts) < 3 or not parts[0] or not parts[1]:
-        raise PermissionError("Malformed thread_id format; expected tenant:user_hash:conversation")
-    return parts[0]
-
-
 def assert_thread_tenant(thread_id: str, auth_ctx: RequestAuthContext) -> None:
     """Refuse legacy thread resume unless BOTH tenant_id AND caller user_hash match (S14)."""
     parts = thread_id.split(":", 2)

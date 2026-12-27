@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "run_id": "figures__2026-12-27T06-16-58Z",
+  "created_at": "2026-12-27T06:16:58Z",
+  "git_sha": "35dab44",
+  "runs": [
+    "dev__2026-12-22T21-43-29Z",
+    "dev__2026-12-22T22-19-41Z",
+    "dev__2026-12-24T06-09-01Z",
+    "dev__2026-12-27T02-06-23Z",
+    "dev__2026-12-27T02-34-16Z",
+    "dev__2026-12-27T02-43-34Z",
+    "test__2026-12-22T23-26-14Z"
+  ],
+  "answers": 726,
+  "sentences": 1698,
+  "taken_out": 2,
+  "which": [
+    {
+      "run": "dev__2026-12-22T21-43-29Z",
+      "question": "dev_unans_015",
+      "sentence": "The retrieved GDELT events tied to Malta and Valletta are dated between 2026-11-23 and 2026-12-07, and none is dated 2026-12-05."
+    },
+    {
+      "run": "dev__2026-12-24T06-09-01Z",
+      "question": "dev_temporal_003",
+      "sentence": "I found one source for that event on 2025-11-25 in Ear Falls, Ontario: netnewsledger.com, which covered it in 10 articles."
+    }
+  ]
+}

@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from gdelt_intel.auth.context import Role
 from gdelt_intel.auth.tokens import AuthError, TokenVerifier, VerifiedTokenClaims
+from gdelt_intel.db.rls import tenant_tx
 from gdelt_intel.governance.lifecycle import (
     DocumentValidationError,
     soft_delete_document,
@@ -268,13 +269,15 @@ async def admin_tenant_onboarding_summary(
             detail="Admin token tenant mismatch",
         )
     pools = request.app.state.db_pools
-    async with pools.reader.connection() as rconn:
-        async with rconn.cursor() as cur:
+    # Row security shows nothing to a connection that doesn't say who is asking. Without this the
+    # summary said 0 documents for every company.
+    async with pools.reader.connection() as rconn, tenant_tx(rconn, claims.auth_ctx) as tx:
+        async with tx.cursor() as cur:
             await cur.execute(
                 "SELECT display_name, role_map FROM tenants WHERE tenant_id = %s",
                 (tenant_id,),
             )
-            t_row = await cur.fetchone()
+            t_row: Any = await cur.fetchone()
             if not t_row:
                 raise HTTPException(status_code=404, detail="Tenant not found")
             await cur.execute(
@@ -287,7 +290,7 @@ async def admin_tenant_onboarding_summary(
                 """,
                 (tenant_id,),
             )
-            role_rows = await cur.fetchall()
+            role_rows: list[Any] = await cur.fetchall()
 
     docs_by_role: dict[str, int] = {}
     total_chunks = 0

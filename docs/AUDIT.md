@@ -119,6 +119,24 @@ The six in the code have a test each now; the last two were about what the page 
 | The front page set 209 beside 5 without saying how weak plain search is here | It flattered the app | It says so, and names the fair opponent |
 | The attempts to reach secret documents were older than today's search | The number was right, for other code | Tried again |
 
+## What a second audit found on 27 December
+
+It read all of the code and tried to break it. These faults were real, and each has a test now:
+
+| What was wrong | What it did | Now |
+|---|---|---|
+| "Between 2026-11-31 and 2026-12-02" | An error page. Everybody mistypes a date now and then | "There is no 2026-11-31. Which day do you mean?" |
+| Dates misread | "How many people may 20 protests affect" was about 20 May, and "January and February 2026" only about February | Read as they are meant |
+| The check of figures left out timelines, and every answer with a count | "Police counted 9,000 people" could stand there with a source that says 150 | Both are checked. Counts may be added up and compared. Of 1,698<!--[src:evals/results/figures__2026-12-27T06-16-58Z.json#sentences]--> sentences in saved answers the new check takes out 2<!--[src:evals/results/figures__2026-12-27T06-16-58Z.json#taken_out]-->: one was wrong, and one said harmlessly which days the passages cover |
+| Any employee could list the feedback of colleagues with more rights | It holds their questions, and a question can say as much as a document. The public demo has no such list | The rule for documents holds for feedback too, in the query and in the database |
+| The summary for a new customer said "0 documents", always | It asked the database without saying for whom | It counts them |
+
+**What the check of figures still doesn't see:** figures written as words ("forty-two hours"), one or two digits without a unit, dates like
+"5 December", and what a sentence denies ("I found no limit of 999 hours").
+
+**Left as it is:** the head of a bank's desk who jokes about jumping still gets the numbers to call below each answer. That is one kind message too
+many. A rule that stops it could miss somebody who means it.
+
 ## The 33, in short
 
 | Area | Findings | Example |

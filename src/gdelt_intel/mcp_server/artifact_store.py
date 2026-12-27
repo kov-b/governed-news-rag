@@ -160,11 +160,3 @@ async def read_artifact(
         "expires_at": row[3].isoformat() if hasattr(row[3], "isoformat") else str(row[3]),
         "payload": payload_obj,
     }
-
-
-async def cleanup_expired_artifacts(writer_conn: psycopg.AsyncConnection[Any]) -> int:
-    """Delete expired artifact rows so temporary offload storage stays bounded."""
-    async with writer_conn.transaction():
-        async with writer_conn.cursor() as cur:
-            await cur.execute("DELETE FROM artifacts WHERE expires_at <= now()")
-            return max(0, int(cur.rowcount or 0))

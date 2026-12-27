@@ -585,9 +585,3 @@ def build_tool_manifest(allowed_tools: Sequence[str] | None = None) -> dict[str,
         "tool_hashes": tool_hashes,
         "manifest_sha256": manifest_sha256,
     }
-
-
-def load_tools_lock(lock_path: Any) -> dict[str, Any]:
-    """Load pinned tool manifest lockfile from disk."""
-    raw = lock_path.read_text(encoding="utf-8")
-    return dict(json.loads(raw))

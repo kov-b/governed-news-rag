@@ -26,17 +26,6 @@ def _discover_tokenizer(cache_dir: Path | None) -> Tokenizer | None:
     return tok
 
 
-def _truncate_at_sentence_boundary(
-    text: str,
-    *,
-    max_tokens: int,
-    count_fn: object,
-) -> str:
-    """Keep as many complete leading sentences as fit inside `max_tokens` (never empty if >0)."""
-    del count_fn
-    return text
-
-
 class ContextBudgetPacker:
     """Packs reranked chunks up to `max_tokens`, truncating the final chunk on a sentence."""
 

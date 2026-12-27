@@ -179,6 +179,30 @@ def takes_it_from_the_question(
     return bool(only_asked) and not _DENIES.search(sentence)
 
 
+#: A figure of one or two digits, where a unit says that it is one: "42 hours", "7%", "15 minutes".
+_SMALL = re.compile(
+    r"(?<![\w.,:-])(\d{1,2})(?:\s*(?:%|percent\b)|[\s-](?:hours?|days?|weeks?|months?|years?|minutes?"
+    r"|tonnes?|tons?|containers?|people|deaths?|million|billion|thousand|times)\b)",
+    re.IGNORECASE,
+)
+
+
+def _worked_out(counts: str) -> set[str]:
+    """What somebody gets who adds up the counts of a tool, or compares two of them."""
+    figures = re.findall(r"(?<![\w.-])\d[\d,]*(?![\w.-])", counts)
+    some = sorted({int(n.replace(",", "")) for n in figures}, reverse=True)[:60]
+    found = {a + b for a in some for b in some} | {abs(a - b) for a in some for b in some}
+    shares = {round(100 * n / whole) for whole in {sum(some), *some[:1]} if whole for n in some}
+    a_day = {round(some[0] / days, digits) for days in range(2, 32) for digits in (0, 1) if some}
+    return {str(n) for n in found | shares | {sum(some)} | {int(n) for n in a_day} | a_day}
+
+
+def _claimed(sentence: str) -> str:
+    """The sentence without the parts that deny something: "and I found no limit of 999 hours"."""
+    parts = re.split(r"[,;:](?!\d)|\s(?:but|although|while)\s", sentence)
+    return " , ".join(part for part in parts if not _DENIES.search(part))
+
+
 def states_what_nobody_says(
     sentence: str,
     question: str,
@@ -187,18 +211,26 @@ def states_what_nobody_says(
 ) -> bool:
     """Whether a sentence has a record number, a date or a figure that stands nowhere.
 
-    In 591 saved answers there was one: Claude had dated an event to 2025 that was from 2026. A
-    count can be worked with, such as two of them added up, so with one among the passages this
-    says nothing. Neither does it where the words of a passage are missing.
+    In 591 saved answers there was one: Claude had dated an event to 2025 that was from 2026. Counts
+    may be added up or compared. Where the words of a passage are missing, this says nothing.
+
+    Not looked at: figures written as words, dates like "5 December", one or two digits without a
+    unit, and the part of a sentence that denies something. `docs/AUDIT.md` says so too.
     """
-    if any(meta.get("source_type") == "gdelt_metrics" for meta in passages.values()):
-        return False
     if any(sid not in texts for sid in passages):
         return False
-    known = facts_in(question)
+    known, everything = facts_in(question), question
     for sid, meta in passages.items():
-        known |= facts_held(meta, texts.get(sid, ""))
-    return bool(facts_in(sentence) - known) and not _DENIES.search(sentence)
+        text = texts.get(sid, "")
+        known |= facts_held(meta, text)
+        everything += f" {meta.get('title', '')} {text}"
+        if meta.get("source_type") == "gdelt_metrics":
+            known |= _worked_out(text)
+    said = _claimed(sentence)
+    if facts_in(said) - known:
+        return True
+    small = {n for n in _SMALL.findall(said) if n not in known}
+    return any(not re.search(rf"(?<!\d){n}(?!\d)", everything) for n in small)
 
 
 def what_is_missing(
@@ -232,6 +264,9 @@ def is_chunk_authorized(meta: dict[str, Any], auth_ctx: RequestAuthContext) -> b
     if tenant_id != auth_ctx.tenant_id:
         return False
     return access_role in set(allowed_roles(auth_ctx.role))
+
+
+_ISO_DAY = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 
 
 def _parse_iso_date(raw: Any) -> dt.date | None:
@@ -299,9 +334,11 @@ def _verify_timeline_citations(
     drop_policy: Literal["keep_supported", "legacy_ratio"] = "keep_supported",
     newest_first: bool = False,
     missing: str = "",
+    question: str = "",
+    texts: Mapping[str, str] | None = None,
 ) -> VerifiedCitationResult:
     kept_pairs: list[tuple[str, int, TimelineEntry]] = []
-    dropped = 0
+    dropped = invented = 0
     rejected_ids: list[str] = []
 
     for idx, entry in enumerate(entries):
@@ -323,6 +360,14 @@ def _verify_timeline_citations(
             elif sid and sid not in rejected_ids:
                 rejected_ids.append(sid)
         if not valid_ids:
+            dropped += 1
+            continue
+        if texts is not None and (
+            # the days somebody asked about may be named in an entry, and stand in no source
+            takes_it_from_the_question(_ISO_DAY.sub("", text), question, authorized_by_id, texts)
+            or states_what_nobody_says(text, question, authorized_by_id, texts)
+        ):
+            invented += 1
             dropped += 1
             continue
         norm_entry = TimelineEntry(date=entry_date.isoformat(), text=text, source_ids=valid_ids)
@@ -380,6 +425,7 @@ def _verify_timeline_citations(
         citation_support_ratio=support_ratio,
         dropped_timeline_entries=dropped,
         rejected_source_ids=rejected_ids,
+        invented_figures=invented,
     )
 
 
@@ -474,6 +520,8 @@ def verify_citations(
             drop_policy=drop_policy,
             newest_first=newest_first,
             missing=missing,
+            question=question,
+            texts=texts,
         )
 
     kept: list[CitedSentence] = []

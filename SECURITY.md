@@ -25,6 +25,7 @@ not change what the system does. This page lists the rules that prevent both, an
 | S16 | A public demo doesn't start without its daily limits, and has no route that writes. | `test_a_public_demo_without_a_daily_limit_does_not_start` |
 | S17 | Limits count the address our own proxy saw, never one that the visitor sent. | `test_a_made_up_address_does_not_give_a_new_allowance` |
 | S18 | A document that a visitor brings along is never stored. The same rule in the database decides who may read it, and only references to it come back. | `test_it_is_given_to_the_same_people_as_a_stored_file`, `test_afterwards_it_is_nowhere` |
+| S19 | Feedback is seen only by colleagues who may read what its writer could. A question can say as much as a document. | `test_feedback_rls_isolation_triage_and_dashboard` |
 
 ## Why an attack inside a document fails
 

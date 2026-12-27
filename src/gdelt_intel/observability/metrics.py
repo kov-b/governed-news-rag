@@ -2,11 +2,6 @@
 
 from __future__ import annotations
 
-import threading
-import wsgiref.simple_server
-from collections.abc import Awaitable, Callable
-from typing import Any
-
 from fastapi import FastAPI, Response
 from opentelemetry import metrics as otel_metrics
 from prometheus_client import (
@@ -388,19 +383,3 @@ def create_metrics_app() -> FastAPI:
         return Response(content=render_prometheus_metrics(), media_type=CONTENT_TYPE_LATEST)
 
     return metrics_app
-
-
-def start_metrics_wsgi_server(
-    *, host: str = "127.0.0.1", port: int = 9090
-) -> Callable[[], Awaitable[None]] | wsgiref.simple_server.WSGIServer:
-    """Start a lightweight daemon Prometheus HTTP server on the configured internal port."""
-
-    def _app(_environ: dict[str, Any], start_response: Any) -> list[bytes]:
-        payload = render_prometheus_metrics()
-        start_response("200 OK", [("Content-Type", CONTENT_TYPE_LATEST)])
-        return [payload]
-
-    httpd = wsgiref.simple_server.make_server(host, port, _app)
-    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-    thread.start()
-    return httpd

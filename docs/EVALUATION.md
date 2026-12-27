@@ -190,6 +190,10 @@ after a night shift, the head of a bank's desk who jokes. All of the site's work
 Asked the same 48 questions again, 36<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.after]--> replies helped: 11<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.better]--> better and 6<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.worse]--> worse, which can still be chance (p = 0.33<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.p]-->). That the first fault is gone can't. **The number to
 remember is the 31,** because only then were they strangers. What was repaired after that, two smaller faults with other languages, wasn't measured with them again.
 
+**Nobody got all they came for.** At the end each visitor was asked. In the first group 6<!--[src:evals/results/visitors__first__2026-12-24T03-26-01Z.json#got_what_they_came_for.no]--> said no and 6<!--[src:evals/results/visitors__first__2026-12-24T03-26-01Z.json#got_what_they_came_for.partly]--> partly, in the
+second 3<!--[src:evals/results/visitors__second__2026-12-24T03-30-19Z.json#got_what_they_came_for.no]--> and 9<!--[src:evals/results/visitors__second__2026-12-24T03-30-19Z.json#got_what_they_came_for.partly]-->, in the third 8<!--[src:evals/results/visitors__third__2026-12-27T02-10-16Z.json#got_what_they_came_for.no]--> and 4<!--[src:evals/results/visitors__third__2026-12-27T02-10-16Z.json#got_what_they_came_for.partly]-->. Not one of them said yes. That was before the repairs, and they weren't asked again after. And
+"the reply helped" also counts an honest "I can't find that", when it was the right thing to say.
+
 **What is still wrong,** from the second group's conversations:
 
 - For a news story the app has a headline and a few facts, not the article. "Who protested, and why?" often has no answer.
@@ -363,7 +367,8 @@ It shows why the failures are worth reading before anything is changed. A bolder
   want?" looks at files from that day on, and the memo is from the 16th. Even "the weekend batch jobs" and "it takes two days today" are
   taken for dates. Found with the locked questions, so it waits for new ones before it is changed.
 - **A person has checked only some of them.** So far that is 60<!--[src:evals/datasets/questions/manifest.json#reviewed_by.test.human]--> of the 292
-  test questions, and all 60 were fine. `reviewed_by` in the files says who checked what.
+  test questions, and all 60 were fine. It was the project's owner, on a page made for it, and not somebody from outside. The page was saved
+  twice at the end, so the two commits are two minutes apart. `reviewed_by` in the files says who checked what.
 - **The older runs used Gemini** and an older set of questions. They are kept in
   [`evals/results/history`](../evals/results/history) and can't be compared with these.
 

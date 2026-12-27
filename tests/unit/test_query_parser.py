@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from gdelt_intel.retrieval.query_parser import calendar_note, parse_query_filters
+from gdelt_intel.retrieval.query_parser import calendar_note, no_such_day, parse_query_filters
 
 REF = dt.date(2026, 12, 9)
 
@@ -251,3 +251,43 @@ def test_the_questions_of_the_final_test_are_read_as_they_were() -> None:
                 seen = [str(p.date_from), str(p.date_to), p.countries, p.root_code]
                 read.update(json.dumps(seen).encode())
     assert read.hexdigest() == "b9abf5a1439337062406618dd644d855d93f70d99bc74b42ab4bec38b8e8502d"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("asked", "first", "last"),
+    [
+        ("How many people may 20 protests affect", None, None),
+        ("Which of the 20 may change", None, None),
+        ("what happened may 20 in france", "2026-05-20", "2026-05-20"),
+        ("What happened in January and February 2026?", "2026-01-01", "2026-02-28"),
+        ("from November 2025 to January 2026", "2025-11-01", "2026-01-31"),
+        ("news between 5 December and 3 December", "2026-12-03", "2026-12-05"),
+        # neither of these may end in an error
+        ("What happened between 2026-11-31 and 2026-12-02?", None, None),
+        ("from 2026-13-01 to 2026-12-02", None, None),
+    ],
+)
+def test_dates_that_were_misread(asked: str, first: str | None, last: str | None) -> None:
+    found = parse_query_filters(asked, reference_date=dt.date(2026, 12, 13))
+    if "2026-1" not in asked:
+        assert found.date_from == (first and dt.date.fromisoformat(first))
+        assert found.date_to == (last and dt.date.fromisoformat(last))
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("asked", "day"),
+    [
+        ("What happened between 2026-11-31 and 2026-12-02?", "2026-11-31"),
+        ("from 2026-13-01 to 2026-12-02", "2026-13-01"),
+        ("What happened on the 31st of November?", "31 November 2026"),
+        ("on February 30, 2026", "30 February 2026"),
+        ("on 29 February 2028", ""),
+        ("on 29 February 2026", "29 February 2026"),
+        ("between 1 and 31 December 2026", ""),
+        ("What does ACM-2048 say?", ""),
+    ],
+)
+def test_a_day_that_no_calendar_has(asked: str, day: str) -> None:
+    assert no_such_day(asked, reference_date=dt.date(2026, 12, 13)) == day

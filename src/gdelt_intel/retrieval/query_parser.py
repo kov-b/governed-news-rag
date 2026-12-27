@@ -252,6 +252,30 @@ def _safe_date(year: int, month: int, day: int) -> dt.date | None:
         return None
 
 
+_A_DAY = re.compile(
+    rf"(?<![\w-])(?P<y>20\d\d)-(?P<m>\d\d)-(?P<d>\d\d)(?![\w-])"
+    rf"|\b(?P<d1>3[01]|29) (?P<m1>{'|'.join(_MONTHS)})(?:,? (?P<y1>20\d\d))?\b"
+    rf"|\b(?P<m2>{'|'.join(_MONTHS)}) (?P<d2>3[01]|29)(?:,? (?P<y2>20\d\d))?\b"
+)
+
+
+def no_such_day(question: str, *, reference_date: dt.date) -> str:
+    """The first day in a question that no calendar has, as it was written, or nothing.
+
+    "Between 2026-11-31 and" another day ended in an error page, and "on 31 November" was quietly
+    taken for the whole month. Somebody who mistypes a date wants to hear that.
+    """
+    for m in _A_DAY.finditer(_plain_dates(question)):
+        g = m.groupdict()
+        year = int(g["y"] or g["y1"] or g["y2"] or reference_date.year)
+        name = g["m1"] or g["m2"]
+        month = int(g["m"]) if g["m"] else _MONTHS[name]
+        day = int(g["d"] or g["d1"] or g["d2"])
+        if _safe_date(year, month, day) is None:
+            return m[0] if g["m"] else f"{day} {calendar.month_name[month]} {year}"
+    return ""
+
+
 _ONE_DAY = (
     rf"20\d{{2}}-\d{{2}}-\d{{2}}|\d{{1,2}} (?:{'|'.join(_MONTHS)})(?: 20\d{{2}})?"
     rf"|(?:{'|'.join(_MONTHS)}) \d{{1,2}}(?:,? 20\d{{2}})?"
@@ -299,8 +323,8 @@ def _named_range(low: str, today: dt.date) -> tuple[dt.date, dt.date] | None:
         start_year = int(year_1 or end_year - (start_month > end_month))
         start = _safe_date(start_year, start_month, int(day_1))
         end = _safe_date(end_year, end_month, int(day_2))
-        if start is not None and end is not None and start <= end:
-            return start, end
+        if start is not None and end is not None:
+            return min(start, end), max(start, end)
     return None
 
 
@@ -332,9 +356,9 @@ def _parse_dates(query: str, *, reference_date: dt.date) -> tuple[dt.date | None
         low,
     )
     if m_range:
-        d1 = dt.date.fromisoformat(m_range.group(1))
-        d2 = dt.date.fromisoformat(m_range.group(2))
-        return (min(d1, d2), max(d1, d2))
+        d1, d2 = (_safe_date(*map(int, day.split("-"))) for day in m_range.groups())
+        if d1 is not None and d2 is not None:
+            return (min(d1, d2), max(d1, d2))
 
     # 2. Relative windows ("last 48 hours", "past 7 days", "the last couple of weeks")
     window = _WINDOW.search(low)
@@ -400,7 +424,7 @@ def _parse_dates(query: str, *, reference_date: dt.date) -> tuple[dt.date | None
 
     # 6. Single named date ("December 7, 2026" or "7 December 2026")
     m_mdy = re.search(rf"\b({month_pat})\s+(\d{{1,2}})(?:,?\s+(20\d{{2}}))?\b", low)
-    if m_mdy:
+    if m_mdy and not _is_a_verb(m_mdy, low):
         mon = _MONTHS[m_mdy.group(1)]
         day = int(m_mdy.group(2))
         yr = int(m_mdy.group(3)) if m_mdy.group(3) else reference_date.year
@@ -409,7 +433,7 @@ def _parse_dates(query: str, *, reference_date: dt.date) -> tuple[dt.date | None
             return d, d
 
     m_dmy = re.search(rf"\b(\d{{1,2}})\s+({month_pat})(?:,?\s+(20\d{{2}}))?\b", low)
-    if m_dmy:
+    if m_dmy and not _is_a_verb(m_dmy, low, day_first=True):
         day = int(m_dmy.group(1))
         mon = _MONTHS[m_dmy.group(2)]
         yr = int(m_dmy.group(3)) if m_dmy.group(3) else reference_date.year
@@ -417,7 +441,18 @@ def _parse_dates(query: str, *, reference_date: dt.date) -> tuple[dt.date | None
         if d is not None:
             return d, d
 
-    # 7. Month + explicit 4-digit year ("December 2026")
+    # 7. Two months and a year ("January and February 2026"), then one month ("December 2026")
+    m_two = re.search(
+        rf"\b({month_pat})(?:\s+(20\d{{2}}))?\s*(?:and|or|to|through|until|till|versus|vs\.?|-|\u2013)"
+        rf"\s*({month_pat})\s+(20\d{{2}})\b",
+        low,
+    )
+    if m_two:
+        one, other = _MONTHS[m_two.group(1)], _MONTHS[m_two.group(3)]
+        last_year = int(m_two.group(4))
+        first_year = int(m_two.group(2) or last_year - (one > other))
+        first, last = sorted([(first_year, one), (last_year, other)])
+        return dt.date(*first, 1), dt.date(*last, calendar.monthrange(*last)[1])
     m_my = re.search(rf"\b({month_pat})\s+(20\d{{2}})\b", low)
     if m_my:
         mon = _MONTHS[m_my.group(1)]
@@ -427,6 +462,31 @@ def _parse_dates(query: str, *, reference_date: dt.date) -> tuple[dt.date | None
 
     # 8. The way people talk: "last week", "this month", "in December", "on Monday"
     return _spoken_dates(low, reference_date)
+
+
+_ASKS_WHO = re.compile(r"\b(?:how many|how much|which|what|who)\b(?:\s+[a-z]+){0,3}\s*$")
+_LED_IN = re.compile(
+    r"\b(?:on|since|until|till|by|from|after|before|to|between|in|of|and|through)\s*$"
+)
+_A_VERB_NEXT = re.compile(
+    r"\s+(?:not|also|still|be|have|become|change|affect|cause|lead|need|go|get|take|include|come)\b"
+)
+_NOT_A_NOUN = re.compile(r"\s+(?:in|at|on|to|and|or|near|with|about|for|by|was|were|is|did|do)\b")
+
+
+def _is_a_verb(found: re.Match[str], low: str, *, day_first: bool = False) -> bool:
+    """ "How many people may 20 protests affect" isn't about the 20th of May.
+
+    Neither is "which of the 20 may change". With a year, or with "on" before it, it is a date.
+    """
+    month, year = found.group(2 if day_first else 1), found.group(3)
+    before, after = low[: found.start()], low[found.end() :]
+    if month not in {"may", "march"} or year or _LED_IN.search(before):
+        return False
+    if day_first:
+        return bool(_A_VERB_NEXT.match(after))
+    goes_on = re.match(r"\s+[a-z]", after) and not _NOT_A_NOUN.match(after)
+    return bool(goes_on and _ASKS_WHO.search(before))
 
 
 #: Not "may" and "march", which are ordinary words as well.

@@ -93,7 +93,7 @@ class GoldenItem(BaseModel):
     acceptable_variants: list[str] = Field(default_factory=list)
     prior_turns: list[PriorTurn] = Field(default_factory=list)
     created_by: str
-    #: "unreviewed", "agent" (an AI agent checked it) or "human" (a person did, in evals/review).
+    #: "unreviewed", "agent" (an AI agent checked it) or "human" (a person did).
     reviewed_by: Literal["unreviewed", "agent", "human"] = "unreviewed"
     notes: str = ""
 

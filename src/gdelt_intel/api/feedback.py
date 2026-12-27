@@ -17,6 +17,7 @@ from gdelt_intel.auth.context import RequestAuthContext, Role, compute_owner_use
 from gdelt_intel.auth.tokens import VerifiedTokenClaims
 from gdelt_intel.db.rls import tenant_tx
 from gdelt_intel.observability.metrics import record_feedback_event, record_rbac_denial
+from gdelt_intel.retrieval.access import may_read
 
 Rating = Literal["up", "down"]
 FeedbackReason = Literal[
@@ -185,7 +186,10 @@ async def list_tenant_feedback(
     ctx: Annotated[RequestAuthContext, Depends(get_auth_context)],
     limit: int = 50,
 ) -> list[FeedbackItemResponse]:
-    """List feedback rows strictly inside the caller's PostgreSQL RLS tenant context."""
+    """List the feedback of one's own company, from the roles that one may read.
+
+    A question can say as much as a document: "Why did the limit of ACM-2066 fall to 970 tonnes?"
+    """
     capped = max(1, min(limit, 200))
     pools = request.app.state.db_pools
     async with pools.reader.connection() as rconn:
@@ -196,10 +200,11 @@ async def list_tenant_feedback(
                     SELECT feedback_id::text, tenant_id, role, run_id, thread_id,
                            question, rating, reason_category, comment, triage_status, created_at
                     FROM feedback
+                    WHERE tenant_id = %s AND role = ANY(%s)
                     ORDER BY created_at DESC
                     LIMIT %s
                     """,
-                    (capped,),
+                    (*may_read(ctx), capped),
                 )
                 rows = await cur.fetchall()
 

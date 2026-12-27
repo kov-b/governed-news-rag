@@ -8,8 +8,10 @@ from httpx import ASGITransport, AsyncClient
 from onboarding.feedback_triage import rows_to_regression_cases, triage_feedback_item
 
 from gdelt_intel.api.main import create_app
+from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.auth.tokens import ensure_keypair, mint_token
 from gdelt_intel.config import Settings
+from gdelt_intel.db.rls import tenant_tx
 
 
 @pytest.mark.integration
@@ -85,6 +87,41 @@ async def test_feedback_rls_isolation_triage_and_dashboard() -> None:
                 )
                 assert beta_list.status_code == 200
                 assert all(row["feedback_id"] != fb_id for row in beta_list.json())
+
+                # Nor does a colleague with fewer rights: a question can say as much as a document
+                def of(role: str) -> dict[str, str]:
+                    token = mint_token(
+                        tenant_id="acme_corp",
+                        role=role,  # type: ignore[arg-type]
+                        user_id=f"e4-acme-{role}",
+                        audience=cfg.auth_audience_api,
+                        issuer=cfg.auth_issuer,
+                        private_key_path=cfg.auth_private_key_path,
+                        jwks_path=cfg.auth_jwks_path,
+                    )
+                    return {"Authorization": f"Bearer {token}"}
+
+                for role, sees in (("public", False), ("analyst", True), ("restricted", True)):
+                    seen = await client.get("/feedback", headers=of(role))
+                    assert any(row["feedback_id"] == fb_id for row in seen.json()) is sees, role
+                # and the database says so by itself, when a query forgets the rule
+                colleague = RequestAuthContext(tenant_id="acme_corp", role="public", user_id="u")
+                async with (
+                    app.state.db_pools.reader.connection() as rconn,
+                    tenant_tx(rconn, colleague) as tx,
+                    tx.cursor() as cur,
+                ):
+                    await cur.execute("SELECT count(*) FROM feedback WHERE role <> 'public'")
+                    assert (await cur.fetchone())[0] == 0
+
+                # What the company has is counted. The summary said 0 documents for everybody.
+                summary = await client.get(
+                    "/admin/tenants/acme_corp/onboarding-summary",
+                    headers={"Authorization": f"Bearer {acme_admin_tok}"},
+                )
+                assert summary.status_code == 200, summary.text
+                assert sum(summary.json()["documents_by_role"].values()) > 0
+                assert summary.json()["total_chunks"] > 0
 
                 # Triage into accepted_regression via onboarding triage helper
                 async with app.state.db_pools.writer.connection() as wconn:

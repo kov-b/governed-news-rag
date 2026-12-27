@@ -24,7 +24,8 @@ flowchart LR
 5. **Write.** Claude gets the passages, marked as untrusted text, and returns a typed answer: sentences, each with the IDs of its
    sources, or a statement that the evidence is missing. ([`llm/claude.py`](../src/gdelt_intel/llm/claude.py))
 6. **Check.** Plain code compares every cited ID with what was really found and allowed. A sentence without a valid source is
-   removed, and so is one that takes a figure from the question that no source has. Only now does text reach the person. Whether a
+   removed, and so is one with a figure, a date or a record number that no source has. Not looked at are figures written as words,
+   one or two digits without a unit, and what a sentence denies. Only now does text reach the person. Whether a
    sentence says the same as its source is beyond code. That is [measured](EVALUATION.md#do-the-answers-stick-to-their-sources) instead.
    ([`agent/guardrails.py`](../src/gdelt_intel/agent/guardrails.py))
 

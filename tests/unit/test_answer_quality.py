@@ -10,7 +10,14 @@ from typing import Any
 import pytest
 
 from gdelt_intel.agent.guardrails import point_at_the_right_part, verify_citations
-from gdelt_intel.agent.state import AgentDeps, AgentState, CitationResponse, CitedSentence, Intent
+from gdelt_intel.agent.state import (
+    AgentDeps,
+    AgentState,
+    CitationResponse,
+    CitedSentence,
+    Intent,
+    TimelineEntry,
+)
 from gdelt_intel.agent.steps.answer import generate_cited_answer_node
 from gdelt_intel.agent.steps.intent import parse_intent_node
 from gdelt_intel.agent.steps.plan import plan_tools_node
@@ -644,6 +651,9 @@ async def test_one_more_look_when_the_record_asked_about_was_found(
         ("The limit is 150 hours, and I found no limit of 999 hours.", True),
         ("It applies to record ACM-2049.", False),
         ("There are 12 of them.", True),  # too small a number to look up
+        ("Goods must leave within 42 hours.", False),  # small, but with a unit
+        ("The limit is 999 hours, not enough for a weekend.", False),
+        ("It took forty-two hours.", True),  # written as words: not looked at, and AUDIT.md says so
     ],
 )
 def test_a_figure_that_stands_nowhere_takes_its_sentence_along(says: str, kept: bool) -> None:
@@ -658,6 +668,55 @@ def test_a_figure_that_stands_nowhere_takes_its_sentence_along(says: str, kept: 
         return verify_citations(reply, [meta], ctx, question="Which limit?", texts=texts)
 
     assert bool(check(meta, texts).sentences) is kept
-    # sums of counts are fine, and without the words nothing can be said
-    assert check(meta | {"source_type": "gdelt_metrics"}, texts).sentences
+    # a count beside it is no excuse, and without the words nothing can be said
+    assert bool(check(meta | {"source_type": "gdelt_metrics"}, texts).sentences) is kept
     assert check(meta, {}).sentences
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("says", "kept"),
+    [
+        ("I found 1,404 events.", True),
+        ("I found 404 in France and 1,000 in Spain, 596 more.", True),
+        ("France had 29% of them.", True),
+        ("I found 777 events.", False),
+    ],
+)
+def test_counts_may_be_added_up_and_compared_but_not_invented(says: str, kept: bool) -> None:
+    """With a count among the sources, no figure at all was looked up."""
+    cid = "metrics:1"
+    meta = {"chunk_id": cid, "tenant_id": "global_public", "access_role": "public"}
+    texts = {cid: '{"total_events":1404,"buckets":[{"event_count":404},{"event_count":1000}]}'}
+    ctx = RequestAuthContext(tenant_id="acme_corp", role="public", user_id="u")
+    reply = CitationResponse(sentences=[CitedSentence(text=says, source_ids=[cid])])
+    shown = verify_citations(
+        reply, [meta | {"source_type": "gdelt_metrics"}], ctx, question="How many?", texts=texts
+    )
+    assert bool(shown.sentences) is kept
+
+
+@pytest.mark.unit
+def test_a_timeline_is_checked_for_invented_figures_too() -> None:
+    """It is the usual answer to "what happened last week?", and nobody looked at its figures."""
+    cid = str(uuid.UUID(int=1))
+    meta = {"chunk_id": cid, "tenant_id": "global_public", "access_role": "public"}
+    meta["event_date"] = "2026-11-25"
+    texts = {cid: "150 people marched in Paris on 2026-11-25."}
+    ctx = RequestAuthContext(tenant_id="acme_corp", role="public", user_id="u")
+    entries = [
+        TimelineEntry(date="2026-11-25", text="150 people marched in Paris.", source_ids=[cid]),
+        TimelineEntry(date="2026-11-25", text="Police counted 9,000 people.", source_ids=[cid]),
+        # the last day that was asked about stands in no source, and may be named
+        TimelineEntry(date="2026-11-25", text="The only march up to 2026-11-30.", source_ids=[cid]),
+    ]
+    shown = verify_citations(
+        CitationResponse(timeline_entries=entries),
+        [meta],
+        ctx,
+        task="timeline",
+        question="What happened in Paris from 2026-11-20 to 2026-11-30?",
+        texts=texts,
+    )
+    assert "150 people" in shown.rendered_text and "2026-11-30" in shown.rendered_text
+    assert "9,000" not in shown.rendered_text and shown.invented_figures == 1
