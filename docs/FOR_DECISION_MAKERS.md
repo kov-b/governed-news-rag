@@ -20,4 +20,6 @@ made-up visitors, 31<!--[src:evals/results/visitors__third__what_changed__2026-1
 2. Who decides who may read which file, and is that written down anywhere?
 3. What is worse for you: an answer that is missing, or an answer that is wrong?
 
+**Two ways to build it,** and which one we would recommend to whom: [Fixed steps, or Claude with tools?](FIXED_STEPS_OR_TOOLS.md)
+
 [Try it](https://governed-news-rag-rhlixkdzga-uw.a.run.app): press "Ask as both companies". It takes ten seconds.

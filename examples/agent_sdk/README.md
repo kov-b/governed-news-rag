@@ -19,6 +19,8 @@ Both sign in to the public demo as an invented analyst of Acme Corp and get a to
 `NEWS_URL=http://localhost:8000`. The question they ask by default needs two steps: the second search depends on a date that stands in the
 document. That is what a plan made up front can't do.
 
+**Without writing code:** [the same tools and the Skill in your own Claude Code](../claude_code), with one command.
+
 ## What the Agent SDK takes over
 
 | Job | Written out | Agent SDK |

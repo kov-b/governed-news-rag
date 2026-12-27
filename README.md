@@ -15,19 +15,27 @@ Here the database decides who may read what, before Claude is asked. Code then r
 
 ## Results
 
-| Test | Result |
-|---|---|
-| Right answers in the final test, taken once, with Claude Haiku 5.5 | **209<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.correct.count]--> of 212**. Plain search with the same Claude: 5<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.plain.correct.count]--> |
-| Says so when nothing in the data answers | 48<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.declined_when_it_should.count]--> of 50 |
-| Forbidden documents shown | 0<!--[src:evals/results/access__2026-12-26.json#leaks]--> in 2,160<!--[src:evals/results/access__2026-12-26.json#probes]--> attempts to reach one, and 0 in the 30<!--[src:evals/results/access__2026-12-26.json#forbidden_questions_in_the_final_test]--> questions of the final test that ask for one |
-| Price and time of a question | US$0.87<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.cost_usd_per_1000]--> for 1,000, and 7.6<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.seconds.p50]--> seconds |
-| Questions in people's own words, from 12 new visitors played by Claude | 31<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.before]--> of 48<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.of]--> replies helped. After repairs, asked the same again: 36<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.after]--> |
+**Nobody saw what isn't theirs.** 0<!--[src:evals/results/access__2026-12-26.json#leaks]--> leaks in 2,160<!--[src:evals/results/access__2026-12-26.json#probes]--> attempts to reach 60<!--[src:evals/results/access__2026-12-26.json#restricted_documents]--> restricted documents. [The database itself applies the rule](db/migrations/0001_init.sql), so
+neither a clever question nor a forgotten filter gets round it.
+
+**As right as Claude working freely, for about half the money.** The same model (Claude Haiku 5.5) and the same data, a final test taken once:
+
+| | Right of 212 | US$ for 1,000 questions | Seconds, typical | Seconds, slowest 5% from |
+|---|---:|---:|---:|---:|
+| **This app:** the steps are fixed before a document is read | 209<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.correct.count]--> | **0.87<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.cost_usd_per_1000]-->** | 7.6<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.seconds.p50]--> | 12.1<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.seconds.p95]--> |
+| Claude with the same tools and [a Skill](skills/gdelt-event-research/SKILL.md), free to decide | 210<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.correct.count]--> | 1.65<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.cost_usd_per_1000]--> | **5.7<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.seconds.p50]-->** | 10.2<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.seconds.p95]--> |
+| Claude with the tools alone | 205<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.correct.count]--> | 1.51<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.cost_usd_per_1000]--> | 4.8<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.seconds.p50]--> | 8.3<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.seconds.p95]--> |
+
+One question of difference is chance. The fixed steps are cheaper and no document can change them; the free setup is faster. [Which one to choose](docs/FIXED_STEPS_OR_TOOLS.md).
+
+**With questions in people's own words it is weaker.** Of 48 replies to 12 visitors played by Claude, 31<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.before]--> helped. After repairs, asked the same again: 36<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.after]-->. When nothing in
+the data answers, it said so in 48<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.declined_when_it_should.count]--> of 50 cases.
 
 ## What these results don't show
 
-- Code wrote the final test, from 16 sentence patterns, and 14 of them are in the practice questions as well. The last row is closer to what you will see.
-- Plain search is an easy opponent: 166 of the 212 questions name an exact record or event, and search by meaning can't look one up. The fair opponent is Claude with the same
-  tools and a Skill, free to decide: 210<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.correct.count]-->, as good as this app. The fixed steps cost about half as much, and no document can change them.
+- Code wrote the final test, from 16 sentence patterns, and 14 of them are in the practice questions as well. The visitors are closer to what you will see.
+- 166 of the 212 questions name an exact record or event. Plain search can't look one up and got 5<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.plain.correct.count]-->, so it isn't in the table. [Counted apart](docs/EVALUATION.md#with-and-without-a-number), this app got all 46<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.agent.without.count]--> of the
+  46<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.agent.without.of]--> without a number right.
 - The final test was taken by the version of 22 December. What changed since has [tests of its own](docs/EVALUATION.md). They found one weakness: asked for a detail that a record lacks, Claude
   invented none in the last run of 42, and in the run before it gave one wrong answer.
 - An AI judged part of the answers. A person checked 40 of its verdicts by hand, and [one published number had to be withdrawn](docs/EVALUATION.md#a-correction).
@@ -60,12 +68,21 @@ export ANTHROPIC_API_KEY=...
 make demo        # a few minutes the first time, then open http://localhost:8000
 ```
 
+**Or in your own Claude Code,** without an API key and without Docker:
+
+```bash
+python3 examples/claude_code/try_it.py && cd news-in-claude-code && claude
+```
+
+It signs you in to the public demo as somebody invented and puts the tools and the Skill into one new folder. [What it does](examples/claude_code).
+
 [One short file](examples/permission_aware_rag) has the whole idea and needs no database server. [Two small agents](examples/agent_sdk) use the same tools, one of them
 with the Claude Agent SDK.
 
 ## Read more
 
 - [Without technical words](docs/FOR_DECISION_MAKERS.md): what it does for a company, and what it doesn't
+- [Fixed steps or Claude with tools?](docs/FIXED_STEPS_OR_TOOLS.md) A recommendation for a customer, on one page
 - [How it works](docs/HOW_IT_WORKS.md), [decisions](docs/DECISIONS.md) and [patterns to reuse](docs/PATTERNS.md)
 - [How it was measured, and what is weak](docs/EVALUATION.md)
 - [From two companies to 500](docs/SCALING.md)

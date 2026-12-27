@@ -75,4 +75,4 @@ Every failure has the same form: `{"detail": "a sentence for people", "code": "a
 ## The tools without the app
 
 The two tools speak the Model Context Protocol, versions 2026-07-28 and 2025-11-25, at `/mcp` with a token from `/demo/tool-token`.
-The page has a command that adds them to Claude Code.
+The page has a command that adds them to Claude Code, and [one script](../examples/claude_code) brings the Skill along.

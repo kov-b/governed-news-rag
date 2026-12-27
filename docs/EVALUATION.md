@@ -62,6 +62,19 @@ the run is reported as broken.
 5.7<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.seconds.p50]--> seconds against 7.6<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.seconds.p50]-->. The fixed steps cost about half as much, US$0.87<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.cost_usd_per_1000]--> against US$1.65<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.cost_usd_per_1000]--> for 1,000 questions. And in the
 app no document can change the plan, because the plan is made first.
 
+### With and without a number
+
+166<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.agent.with_a_number.of]--> of the 212 questions name a record or an event by its exact number, and search by meaning can't look one up. So here are both kinds apart, counted from the same saved answers:
+
+| Right answers | 166<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.agent.with_a_number.of]--> questions with a number | 46<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.agent.without.of]--> without |
+|---|---:|---:|
+| This app | 163<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.agent.with_a_number.count]--> | 46<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.agent.without.count]--> |
+| Claude with the tools and the Skill | 164<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.tools+skill.with_a_number.count]--> | 46<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.tools+skill.without.count]--> |
+| Claude with the tools | 162<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.tools.with_a_number.count]--> | 43<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.tools.without.count]--> |
+| Plain search | 4<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.plain.with_a_number.count]--> | 1<!--[src:evals/results/by_number__test__2026-12-27T18-10-15Z.json#systems.plain.without.count]--> |
+
+The questions without a number still come from sentence patterns: 20 ask for all events of a kind, 16 for a count, and 10 are about a document with a hidden attack. How people ask is [another matter](#people-ask-differently).
+
 **Is the Skill worth writing?** With it the free setup got 210<!--[src:evals/results/compare__test__tools-tools+skill__2026-12-24T04-41-39Z.json#right.after.count]--> right answers, without it 205<!--[src:evals/results/compare__test__tools-tools+skill__2026-12-24T04-41-39Z.json#right.before.count]-->: 7<!--[src:evals/results/compare__test__tools-tools+skill__2026-12-24T04-41-39Z.json#right.better]--> better and 2<!--[src:evals/results/compare__test__tools-tools+skill__2026-12-24T04-41-39Z.json#right.worse]--> worse. That can be chance
 (p = 0.18<!--[src:evals/results/compare__test__tools-tools+skill__2026-12-24T04-41-39Z.json#right.mcnemar_p]-->).
 
