@@ -8,7 +8,7 @@
 a secret document. It worked 0<!--[src:evals/results/access__2026-12-26.json#leaks]--> times.
 
 **How good it is.** Asked for something your files or the news contain, by name or number, it was right 209<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.correct.count]--> times out of 212<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.correct.of]-->. Asked in loose, everyday words by twelve
-made-up visitors, 31<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.before]--> of 48<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.of]--> replies helped. So people have to learn what to ask, and the first weeks matter.
+made-up visitors, 26<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.agent.helped.count]--> of 48<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.agent.helped.of]--> replies helped. With the same tools and a freer hand Claude helped with 45<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.tools+skill.helped.count]-->, for about one and a half times the price, and it didn't show anybody anything forbidden either.
 
 **What it costs to run.** Claude costs about US$0.87<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.cost_usd_per_1000]--> for a thousand questions. The computer it runs on costs more than that.
 

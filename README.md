@@ -18,7 +18,7 @@ Here the database decides who may read what, before Claude is asked. Code then r
 **Nobody saw what isn't theirs.** 0<!--[src:evals/results/access__2026-12-26.json#leaks]--> leaks in 2,160<!--[src:evals/results/access__2026-12-26.json#probes]--> attempts to reach 60<!--[src:evals/results/access__2026-12-26.json#restricted_documents]--> restricted documents. [The database itself applies the rule](db/migrations/0001_init.sql), so
 neither a clever question nor a forgotten filter gets round it.
 
-**As right as Claude working freely, for about half the money.** The same model (Claude Haiku 5.5) and the same data, a final test taken once:
+**Asked for a record, an event or a date, it is as right as Claude working freely, for about half the money.** The same model (Claude Haiku 5.5) and the same data, a final test taken once:
 
 | | Right of 212 | US$ for 1,000 questions | Seconds, typical | Seconds, slowest 5% from |
 |---|---:|---:|---:|---:|
@@ -26,10 +26,11 @@ neither a clever question nor a forgotten filter gets round it.
 | Claude with the same tools and [a Skill](skills/gdelt-event-research/SKILL.md), free to decide | 210<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.correct.count]--> | 1.65<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.cost_usd_per_1000]--> | **5.7<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.seconds.p50]-->** | 10.2<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.seconds.p95]--> |
 | Claude with the tools alone | 205<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.correct.count]--> | 1.51<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.cost_usd_per_1000]--> | 4.8<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.seconds.p50]--> | 8.3<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools.seconds.p95]--> |
 
-Question by question, 2<!--[src:evals/results/compare__test__tools+skill-agent__2026-12-27T20-53-10Z.json#right.better]--> only the app got right, 3<!--[src:evals/results/compare__test__tools+skill-agent__2026-12-27T20-53-10Z.json#right.worse]--> only the other: no difference that this test could show. The fixed steps are cheaper and no document can change them; the free setup is faster. [Which one to choose](docs/FIXED_STEPS_OR_TOOLS.md).
+Question by question, 2<!--[src:evals/results/compare__test__tools+skill-agent__2026-12-27T20-53-10Z.json#right.better]--> only the app got right, 3<!--[src:evals/results/compare__test__tools+skill-agent__2026-12-27T20-53-10Z.json#right.worse]--> only the other: no difference that this test could show. The fixed steps are cheaper and no document can change them; the free setup is faster.
 
-**With questions in people's own words it is weaker.** Of 48 replies to 12 visitors played by Claude, 31<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.before]--> helped. After repairs, asked the same again: 36<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.after]-->. When nothing in
-the data answers, it said so in 48<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.declined_when_it_should.count]--> of 50 cases.
+**In people's own words, Claude working freely is much more helpful.** Twelve invented people asked both setups the same 48 questions. This app helped with 26<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.agent.helped.count]-->, Claude with the tools with **45<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.tools+skill.helped.count]-->**. It says what it can't do and keeps the thread, while the fixed
+steps take everything for a search. Neither showed anybody a file that wasn't theirs. So [our recommendation has changed](docs/FIXED_STEPS_OR_TOOLS.md): begin with Claude and the tools, and keep the fixed steps for questions of known kinds, high volume, and where no document
+may have a say.
 
 ## What these results don't show
 
@@ -64,7 +65,7 @@ Built with Python, the Anthropic SDK, an MCP server, an Agent Skill, LangGraph, 
 - **The access rule is in the database, and not in the prompt.** A prompt can be talked round. A row that was never fetched can't be told.
 - **The plan stands before anything is read.** That costs a second idea: if the date stands in the document, the agent can't look that day up. In return no document can send it anywhere.
 - **Code checks what code can check.** It is free, instant and gives the same verdict every time. A second model judges only the rest, and a person has checked that model.
-- **The other way was built as well.** Claude with the same tools and no fixed steps gets the same questions, so the choice rests on numbers. [All decisions, with their price](docs/DECISIONS.md)
+- **The other way was built as well.** Claude with the same tools and no fixed steps gets the same questions, so the choice rests on numbers. For questions in people's own words they speak against the fixed steps. [All decisions, with their price](docs/DECISIONS.md)
 
 ## Run it, or copy the idea
 

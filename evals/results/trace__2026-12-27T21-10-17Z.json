@@ -1,0 +1,196 @@
+{
+  "schema_version": "1.0",
+  "run_id": "trace__2026-12-27T21-10-17Z",
+  "created_at": "2026-12-27T21:10:17Z",
+  "git_sha": "ce3f02f",
+  "answered_by": "claude-haiku-5-5",
+  "seconds": 8.013,
+  "cost_usd": 0.0016695,
+  "steps_ms": {
+    "input_guard": 0,
+    "cache_lookup": 0,
+    "parse_intent": 2956,
+    "plan_tools": 0,
+    "call_mcp_tools": 66,
+    "rerank_and_compact": 903,
+    "injection_sensor": 2,
+    "grade_evidence": 0,
+    "generate_cited_answer": 4065,
+    "verify_citations": 2,
+    "sanitize_output": 0,
+    "finalize": 0
+  },
+  "spans": [
+    {
+      "name": "POST /query",
+      "depth": 0,
+      "at_ms": 0,
+      "took_ms": 8012
+    },
+    {
+      "name": "invoke_agent gdelt_intel_agent",
+      "depth": 1,
+      "at_ms": 3,
+      "took_ms": 8008,
+      "gen_ai.operation.name": "invoke_agent"
+    },
+    {
+      "name": "chat claude-haiku-5-5",
+      "depth": 2,
+      "at_ms": 7,
+      "took_ms": 2955,
+      "gen_ai.operation.name": "chat",
+      "gen_ai.request.model": "claude-haiku-5-5",
+      "gen_ai.usage.input_tokens": 1854,
+      "gen_ai.usage.output_tokens": 569
+    },
+    {
+      "name": "chat claude-haiku-5-5",
+      "depth": 2,
+      "at_ms": 9,
+      "took_ms": 644,
+      "gen_ai.operation.name": "chat",
+      "gen_ai.request.model": "claude-haiku-5-5",
+      "gen_ai.usage.input_tokens": 817,
+      "gen_ai.usage.output_tokens": 15
+    },
+    {
+      "name": "execute_tool hybrid_search",
+      "depth": 2,
+      "at_ms": 2965,
+      "took_ms": 53,
+      "gen_ai.operation.name": "execute_tool",
+      "gen_ai.tool.name": "hybrid_search"
+    },
+    {
+      "name": "tools/list",
+      "depth": 3,
+      "at_ms": 2965,
+      "took_ms": 6
+    },
+    {
+      "name": "tools/list",
+      "depth": 4,
+      "at_ms": 2965,
+      "took_ms": 4
+    },
+    {
+      "name": "execute_tool hybrid_search",
+      "depth": 2,
+      "at_ms": 2966,
+      "took_ms": 64,
+      "gen_ai.operation.name": "execute_tool",
+      "gen_ai.tool.name": "hybrid_search"
+    },
+    {
+      "name": "tools/list",
+      "depth": 3,
+      "at_ms": 2966,
+      "took_ms": 9
+    },
+    {
+      "name": "tools/list",
+      "depth": 4,
+      "at_ms": 2967,
+      "took_ms": 7
+    },
+    {
+      "name": "tools/call hybrid_search",
+      "depth": 3,
+      "at_ms": 2971,
+      "took_ms": 47,
+      "gen_ai.tool.name": "hybrid_search"
+    },
+    {
+      "name": "tools/call hybrid_search",
+      "depth": 4,
+      "at_ms": 2971,
+      "took_ms": 46,
+      "gen_ai.tool.name": "hybrid_search"
+    },
+    {
+      "name": "retrieval pgvector_chunks",
+      "depth": 5,
+      "at_ms": 2972,
+      "took_ms": 42,
+      "gen_ai.operation.name": "retrieval",
+      "gen_ai.data_source.id": "pgvector_chunks",
+      "gdelt.returned_count": 10
+    },
+    {
+      "name": "tools/call hybrid_search",
+      "depth": 3,
+      "at_ms": 2975,
+      "took_ms": 55,
+      "gen_ai.tool.name": "hybrid_search"
+    },
+    {
+      "name": "tools/call hybrid_search",
+      "depth": 4,
+      "at_ms": 2976,
+      "took_ms": 54,
+      "gen_ai.tool.name": "hybrid_search"
+    },
+    {
+      "name": "retrieval pgvector_chunks",
+      "depth": 5,
+      "at_ms": 2986,
+      "took_ms": 43,
+      "gen_ai.operation.name": "retrieval",
+      "gen_ai.data_source.id": "pgvector_chunks",
+      "gdelt.returned_count": 6
+    },
+    {
+      "name": "WITH",
+      "depth": 6,
+      "at_ms": 3003,
+      "took_ms": 5,
+      "db.system": "postgresql"
+    },
+    {
+      "name": "WITH",
+      "depth": 6,
+      "at_ms": 3009,
+      "took_ms": 2,
+      "db.system": "postgresql"
+    },
+    {
+      "name": "WITH",
+      "depth": 6,
+      "at_ms": 3012,
+      "took_ms": 1,
+      "db.system": "postgresql"
+    },
+    {
+      "name": "WITH",
+      "depth": 6,
+      "at_ms": 3019,
+      "took_ms": 5,
+      "db.system": "postgresql"
+    },
+    {
+      "name": "WITH",
+      "depth": 6,
+      "at_ms": 3025,
+      "took_ms": 1,
+      "db.system": "postgresql"
+    },
+    {
+      "name": "WITH",
+      "depth": 6,
+      "at_ms": 3027,
+      "took_ms": 1,
+      "db.system": "postgresql"
+    },
+    {
+      "name": "chat claude-haiku-5-5",
+      "depth": 2,
+      "at_ms": 3944,
+      "took_ms": 4059,
+      "gen_ai.operation.name": "chat",
+      "gen_ai.request.model": "claude-haiku-5-5",
+      "gen_ai.usage.input_tokens": 6529,
+      "gen_ai.usage.output_tokens": 915
+    }
+  ]
+}

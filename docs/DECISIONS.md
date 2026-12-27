@@ -9,6 +9,9 @@ Eight choices that somebody else might have made differently, each with its pric
 On the final test both do equally well: 209<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.correct.count]--> of 212 right with the plan, 210<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.tools+skill.correct.count]--> with free Claude and a page of instructions. The plan costs about
 half as much, and an order hidden in a document can't add a search, because the searches are over by then.
 
+**What we would decide today:** the other way round, for people who ask as they talk. On 27 December both were asked the same 48 questions in people's own words. The plan helped with 26<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.agent.helped.count]-->, free Claude with 45<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.tools+skill.helped.count]-->. The plan stays right for questions of known kinds, for high volume,
+and where it must be certain by design that no document changes a search. [The numbers and what they rest on](EVALUATION.md#the-same-people-ask-both-setups)
+
 **The price:** It can't follow a trail that only shows while reading. If questions need that, the free agent is the better choice, and it is already here: the same tools, over MCP.
 
 ## 2. Access rules in the database, twice

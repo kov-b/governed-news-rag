@@ -21,5 +21,19 @@ the query and again by row-level security.
 | Evaluation | Four setups on the same questions, code graders first and an LLM judge where code can't tell, Wilson and bootstrap intervals, exact McNemar tests for pairs, a test split that runs once per model | [`evals/`](../evals) |
 | Observability | OpenTelemetry spans with the GenAI conventions, across the MCP boundary by W3C trace context. No prompts or content | [`observability/`](../src/gdelt_intel/observability) |
 
+## One real question, step by step
+
+"What ceiling does record ACM-2032 set, and what was in the news in Singapore on 1 December?", asked on 27 December. It took 8.0<!--[src:evals/results/trace__2026-12-27T21-10-17Z.json#seconds]--> seconds and cost US$0.0017<!--[src:evals/results/trace__2026-12-27T21-10-17Z.json#cost_usd]-->.
+
+| Step | Milliseconds | |
+|---|---:|---|
+| Claude reads the question | 2,956<!--[src:evals/results/trace__2026-12-27T21-10-17Z.json#steps_ms.parse_intent]--> | ████████████ |
+| Two searches at the same time, through the MCP server | 66<!--[src:evals/results/trace__2026-12-27T21-10-17Z.json#steps_ms.call_mcp_tools]--> | █ |
+| Reranking on the CPU | 903<!--[src:evals/results/trace__2026-12-27T21-10-17Z.json#steps_ms.rerank_and_compact]--> | ████ |
+| Claude writes the answer | 4,065<!--[src:evals/results/trace__2026-12-27T21-10-17Z.json#steps_ms.generate_cited_answer]--> | ████████████████ |
+| Every source and figure is checked | 2<!--[src:evals/results/trace__2026-12-27T21-10-17Z.json#steps_ms.verify_citations]--> | █ |
+
+So nearly all of the time is Claude's, and two requests one after the other. The second look, for somebody in danger, runs beside the first. [The whole trace](../evals/results/trace__2026-12-27T21-10-17Z.json), with every span, comes out of the app's own OpenTelemetry setup, and has no word of the question or the answer in it.
+
 **Why the package is called `gdelt_intel`.** [GDELT](https://www.gdeltproject.org/) is the public database of world news that the events come from, and the project began as a tool for it. The company files and the access rules came later. The
 name stayed, since every import and every saved result has it.

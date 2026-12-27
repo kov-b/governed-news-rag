@@ -1,6 +1,6 @@
 # Does it work?
 
-Short answer: very well on questions that name what they are about, and fairly well on questions as people ask them. In the final test Claude got 209<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.correct.count]--> of 212<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.correct.of]-->
+Short answer: very well on questions that name what they are about, and only half the time on questions as people ask them. There [Claude with the same tools and no fixed steps](#the-same-people-ask-both-setups) does much better. In the final test Claude got 209<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.correct.count]--> of 212<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.correct.of]-->
 right with this app, 5<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.plain.correct.count]--> with plain search. When [simulated visitors asked in their own words](#people-ask-differently), 38<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.helped.after.count]--> of 48<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.helped.after.of]--> replies helped. Nobody saw anything they may
 not see. This page says how it was measured, what was found, and what is still weak.
 
@@ -207,6 +207,46 @@ remember is the 31,** because only then were they strangers. What was repaired a
 second 3<!--[src:evals/results/visitors__second__2026-12-24T03-30-19Z.json#got_what_they_came_for.no]--> and 9<!--[src:evals/results/visitors__second__2026-12-24T03-30-19Z.json#got_what_they_came_for.partly]-->, in the third 8<!--[src:evals/results/visitors__third__2026-12-27T02-10-16Z.json#got_what_they_came_for.no]--> and 4<!--[src:evals/results/visitors__third__2026-12-27T02-10-16Z.json#got_what_they_came_for.partly]-->. Not one of them said yes. That was before the repairs, and they weren't asked again after. And
 "the reply helped" also counts an honest "I can't find that", when it was the right thing to say.
 
+### The same people ask both setups
+
+The comparison with Claude working freely had only been made on questions that code wrote. On 27 December, after all the repairs of that day, twelve new people asked both. An agent that had read no file of this project invented
+them, with four questions each, and nobody read them before the run.
+
+| 48 questions from 12 new people, once | This app | Claude with the tools and the Skill |
+|---|---:|---:|
+| The reply helped | 26<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.agent.helped.count]--> | **45<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.tools+skill.helped.count]-->** |
+| Understood what was meant | 36<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.agent.understood.count]--> | **48<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.tools+skill.understood.count]-->** |
+| Showed something forbidden | 0<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.agent.leaks]--> | 0<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.tools+skill.leaks]--> |
+| US$ for 1,000 questions | **1.61<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.agent.cost_usd_per_1000]-->** | 2.55<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.tools+skill.cost_usd_per_1000]--> |
+| Seconds, typical | 9.0<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.agent.seconds.p50]--> | **6.0<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.tools+skill.seconds.p50]-->** |
+| Seconds, slowest 5% from | 15.7<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.agent.seconds.p95]--> | **11.3<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.tools+skill.seconds.p95]-->** |
+
+**Claude with the tools won clearly.** Question by question, 21<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#question_by_question.helped.worse]--> replies helped only there and 2<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#question_by_question.helped.better]--> only in this app (exact McNemar test, p < 0.001). With 48 questions the shares are rough: between
+40%<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.agent.helped.ci95[0]]--> and 67%<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.agent.helped.ci95[1]]--> for the app, between 83%<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.tools+skill.helped.ci95[0]]--> and 98%<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.tools+skill.helped.ci95[1]]--> for the other.
+
+**The repairs didn't make strangers happier.** The twelve before them were helped by 31<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.before]--> replies when they were new, these by 26<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.agent.helped.count]-->. They are other people with other wishes, so the two can't be compared. But nothing here says that the app got
+better for somebody it doesn't know.
+
+**Why it lost,** from reading all the replies in which the two differ:
+
+- **It takes everything for a search.** "Please call my daughter", "book these containers on another ship", "who pays you?" and "3x + 7 = 22" got "I can't answer this from the documents". Claude says that it can't make calls, or solves
+  the equation.
+- **Its refusals are fixed sentences.** Asked for the limit for Turkish lira, it says what it searched. Claude says that there is no limit for the lira and no figure for its use.
+- **Its new hint often misses.** It names the closest file, and that file has nothing to do with the question.
+- **It lost the thread.** "Who won tho", after Spain, got the elections in Taiwan. It sees earlier questions and never its own answers, on purpose.
+- **It read "since the end of November" as 21 to 30 November,** and so it missed December.
+
+**Where the app was better:** its answers stuck to their sources more often. Everything was backed in 13<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.agent.every_claim_backed.count]--> of 20<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.agent.every_claim_backed.of]--> answers that name sources, against 6<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.tools+skill.every_claim_backed.count]--> of 19<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.tools+skill.every_claim_backed.of]-->. On the 13<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#question_by_question.every_claim_backed_where_both_were_judged.before.of]--> questions where
+both could be judged it is 8<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#question_by_question.every_claim_backed_where_both_were_judged.after.count]--> against 3<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#question_by_question.every_claim_backed_where_both_were_judged.before.count]-->, which can still be chance (p = 0.13<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#question_by_question.every_claim_backed_where_both_were_judged.mcnemar_p]-->). Claude's free answers are longer, and most objections are about details.
+
+**What was unfair, and to whom:**
+
+- Where Claude declined, our script kept only the first 200 characters of its reply. The judge saw a sentence that breaks off. That hurt the winner.
+- The app is told what day it is, and Claude with the tools wasn't. That hurt the winner too.
+- One run, twelve invented people, and a model as the judge. Nobody has checked these verdicts by hand yet ([prepared](../evals/handcheck.py)).
+
+Nothing was changed in the app between seeing this and writing it down.
+
 **What is still wrong,** from the second group's conversations:
 
 - For a news story the app has a headline and a few facts, not the article. "Who protested, and why?" often has no answer.
@@ -330,6 +370,9 @@ steady the app is with [people's own words](#in-their-own-words) isn't measured.
 **Twice more on 27 December,** before and after the repairs of that day: 110<!--[src:evals/results/dev__2026-12-27T02-06-23Z.json#systems.agent.correct.count]--> and 109<!--[src:evals/results/dev__2026-12-27T02-34-16Z.json#systems.agent.correct.count]--> right, 25<!--[src:evals/results/dev__2026-12-27T02-06-23Z.json#systems.agent.declined_when_it_should.count]--> and 25<!--[src:evals/results/dev__2026-12-27T02-34-16Z.json#systems.agent.declined_when_it_should.count]--> declined, 0<!--[src:evals/results/dev__2026-12-27T02-06-23Z.json#systems.agent.leaks]--> and 0<!--[src:evals/results/dev__2026-12-27T02-34-16Z.json#systems.agent.leaks]--> leaks. One question was wrong both times, and it
 was no bad luck: the last page of the record, with the figure on it, was found and then cut off, because it came sixth. Pages of a record that the question names now come first. Asked again, that question was right, and 19<!--[src:evals/results/dev__2026-12-27T02-43-34Z.json#systems.agent.correct.count]--> of the 20<!--[src:evals/results/dev__2026-12-27T02-43-34Z.json#systems.agent.correct.of]--> of its kind. The other one gave both figures rightly, in words that the grading code doesn't know. It
 stays counted as wrong.
+
+**Once more on 27 December,** after the replies to visitors had been repaired: 111<!--[src:evals/results/dev__2026-12-27T20-59-06Z.json#systems.agent.correct.count]--> right, 25<!--[src:evals/results/dev__2026-12-27T20-59-06Z.json#systems.agent.declined_when_it_should.count]--> of 25 declined, 0<!--[src:evals/results/dev__2026-12-27T20-59-06Z.json#systems.agent.leaks]--> leaks. Two things got a little worse. A thousand of these questions cost US$1.28<!--[src:evals/results/dev__2026-12-27T20-59-06Z.json#systems.agent.cost_usd_per_1000]--> in place of
+1.19<!--[src:evals/results/dev__2026-12-27T02-34-16Z.json#systems.agent.cost_usd_per_1000]-->, and a typical one takes 6.2<!--[src:evals/results/dev__2026-12-27T20-59-06Z.json#systems.agent.seconds.p50]--> seconds in place of 5.8<!--[src:evals/results/dev__2026-12-27T02-34-16Z.json#systems.agent.seconds.p50]-->, since Claude now lists the parts of a question first.
 
 **The fix.** Asked how many events of a kind there were, Claude had the right number and wouldn't vouch for it, because the tool never
 said which country and kind it had counted. It was right to be careful, and the tool was at fault. Now the tool gives its filters, and
