@@ -34,7 +34,7 @@ on:
       visitors:
         description: "Instead: a group of simulated visitors, on the data of the public demo"
         type: choice
-        options: ["no visitors", first, second]
+        options: ["no visitors", first, second, third]
         default: "no visitors"
       memory:
         description: "What the app learns of a visitor's earlier questions"

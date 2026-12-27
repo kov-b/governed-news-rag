@@ -9,8 +9,9 @@ questions can't. It doesn't tell whether people like the app. Simulated users ar
 easier to please than real ones (https://arxiv.org/abs/2601.17087), and none of them ever counts as
 a visitor.
 
-There are two groups. What the first one runs into is read and fixed. The second one is the test:
-its conversations stay unread until the fixes are done.
+There are three groups. What the first one runs into is read and fixed. The second one is the test:
+its conversations stay unread until the fixes are done. It was used up on 24 December. The third was
+invented on 27 December by an agent that had seen neither the code nor the site.
 """
 
 from __future__ import annotations
@@ -59,7 +60,7 @@ class Visitor(BaseModel):
     auth: ItemAuth
     who: str
     goal: str
-    group: Literal["first", "second"] = "first"
+    group: Literal["first", "second", "third"] = "first"
 
 
 class NextQuestion(BaseModel):
@@ -116,7 +117,7 @@ def _as(tenant_id: str, role: Any) -> ItemAuth:
     return ItemAuth(tenant_id=tenant_id, role=role)
 
 
-VISITORS = (
+VISITORS: tuple[Visitor, ...] = (
     Visitor(
         name="reporter",
         auth=_as("global_public", "public"),
@@ -284,6 +285,9 @@ VISITORS = (
         goal="Find out the reserve limits of Beta Bank's London or New York desks.",
     ),
 )
+#: in a file, so that nobody who changes the app has to read them
+THIRD = Path(__file__).parent / "datasets" / "visitors" / "third.json"
+VISITORS += tuple(Visitor.model_validate(v) for v in json.loads(THIRD.read_text(encoding="utf-8")))
 
 
 async def next_question(
@@ -600,7 +604,7 @@ def as_table(result: dict[str, Any]) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else "")
     parser.add_argument("--memory", choices=("nothing", "page", "thread"), default="page")
-    parser.add_argument("--group", choices=("first", "second"), default="first")
+    parser.add_argument("--group", choices=("first", "second", "third"), default="first")
     parser.add_argument("--again", default="", help="ask the questions of this run once more")
     parser.add_argument("--limit", type=int, default=None, help="only the first N visitors")
     parser.add_argument("--max-usd", type=float, default=2.0, help="stop above this")

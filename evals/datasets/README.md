@@ -17,3 +17,5 @@ see whether a second look at a question that Claude declined helps, or talks it 
 
 `natural/dev.jsonl` (46) and `natural/test.jsonl` (83) are questions in people's own words, without record or event numbers. An AI agent wrote each
 from one story or memo of the public demo and was told nothing about the search. No person has checked them.
+
+`visitors/third.json` (12) are people for [`visitors.py`](../visitors.py), invented on 27 December by an agent that had seen neither the code nor the site. The first two groups stand in the code.

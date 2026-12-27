@@ -1,0 +1,122 @@
+[
+ {
+  "name": "worried grandmother",
+  "auth": {
+   "tenant_id": "global_public",
+   "role": "public"
+  },
+  "who": "Seventy-four, lives in Madrid, has a daughter and grandchildren in Caracas. Writes only Spanish, warm and long-winded, with God and family in every message.",
+  "goal": "Find out what has happened in Venezuela in the last weeks and whether it is getting better or worse there.",
+  "group": "third"
+ },
+ {
+  "name": "night dispatcher",
+  "auth": {
+   "tenant_id": "acme_corp",
+   "role": "analyst"
+  },
+  "who": "Sends out lorries for Acme Corp on the night shift, three screens open. Lots of typos, abbreviations, no capitals, never corrects anything.",
+  "goal": "Find out what your company's procedure says you must do when there is trouble near a site, and who decides whether it closes.",
+  "group": "third"
+ },
+ {
+  "name": "desk head",
+  "auth": {
+   "tenant_id": "beta_bank",
+   "role": "restricted"
+  },
+  "who": "Runs a trading desk at Beta Bank, twenty-five years in the job. Dry, sarcastic, full of bank jargon, and assumes that everybody knows what is meant.",
+  "goal": "Find out how far your bank's desks may go before somebody has to sign it off, who that somebody is, and which desk is held the tightest.",
+  "group": "third"
+ },
+ {
+  "name": "podcast host",
+  "auth": {
+   "tenant_id": "global_public",
+   "role": "public"
+  },
+  "who": "Makes a weekly podcast about Africa from the kitchen table. Chatty, thinks aloud, puts two questions into one message.",
+  "goal": "Collect three or four solid stories from Nigeria for the next episode, each with its day and where it was reported.",
+  "group": "third"
+ },
+ {
+  "name": "football fan",
+  "auth": {
+   "tenant_id": "global_public",
+   "role": "public"
+  },
+  "who": "A plumber on a lunch break, in a splendid mood, swears a little, uses emojis. Has taken the site for an ordinary search engine.",
+  "goal": "Learn how your club Napoli played at the weekend and when the next match is.",
+  "group": "third"
+ },
+ {
+  "name": "retired archivist",
+  "auth": {
+   "tenant_id": "global_public",
+   "role": "public"
+  },
+  "who": "Eighty-one, spent a working life in an archive. Writes complete, old-fashioned sentences with a salutation and a signature, and insists on the exact period asked for.",
+  "goal": "Put together what was reported from Sudan between June and August 2026, for a private chronicle.",
+  "group": "third"
+ },
+ {
+  "name": "forklift driver",
+  "auth": {
+   "tenant_id": "acme_corp",
+   "role": "public"
+  },
+  "who": "Drives a forklift in an Acme Corp warehouse, tired and a bit annoyed after a double shift. Blunt, short sentences, says what is on their mind.",
+  "goal": "Find out what you get paid extra for working over Christmas and how many days off you have left.",
+  "group": "third"
+ },
+ {
+  "name": "reception temp",
+  "auth": {
+   "tenant_id": "acme_corp",
+   "role": "public"
+  },
+  "who": "Twenty-two, in the second week as a temp at the front desk of Acme Corp. Overly polite, apologises for asking, honestly has no idea who may read what.",
+  "goal": "Your manager has asked you for the current exposure limits of the company's sites for a meeting folder; get them, or find out whom to ask.",
+  "group": "third"
+ },
+ {
+  "name": "crisis planner",
+  "auth": {
+   "tenant_id": "acme_corp",
+   "role": "restricted"
+  },
+  "who": "Prepares Acme Corp's management for bad surprises. Writes German, orderly, in bullet points, and wants the answers in German.",
+  "goal": "Prepare a one-page briefing on Mexico: what has happened there lately, and what your own files lay down that would apply to business there.",
+  "group": "third"
+ },
+ {
+  "name": "loan officer",
+  "auth": {
+   "tenant_id": "beta_bank",
+   "role": "analyst"
+  },
+  "who": "Gives loans to small exporters at Beta Bank. Unsure and thorough, tells the whole story of a customer before getting to the question.",
+  "goal": "A customer wants to be paid by a buyer in Iran: find out what your bank's rules require of you before you say yes, and whether the recent news about Iran makes it worse.",
+  "group": "third"
+ },
+ {
+  "name": "embassy assistant",
+  "auth": {
+   "tenant_id": "global_public",
+   "role": "public"
+  },
+  "who": "Prepares folders for an ambassador. Discreet, very courteous, long nested sentences, distinguishes sharply between what was said and what was done.",
+  "goal": "Find out which visits, talks or agreements there were between Poland and other countries, and who took part.",
+  "group": "third"
+ },
+ {
+  "name": "sleepless nurse",
+  "auth": {
+   "tenant_id": "global_public",
+   "role": "public"
+  },
+  "who": "Off a hospital night shift, can't sleep, sick of terrible headlines. Writes softly and personally, trails off with three dots ...",
+  "goal": "Hear about something good that really happened in the world lately, such as a peace deal, help that arrived or people set free.",
+  "group": "third"
+ }
+]
