@@ -306,13 +306,24 @@ async def parse_intent_node(state: AgentState, config: RunnableConfig) -> dict[s
                     else det_intent.sub_queries[:2]
                 )
             ]
+            parts_name = {i for sq in merged_sub_queries for i in extract_identifiers(sq)}
+            if set(extract_identifiers(question)) - parts_name:
+                # "Reserve ceiling of the Gdansk yard" without its number finds every other yard
+                merged_sub_queries = []
             chosen = Intent(
                 task=chosen_task,
                 about=read.about,
                 query_rewrite=search_words[:512],
                 date_from=date_from,
                 date_to=date_to,
-                countries=(det_intent.countries or (read.countries if of_events else []))[:5],
+                # "American soldiers in Caracas" names the United States, and asks about Venezuela
+                countries=list(
+                    dict.fromkeys(
+                        [*det_intent.countries, *(read.countries if of_events else [])]
+                        if updates
+                        else det_intent.countries or (read.countries if of_events else [])
+                    )
+                )[:5],
                 root_code=det_intent.root_code
                 or (read.root_code if chosen_task == "metrics" else None),
                 entities=llm_intent.entities[:10],

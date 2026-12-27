@@ -311,6 +311,32 @@ async def test_a_question_in_spanish_is_searched_in_english_and_answered_in_span
     assert result["flags"]["asked_in_their_language"] == SPANISH
 
 
+async def test_a_part_without_the_record_number_is_not_searched_for_alone() -> None:
+    question = "Combining ACM-2054 (Gdansk Yard) and the event of 16 November, give both figures."
+    parts = ["Reserve ceiling of the Gdansk yard", "Mentions of the event of 16 November"]
+    tools = _Tools([_item()])
+    await _ask(question, _Claude(Intent(sub_queries=parts)), tools)
+    assert ["ACM-2054" in a["query"] for name, a in tools.calls if name == "hybrid_search"] == [
+        True
+    ]
+    # with the number it is
+    tools = _Tools([_item()])
+    parts[0] += " in ACM-2054"
+    await _ask(question, _Claude(Intent(sub_queries=parts)), tools)
+    assert len([1 for name, _ in tools.calls if name == "hybrid_search"]) == 2
+
+
+async def test_both_countries_of_a_translated_question_are_searched() -> None:
+    soldiers = "What does the agreement say about American soldiers in Caracas?"
+    read = Intent(task="timeline", in_english=soldiers, countries=["VE"])
+    tools = _Tools([_item()])
+    await _ask(
+        "¿Qué dice el acuerdo sobre los militares americanos en Caracas?", _Claude(read), tools
+    )
+    searched = next(a for name, a in tools.calls if name == "hybrid_search")
+    assert set(searched["countries"]) == {"US", "VE"}
+
+
 @pytest.mark.parametrize(
     ("question", "translated"),
     [

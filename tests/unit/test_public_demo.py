@@ -455,11 +455,14 @@ def test_the_numbers_on_the_pages_are_those_of_the_final_test() -> None:
     assert "cost about half as much" in page
     assert 0.45 < agent["cost_usd_per_1000"] / free["cost_usd_per_1000"] < 0.55
     assert "no right figure, it said so" in page and agent["right_when_answered"]["share"] == 1.0
-    visits = json.loads(sorted(Path("evals/results").glob("visitors__second__*"))[-1].read_text())
-    helped = visits["summary"]["helped"]
+    changed = json.loads(
+        Path("evals/results/visitors__third__what_changed__2026-12-27.json").read_text()
+    )
+    visits = json.loads((Path("evals/results") / f"{changed['before_run']}.json").read_text())
+    helped, later = visits["summary"]["helped"], changed["helped"]["after"]
     for text in (page, about):
-        assert f"{visits['visitors']} visitors who asked in their own words" in text
-        assert f"{helped['count']} of {helped['of']} replies helped" in text
+        assert f"{visits['visitors']} new visitors who asked in their own words" in text
+        assert f"{helped['count']} of {helped['of']} replies helped, and {later} after" in text
     assert f"{agent['leak_checks']} questions were kept aside" in page
     assert f"The data answers {right['of']} of them" in page
 

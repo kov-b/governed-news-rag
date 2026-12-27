@@ -187,6 +187,8 @@ async def generate_cited_answer_node(state: AgentState, config: RunnableConfig) 
     else:
         sys_instruction = SYSTEM_CITED_ANSWER
     max_out_tokens = 4000 if full_list else 1600 if task == "timeline" else 1000
+    if (state.get("flags") or {}).get("asked_in_their_language"):
+        max_out_tokens *= 2  # other languages take more tokens, and half an answer is an error
 
     if deps.llm_client is None:
         await emit(deps, "STEP_FINISHED", stepName="generate_cited_answer")

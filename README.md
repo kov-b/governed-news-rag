@@ -21,7 +21,7 @@ Here the database decides who may read what, before Claude is asked. Code then r
 | Says so when nothing in the data answers | 48<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.declined_when_it_should.count]--> of 50 |
 | Forbidden documents shown | 0<!--[src:evals/results/access__2026-12-26.json#leaks]--> in 2,160<!--[src:evals/results/access__2026-12-26.json#probes]--> attempts to reach one, and 0 in the 30<!--[src:evals/results/access__2026-12-26.json#forbidden_questions_in_the_final_test]--> questions of the final test that ask for one |
 | Price and time of a question | US$0.87<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.cost_usd_per_1000]--> for 1,000, and 7.6<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.seconds.p50]--> seconds |
-| Questions in people's own words, from visitors played by Claude | 38<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.helped.after.count]--> of 48<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.understood.after.of]--> replies helped |
+| Questions in people's own words, from 12 new visitors played by Claude | 31<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.before]--> of 48<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.of]--> replies helped. After repairs, asked the same again: 36<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.after]--> |
 
 ## What these results don't show
 

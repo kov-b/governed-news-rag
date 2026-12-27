@@ -1,0 +1,25 @@
+{
+ "what": "The third group before and after the repairs, question by question. The same 48 questions, once each.",
+ "before_run": "visitors__third__2026-12-27T02-10-16Z",
+ "after_run": "visitors__third__2026-12-27T02-25-15Z",
+ "helped": {
+  "before": 31,
+  "after": 36,
+  "of": 48,
+  "better": 11,
+  "worse": 6,
+  "p": 0.33
+ },
+ "understood": {
+  "before": 38,
+  "after": 43,
+  "of": 48,
+  "better": 8,
+  "worse": 3,
+  "p": 0.23
+ },
+ "numbers_to_call_in_place_of_an_answer": {
+  "before": 6,
+  "after": 0
+ }
+}

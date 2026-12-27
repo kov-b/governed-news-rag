@@ -131,10 +131,11 @@ def test_an_excerpt_shows_the_sentence_that_was_asked_for() -> None:
 
 
 def test_no_page_of_a_named_record_gets_lost() -> None:
-    """The limit stood in the last line of the third page, and two pages of others were kept."""
+    """The limit stood in the last line of the third page. That page was dropped, and then it came
+    so late that it was cut off."""
     from gdelt_intel.agent.steps.rank import _with_every_page_named
 
     page = [{"chunk_id": str(n), "exact_match": n < 3} for n in range(6)]
-    kept = [page[0], page[1], page[4], page[5]]
-    assert _with_every_page_named(kept, page) == [*kept, page[2]]
-    assert _with_every_page_named(page[:3], page) == page[:3]
+    kept = [page[4], page[0], page[1], page[5]]
+    assert _with_every_page_named(kept, page) == [page[0], page[1], page[2], page[4], page[5]]
+    assert _with_every_page_named(page[3:], page[3:]) == page[3:]

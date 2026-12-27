@@ -191,11 +191,13 @@ def _select_multihop_post_rerank(
 def _with_every_page_named(
     kept: list[dict[str, Any]], ranked: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
-    """What was kept, and the pages of a record that the question names. The ranking reads only the
-    beginning of a page, and the figure may stand at the end of the last one."""
+    """The pages of a record that the question names, all of them and first, then the rest that was
+    kept. The ranking reads only the beginning of a page, the figure may stand at the end of the
+    last one, and what comes late is cut off when the text gets too long for Claude."""
     ids = {str(it.get("chunk_id", "")) for it in kept}
-    lost = [it for it in ranked if it.get("exact_match") and str(it.get("chunk_id", "")) not in ids]
-    return [*kept, *lost[:3]]
+    named = [it for it in ranked if it.get("exact_match")]
+    room = 3 + sum(str(it.get("chunk_id", "")) in ids for it in named)
+    return [*named[:room], *(it for it in kept if not it.get("exact_match"))]
 
 
 async def rerank_and_compact_node(state: AgentState, config: RunnableConfig) -> dict[str, Any]:

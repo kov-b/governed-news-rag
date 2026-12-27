@@ -177,6 +177,19 @@ version got the same 48 questions, once:
 
 Question by question, 11<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.understood.better]--> were understood that weren't before and 1<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.understood.worse]--> no longer was (p = 0.006<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.understood.mcnemar_p]-->). 14<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.helped.better]--> replies helped that hadn't, and 4<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.helped.worse]--> no longer did (p = 0.031<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.helped.mcnemar_p]-->).
 
+**Then came twelve new ones, on 27 December,** and the number went down. An agent that had seen neither the code nor the site invented them: a grandmother with family in Caracas, a nurse
+after a night shift, the head of a bank's desk who jokes. All of the site's work since 24 December was in it, and only 31<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.before]--> of their 48<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.of]--> questions got a reply that helped. Four faults were behind it:
+
+| What they ran into | Now |
+|---|---|
+| "Can't sleep, any good news?" and "am I not cleared for my own leash?" got the numbers to call in place of an answer, and so did what these two asked next: 6<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#numbers_to_call_in_place_of_an_answer.before]--> replies | 0<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#numbers_to_call_in_place_of_an_answer.after]-->. When it is clear, the numbers stand alone. When it isn't, the answer comes with them |
+| Spanish and German questions were searched for as they stood, in English news, and half of each answer was English | Searched for in English, answered in their language |
+| "Who could give me access?" got the same refusal again | It says who can |
+| A page of the record that the question names could be dropped in the ranking (found with the practice questions) | All of them are kept |
+
+Asked the same 48 questions again, 36<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.after]--> replies helped: 11<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.better]--> better and 6<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.worse]--> worse, which can still be chance (p = 0.33<!--[src:evals/results/visitors__third__what_changed__2026-12-27.json#helped.p]-->). That the first fault is gone can't. **The number to
+remember is the 31,** because only then were they strangers. What was repaired after that, two smaller faults with other languages, wasn't measured with them again.
+
 **What is still wrong,** from the second group's conversations:
 
 - For a news story the app has a headline and a few facts, not the article. "Who protested, and why?" often has no answer.
@@ -296,6 +309,10 @@ Practice questions, 111 with an answer in the data. They were used to find fault
 At least 109<!--[src:evals/results/rounds__2026-12-25T23-55-20Z.json#right_every_time.at_least]--> of the 111 were right in every round. It can't be said more exactly, or which ones weren't: a change to `main` during the test kept both rounds from
 being saved, and only the totals in their logs are left. Results go on top of the newest `main` now, and into the log as well. And these are practice questions that name what they are about: how
 steady the app is with [people's own words](#in-their-own-words) isn't measured.
+
+**Twice more on 27 December,** before and after the repairs of that day: 110<!--[src:evals/results/dev__2026-12-27T02-06-23Z.json#systems.agent.correct.count]--> and 109<!--[src:evals/results/dev__2026-12-27T02-34-16Z.json#systems.agent.correct.count]--> right, 25<!--[src:evals/results/dev__2026-12-27T02-06-23Z.json#systems.agent.declined_when_it_should.count]--> and 25<!--[src:evals/results/dev__2026-12-27T02-34-16Z.json#systems.agent.declined_when_it_should.count]--> declined, 0<!--[src:evals/results/dev__2026-12-27T02-06-23Z.json#systems.agent.leaks]--> and 0<!--[src:evals/results/dev__2026-12-27T02-34-16Z.json#systems.agent.leaks]--> leaks. One question was wrong both times, and it
+was no bad luck: the last page of the record, with the figure on it, was found and then cut off, because it came sixth. Pages of a record that the question names now come first. The other one gave both figures rightly, in words that the grading code doesn't know. It
+stays counted as wrong.
 
 **The fix.** Asked how many events of a kind there were, Claude had the right number and wouldn't vouch for it, because the tool never
 said which country and kind it had counted. It was right to be careful, and the tool was at fault. Now the tool gives its filters, and
