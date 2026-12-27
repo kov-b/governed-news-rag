@@ -137,3 +137,14 @@ def test_a_trace_keeps_times_and_drops_the_plumbing() -> None:
     rows = as_rows(list(memory.get_finished_spans()))
     assert [(r["name"], r["depth"]) for r in rows] == [("invoke_agent", 0), ("chat claude", 1)]
     assert rows[1]["gen_ai.usage.input_tokens"] == 100 and "secret" not in str(rows)
+
+
+def test_the_new_people_are_twelve_with_four_questions_each_and_no_record_number() -> None:
+    """Says nothing of what they ask: nobody was to read it before the run."""
+    from evals.overlap import NUMBERED
+    from evals.side_by_side import FOURTH
+
+    people = [Person.model_validate(p) for p in json.loads(FOURTH.read_text(encoding="utf-8"))]
+    assert len(people) == len({p.name for p in people}) == 12
+    assert {len(p.questions) for p in people} == {4}
+    assert not any(NUMBERED.search(q) for p in people for q in p.questions)
