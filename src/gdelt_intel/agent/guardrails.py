@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any, Literal
 
+from gdelt_intel.agent import counts
 from gdelt_intel.agent.state import CitationResponse, CitedSentence, TimelineEntry
 from gdelt_intel.auth.context import RequestAuthContext, allowed_roles
 
@@ -175,7 +176,10 @@ def takes_it_from_the_question(
     """
     only_asked = facts_in(sentence) & facts_in(question)
     for sid, meta in passages.items():
-        only_asked -= facts_held(meta, texts.get(sid, ""))
+        if not _is_a_table(meta, texts.get(sid, "")):
+            only_asked -= facts_held(meta, texts.get(sid, ""))
+    if only_asked:
+        only_asked -= _from_the_counts(sentence, passages, texts)
     return bool(only_asked) and not _DENIES.search(sentence)
 
 
@@ -187,14 +191,22 @@ _SMALL = re.compile(
 )
 
 
-def _worked_out(counts: str) -> set[str]:
-    """What somebody gets who adds up the counts of a tool, or compares two of them."""
-    figures = re.findall(r"(?<![\w.-])\d[\d,]*(?![\w.-])", counts)
-    some = sorted({int(n.replace(",", "")) for n in figures}, reverse=True)[:60]
-    found = {a + b for a in some for b in some} | {abs(a - b) for a in some for b in some}
-    shares = {round(100 * n / whole) for whole in {sum(some), *some[:1]} if whole for n in some}
-    a_day = {round(some[0] / days, digits) for days in range(2, 32) for digits in (0, 1) if some}
-    return {str(n) for n in found | shares | {sum(some)} | {int(n) for n in a_day} | a_day}
+def _is_a_table(meta: Mapping[str, Any], text: str) -> bool:
+    return meta.get("source_type") == "gdelt_metrics" and counts.read(text) is not None
+
+
+def _from_the_counts(
+    sentence: str, passages: Mapping[str, Mapping[str, Any]], texts: Mapping[str, str]
+) -> set[str]:
+    """The figures that the count tool returned for what this sentence names, and its dates."""
+    held = [
+        texts.get(sid, "")
+        for sid, meta in passages.items()
+        if meta.get("source_type") == "gdelt_metrics"
+    ]
+    dates = {day for text in held for day in _ISO_DAY.findall(text)}
+    tables = [table for table in map(counts.read, held) if table is not None]
+    return dates | counts.backed(sentence, tables)
 
 
 def _claimed(sentence: str) -> str:
@@ -212,7 +224,8 @@ def states_what_nobody_says(
     """Whether a sentence has a record number, a date or a figure that stands nowhere.
 
     In 591 saved answers there was one: Claude had dated an event to 2025 that was from 2026. Counts
-    may be added up or compared. Where the words of a passage are missing, this says nothing.
+    belong to what the sentence names (`counts.py`). Where the words of a passage are missing, this
+    says nothing.
 
     Not looked at: figures written as words, dates like "5 December", one or two digits without a
     unit, and the part of a sentence that denies something. `docs/AUDIT.md` says so too.
@@ -222,11 +235,12 @@ def states_what_nobody_says(
     known, everything = facts_in(question), question
     for sid, meta in passages.items():
         text = texts.get(sid, "")
+        if _is_a_table(meta, text):
+            continue
         known |= facts_held(meta, text)
         everything += f" {meta.get('title', '')} {text}"
-        if meta.get("source_type") == "gdelt_metrics":
-            known |= _worked_out(text)
-    said = _claimed(sentence)
+    said = _claimed(counts.as_in_english(sentence))
+    known |= _from_the_counts(said, passages, texts)
     if facts_in(said) - known:
         return True
     small = {n for n in _SMALL.findall(said) if n not in known}

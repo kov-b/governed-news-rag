@@ -282,12 +282,23 @@ _ONE_DAY = (
 )
 
 
+#: "In November 31 people were arrested": all of November, and how many. On a day it is "on", and
+#: what follows a day is no noun: "in November 5 and 6", "in november 5 in Kenya".
+_A_MONTH_AND_A_NUMBER = re.compile(
+    rf"\b((?:in|during|since) (?:{'|'.join(_MONTHS)})) (\d{{1,2}}"
+    r"(?= (?:of (?:them|those|these|us|the)\b"
+    r"|(?!(?:and|or|to|until|till|through|in|at|on|for|by|from|of|with|the|was|were|is|are|did|do"
+    r"|does|what|why|who|when|where|how|about|there|a|an|any|this|that|please)\b)[a-z]{3,})))"
+)
+
+
 def _plain_dates(query: str) -> str:
     """ "The 5th of December" and "December 5th" become "5 december" and "december 5".
 
     "As of 13 December" is when somebody asks, not what they ask about, so it goes.
     """
     low = re.sub(rf"\bas of (?:today|now|{_ONE_DAY})", " ", query.lower())
+    low = _A_MONTH_AND_A_NUMBER.sub(r"\1, \2", low)
     low = re.sub(r"\b(?:the )?(\d{1,2})(?:st|nd|rd|th)\b", r"\1", low)
     return re.sub(rf"\b(\d{{1,2}}) of ({'|'.join(_MONTHS)})\b", r"\1 \2", low)
 

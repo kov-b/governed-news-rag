@@ -9,14 +9,12 @@ up, so they flatter whoever can. This counts the saved verdicts of both kinds ap
 from __future__ import annotations
 
 import argparse
-import datetime as dt
-import json
 import re
 from typing import Any
 
 from evals.run import QUESTIONS, RESULTS, share
+from evals.saving import save_result
 from evals.schemas import ANSWERABLE, Record, load_items
-from gdelt_intel.config_hash import get_git_sha
 
 _NUMBER = re.compile(r"\b[A-Z]{3}-\d{4}\b|\bcls_[0-9a-f]+\b")
 
@@ -39,18 +37,8 @@ def main(argv: list[str] | None = None) -> int:
     lines = (RESULTS / "records" / f"{run}.jsonl").read_text(encoding="utf-8").splitlines()
     items = load_items(QUESTIONS / f"{run.split('__')[0]}.jsonl")
     named = {item.qid: bool(_NUMBER.search(item.question)) for item in items}
-    now = dt.datetime.now(dt.UTC)
-    result = {
-        "schema_version": "1.0",
-        "run_id": f"by_number__{run.split('__')[0]}__{now:%Y-%m-%dT%H-%M-%SZ}",
-        "created_at": f"{now:%Y-%m-%dT%H:%M:%SZ}",
-        "git_sha": get_git_sha(),
-        "of_run": run,
-        "systems": count([Record.model_validate_json(line) for line in lines], named),
-    }
-    text = json.dumps(result, indent=2)
-    (RESULTS / f"{result['run_id']}.json").write_text(text + "\n", encoding="utf-8")
-    print(text)
+    systems = count([Record.model_validate_json(line) for line in lines], named)
+    save_result(f"by_number__{run.split('__')[0]}", {"of_run": run, "systems": systems})
     return 0
 
 

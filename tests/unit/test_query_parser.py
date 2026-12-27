@@ -276,6 +276,17 @@ def test_dates_that_were_misread(asked: str, first: str | None, last: str | None
 
 
 @pytest.mark.unit
+def test_a_month_and_a_number_of_people() -> None:
+    """All of November, and not a day that doesn't exist."""
+    asked = "In November 31 people were arrested in Kenya, why?"
+    found = parse_query_filters(asked, reference_date=dt.date(2026, 12, 13))
+    assert (found.date_from, found.date_to) == (dt.date(2026, 11, 1), dt.date(2026, 11, 30))
+    asked = "In November 12 people were arrested in Kenya, why?"
+    found = parse_query_filters(asked, reference_date=dt.date(2026, 12, 13))
+    assert (found.date_from, found.date_to) == (dt.date(2026, 11, 1), dt.date(2026, 11, 30))
+
+
+@pytest.mark.unit
 @pytest.mark.parametrize(
     ("asked", "day"),
     [
@@ -287,6 +298,17 @@ def test_dates_that_were_misread(asked: str, first: str | None, last: str | None
         ("on 29 February 2026", "29 February 2026"),
         ("between 1 and 31 December 2026", ""),
         ("What does ACM-2048 say?", ""),
+        # a month, and a number of people. Nobody asks about a day that way
+        ("In November 31 people were arrested in Kenya, why?", ""),
+        ("In February 30 soldiers died, where?", ""),
+        ("Why were in November 31 of them arrested?", ""),
+        # and these are days
+        ("What happened on 31 November?", "31 November 2026"),
+        ("What happened November 31?", "31 November 2026"),
+        ("What happened on November 31 in Kenya?", "31 November 2026"),
+        ("On November 31 people protested, where?", "31 November 2026"),
+        ("news for 31 November in Kenya", "31 November 2026"),
+        ("What happened in Kenya, November 31, 2026?", "31 November 2026"),
     ],
 )
 def test_a_day_that_no_calendar_has(asked: str, day: str) -> None:

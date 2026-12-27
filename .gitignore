@@ -14,6 +14,11 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
+# What examples/claude_code/try_it.py makes: a sign-in token is in it
+news-in-claude-code*/
+news-as-*/
+.mcp.json
+
 # Test output
 htmlcov/
 .coverage

@@ -6,20 +6,20 @@ The check got stricter on 27 December: it looks at timelines and at answers with
 small figures with a unit, and a denial excuses only its own part of a sentence. A strict check is
 worth little if it removes what is right. So every saved answer of this app goes through it again,
 with the passages that Claude had. Left out are answers from a count alone, whose passages were
-never saved, and those whose question isn't among the practice or test questions.
+never saved (`evals/count_check.py` looks at those), and those whose question isn't among the
+practice or test questions.
 """
 
 from __future__ import annotations
 
 import asyncio
-import datetime as dt
-import json
 from typing import Any
 
 from pydantic import ValidationError
 
 from evals.replay import _passages, sentences
 from evals.run import QUESTIONS, RESULTS
+from evals.saving import save_result
 from evals.schemas import Record, load_items
 from gdelt_intel.agent.guardrails import (
     _ISO_DAY,
@@ -27,7 +27,6 @@ from gdelt_intel.agent.guardrails import (
     takes_it_from_the_question,
 )
 from gdelt_intel.config import Settings
-from gdelt_intel.config_hash import get_git_sha
 from gdelt_intel.db.pool import DatabasePools
 
 
@@ -75,17 +74,7 @@ async def measure() -> dict[str, Any]:
 
 
 def main() -> int:
-    now = dt.datetime.now(dt.UTC)
-    result = {
-        "schema_version": "1.0",
-        "run_id": f"figures__{now:%Y-%m-%dT%H-%M-%SZ}",
-        "created_at": f"{now:%Y-%m-%dT%H:%M:%SZ}",
-        "git_sha": get_git_sha(),
-        **asyncio.run(measure()),
-    }
-    text = json.dumps(result, indent=2, ensure_ascii=False)
-    (RESULTS / f"{result['run_id']}.json").write_text(text + "\n", encoding="utf-8")
-    print(text)
+    save_result("figures", asyncio.run(measure()))
     return 0
 
 

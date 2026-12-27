@@ -19,7 +19,7 @@ Your own settings stay as they are. To be rid of it, delete the folder.
 **See the access rule at work.** You are an invented analyst of Acme Corp. Sign in as the other company, and ask the same:
 
 ```bash
-python3 examples/claude_code/try_it.py --as beta_bank:analyst --folder news-as-beta
+python3 examples/claude_code/try_it.py --as beta_bank:analyst --folder news-in-claude-code-beta
 ```
 
 Record ACM-2032 isn't there, however you ask. Company and role stand in the signed token, neither tool has a field for them, and the database

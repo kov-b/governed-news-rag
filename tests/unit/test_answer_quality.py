@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 import uuid
 from pathlib import Path
 from typing import Any
@@ -687,7 +688,13 @@ def test_counts_may_be_added_up_and_compared_but_not_invented(says: str, kept: b
     """With a count among the sources, no figure at all was looked up."""
     cid = "metrics:1"
     meta = {"chunk_id": cid, "tenant_id": "global_public", "access_role": "public"}
-    texts = {cid: '{"total_events":1404,"buckets":[{"event_count":404},{"event_count":1000}]}'}
+    rows = [("France (FR)", 404), ("Spain (ES)", 1000)]
+    counted = {
+        "group_by": "country",
+        "buckets": [{"bucket": name, "event_count": n} for name, n in rows],
+        "total_events": 1404,
+    }
+    texts = {cid: json.dumps(counted)}
     ctx = RequestAuthContext(tenant_id="acme_corp", role="public", user_id="u")
     reply = CitationResponse(sentences=[CitedSentence(text=says, source_ids=[cid])])
     shown = verify_citations(
