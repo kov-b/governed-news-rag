@@ -19,6 +19,9 @@ news-in-claude-code*/
 news-as-*/
 .mcp.json
 
+# The hand check: a page, and the key to it that nobody should read before
+handcheck/
+
 # Test output
 htmlcov/
 .coverage

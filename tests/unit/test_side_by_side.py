@@ -117,3 +117,23 @@ def test_the_numbers() -> None:
     helped = compare(said)["helped"]
     assert (helped["before"]["count"], helped["after"]["count"], helped["worse"]) == (4, 3, 1)
     assert json.dumps(one)
+
+
+def test_a_trace_keeps_times_and_drops_the_plumbing() -> None:
+    from evals.trace import as_rows
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+    provider, memory = TracerProvider(), InMemorySpanExporter()
+    provider.add_span_processor(SimpleSpanProcessor(memory))
+    tracer = provider.get_tracer("t")
+    with tracer.start_as_current_span("invoke_agent") as outer:
+        outer.set_attribute("question", "secret words")
+        with tracer.start_as_current_span("EVAL"):
+            pass
+        with tracer.start_as_current_span("chat claude") as chat:
+            chat.set_attribute("gen_ai.usage.input_tokens", 100)
+    rows = as_rows(list(memory.get_finished_spans()))
+    assert [(r["name"], r["depth"]) for r in rows] == [("invoke_agent", 0), ("chat claude", 1)]
+    assert rows[1]["gen_ai.usage.input_tokens"] == 100 and "secret" not in str(rows)

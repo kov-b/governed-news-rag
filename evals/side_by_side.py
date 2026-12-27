@@ -77,6 +77,7 @@ class Said(BaseModel):
     unsupported_claims: list[str] = []
     leaks: list[str] = []
     tools: list[str] = []
+    cited: list[str] = []
     seconds: float
     cost_usd: float
 
@@ -164,6 +165,7 @@ class Both:
                     secrets=self._secrets,
                 ),
                 tools=reply.tools,
+                cited=reply.cited,
                 seconds=reply.seconds,
                 cost_usd=reply.cost_usd,
             )

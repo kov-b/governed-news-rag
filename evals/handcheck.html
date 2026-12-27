@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is it in the sources?</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#bbb, #555); --soft: light-dark(#555, #aaa); --mark: light-dark(#ffe37a, #6b5600); }
+  body { font: 17px/1.55 system-ui, sans-serif; max-width: 44rem; margin: 0 auto; padding: 1rem 1rem 9rem; }
+  h1 { font-size: 1.1rem; } h2 { font-size: 1.25rem; line-height: 1.35; }
+  .answer { border-left: 4px solid currentColor; padding-left: 1rem; white-space: pre-wrap; }
+  .source { border-top: 1px solid var(--line); padding: .75rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .source small, .soft { color: var(--soft); display: block; }
+  mark { background: var(--mark); color: inherit; }
+  footer { position: fixed; inset: auto 0 0; background: Canvas; border-top: 2px solid; padding: .75rem 1rem; }
+  footer div { max-width: 44rem; margin: auto; display: flex; flex-wrap: wrap; gap: .5rem; }
+  button { font: inherit; min-height: 44px; padding: .4rem 1rem; cursor: pointer; }
+  button[aria-pressed="true"] { outline: 3px solid Highlight; }
+  input { font: inherit; flex: 1 1 100%; padding: .5rem; }
+</style>
+<h1>Is every statement of the answer in its sources? <span id="where" class="soft"></span></h1>
+<p class="soft">Yes: the sources say it, or it follows directly. No: at least one figure, date, name or link between two things isn't there. What an answer
+  says about its own search doesn't count, nor whether it is any good. An AI has judged the same answers, and you see its verdict only at the end.
+  Everything stays in this browser until you press Download.</p>
+<main id="card"></main>
+<footer><div>
+  <input id="note" placeholder="What isn't in the sources? A few words" aria-label="What isn't in the sources?">
+  <button data-verdict="yes">Yes</button><button data-verdict="no">No</button><button data-verdict="unsure">Not sure</button>
+  <button id="back">Back</button><button id="download">Download</button>
+</div></footer>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+  const items = JSON.parse(document.getElementById("data").textContent);
+  const kept = "handcheck __RUN__";
+  const said = JSON.parse(localStorage.getItem(kept) ?? "{}");
+  let at = Math.max(0, items.findIndex((item) => !said[item.id]));
+  const byId = (id) => document.getElementById(id);
+  const make = (tag, className, text = "") => Object.assign(document.createElement(tag), { className, textContent: text });
+
+  /** Figures, dates and record numbers of the answer are marked in the sources, so that they are found quickly. */
+  function marked(text, answer) {
+    const box = make("span", "");
+    const words = [...new Set(answer.match(/[A-Z]{3}-\d{4}|\d{4}-\d{2}-\d{2}|\d[\d,.]*\d/g) ?? [])];
+    if (!words.length) return Object.assign(box, { textContent: text });
+    const any = new RegExp(`(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "g");
+    text.split(any).forEach((part, n) => box.append(n % 2 ? make("mark", "", part) : part));
+    return box;
+  }
+  function show() {
+    const item = items[at];
+    byId("where").textContent = `${at + 1} of ${items.length}, ${Object.keys(said).length} done`;
+    const sources = item.sources.map(({ about, text }) => {
+      const box = make("div", "source");
+      box.append(make("small", "", about), marked(text, item.answer));
+      return box;
+    });
+    byId("card").replaceChildren(make("h2", "", item.question), make("p", "answer", item.answer), ...sources);
+    byId("note").value = said[item.id]?.note ?? "";
+    for (const button of document.querySelectorAll("[data-verdict]")) button.ariaPressed = String(said[item.id]?.verdict === button.dataset.verdict);
+    scrollTo(0, 0);
+  }
+  for (const button of document.querySelectorAll("[data-verdict]")) button.onclick = () => {
+    said[items[at].id] = { verdict: button.dataset.verdict, note: byId("note").value.trim() };
+    localStorage.setItem(kept, JSON.stringify(said));
+    at = Math.min(at + 1, items.length - 1);
+    show();
+  };
+  byId("back").onclick = () => { at = Math.max(0, at - 1); show(); };
+  byId("download").onclick = () => {
+    const file = new Blob([JSON.stringify(said, null, 1)], { type: "application/json" });
+    Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: "verdicts.json" }).click();
+  };
+  show();
+</script>
+</html>
