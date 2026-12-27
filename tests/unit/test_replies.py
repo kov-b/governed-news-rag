@@ -137,6 +137,22 @@ def said(result: dict[str, Any]) -> str:
 
 
 @pytest.mark.parametrize(
+    ("typed", "begins"),
+    [
+        ("ok gracias, adiós", "De nada"),
+        ("ok merci, salut", "Avec plaisir"),
+        ("super, danke!", "Gern geschehen"),
+        ("ok grazie", "Prego"),
+        ("ok obrigado, tchau", "De nada"),
+        ("hola, gracias", "De nada"),
+        ("ok thanks", "You're welcome"),
+    ],
+)
+def test_an_ok_before_the_thanks_doesnt_make_them_english(typed: str, begins: str) -> None:
+    assert nothing_asked(typed).startswith(begins)
+
+
+@pytest.mark.parametrize(
     "typed",
     [
         "Thanks!",

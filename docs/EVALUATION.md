@@ -246,6 +246,7 @@ both could be judged it is 8<!--[src:evals/results/side_by_side__2026-12-27T21-0
 - One run, twelve invented people, and a model as the judge. Nobody has checked these verdicts by hand yet ([prepared](../evals/handcheck.py)).
 
 Nothing was changed in the app between seeing this and writing it down.
+After it was published, code learned that "since the end of November" runs until today. The test wasn't repeated, so the numbers above are those from before.
 
 **What is still wrong,** from the second group's conversations:
 

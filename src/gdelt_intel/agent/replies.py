@@ -86,7 +86,11 @@ def nothing_asked(typed: str) -> str:
         return ""
     for words, replies in ((_THANKS_OR_BYE, _KIND_WORDS), (_GREETING, _HELLO)):
         for code, known in words.items():
-            if re.fullmatch(rf"(?:(?:{known})\s*)+", plain):
+            # "ok" is said in every language, so it doesn't make "ok gracias" English
+            beside = "ok|okay|super" + ("" if code == "en" else f"|{_GREETING[code]}")
+            if re.search(rf"\b(?:{known})\b", plain) and re.fullmatch(
+                rf"(?:(?:{known}|{beside})\s*)+", plain
+            ):
                 return replies[code]
     return ""
 

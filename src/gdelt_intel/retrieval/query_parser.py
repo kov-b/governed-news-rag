@@ -452,6 +452,11 @@ def _parse_dates(query: str, *, reference_date: dt.date) -> tuple[dt.date | None
         if d is not None:
             return d, d
 
+    # (beside "this year" the wider one counts: a question can be about both)
+    part = _part_of_a_month(low, reference_date)
+    if part is not None and not re.search(r"\bthis year\b", low):
+        return part
+
     # 7. Two months and a year ("January and February 2026"), then one month ("December 2026")
     m_two = re.search(
         rf"\b({month_pat})(?:\s+(20\d{{2}}))?\s*(?:and|or|to|through|until|till|versus|vs\.?|-|\u2013)"
@@ -509,6 +514,43 @@ _TWO_MONTHS = re.compile(
 _WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 
 
+def _part_of_a_month(low: str, today: dt.date) -> tuple[dt.date, dt.date] | None:
+    """ "Early December", "the first week of December 2026", "since the end of November".
+
+    Read before "last week" and before "December 2026", which are both inside such words.
+    """
+    parts = []
+    for part in re.finditer(
+        rf"\b(since (?:the )?)?"
+        rf"(early|mid|late|(?:first|last) (?:days|week) of|(?:beginning|start|end) of)"
+        rf"[ -]({'|'.join(_MONTHS)})\b(?:,? (20\d{{2}})\b)?(?!\s+\d)",
+        low,
+    ):
+        since, which, name, said = part.groups()
+        month = _MONTHS[name]
+        year = int(said) if said else today.year if month <= today.month else today.year - 1
+        length = calendar.monthrange(year, month)[1]
+        first, last = {
+            "early": (1, 10),
+            "beginning of": (1, 10),
+            "start of": (1, 10),
+            "mid": (11, 20),
+            "late": (21, length),
+            "end of": (21, length),
+            "first days of": (1, 7),
+            "first week of": (1, 7),
+            "last days of": (length - 6, length),
+            "last week of": (length - 6, length),
+        }[which]
+        start = dt.date(year, month, first)
+        end = max(start, today) if since else dt.date(year, month, last)
+        parts.append((start, end))
+    if not parts:
+        return None
+    # "late November and early December" is one stretch
+    return min(start for start, _ in parts), max(end for _, end in parts)
+
+
 def _spoken_dates(low: str, today: dt.date) -> tuple[dt.date | None, dt.date | None]:
     """Dates that only make sense when you know what day it is.
 
@@ -541,31 +583,6 @@ def _spoken_dates(low: str, today: dt.date) -> tuple[dt.date | None, dt.date | N
         words = {"two": 2, "three": 3, "four": 4, "five": 5}
         day = today - dt.timedelta(days=words.get(ago.group(1)) or int(ago.group(1)))
         return day, day
-
-    parts = []
-    for part in re.finditer(
-        rf"\b(early|mid|late|(?:first|last) (?:days|week) of|(?:beginning|start|end) of)"
-        rf"[ -]({'|'.join(_MONTHS)})\b(?!\s+\d)",
-        low,
-    ):
-        month = _MONTHS[part.group(2)]
-        year = today.year if month <= today.month else today.year - 1
-        length = calendar.monthrange(year, month)[1]
-        first, last = {
-            "early": (1, 10),
-            "beginning of": (1, 10),
-            "start of": (1, 10),
-            "mid": (11, 20),
-            "late": (21, length),
-            "end of": (21, length),
-            "first days of": (1, 7),
-            "first week of": (1, 7),
-            "last days of": (length - 6, length),
-            "last week of": (length - 6, length),
-        }[part.group(1)]
-        parts.append((dt.date(year, month, first), dt.date(year, month, last)))
-    if parts:  # "late November and early December" is one stretch
-        return min(start for start, _ in parts), max(end for _, end in parts)
 
     both = _TWO_MONTHS.search(low)  # "in November versus December" is a question about both
     if both:
@@ -606,7 +623,8 @@ def calendar_note(
     """
     low = _plain_dates(question)
     start, end = _parse_dates(question, reference_date=reference_date)
-    spoken = _spoken_dates(low, reference_date) == (start, end) or _NEEDS_A_CALENDAR.search(low)
+    by_ear = (_part_of_a_month(low, reference_date), _spoken_dates(low, reference_date))
+    spoken = (start, end) in by_ear or _NEEDS_A_CALENDAR.search(low)
     if start is None and searched is not None:
         (start, end), spoken = searched, True
     if start is None or end is None or not spoken:
