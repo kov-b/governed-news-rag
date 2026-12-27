@@ -35,6 +35,15 @@ Here the database decides who may read what, before Claude is asked. Code then r
 
 ## How it works
 
+```mermaid
+flowchart LR
+    Q[Question] --> P[Plan]
+    P --> S[(PostgreSQL:<br/>access rule in every query)]
+    S --> C[Claude writes<br/>from what was found]
+    C --> K[Code checks<br/>every source]
+    K --> R[Answer with sources,<br/>or an honest no]
+```
+
 1. **Plan.** The agent chooses its searches before it reads any document, so no document can influence that.
 2. **Search.** By meaning, by words and by exact record number. The access rule is [inside every database query](db/migrations/0001_init.sql).
 3. **Answer.** Claude writes from the passages it was given and names the source of every sentence.
@@ -56,6 +65,7 @@ with the Claude Agent SDK.
 
 ## Read more
 
+- [Without technical words](docs/FOR_DECISION_MAKERS.md): what it does for a company, and what it doesn't
 - [How it works](docs/HOW_IT_WORKS.md), [decisions](docs/DECISIONS.md) and [patterns to reuse](docs/PATTERNS.md)
 - [How it was measured, and what is weak](docs/EVALUATION.md)
 - [From two companies to 500](docs/SCALING.md)
