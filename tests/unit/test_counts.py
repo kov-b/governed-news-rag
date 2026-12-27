@@ -199,3 +199,9 @@ def test_a_figure_out_of_the_question_needs_the_right_row_too() -> None:
 def test_answers_in_other_languages_are_not_taken_apart(says: str) -> None:
     """Their names of countries aren't known here, and they write figures in their own way."""
     assert kept(says, COUNTRIES)
+
+
+@pytest.mark.parametrize("group_by", ["day", "month", "country", "root_code"])
+def test_nothing_counted_is_an_answer_too(group_by: str) -> None:
+    assert kept("I found no events in Chile in that time.", table(group_by, {}))
+    assert not kept("I found 120 events in Chile in that time.", table(group_by, {}))

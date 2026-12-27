@@ -174,7 +174,7 @@ def read(text: str) -> Table | None:
     total = {"events": said.get("total_events"), "mentions": said.get("total_mentions")}
     if not said.get("more_buckets") and rows:
         total["articles"] = sum(r["articles"] or 0 for r in rows.values())
-    days = sorted(rows) if group == "day" else [""]
+    days = (sorted(rows) if group == "day" else []) or [""]
     return Table(
         group_by=group,
         rows={k: {m: float(v) for m, v in r.items() if v is not None} for k, r in rows.items()},
