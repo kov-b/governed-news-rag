@@ -72,4 +72,4 @@ with the Claude Agent SDK.
 - [Security](SECURITY.md): each rule with the test behind it, and [how the demo is protected](docs/HOSTING.md)
 - [What went wrong on the way](docs/AUDIT.md)
 
-Built with AI coding agents (Google Antigravity, Cursor, Claude Code). A person set the goals and rules. [MIT License](LICENSE); [the data](data/README.md) keeps its own licences.
+Built by kov, who set the goals and the rules, with AI coding agents (Google Antigravity, Cursor, Claude Code). [MIT License](LICENSE); [the data](data/README.md) keeps its own licences.
