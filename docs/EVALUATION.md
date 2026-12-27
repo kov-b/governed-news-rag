@@ -380,9 +380,8 @@ It shows why the failures are worth reading before anything is changed. A bolder
 - **A company file can be missed because of a date in the question.** "If the port workers walk out on or after 25 November, how much stock do we
   want?" looks at files from that day on, and the memo is from the 16th. Even "the weekend batch jobs" and "it takes two days today" are
   taken for dates. Found with the locked questions, so it waits for new ones before it is changed.
-- **A person has checked only some of them.** So far that is 60<!--[src:evals/datasets/questions/manifest.json#reviewed_by.test.human]--> of the 292
-  test questions, and all 60 were fine. It was the project's owner, on a page made for it, and not somebody from outside. The page was saved
-  twice at the end, so the two commits are two minutes apart. `reviewed_by` in the files says who checked what.
+- **No person has checked the questions.** An AI agent looked at 70<!--[src:evals/datasets/questions/manifest.json#reviewed_by.test.agent]--> of the 292<!--[src:evals/datasets/questions/manifest.json#total.test]-->
+  test questions, and nobody at the other 222<!--[src:evals/datasets/questions/manifest.json#reviewed_by.test.unreviewed]-->. Until 27 December 2026 60 of them were marked here as checked by the project's owner. That was wrong, and the marks are gone.
 - **The older runs used Gemini** and an older set of questions. They are kept in
   [`evals/results/history`](../evals/results/history) and can't be compared with these.
 
