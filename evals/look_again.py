@@ -18,7 +18,7 @@ from typing import Any
 from evals.run import RESULTS, SNAPSHOT, Budget, open_systems
 from evals.saving import save_result, uncommitted
 from evals.systems import Agent, as_user
-from evals.visitors import EARLIER, VISITORS, Turn, told
+from evals.visitors import EARLIER, VISITORS, Turn, as_on_the_page, told
 from gdelt_intel.config import Settings
 
 
@@ -26,8 +26,7 @@ async def look(run: str, max_usd: float) -> dict[str, Any]:
     saved = json.loads((RESULTS / f"{run}.json").read_text(encoding="utf-8"))
     turns = [Turn.model_validate(t) for t in saved["turns"]]
     who = {v.name: v for v in VISITORS}
-    settings = Settings()
-    settings = settings.model_copy(update={"eval_database_url": settings.database_url})
+    settings = as_on_the_page(Settings())
     snapshot = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     today = dt.date.fromisoformat(snapshot["windows"]["full_window"]["to"])
     budget = Budget(max_usd)

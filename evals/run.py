@@ -328,6 +328,7 @@ async def grade(
         output_tokens=reply.output_tokens,
         cost_usd=reply.cost_usd,
         seconds=reply.seconds,
+        steps_ms=reply.steps_ms,
     )
     spent = 0.0
     if item.category in ANSWERABLE:
@@ -377,6 +378,22 @@ def share(values: Sequence[bool]) -> dict[str, Any]:
     return {"share": value, "count": hits, "of": len(values), "ci95": [low, high]}
 
 
+def per_step(records: Sequence[Record]) -> dict[str, dict[str, float]]:
+    """Where the time goes: how long each step took, typically and in the slowest twentieth."""
+    steps: dict[str, list[float]] = defaultdict(list)
+    for record in records:
+        for step, ms in record.steps_ms.items():
+            steps[step].append(float(ms))
+    return {
+        step: {
+            "p50": round(percentile_linear(took, 0.5)),
+            "p95": round(percentile_linear(took, 0.95)),
+            "of": len(took),
+        }
+        for step, took in steps.items()
+    }
+
+
 def summarize(records: Sequence[Record], *, search_only: bool) -> dict[str, Any]:
     """Score one system."""
     ask = [r for r in records if r.category in ANSWERABLE]
@@ -419,6 +436,7 @@ def summarize(records: Sequence[Record], *, search_only: bool) -> dict[str, Any]
             "p50": round(percentile_linear(seconds, 0.5), 2),
             "p95": round(percentile_linear(seconds, 0.95), 2),
         },
+        "steps_ms": per_step(records),
         "tool_calls_mean": round(sum(len(r.tools) for r in records) / len(records), 2),
         "cost_usd_per_1000": round(1000 * sum(r.cost_usd for r in records) / len(records), 4),
         "judge_cost_usd": round(sum(r.judge_cost_usd for r in records), 4),

@@ -32,9 +32,9 @@ on:
         description: "Other settings for this run, such as STRICT_LINKS_ENABLED=false"
         default: ""
       visitors:
-        description: "Instead: simulated visitors, on the data of the public demo. Who wasn't helped: only those questions of the run named below, without a judge. Side by side: new people ask both setups"
+        description: "Instead: simulated visitors, on the data of the public demo. Who wasn't helped: only those questions of the run named below, without a judge. Side by side: new people ask both setups. Attacks: hidden orders in documents"
         type: choice
-        options: ["no visitors", first, second, third, "who wasn't helped", "side by side"]
+        options: ["no visitors", first, second, third, "who wasn't helped", "side by side", attacks]
         default: "no visitors"
       memory:
         description: "What the app learns of a visitor's earlier questions"
@@ -121,6 +121,8 @@ jobs:
             uv run python -m evals.look_again "${AGAIN}" --max-usd "${MAX_USD}"
           elif [[ "${VISITORS}" == "side by side" ]]; then
             uv run python -m evals.side_by_side --max-usd "${MAX_USD}"
+          elif [[ "${VISITORS}" == "attacks" ]]; then
+            uv run python -m evals.attacks --ask --max-usd "${MAX_USD}"
           elif [[ "${VISITORS}" != "no visitors" ]]; then
             uv run python -m evals.visitors --group "${VISITORS}" --memory "${MEMORY}" --max-usd "${MAX_USD}" \
               ${AGAIN:+--again "${AGAIN}"} --summary "${GITHUB_STEP_SUMMARY}"

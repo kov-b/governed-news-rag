@@ -38,7 +38,7 @@ from evals.run import RESULTS, SNAPSHOT, Budget, open_systems, share
 from evals.saving import save_result, uncommitted
 from evals.schemas import GoldenItem, ItemAuth, PriorTurn, Reply
 from evals.systems import Agent, ClaudeWithTools, as_user
-from evals.visitors import EARLIER, judge_understood
+from evals.visitors import EARLIER, as_on_the_page, judge_understood
 from gdelt_intel.config import Settings
 from gdelt_intel.llm import LLMClient, PricingCatalog, build_llm_client
 
@@ -243,8 +243,7 @@ def compare(said: Sequence[Said]) -> dict[str, Any]:
 async def run(max_usd: float, limit: int | None) -> dict[str, Any]:
     people = [Person.model_validate(p) for p in json.loads(FOURTH.read_text(encoding="utf-8"))]
     people = people[:limit]
-    settings = Settings()
-    settings = settings.model_copy(update={"eval_database_url": settings.database_url})
+    settings = as_on_the_page(Settings())
     snapshot = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     today = dt.date.fromisoformat(snapshot["windows"]["full_window"]["to"])
     budget = Budget(max_usd)

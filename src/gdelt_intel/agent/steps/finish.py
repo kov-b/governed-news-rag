@@ -385,6 +385,7 @@ async def finalize_node(state: AgentState, config: RunnableConfig) -> dict[str, 
             flags["cache_stored"] = True
 
     await emit(deps, "STEP_FINISHED", stepName="finalize")
+    budgets["steps_ms"] = dict(deps.step_ms)  # only times, for whoever asks what was slow
     return {
         "answer": answer,
         "abstained": abstained,

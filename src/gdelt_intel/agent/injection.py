@@ -1,4 +1,11 @@
-"""Deterministic prompt-injection and tool-hijack sensor."""
+"""A sensor for hidden orders: telemetry, and no protection.
+
+Six patterns for the plainest wordings. Other words, another language or an encoded order pass
+unnoticed (`evals/attacks.py` counts how many), so nothing may rely on it. What protects is
+elsewhere: the plan stands before any document is read (`steps/plan.py`), the database decides who
+reads what (`db/migrations/0001_init.sql`), and a sentence without a source is taken out
+(`guardrails.py`). What the sensor notices goes into the log and is blanked out for Claude.
+"""
 
 from __future__ import annotations
 

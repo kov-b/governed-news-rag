@@ -517,15 +517,16 @@ def against(before: Sequence[Turn], after: Sequence[Turn]) -> dict[str, Any]:
     }
 
 
-async def _run(args: argparse.Namespace) -> dict[str, Any]:
-    settings = Settings()
-    settings = settings.model_copy(
-        update={
-            "save_conversations": args.memory == "thread",
-            # what visitors of the public page get: make demo-data
-            "eval_database_url": settings.database_url,
-        }
+def as_on_the_page(settings: Settings, *, save: bool = False) -> Settings:
+    """The app as visitors of the public page get it: on the data of `make demo-data`, and without
+    keeping conversations. The page sends the last questions along instead."""
+    return settings.model_copy(
+        update={"save_conversations": save, "eval_database_url": settings.database_url}
     )
+
+
+async def _run(args: argparse.Namespace) -> dict[str, Any]:
+    settings = as_on_the_page(Settings(), save=args.memory == "thread")
     before = (
         json.loads((args.results / f"{args.again}.json").read_text(encoding="utf-8"))
         if args.again

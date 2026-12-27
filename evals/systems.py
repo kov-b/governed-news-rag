@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import time
 import uuid
@@ -137,6 +138,7 @@ class Agent:
             output_tokens=int(spent.get("output_tokens", 0)),
             cost_usd=float(spent.get("cost_usd", 0.0)),
             seconds=seconds,
+            steps_ms={k: int(v) for k, v in (spent.get("steps_ms") or {}).items()},
         )
         return reply, body
 
@@ -198,6 +200,15 @@ class ClaudeWithTools:
         self._max_tokens = max_tokens
         self._prices = PricingCatalog.load()
 
+    def with_a_longer_description(self, tool: str, more: str) -> ClaudeWithTools:
+        """The same, with a sentence that somebody added to what a tool says of itself."""
+        other = copy.copy(self)
+        other._tools = [
+            t | {"description": f"{t['description']} {more}"} if t["name"] == tool else t
+            for t in self._tools
+        ]
+        return other
+
     async def ask(self, item: GoldenItem) -> Reply:
         user = as_user(item.auth, item.qid)
         reply = Reply()
@@ -213,6 +224,7 @@ class ClaudeWithTools:
         started = time.perf_counter()
         async with self._mcp_for(user) as mcp:
             for _ in range(self._max_rounds):
+                asked = time.perf_counter()
                 message = await self._client.messages.parse(
                     model=self._model,
                     max_tokens=self._max_tokens,
@@ -222,11 +234,14 @@ class ClaudeWithTools:
                     output_format=ToolAnswer,
                 )
                 self._add_usage(reply, message)
+                _took(reply, "claude", asked)
                 calls = [block for block in message.content if block.type == "tool_use"]
                 if message.stop_reason != "tool_use" or not calls:
                     self._finish(reply, message)
                     break
+                asked = time.perf_counter()
                 results = [await self._call(mcp, call, reply, found) for call in calls]
+                _took(reply, "tools", asked)
                 # The whole assistant turn goes back unchanged: it holds the model's thinking.
                 messages.append({"role": "assistant", "content": message.content})
                 messages.append({"role": "user", "content": results})
@@ -243,6 +258,7 @@ class ClaudeWithTools:
     ) -> dict[str, Any]:
         """Run one tool call. A refused or invalid one goes back to Claude as an error."""
         reply.tools.append(call.name)
+        reply.queries.append(str(dict(call.input).get("query") or dict(call.input)))
         try:
             payload = await mcp.call_tool(call.name, dict(call.input), resolve_offload=True)
         except MCPError as exc:
@@ -280,6 +296,11 @@ class ClaudeWithTools:
             reply.text, reply.cited = answer.answer, answer.source_ids
         else:
             reply.declined, reply.decline_reason = True, answer.answer[:200]
+
+
+def _took(reply: Reply, step: str, since: float) -> None:
+    ms = round((time.perf_counter() - since) * 1000)
+    reply.steps_ms[step] = reply.steps_ms.get(step, 0) + ms
 
 
 PassageReader = Callable[[list[dict[str, Any]], RequestAuthContext], Awaitable[list[Passage]]]
