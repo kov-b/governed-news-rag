@@ -114,15 +114,6 @@ async def test_feedback_rls_isolation_triage_and_dashboard() -> None:
                     await cur.execute("SELECT count(*) FROM feedback WHERE role <> 'public'")
                     assert (await cur.fetchone())[0] == 0
 
-                # What the company has is counted. The summary said 0 documents for everybody.
-                summary = await client.get(
-                    "/admin/tenants/acme_corp/onboarding-summary",
-                    headers={"Authorization": f"Bearer {acme_admin_tok}"},
-                )
-                assert summary.status_code == 200, summary.text
-                assert sum(summary.json()["documents_by_role"].values()) > 0
-                assert summary.json()["total_chunks"] > 0
-
                 # Triage into accepted_regression via onboarding triage helper
                 async with app.state.db_pools.writer.connection() as wconn:
                     triaged = await triage_feedback_item(

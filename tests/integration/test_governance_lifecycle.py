@@ -235,6 +235,15 @@ async def test_admin_upload_and_delete_propagation_sla(gov_env: dict[str, Any]) 
                     assert r_up.status_code == 200, r_up.text
                     up_json = r_up.json()
                     uploaded_doc_id = up_json["doc_id"]
+
+                    # What the company has is counted. The summary said 0 documents for everybody.
+                    summary = await client.get(
+                        "/admin/tenants/acme_corp/onboarding-summary",
+                        headers={"Authorization": f"Bearer {admin_tok}"},
+                    )
+                    assert summary.status_code == 200, summary.text
+                    assert sum(summary.json()["documents_by_role"].values()) >= 1
+                    assert summary.json()["total_chunks"] >= 1
                     chunk_id = up_json["chunk_ids"][0]
                     assert len(up_json["pii_findings"]) == 1
                     assert up_json["chunks_inserted"] == 1
