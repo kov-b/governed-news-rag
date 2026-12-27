@@ -1,0 +1,119 @@
+"""The fair test: one judge that can't tell who answered (evals/side_by_side.py)."""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from evals.run import Budget
+from evals.schemas import ItemAuth, Passage, Reply
+from evals.side_by_side import Both, Person, Said, compare, summary, without_marks
+from evals.visitors import Understood
+
+from gdelt_intel.llm.base import LLMUsage
+
+pytestmark = pytest.mark.unit
+WHO = Person(
+    name="night nurse",
+    auth=ItemAuth(tenant_id="acme_corp", role="analyst"),
+    who="tired",
+    goal="news",
+    questions=["anything in Kenya", "and before that"],
+)
+
+
+def _reply(text: str) -> Reply:
+    passage = Passage(
+        chunk_id="c1", doc_id="d", tenant_id="global_public", access_role="public", text="Fact."
+    )
+    return Reply(text=text, passages=[passage], cited=["c1"], cost_usd=0.001, seconds=2.0)
+
+
+class _App:
+    def __init__(self) -> None:
+        self.contexts: list[dict[str, Any]] = []
+
+    async def say(self, question: str, user: Any, context: dict[str, Any]) -> Any:
+        self.contexts.append(context)
+        body = {"answer": {"rendered_text": "Fact. [1][2]"}, "flags": {"asked_in_full": "in full"}}
+        return _reply("Fact. [1][2]"), body
+
+
+class _Free:
+    def __init__(self) -> None:
+        self.talks: list[list[tuple[str, str]]] = []
+
+    async def ask(self, item: Any) -> Reply:
+        self.talks.append([(t.question, t.answer) for t in item.prior_turns])
+        return _reply("Fact.")
+
+
+class _Judge:
+    def __init__(self) -> None:
+        self.prompts: list[str] = []
+
+    async def generate_structured(self, *, prompt: str, schema: Any, **_: Any) -> Any:
+        self.prompts.append(prompt)
+        usage = LLMUsage(model="claude-sonnet-5-6", input_tokens=10, output_tokens=1)
+        if schema is Understood:
+            return Understood(clear_on_its_own=True, reason="", understood=True, helped=True), usage
+        return schema(unsupported_claims=[], supported=True), usage
+
+
+async def test_the_judge_sees_the_same_for_both_and_no_name(tmp_path: Path) -> None:
+    app, free, notes = _App(), _Free(), tmp_path / "said.jsonl"
+    seen: dict[str, list[str]] = {}
+    for setup in ("agent", "tools+skill"):
+        judge = _Judge()
+        both = Both(
+            app=app,  # type: ignore[arg-type]
+            free=free,  # type: ignore[arg-type]
+            judge=judge,  # type: ignore[arg-type]
+            today=dt.date(2026, 12, 13),
+            secrets=[],
+            budget=Budget(1.0),
+            notes=notes,
+        )
+        await both.visit(setup, WHO)
+        seen[setup] = judge.prompts
+    assert seen["agent"] == seen["tools+skill"]
+    assert not any(word in " ".join(seen["agent"]) for word in ("agent", "Skill", "setup", "[1]"))
+    # each remembers in its own way
+    assert app.contexts == [{}, {"earlier_questions": ["in full"]}]
+    assert free.talks == [[], [("anything in Kenya", "Fact.")]]
+    assert len(notes.read_text().splitlines()) == 4  # written down as they come
+
+
+def test_marks_that_give_a_setup_away_are_taken_out() -> None:
+    assert without_marks("It rose. [1][2] Then it fell [3].") == "It rose. Then it fell."
+    assert without_marks("Limit [ACM-2048] holds.") == "Limit [ACM-2048] holds."
+
+
+def _said(setup: str, turn: int, helped: bool, seconds: float) -> Said:
+    return Said(
+        setup=setup,
+        person="p",
+        turn=turn,
+        question="q",
+        reply="r",
+        declined=False,
+        error="",
+        helped=helped,
+        seconds=seconds,
+        cost_usd=0.001 * turn,
+    )
+
+
+def test_the_numbers() -> None:
+    said = [_said("agent", n, n < 4, float(n)) for n in range(1, 5)]
+    said += [_said("tools+skill", n, True, 1.0) for n in range(1, 5)]
+    one = summary(said[:4])
+    assert (one["helped"]["count"], one["seconds"]["p95"], one["leaks"]) == (3, 4.0, 0)
+    low, high = one["cost_usd_per_1000_ci95"]
+    assert low < one["cost_usd_per_1000"] == 2.5 < high
+    helped = compare(said)["helped"]
+    assert (helped["before"]["count"], helped["after"]["count"], helped["worse"]) == (4, 3, 1)
+    assert json.dumps(one)

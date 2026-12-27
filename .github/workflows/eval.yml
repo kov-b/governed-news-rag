@@ -32,9 +32,9 @@ on:
         description: "Other settings for this run, such as STRICT_LINKS_ENABLED=false"
         default: ""
       visitors:
-        description: "Instead: a group of simulated visitors, on the data of the public demo"
+        description: "Instead: simulated visitors, on the data of the public demo. Who wasn't helped: only those questions of the run named below, without a judge. Side by side: new people ask both setups"
         type: choice
-        options: ["no visitors", first, second, third]
+        options: ["no visitors", first, second, third, "who wasn't helped", "side by side"]
         default: "no visitors"
       memory:
         description: "What the app learns of a visitor's earlier questions"
@@ -117,7 +117,11 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          if [[ "${VISITORS}" != "no visitors" ]]; then
+          if [[ "${VISITORS}" == "who wasn't helped" ]]; then
+            uv run python -m evals.look_again "${AGAIN}" --max-usd "${MAX_USD}"
+          elif [[ "${VISITORS}" == "side by side" ]]; then
+            uv run python -m evals.side_by_side --max-usd "${MAX_USD}"
+          elif [[ "${VISITORS}" != "no visitors" ]]; then
             uv run python -m evals.visitors --group "${VISITORS}" --memory "${MEMORY}" --max-usd "${MAX_USD}" \
               ${AGAIN:+--again "${AGAIN}"} --summary "${GITHUB_STEP_SUMMARY}"
           elif [[ -n "${AGAIN}" ]]; then
