@@ -114,30 +114,30 @@ found and fixed before the final test. It was only half of it.
 The answers were not touched and no question was asked twice. The correction was tried on the practice answers first. Then this one
 judgement was made again for every saved answer, once, and both verdicts are kept in [`evals/results`](../evals/results).
 
-### Checked by hand
+### A second AI, and no person
 
-A judge that was wrong twice can't be believed without a check. On 24 December the maker of this project read 40<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.answers]--> of these answers with their
-sources, in 43<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#minutes]--> minutes. Half were from this app, half from Tools and Skill, and 19<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.rejected_by_the_judge]--> of them were answers that the judge had rejected. The page
+**Correction of 28 December: until today this section said that a person had made this check. That was wrong.** The project's owner has said that other AI assistants gave the verdicts. So no person has ever checked the judge.
+
+On 24 December such an assistant went through 40<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.answers]--> of these answers with their
+sources, and 43<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#minutes]--> minutes were noted for it. Half were from this app, half from Tools and Skill, and 19<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.rejected_by_the_judge]--> of them were answers that the judge had rejected. The page
 said neither who had written an answer nor what the judge thought of it.
 
-| | Person: all of it is in the sources | Person: something isn't |
+| | Second AI: all of it is in the sources | Second AI: something isn't |
 |---|---:|---:|
 | **Judge: all of it is** | 21<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.both_yes]--> | 0<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.only_the_person_objects]--> |
 | **Judge: something isn't** | 8<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.only_the_judge_objects]--> | 11<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.both_no]--> |
 
-- **The judge missed nothing here.** It had rejected all 11<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.rejected_by_the_person]--> answers that the person found faulty.
-- **It is stricter than the person.** It rejected 8<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.only_the_judge_objects]--> more. None of those has a figure that isn't in the sources. They are about shades of
+- **The judge had missed nothing that the second AI found.** It had rejected all 11<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.rejected_by_the_person]--> answers that the second AI found faulty.
+- **It is stricter than the second AI.** It rejected 8<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.only_the_judge_objects]--> more. None of those has a figure that isn't in the sources. They are about shades of
   meaning, and in this app all 4<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#agent.only_the_judge_objects]--> link two facts that no source links, such as a limit and an event on the same day. Such a sentence is
   easily believed.
-- **The page helped.** It marked every figure, date and record number of an answer that stands in its sources. So the person found a wrong
-  figure easily, and may have trusted a sentence more when its figures were marked.
-- **It is a small sample,** and the person made this project. Of the answers that the judge accepts, up to one in seven could still be faulty.
+- **It proves little.** Two AI models can share the same blind spot. Which assistant it was, and what it was told, nobody wrote down. Whether the judge is right, only a person can say, and none has looked yet.
 
 [Every verdict](../evals/results/handcheck__test__2026-12-24T02-08-59Z.json)
 
 ### What came of it
 
-The judge had rejected 9<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#systems.agent.now.of - evals/results/support__test__2026-12-24T01-04-19Z.json#systems.agent.now.count]--> of this app's 146<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#systems.agent.now.of]--> answers, and the person read all of them. They had two causes.
+The judge had rejected 9<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#systems.agent.now.of - evals/results/support__test__2026-12-24T01-04-19Z.json#systems.agent.now.count]--> of this app's 146<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#systems.agent.now.of]--> answers, and the second AI went through all of them. They had two causes.
 
 **In 5<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#agent.both_no]--> it was the wrong part** of the right document. The figure stood in another part, which
 Claude had been given as well. Code now looks up every figure, date and record number of a sentence in the parts it names. If one is
@@ -147,7 +147,7 @@ The final test can't be asked again, so its saved answers were put through the n
 fact that none of them held. Now it is 4<!--[src:evals/results/replay__test__2026-12-24T02-15-33Z.json#fact_outside_the_named_parts.after]-->, and those say that something is *not* there. All 174<!--[src:evals/results/replay__test__2026-12-24T02-15-33Z.json#verdicts_checked]--> verdicts that code gives on right
 and wrong stay the same. The other setups would gain from the same step, and their numbers above are without it, like this app's.
 
-**In 4<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#agent.only_the_judge_objects]--> it was a link that no source states,** and that came from this app's own instruction. The person had let all of them pass. It asked Claude to connect documents with events, so
+**In 4<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#agent.only_the_judge_objects]--> it was a link that no source states,** and that came from this app's own instruction. The second AI had let all of them pass. It asked Claude to connect documents with events, so
 an event on the same day became "the operational context". The new instruction forbids every link that no source states.
 
 The final test can't show whether that helps, so there are 120<!--[src:evals/results/compare__two_facts__2026-12-24T03-09-28Z.json#questions]--> [new questions](../evals/datasets/README.md). They need a company record,
@@ -164,7 +164,7 @@ the new instruction answered the same ones:
 
 - The final test above was answered with the old instruction. The app that is online now has the new one, and was never asked those 292 questions.
 - These questions are easier. Each one names its record or its event.
-- The judge decides what a claim is. By hand it was checked on 40 other answers.
+- The judge decides what a claim is, and no person has checked it.
 
 ## People ask differently
 
@@ -411,8 +411,8 @@ It shows why the failures are worth reading before anything is changed. A bolder
 
 ## What is still weak
 
-- **The judge of sources has been corrected twice,** and both times its mistake had made this app look better. One person has
-  [checked 40 of its verdicts by hand](#checked-by-hand). Somebody who didn't make this project should check more.
+- **The judge of sources has been corrected twice,** and both times its mistake had made this app look better. [Another AI has
+  gone through 40 of its verdicts](#a-second-ai-and-no-person), and no person through any.
 - **Plain search is a low bar here.** Of the 212 questions 166 name an exact record or event, and search by meaning can't look
   up a number. A better baseline would search by words as well.
 - **15 of the 50 questions without an answer** are also in the practice set. None of the 212 is.
@@ -424,9 +424,8 @@ It shows why the failures are worth reading before anything is changed. A bolder
 - **A company file can be missed because of a date in the question.** "If the port workers walk out on or after 25 November, how much stock do we
   want?" looks at files from that day on, and the memo is from the 16th. Even "the weekend batch jobs" and "it takes two days today" are
   taken for dates. Found with the locked questions, so it waits for new ones before it is changed.
-- **A person has checked only some of them.** So far that is 60<!--[src:evals/datasets/questions/manifest.json#reviewed_by.test.human]--> of the 292
-  test questions, and all 60 were fine. It was the project's owner, on a page made for it, and not somebody from outside. The owner checked them and didn't write them: code did. The page was saved
-  twice at the end, so the two commits are two minutes apart. `reviewed_by` in the files says who checked what.
+- **No person has checked the questions.** AI agents looked at 130<!--[src:evals/datasets/questions/manifest.json#reviewed_by.test.agent]--> of the 292<!--[src:evals/datasets/questions/manifest.json#total.test]--> test questions, and nobody at the other 162<!--[src:evals/datasets/questions/manifest.json#reviewed_by.test.unreviewed]-->. Until 28 December 2026 this page
+  said that the project's owner had checked 60 of them. That was wrong: AI assistants had done it.
 - **The older runs used Gemini** and an older set of questions. They are kept in
   [`evals/results/history`](../evals/results/history) and can't be compared with these.
 
@@ -440,7 +439,7 @@ make eval          # all four setups on Claude. Costs money and stops at $6
 ```
 
 **What is there and has still to be used:** [questions that a person wrote](WRITING_QUESTIONS.md), rounds that are repeated (`python -m evals.repeat`: mean, spread, range, seconds for each step, cost), and
-[more verdicts checked by hand](../evals/handcheck.py), on answers to questions in people's own words.
+[verdicts checked by a person](../evals/handcheck.py), on answers to questions in people's own words.
 
 On GitHub: add your key as the secret `ANTHROPIC_API_KEY`, then **Actions → Eval on Claude → Run workflow**.
 

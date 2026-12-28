@@ -4,8 +4,8 @@
     open handcheck/index.html                                            # read, decide, download
     uv run python -m evals.handcheck read ~/Downloads/verdicts.json
 
-So far a person has checked 40 verdicts, all on questions that code made. This takes answers to
-questions in people's own words. The page doesn't say which setup wrote an answer, nor what the
+No person has checked any verdict so far. The 40 of 24 December, which were called a person's, came
+from other AI assistants. This takes answers to questions in people's own words. The page doesn't say which setup wrote an answer, nor what the
 judge thought of it. That stands in `handcheck/key.json`: don't open it before you are done. Git
 ignores the folder. What is saved in the end is only what both said.
 """

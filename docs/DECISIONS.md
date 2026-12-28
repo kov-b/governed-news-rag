@@ -45,11 +45,11 @@ The demo's data never changes and nothing of a visitor's is kept, so every start
 
 ## 5. A judge that isn't believed blindly
 
-**Chosen:** Code grades what code can grade, a judge the rest, and a person checked the judge. **Instead of:** One number from a judge.
+**Chosen:** Code grades what code can grade, a judge the rest, and somebody else checks the judge. **Instead of:** One number from a judge.
 
 The judge once saw less than Claude had seen and called right answers unsupported. [What was corrected](EVALUATION.md#a-correction).
 
-**The price:** Slower, and a person's afternoon.
+**The price:** Slower. And it isn't finished: so far only [another AI has checked the judge, and no person](EVALUATION.md#a-second-ai-and-no-person).
 
 ## 6. Somebody in danger is a question of its own
 

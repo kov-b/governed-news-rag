@@ -123,7 +123,7 @@ def point_at_the_right_part(
 ) -> list[str]:
     """Claude names the right document, but now and then the wrong part of it.
 
-    A person who checked answers by hand found five faulty ones from this app. In all five the
+    Another AI that went through saved answers found five faulty ones from this app. In all five the
     figure stood in another part of the same document, which Claude had been given as well. The
     sentence stays as it is. Only the pointer moves, within a document that was named already, and
     only for a fact that the named parts don't hold.

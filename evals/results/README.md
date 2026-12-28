@@ -5,7 +5,8 @@ One file per run, never edited afterwards. `records/` has every question, answer
 - `search__dev__...` runs use no model. They only measure whether search finds the right source.
 - `dev__...` and `test__...` runs are the full evaluation on Claude.
 - `support__...` runs judge the saved answers of a run again, after the judge had been corrected. No question was asked twice.
-- `handcheck__...` is a person's verdict on 40 of those answers, given without knowing the judge's.
+- `handcheck__test__2026-12-24...` holds a second set of verdicts on 40 of those answers, given without knowing the judge's. **The file says "person" and "the maker of this project", and that is wrong:** other AI
+  assistants gave them, as the owner said on 28 December. The file stays as it is, like every result.
 - `visitors__first__...` and `visitors__second__...` are conversations with simulated visitors, on the data of the public demo. The first group
   was for finding faults, the second was the test. `visitors__nothing__...` was the first try, on the data of the evaluation.
 - `two_facts__...` runs ask 120 questions that were made after the final test.

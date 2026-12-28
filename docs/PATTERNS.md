@@ -58,7 +58,8 @@ answer. Either way the pointer only says where to look, not that the sentence is
 
 - **We measured what was easy.** Code wrote the test questions, and the scores were great. Of the replies to visitors who asked in their own
   words, 38<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.helped.after.count]--> of 48<!--[src:evals/results/visitors__second__2026-12-24T04-53-02Z.json#before_and_after.understood.after.of]--> helped. And these visitors [were simulated](EVALUATION.md#people-ask-differently), too.
-- **An AI wrote the labels that were called human,** and another was [checked against them](AUDIT.md#the-ones-that-mattered-most).
+- **An AI wrote the labels that were called human,** and another was [checked against them](AUDIT.md#the-ones-that-mattered-most). It happened to us twice:
+  [the second time](EVALUATION.md#a-second-ai-and-no-person) in the check of the judge. So ask who made a label, and keep something that proves it.
 - **Perfect refusals hid a worse problem:** 39%<!--[src:evals/results/history/v0.3_harness_mcp__2026-12-10T05-48-55Z.json#metrics.false_abstention_rate]--> of the
   questions with an answer [were declined too](AUDIT.md#the-ones-that-mattered-most).
 - **What ran wasn't what had been measured.** Twice: [a model that was never loaded](AUDIT.md#the-ones-that-mattered-most), and

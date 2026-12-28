@@ -41,7 +41,7 @@ These were still there after the 33 were fixed. Each has a test now.
 | The daily spending limit never counted any spending. | A public demo could have run up a bill. |
 | Two questions that differ only in a number could share a stored answer. | "What does ACM-2048 say?" could return ACM-2046. |
 | "Eval on your data", the report for new customers, made up its accuracy figures. | It is now a real check on their own questions. |
-| 590 review labels said "human" with nothing to show that a person had done it. | They now say "agent", and "human" is kept for reviews a person really made. |
+| 590 review labels said "human" with nothing to show that a person had done it. | They now say "agent". And it happened again: 60 questions and 40 verdicts were called a person's until 28 December, and [were an AI's as well](EVALUATION.md#a-second-ai-and-no-person). |
 | 16 questions named an ID that readers can't see. | The right reply was "I can't find that", and it was marked wrong. |
 | "Found in the first 20" was a copy of "found in the first 5". | A number nobody had measured. |
 | Cost was guessed from an assumed split of tokens. | It is now counted per call. |
