@@ -2,8 +2,8 @@
 
     uv run python -m evals.replay test__2026-12-22T23-26-14Z
 
-Another AI that went through saved answers found five faulty ones from this app, all with one cause: the
-right document, but the wrong part of it. Code now moves the pointer. And our internal word "hop" no
+Another AI that went through saved answers found five faulty ones from this app, all with one
+cause: the right document, but the wrong part of it. Code now moves the pointer. And our internal word "hop" no
 longer reaches a reader. The final test can't be asked a second time, so this shows on its saved
 answers what the new code changes, and that no fact and no verdict is among it.
 """
