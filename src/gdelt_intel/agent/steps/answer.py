@@ -5,16 +5,17 @@ from __future__ import annotations
 import datetime as dt
 import re
 import uuid
+from collections.abc import Mapping
 from typing import Any
 
 from langchain_core.runnables import RunnableConfig
 from pydantic import ValidationError
 
 from gdelt_intel.agent.guardrails import verify_citations
-from gdelt_intel.agent.language import only_the_closest, only_the_first
-from gdelt_intel.agent.replies import wants_more_than_a_search
+from gdelt_intel.agent.language import not_in_these, only_the_closest, only_the_first
+from gdelt_intel.agent.replies import nothing_said_of_all, wants_more_than_a_search, without_only
 from gdelt_intel.agent.sanitize import extract_allowed_domains, sanitize_output
-from gdelt_intel.agent.state import AgentState, CitationResponse, extract_deps
+from gdelt_intel.agent.state import AgentState, CitationResponse, CitedSentence, extract_deps
 from gdelt_intel.agent.steps.common import (
     RIGHT_NOW_RE,
     check_budget,
@@ -294,6 +295,27 @@ async def generate_cited_answer_node(state: AgentState, config: RunnableConfig) 
     }
 
 
+def _with_marks(sentences: list[CitedSentence], numbers: Mapping[str, Any]) -> str:
+    """As `verify_citations` writes them: each sentence and the numbers of its sources."""
+    marks = ("".join(f"[{numbers[sid]}]" for sid in s.source_ids) for s in sentences)
+    return " ".join(f"{s.text} {m}" for s, m in zip(sentences, marks, strict=True))
+
+
+def _no_word_about_the_rest(
+    sentences: list[CitedSentence], asked: str, files: int, typed: str
+) -> tuple[list[CitedSentence], bool, bool]:
+    """A search brings the few files that fit best. A "no" about all of them becomes one about
+    those, with the same sources. Also: whether it did, and whether there was one at all."""
+    if wants_more_than_a_search(asked):
+        sentences = [s.model_copy(update={"text": without_only(s.text)}) for s in sentences]
+    found, whole = nothing_said_of_all([s.text for s in sentences], asked)
+    if not whole or not found:  # one subject of several: its name has to stay
+        return sentences, False, bool(found)
+    sources = list(dict.fromkeys(sid for i in found for sid in sentences[i].source_ids))
+    ours = CitedSentence(text=not_in_these(files, typed), source_ids=sources)
+    return [ours, *(s for i, s in enumerate(sentences) if i not in found)], True, True
+
+
 async def verify_citations_node(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     """Deterministically verify every sentence citation against authorized retrieved IDs."""
     deps = extract_deps(config)
@@ -331,26 +353,33 @@ async def verify_citations_node(state: AgentState, config: RunnableConfig) -> di
     if verified.abstained and verified.abstain_reason_type:
         flags["abstain_reason_type"] = verified.abstain_reason_type
 
-    rendered = verified.rendered_text
+    rendered, sentences = verified.rendered_text, list(verified.sentences)
     cited = {(c.get("source_type"), c.get("doc_id")) for c in verified.citations}
     files = sum(kind == "tenant_doc" for kind, _ in cited)
     asked = str(state.get("question", ""))
-    if files and files == len(cited) and (wants := wants_more_than_a_search(asked)):
-        # only if it was found to be in another language: "List every record that has a limit" has
-        # an "a" and no other small word, and would pass for Portuguese
-        typed = str(flags.get("asked_in_their_language") or "")
+    # only if it was found to be in another language: "List every record that has a limit" has an
+    # "a" and no other small word, and would pass for Portuguese
+    typed = str(flags.get("asked_in_their_language") or "")
+    only_files, wants = bool(files) and files == len(cited), wants_more_than_a_search(asked)
+    denied = of_all = False
+    if only_files and sentences:
+        sentences, denied, of_all = _no_word_about_the_rest(sentences, asked, files, typed)
+        if sentences != verified.sentences:
+            numbers = {str(c.get("chunk_id")): c.get("index") for c in verified.citations}
+            before, after = (_with_marks(said, numbers) for said in (verified.sentences, sentences))
+            rendered = rendered.replace(before, after, 1)
+    if only_files and (wants or of_all) and not denied:
         note = only_the_closest(files, wants == "the extreme", typed)
         # beside what Claude didn't find, and apart from the sentences that have a source
         rendered += f"{' ' if '\n\n' in rendered else '\n\n'}{note}"
     if not verified.abstained and (too_many := left_out(asked)):
-        typed = str(flags.get("asked_in_their_language") or "")
         note = only_the_first(MAX_IDENTIFIERS, too_many, typed)
         rendered += f"{' ' if '\n\n' in rendered else '\n\n'}{note}"
 
     await emit(deps, "STEP_FINISHED", stepName="verify_citations")
     return {
         "answer": {
-            "sentences": [s.model_dump(mode="json") for s in verified.sentences],
+            "sentences": [s.model_dump(mode="json") for s in sentences],
             "timeline_entries": [e.model_dump(mode="json") for e in verified.timeline_entries],
             "citations": verified.citations,
             "rendered_text": rendered,

@@ -192,7 +192,9 @@ async def _refusal(
     ]
     seen = re.sub(r"[<>\"\[\]\s]+", " ", closest[0]).strip()[:120] if closest else ""
     if closest and replies.wants_more_than_a_search(question):
-        said = f"{said.strip()} {replies.CANT_COMPARE}"
+        # "nothing there comes close to the question", of 75 files with a limit
+        poor = kind in {AbstainReason.NO_EVIDENCE, AbstainReason.BELOW_THRESHOLD}
+        said = f"{DECLINE if poor else said.strip()} {replies.CANT_COMPARE}"
     if too_many := left_out(question):
         said = f"{said.strip()} {only_the_first(MAX_IDENTIFIERS, too_many, '')}"
     if replies.before_the_news(intent.get("date_to"), span):

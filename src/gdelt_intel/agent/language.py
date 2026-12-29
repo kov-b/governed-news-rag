@@ -86,6 +86,41 @@ ONLY_THE_CLOSEST = {
 }
 
 
+#: In place of a "no" about every file, from an answer that rests on a few: one file, several.
+NOT_IN_THESE = {
+    "en": (
+        "Not in the one file that fits best. I haven't read them all.",
+        "Not in the {n} files that fit best. I haven't read them all.",
+    ),
+    "es": (
+        "No en el archivo que mejor encaja. No los he leído todos.",
+        "No en los {n} archivos que mejor encajan. No los he leído todos.",
+    ),
+    "de": (
+        "Nicht in der einen Datei, die am besten passt. Alle habe ich nicht gelesen.",
+        "Nicht in den {n} Dateien, die am besten passen. Alle habe ich nicht gelesen.",
+    ),
+    "fr": (
+        "Pas dans le fichier qui correspond le mieux. Je ne les ai pas tous lus.",
+        "Pas dans les {n} fichiers qui correspondent le mieux. Je ne les ai pas tous lus.",
+    ),
+    "it": (
+        "Non nel file più adatto. Non li ho letti tutti.",
+        "Non nei {n} file più adatti. Non li ho letti tutti.",
+    ),
+    "pt": (
+        "Não no arquivo que melhor corresponde. Não li todos.",
+        "Não nos {n} arquivos que melhor correspondem. Não li todos.",
+    ),
+}
+
+
+def not_in_these(files: int, typed: str) -> str:
+    code = language_of(typed) if typed else "en"
+    one, several = NOT_IN_THESE.get(code, NOT_IN_THESE["en"])
+    return (one if files == 1 else several).format(n=files)
+
+
 #: More records in one question than are looked up.
 ONLY_THE_FIRST = {
     "en": "I look up {n} records at a time. I left out {names}.",

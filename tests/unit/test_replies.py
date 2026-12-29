@@ -9,7 +9,12 @@ from typing import Any
 import pytest
 
 from gdelt_intel.agent import AgentDeps, CitationResponse, Intent, build_agent_graph, care
-from gdelt_intel.agent.replies import InTheirLanguage, language_of, nothing_asked
+from gdelt_intel.agent.replies import (
+    InTheirLanguage,
+    language_of,
+    nothing_asked,
+    wants_more_than_a_search,
+)
 from gdelt_intel.agent.state import CitedSentence, InFull, Part, TimelineEntry
 from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.config import Settings
@@ -326,6 +331,134 @@ async def test_soldiers_of_one_country_in_another() -> None:
 # ---------- a list that is cut short says so ----------
 
 
+NEEDS_THEM_ALL = """Which site has the least storage?
+Which of our sites has the most days of reserve?
+Is any Busan limit above 900 tonnes?
+Are there any records with a limit under 200 hours?
+How many of our records set a limit in tonnes?
+Which terminals may hold more than 500 tonnes?
+Compare the limits of all our terminals
+What is our highest limit?
+Who of our suppliers has the greatest delay?
+Give me an overview of our storage rules
+What are the limits at our sites?
+Do we have a site without a limit?
+Which sites have a limit in percent?
+What's the top ceiling we set?
+Sort our records by limit
+Does every site have a limit?
+Which limits start in December?
+What rules do we have?
+Does any terminal hold more than 1,000 containers?
+Is there any rule about drones?
+Do any of our suppliers have a limit above 60 days?
+Do we have any records about Rotterdam?
+Do we have a rule without a date?
+How many sites are there?
+How many of the memos are about Busan?
+What is the lowest limit of all?
+What's our strictest rule?
+Which record sets the longest reserve?
+Which port has the smallest ceiling?
+Rank our terminals by reserve
+Please list the suppliers with a limit
+Can you show me every limit we set?
+Could you give me all records from November?
+Name all sites with a limit in hours
+Which offices have more than one rule?
+What records exceed 100 days?
+Which of our facilities are below 50 tonnes?
+What are all our policies?
+Show me our delivery rules
+Summarise our limits
+Tell me about all our sites
+Where is our largest reserve limit?
+Has any of our ports changed its limit?
+Are any limits lower than 10 days?
+Which location has the tightest rule?
+Is there a site that may keep goods longer than 90 days?
+What's the longest any supplier may be late?
+Are all our terminals covered by a rule?
+How many limits did we change in November?
+I need a list of all sites with a reserve in tonnes
+Which limits are measured in containers?
+Anything above 1,000 tonnes in our records?
+Which of these ports is the strictest?
+What's the biggest reserve we allow anywhere?
+Do two sites share the same limit?
+Show the five highest limits
+Give me the names of our suppliers
+Which site changed its limit most recently?
+Is Busan the site with the highest ceiling?
+Do we set limits in percent anywhere?
+Are there sites that have no reserve at all?
+What percentage of our sites have a limit?
+Count the records about strikes""".splitlines()
+
+ORDINARY = """What is the maximum stay for a container in Rotterdam?
+What is the largest city in Brazil?
+How do we rank suppliers after an audit?
+Who signs all documents for customs in Gdansk?
+What is the longest strike we plan for in Jurong?
+What happened in India yesterday?
+Must every invoice above USD 150,000 be approved?
+What are the limits for Busan?
+What is the limit for Busan?
+How long must each container wait in Busan?
+Who has to approve a payment above 50,000 euros?
+What is the minimum notice before a delivery in Antwerp?
+How many days may a container stay in Rotterdam?
+How many tonnes may the Busan pier hold?
+Which documents must a driver show in Gdansk?
+Which form do I need for customs in Santos?
+Who checks the files of a new supplier?
+What do we do when a port closes?
+How often is the reserve in Pune checked?
+What is the most common reason for a delay in Santos?
+When does the limit in Durban start?
+Can a supplier deliver on Sundays?
+Who is responsible for the site in Monterrey?
+What did the memo on Busan decide?
+How do I order spare parts in Jurong?
+What is the best route from Singapore to Hamburg?
+Why was the limit in Lagos lowered?
+What does the storage rule for Antwerp say?
+What must a site do after a strike?
+Do I have to report a small leak?
+Which day does the rule for Santos start?
+Should all staff wear a helmet in Pune?
+What is the highest building in Dubai?
+How do we compare two offers from suppliers?
+How much stock may Rotterdam keep at most?
+What is the most important rule for drivers in Busan?
+Does the Antwerp berth close on holidays?
+Who do I call when a container is damaged?
+What are the opening hours in Durban?
+At least how many people must be on shift in Pune?
+What does our policy say about gifts?
+Are visitors allowed at the Santos terminal?
+Which port do we use when Busan is closed?
+What is the least I have to report after an accident?
+Is overtime paid at our Lagos office?
+What changed in the rule for Monterrey?
+How do our suppliers get paid?
+What is the top speed for forklifts in Jurong?
+Do our drivers need a visa for Mexico?
+Which supplier delivers fasteners to Monterrey?
+How full may the yard in Antwerp be?
+When was the Gdansk memo written?
+What are the rules for dangerous goods in Singapore?
+What happens if a supplier misses the limit?""".splitlines()
+
+
+def test_which_questions_need_every_file() -> None:
+    """Three of the first eighteen were known, and five of the first seven ordinary ones got a
+    remark that they didn't need (29 December 2026). Such a list is never complete: of twenty new
+    ones the new rule knew eleven. So the answer is looked at as well, in the tests below."""
+    assert [q for q in NEEDS_THEM_ALL if not wants_more_than_a_search(q)] == []
+    assert [q for q in ORDINARY if wants_more_than_a_search(q)] == []
+
+
 def _limits(n: int = 3) -> tuple[_Tools, CitationResponse]:
     chunks = [f"00000000-0000-0000-0000-00000000000{i}" for i in range(1, n + 1)]
     items = [
@@ -377,8 +510,99 @@ async def test_a_comparison_that_fails_says_what_can_be_asked_instead() -> None:
     asks = "Which of our sites has the strictest storage limit?"
     result = await ask(asks, _Claude(Intent(about="company files")), tools)
     assert result["abstained"] and "I can't compare all of them" in said(result)
+    # and where the ranking found nothing that fits, that isn't said of a question for all files
+    far = _Tools([_item(rerank_score=-9.0, score=0.01)])
+    result = await ask(asks, _Claude(Intent(about="company files")), far)
+    assert said(result).startswith(f"{DECLINE} I can look up one record or one site.")
+    assert "comes close" not in said(result)
     result = await ask("What is our rule on drones?", _Claude(Intent(about="company files")), tools)
     assert "compare" not in said(result)
+
+
+def _two_files_say(*texts: str) -> tuple[_Tools, CitationResponse]:
+    tools, _ = _limits(2)
+    ids = [str(it["source_id"]) for it in tools.items]
+    return tools, CitationResponse(sentences=[CitedSentence(text=t, source_ids=ids) for t in texts])
+
+
+NOT_HERE = "Not in the 2 files that fit best. I haven't read them all. [1][2]"
+
+
+@pytest.mark.parametrize(
+    ("asks", "claude_says"),
+    [
+        # asked of the live demo on 29 December 2026, and ACM-2066 sets 970 tonnes for Busan
+        (
+            "Is any Busan limit above 900 tonnes?",
+            "No, I found no limit in the rules about Busan above 900 tonnes.",
+        ),
+        ("Is any Busan limit above 900 tonnes?", "The limits for Busan don't exceed 900 tonnes."),
+        ("Do we have a site without a limit?", "No, every site has one."),
+        ("Which sites have a limit in percent?", "None of the sites has a limit in percent."),
+        # and where the question doesn't give it away
+        ("Percent in Busan, do we use that?", "None of our rules uses percent."),
+        ("May Busan go beyond 900 tonnes?", "I found no limit above 900 tonnes."),
+        ("Is 900 tonnes ever passed?", "No site may hold more than 900 tonnes."),
+    ],
+)
+async def test_a_no_about_every_file_becomes_one_about_those_that_were_read(
+    asks: str, claude_says: str
+) -> None:
+    tools, answer = _two_files_say(claude_says)
+    result = await ask(asks, _Claude(Intent(about="company files"), answer), tools)
+    assert said(result) == NOT_HERE
+    assert len(result["answer"]["citations"]) == 2
+    assert result["answer"]["sentences"][0]["text"] in NOT_HERE
+
+
+async def test_what_was_found_stays_beside_it() -> None:
+    tools, answer = _two_files_say("No, I found no such limit.", "ACM-2011 sets 100 hours.")
+    read = _Claude(Intent(about="company files"), answer)
+    result = await ask("Is any limit above 900 hours?", read, tools)
+    assert said(result) == f"{NOT_HERE} ACM-2011 sets 100 hours. [1][2]"
+
+
+@pytest.mark.parametrize(
+    ("asks", "claude_says"),
+    [
+        ("Does ACM-2011 set a limit in tonnes?", "No, ACM-2011 sets no limit in tonnes."),
+        ("May a container stay three days in Busan?", "No, it has to leave after 100 hours."),
+        ("Is Busan open on Sundays?", "No. The pier is closed on Sundays."),
+        ("What is the rule on drones in Busan?", "No drone may fly above the pier."),
+        ("Does Busan accept fuel?", "ACM-2011 allows no fuel at the site."),
+        ("Is there overtime in Busan?", "I found nothing about overtime in Busan."),
+    ],
+)
+async def test_a_no_that_a_file_says_itself_stays(asks: str, claude_says: str) -> None:
+    tools, answer = _two_files_say(claude_says)
+    result = await ask(asks, _Claude(Intent(about="company files"), answer), tools)
+    assert said(result) == f"{claude_says} [1][2]"
+
+
+async def test_one_subject_of_several_keeps_its_name() -> None:
+    says = ("The limit in Busan is 100 hours.", "I found no rule on drones.")
+    tools, answer = _two_files_say(*says)
+    read = _Claude(Intent(about="company files"), answer)
+    result = await ask("What applies to storage and to drones in Busan?", read, tools)
+    assert "I found no rule on drones. [1][2]" in said(result)
+    assert said(result).endswith("These are the 2 files that fit best, not a full list.")
+
+
+async def test_a_count_of_what_was_found_is_no_count_of_all() -> None:
+    tools, answer = _two_files_say("Only two records set a limit in hours.")
+    read = _Claude(Intent(about="company files"), answer)
+    result = await ask("How many of our records set a limit in hours?", read, tools)
+    assert said(result).startswith("Two records set a limit in hours.")
+    assert "not a full list" in said(result)
+
+
+async def test_a_no_about_the_news_is_not_touched() -> None:
+    news = CitationResponse(
+        sentences=[CitedSentence(text="No, none of the ports closed.", source_ids=[CHUNK])]
+    )
+    read = Intent(about="news", countries=["FR"])
+    result = await ask("Did any ports close in France?", _Claude(read, news), _Tools([_news("X")]))
+    assert "No, none of the ports closed." in said(result)
 
 
 FIVE = "Compare the limits of ACM-2011, ACM-2012, ACM-2013, ACM-2014 and ACM-2015"

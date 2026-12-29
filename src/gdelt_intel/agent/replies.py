@@ -168,37 +168,122 @@ def nobody_is_named(question: str) -> str:
 
 
 _RECORD = re.compile(r"\b[A-Z]{3}-\d{4}\b")
-_THINGS = (
+_THING = (
     r"(?:files?|records?|rules?|limits?|ceilings?|sites?|documents?|memos?|polic(?:y|ies)"
     r"|thresholds?|suppliers?|facilit(?:y|ies)|terminals?|ports?|offices?)"
 )
-#: "List every record that has a limit", "Show me all our storage rules"
-_WANTS_THEM_ALL = re.compile(
-    rf"\b(?:all|every|each|complete|full)\b[^.?!]{{0,40}}?\b{_THINGS}\b"
-    rf"|^\W*(?:please\s+)?list\b[^.?!]{{0,60}}?\b{_THINGS}\b",
+_THINGS = (
+    r"(?:files|records|rules|limits|ceilings|sites|documents|memos|policies|thresholds|suppliers"
+    r"|facilities|terminals|ports|offices)"
+)
+_EXTREME = (
+    r"(?:highest|lowest|strictest|loosest|largest|smallest|biggest|longest|shortest|tightest"
+    r"|greatest|fewest|most|least|top|maximum|minimum)"
+)
+_MORE_OR_LESS = (
+    r"(?:above|over|below|under|exceed\w*|(?:more|less|fewer|higher|lower) than|at least)"
+)
+#: "Who signs all documents?" asks for a person, "Should all staff wear a helmet?" for a rule.
+_ASKS_FOR_A_RULE = re.compile(
+    r"^\W*(?:who(?! of)|when|why|how(?! many)|must|should|may|can (?!you)"
+    r"|do (?:i|we) (?:have|need) to)\b",
     re.IGNORECASE,
 )
-#: "Which of our sites has the strictest limit?"
-_WANTS_THE_EXTREME = re.compile(
-    r"\b(?:highest|lowest|strictest|loosest|largest|smallest|biggest|longest|shortest|tightest"
-    r"|most generous|maximum|minimum of|rank(?:ed|ing)?)\b",
-    re.IGNORECASE,
+
+
+def _any_of(*patterns: str) -> re.Pattern[str]:
+    return re.compile("|".join(patterns), re.IGNORECASE)
+
+
+_WANTS_THE_EXTREME = _any_of(
+    # "Which of our sites has the strictest limit?"
+    rf"\b(?:which|what|whose|who)\b(?: of)?(?: our| the| all)*(?: [\w-]+)? {_THING}\b"
+    rf".*\b{_EXTREME}\b",
+    # "What is our highest limit?", "the top ceiling we set", "the biggest reserve anywhere"
+    rf"\bour (?:[\w-]+ )?{_EXTREME}(?: [\w-]+){{0,2}} {_THING}\b",
+    rf"\b{_EXTREME}(?: [\w-]+){{0,2}} {_THING}(?: of (?:all|any|our)\b| (?:that )?we\b|\W*$)",
+    rf"\b{_EXTREME}\b.*\banywhere\b",
+    # "Rank our terminals by reserve"
+    r"^\W*(?:please )?(?:rank|sort|order|compare)\b.*\b(?:all|our|every|each)\b.*"
+    rf"\b{_THING}\b",
+)
+_WANTS_THEM_ALL = _any_of(
+    # "List every record with a limit", "Is any Busan limit above 900 tonnes?"
+    rf"\b(?:all|any|every|each|complete|full)\b[^.?!]{{0,40}}?\b{_THING}\b",
+    r"^\W*(?:please )?(?:(?:can|could) you )?(?:please )?(?:list|count)\b[^.?!]{0,60}?"
+    rf"\b{_THING}\b",
+    r"\banywhere\b",
+    rf"\banything\b.*\bour (?:[\w-]+ )?{_THINGS}\b",
+    # "How many of our records ...", "What percentage of our sites ..."
+    rf"\bhow many (?:of )?(?:the |our )?(?:[\w-]+ )?{_THINGS}\b",
+    rf"\b(?:percentage|share|number) of (?:the |our )?(?:[\w-]+ )?{_THINGS}\b",
+    # "Which sites have a limit in percent?", "Which terminals may hold more than 500 tonnes?"
+    rf"\b(?:which|what)\b(?: of our| of the)?(?: [\w-]+)? {_THINGS}\b"
+    r"(?! (?:must|should|do i|does|apply|for)\b)"
+    rf"(?=.*\b(?:{_MORE_OR_LESS}|have|has|start|are)\b)",
+    # "What rules do we have?", "Do we have a site without a limit?", "Are there sites that ...?"
+    rf"\bwhat (?:[\w-]+ )?{_THINGS} do we have\W*$",
+    rf"\bdo we have an? (?:[\w-]+ )?{_THING} (?:with|without|above|over|below|under)\b",
+    rf"^\W*are there (?:[\w-]+ )?{_THINGS}\b",
+    rf"^\W*is there an? (?:[\w-]+ )?{_THING} (?:that|which|with|without|{_MORE_OR_LESS})\b",
+    rf"^\W*do (?:two|three|several|some) (?:of our )?{_THINGS}\b",
+    # "Show me our delivery rules", "What are the limits at our sites?"
+    r"^\W*(?:please )?(?:what are|show|give|name|summari[sz]e|tell me about)\b"
+    rf"[^.?!]{{0,40}}?\bour (?:[\w-]+ )?{_THINGS}\b",
 )
 
 
 def wants_more_than_a_search(question: str) -> Literal["", "all", "the extreme"]:
     """Whether a question about company files needs every one of them. A search brings only the few
     that fit best, and nobody was told so. With a record named, that record is what is asked for."""
-    if _RECORD.search(question):
+    if _RECORD.search(question) or _ASKS_FOR_A_RULE.search(question):
         return ""
     if _WANTS_THE_EXTREME.search(question):
         return "the extreme"
     return "all" if _WANTS_THEM_ALL.search(question) else ""
 
 
-CANT_COMPARE = (
-    "I can look up the limit of one site or record, but I can't compare all of them here."
+#: No matter how it was asked, this speaks about every file. "No, the yard closes at noon" doesn't,
+#: and "I found nothing about gifts" says already that it is about what was found.
+_DENIES_FOR_ALL = _any_of(
+    rf"\bfound (?:none\b|no (?:other )?(?:[\w-]+ ){{0,2}}{_THING}\b)",
+    rf"\bnone of (?:the|our|your|these|those|them)\b(?: [\w-]+){{0,2}} ?(?:{_THINGS})?",
+    rf"\b(?:no|not one|not a single) (?:[\w-]+ ){{0,2}}{_THING}\b[^.]*\b(?:in|of|among) "
+    rf"(?:the|our|your|any) (?:[\w-]+ ){{0,2}}{_THINGS}\b",
+    r"\bno (?:other )?(?:sites?|records?|files?|memos?|terminals?|ports?|offices?|suppliers?"
+    r"|facilit(?:y|ies)|documents?|polic(?:y|ies)|rules?)\b",
 )
+#: To a question that needs every file, any "no" is one about all of them, in any language here.
+_DENIES = _any_of(
+    r"^\W*(?:no|none|not|neither|nein|kein\w*|non|aucun\w*|nessun\w*|ning[uú]n\w*|n[ãa]o|nenhum\w*)\b",
+    r"\b(?:no|none|nothing|not one|not any|neither)\b",
+    r"\b(?:do|does|did|is|are)(?: not|n't)\b",
+)
+_ONLY_SO_MANY = re.compile(r"\bonly (?=(?:one|two|three|four|five|six|\d+)\b)", re.IGNORECASE)
+
+
+def nothing_said_of_all(sentences: list[str], question: str) -> tuple[list[int], bool]:
+    """Which sentences deny something of all files, and whether that is all that was asked.
+
+    "Is any Busan limit above 900 tonnes?" was answered with "No, I found no limit about Busan above
+    900 tonnes", with two sources, and a third file sets 970. It looked checked, and it was wrong.
+    A sentence about a record that it names is a fact about that one, and stays.
+    """
+    if _RECORD.search(question):
+        return [], False
+    needs_all = bool(wants_more_than_a_search(question))
+    denies = _DENIES if needs_all else _DENIES_FOR_ALL
+    found = [i for i, s in enumerate(sentences) if denies.search(s) and not _RECORD.search(s)]
+    return found, needs_all or len(found) == len(sentences)
+
+
+def without_only(sentence: str) -> str:
+    """ "Only two records set ..." is a count of what a search brought. "Two records" is true."""
+    said = _ONLY_SO_MANY.sub("", sentence)
+    return said[:1].upper() + said[1:]
+
+
+CANT_COMPARE = "I can look up one record or one site. I can't compare all of them."
 
 
 def what_to_ask(
