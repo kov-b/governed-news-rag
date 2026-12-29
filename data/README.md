@@ -19,6 +19,7 @@ mentioned, plus the headline and a link.
 - `demo/`: what the demo knows on top of it, 100 stories of each day, with their embeddings. Of those that most news sites
   reported it has the ones whose headline fits the place they are filed under. GDELT often gets that wrong: in the first choice
   not even half of the headlines bore it out. Reports about arrests, trials and suicides are left out where a word filter finds
-  them, because they often name private people. Made by [`pick_stories.py`](../scripts/pick_stories.py)
+  them, because they often name private people. What somebody read and took out,
+  with the reason, is in [`left_out.json`](demo/left_out.json): nine stories "from Turkey" were about the bird. Made by [`pick_stories.py`](../scripts/pick_stories.py)
 - `snapshots/snap_v2.manifest.json`: the row counts that a rebuilt copy must match
 - `reference/`: GDELT's event types and country codes

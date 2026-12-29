@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -74,3 +75,20 @@ def test_the_demo_knows_the_picked_stories_and_nothing_else() -> None:
     )
     assert not any("Chris Rabb" in title for title in demo.values())
     assert len(for_checks.keys() & demo.keys()) < 50  # a few were picked as well
+
+
+def test_a_name_that_is_only_spelled_like_the_country_is_no_news_from_there() -> None:
+    """Asked about Brazil, the demo named a restaurant in York and the mayor of a town in Indiana.
+    Nine of its 17 stories from Turkey were about the bird."""
+    left_out = json.loads(Path("data/demo/left_out.json").read_text(encoding="utf-8"))["stories"]
+    demo = {story["cluster_id"]: story for story in read_stories()}
+    assert len(left_out) >= 22 and all(story["really"] for story in left_out)
+    assert not {story["cluster_id"] for story in left_out} & demo.keys()
+    for story in demo.values():
+        if story["action_country_iso2"] == "TR":
+            assert not re.search(r"trot|thanksgiving|giveaway|oven", story["title"], re.I)
+    day = {"text": "", "event_date": "2026-12-01"}
+    rows = [{"title": f"A long enough headline {n}", "cluster_id": n, **day} for n in "ab"]
+    twice = [*rows, {"title": "A long enough headline a - The Paper", "cluster_id": "a2", **day}]
+    assert [row["cluster_id"] for row in pick(twice, 5, left_out={"a"})] == ["b"]
+    assert not {story["title"] for story in left_out} & {s["title"] for s in demo.values()}

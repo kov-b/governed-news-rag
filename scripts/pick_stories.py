@@ -9,6 +9,9 @@ Reports about arrests, trials and suicides are left out: they often name private
 GDELT often gets the place wrong, and a singer's wedding photo counts as news from Japan. Whoever
 asked what happened there got that. So a story whose headline doesn't bear out its place only comes
 in when a day has too few others.
+
+A headline can name a country and mean something else: the turkeys of Thanksgiving, a mayor of Brazil
+in Indiana. No rule tells them apart, so somebody reads them: data/demo/left_out.json.
 """
 
 from __future__ import annotations
@@ -41,6 +44,7 @@ from gdelt_intel.ingestion.embedder import FastEmbedder
 from gdelt_intel.retrieval.query_parser import parse_query_filters
 
 STORIES_PER_DAY = 100
+LEFT_OUT = STORIES.parent / "left_out.json"
 
 _ABOUT_PEOPLE_IN_COURT = re.compile(
     r"\b(abus|accus|arrest|assault|charged|convict|court|custody|guilty|jail|judge|lawsuit|murder"
@@ -78,14 +82,19 @@ def bears_out(title: str, country: str | None, place: str | None, names: Collect
     return country == "US" and _IN_THE_US.search(title) is not None
 
 
-def pick(rows: list[dict[str, Any]], per_day: int) -> list[dict[str, Any]]:
-    """The first `per_day` different headlines of each day. `rows` come most reported first."""
+def pick(
+    rows: list[dict[str, Any]], per_day: int, *, left_out: Collection[Any] = ()
+) -> list[dict[str, Any]]:
+    """The first `per_day` different headlines of each day. `rows` come most reported first.
+    `left_out` are the clusters that somebody read and took out."""
     chosen: list[dict[str, Any]] = []
     seen: set[str] = set()
     of_day: dict[str, int] = {}
     for row in rows:
         title, day = clean(row["title"]), str(row["event_date"])
         same = re.sub(r"\W+", " ", re.split(r" [|\u2013-] ", title)[0]).lower()
+        if row["cluster_id"] in left_out:
+            seen.add(same)  # GDELT has many a story twice, and the other one came in for it
         if same in seen or of_day.get(day, 0) >= per_day or not is_story(title):
             continue
         seen.add(same)
@@ -124,7 +133,9 @@ def main() -> int:
         return not bears_out(row["title"], country, row["action_geo_name"], names[country])
 
     rows.sort(key=misplaced)  # the order stays, but these go to the end
-    stories = pick(rows, STORIES_PER_DAY)
+    read_and_refused = json.loads(LEFT_OUT.read_text(encoding="utf-8"))["stories"]
+    refused = {story["cluster_id"] for story in read_and_refused}
+    stories = pick(rows, STORIES_PER_DAY, left_out=refused)
 
     STORIES.parent.mkdir(parents=True, exist_ok=True)
     lines = "".join(json.dumps(s, ensure_ascii=False, default=str) + "\n" for s in stories)

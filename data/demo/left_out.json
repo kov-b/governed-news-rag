@@ -1,0 +1,161 @@
+{
+ "about": "Stories that the demo leaves out after somebody read them. Most are filed by GDELT under a country whose name, or whose town's name, is only spelled like it. A few name private people who are missing or died. Found on 29 December 2026 by reading every title that only such a name ties to its country. A Claude agent read them; the owner of this project looks through the list. scripts/pick_stories.py skips them, and the next stories of the day move up.",
+ "stories": [
+  {
+   "cluster_id": "cls_51a0eb1a3432f9f7",
+   "title": "Vienna nursing students host blood drive",
+   "filed_under": "AT",
+   "really": "the town of Vienna, Illinois"
+  },
+  {
+   "cluster_id": "cls_c16feebe52583fbb",
+   "title": "Brazil Mayor Brian Wyndham will not seek reelection after four terms",
+   "filed_under": "BR",
+   "really": "the town of Brazil, Indiana"
+  },
+  {
+   "cluster_id": "cls_307dec0c969cc5e4",
+   "title": "Casa Brazilian Rodizio set to reopen after break-in",
+   "filed_under": "BR",
+   "really": "a restaurant in York, England"
+  },
+  {
+   "cluster_id": "cls_0e8c1fc211a8635b",
+   "title": "Zeithamers offering $33K matching gift to Alexandria Education Foundation",
+   "filed_under": "EG",
+   "really": "the town of Alexandria, Minnesota"
+  },
+  {
+   "cluster_id": "cls_e2419446ef83a4c5",
+   "title": "Water leak in Paris to go unrepaired until Monday; town apologizes for inconvenience",
+   "filed_under": "FR",
+   "really": "the town of Paris, Maine"
+  },
+  {
+   "cluster_id": "cls_4215ba15b052c6bb",
+   "title": "Free business resources workshop in Rome",
+   "filed_under": "IT",
+   "really": "the town of Rome, New York"
+  },
+  {
+   "cluster_id": "cls_cdb1df7ffebf5d52",
+   "title": "Lincoln museum races to save 1859 Jordan schoolhouse",
+   "filed_under": "JO",
+   "really": "Jordan, a village in Ontario"
+  },
+  {
+   "cluster_id": "cls_056127216b0c3bb7",
+   "title": "Ron Ray to receive President's Award at Mexico Area Chamber of Commerce Annual Dinner",
+   "filed_under": "MX",
+   "really": "the town of Mexico, Missouri"
+  },
+  {
+   "cluster_id": "cls_5366c58bb46e6b8c",
+   "title": "Breaking: Bandits kill monarch, others, set village ablaze in Niger - Blueprint Newspapers Limited",
+   "filed_under": "NE",
+   "really": "Niger State, in Nigeria"
+  },
+  {
+   "cluster_id": "cls_254579503b131978",
+   "title": "Dutch Bros vs. CAVA: Revenue Trends May Be Misleading. Here's What Else to Watch.",
+   "filed_under": "NL",
+   "really": "an American chain of coffee shops"
+  },
+  {
+   "cluster_id": "cls_533b7e436b7758ba",
+   "title": "Dutch Bros vs. Celsius: Which Stock Is the Better Buy as the Market Keeps Falling?",
+   "filed_under": "NL",
+   "really": "an American chain of coffee shops"
+  },
+  {
+   "cluster_id": "cls_0b3940761e40dfa4",
+   "title": "Bethlehem fire study recommends 28 additional firefighters; mayor's budget adds two firefighters, two paramedics | Bethlehem Area",
+   "filed_under": "PS",
+   "really": "Bethlehem, Pennsylvania"
+  },
+  {
+   "cluster_id": "cls_416eb31f18d366c2",
+   "title": "Annual Turkey Trot taking place in Bay St. Louis",
+   "filed_under": "TR",
+   "really": "a Thanksgiving run in Mississippi"
+  },
+  {
+   "cluster_id": "cls_5a150dd9c9139a25",
+   "title": "Close calls for turkey-costumed officer raise pedestrian safety concerns",
+   "filed_under": "TR",
+   "really": "a costume, in Las Vegas"
+  },
+  {
+   "cluster_id": "cls_37f6a4b7ff52ec10",
+   "title": "Families helped by annual Turkey Drive",
+   "filed_under": "TR",
+   "really": "the bird, in California"
+  },
+  {
+   "cluster_id": "cls_91011d988f149a9d",
+   "title": "Families prepare for Thanksgiving tradition at Charleston's annual Turkey Day Run",
+   "filed_under": "TR",
+   "really": "a Thanksgiving run in Charleston"
+  },
+  {
+   "cluster_id": "cls_a0601880edc1e7c5",
+   "title": "Greater Baltimore Urban League Hosts Free Community Turkey Giveaway",
+   "filed_under": "TR",
+   "really": "the bird, in Baltimore"
+  },
+  {
+   "cluster_id": "cls_72a7c89bb21453cb",
+   "title": "Greeley and Evans transplant recipients honored at Greeley's annual turkey trot",
+   "filed_under": "TR",
+   "really": "a Thanksgiving run in Colorado"
+  },
+  {
+   "cluster_id": "cls_8d58d28c1a514d87",
+   "title": "Nearly 2,700 People Take Part in Turkey Trot at Presque Isle",
+   "filed_under": "TR",
+   "really": "a Thanksgiving run in Pennsylvania"
+  },
+  {
+   "cluster_id": "cls_6dceee56f673082d",
+   "title": "Popeyes' Cajun Turkey Is Back for Thanksgiving. Here's How to Order and Prepare It",
+   "filed_under": "TR",
+   "really": "the bird"
+  },
+  {
+   "cluster_id": "cls_0f8936ee13efb667",
+   "title": "Why Your Turkey Might Still Look Pink Inside When You Pull It Out of the Oven",
+   "filed_under": "TR",
+   "really": "the bird"
+  },
+  {
+   "cluster_id": "cls_2e9ed69abb2ebdf6",
+   "title": "UPDATE: Three alarm fire at Salisbury auto shop contained",
+   "filed_under": "ZW",
+   "really": "Salisbury, Maryland"
+  },
+  {
+   "cluster_id": "cls_9412b2006f01b393",
+   "title": "NSW Police are seeking help to find Ulladulla man Petrus (Peter) Van Nierop who is missing. | South Coast Register",
+   "filed_under": "",
+   "really": "names a private person who is missing"
+  },
+  {
+   "cluster_id": "cls_e4b82066ab29c72b",
+   "title": "Police appeal to find missing Singleton woman Jaimey-Lee Cowan | The Singleton Argus",
+   "filed_under": "",
+   "really": "names a private person who is missing"
+  },
+  {
+   "cluster_id": "cls_ef218d85b007f7d4",
+   "title": "Body Found at San Francisco General Hospital Is Missing Woman Lynne Spalding",
+   "filed_under": "US",
+   "really": "names a private person who died"
+  },
+  {
+   "cluster_id": "cls_a01477667693306b",
+   "title": "Larry Poindexter Dies After Doctors Dismiss Car Accident Injuries",
+   "filed_under": "",
+   "really": "names a private person who died"
+  }
+ ]
+}
