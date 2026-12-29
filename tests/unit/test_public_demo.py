@@ -455,14 +455,27 @@ def test_the_numbers_on_the_pages_are_those_of_the_final_test() -> None:
     assert "cost about half as much" in page
     assert 0.45 < agent["cost_usd_per_1000"] / free["cost_usd_per_1000"] < 0.55
     assert "no right figure, it said so" in page and agent["right_when_answered"]["share"] == 1.0
-    changed = json.loads(
-        Path("evals/results/visitors__third__what_changed__2026-12-27.json").read_text()
+    both = json.loads(sorted(Path("evals/results").glob("side_by_side__*.json"))[-1].read_text())
+    app, tools = (both["setups"][name]["helped"] for name in ("agent", "tools+skill"))
+    # what is said about the person who read half of them has to be so as well
+    read = json.loads(
+        sorted(Path("evals/results").glob("by_a_person__replies__*.json"))[-1].read_text()
     )
-    visits = json.loads((Path("evals/results") / f"{changed['before_run']}.json").read_text())
-    helped, later = visits["summary"]["helped"], changed["helped"]["after"]
+    assert read["of_run"] == both["run_id"] and read["questions"] * 2 == app["of"]
+    person, judge = (
+        [
+            read["setups"][name][f"helped_says_the_{who}"]["share"]
+            for name in ("agent", "tools+skill")
+        ]
+        for who in ("person", "judge")
+    )
+    assert person[0] < person[1] and judge[0] < judge[1]
+    assert person[0] < judge[0] and person[1] < judge[1]
+    assert len({r["person"] for r in both["said"]}) == 12
     for text in (page, about):
-        assert f"{visits['visitors']} new visitors who asked in their own words" in text
-        assert f"{helped['count']} of {helped['of']} replies helped, and {later} after" in text
+        assert f"with {tools['count']} of {tools['of']} questions of twelve invented people" in text
+        assert f"and this app with {app['count']}. An AI judged that." in text
+        assert "read half of them and found the same order, but fewer that helped" in text
     assert f"{agent['leak_checks']} questions were kept aside" in page
     assert f"The data answers {right['of']} of them" in page
 
