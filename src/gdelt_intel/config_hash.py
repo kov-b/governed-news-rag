@@ -11,6 +11,7 @@ from typing import Any
 from gdelt_intel.agent.steps.prompts import (
     PROMPT_VERSION,
     SECOND_LOOK,
+    SECOND_LOOK_OWN,
     SYSTEM_CITED_ANSWER,
     SYSTEM_FULL_LIST_ANSWER,
     SYSTEM_IN_FULL,
@@ -39,6 +40,7 @@ def build_prompt_hashes() -> dict[str, str]:
         "full_list_answer": _sha256_text(SYSTEM_FULL_LIST_ANSWER),
         "multihop_answer": _sha256_text(SYSTEM_MULTIHOP_ANSWER),
         "second_look": _sha256_text(SECOND_LOOK),
+        "second_look_own": _sha256_text(SECOND_LOOK_OWN),
         "in_full": _sha256_text(SYSTEM_IN_FULL),
         "naive_rag": _sha256_text(_SYSTEM_NAIVE_PROMPT),
     }

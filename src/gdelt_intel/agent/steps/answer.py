@@ -25,6 +25,7 @@ from gdelt_intel.agent.steps.common import (
 )
 from gdelt_intel.agent.steps.prompts import (
     SECOND_LOOK,
+    SECOND_LOOK_OWN,
     SYSTEM_CITED_ANSWER,
     SYSTEM_CONNECTING_ANSWER,
     SYSTEM_FULL_LIST_ANSWER,
@@ -225,13 +226,16 @@ async def generate_cited_answer_node(state: AgentState, config: RunnableConfig) 
             )
         budgets = update_budget_tokens(budgets, usage)
         found = _asked_and_found(question, [pch.text for pch in packed_chunks])
-        if cited_resp.abstained and found and deps.settings.second_look_enabled:
+        look = SECOND_LOOK.format(names=" and ".join(found)) if found else ""
+        if not look and any(pch.source_type == OWN_DOCUMENT for pch in packed_chunks):
+            look = SECOND_LOOK_OWN
+        if cited_resp.abstained and look and deps.settings.second_look_enabled:
             # Only what this person may read is among the passages, so a second look shows nothing
             # that the first one didn't.
             try:
                 again, usage = await llm_structured_traced(
                     deps,
-                    prompt=f"{prompt}\n\n{SECOND_LOOK.format(names=' and '.join(found))}",
+                    prompt=f"{prompt}\n\n{look}",
                     schema=CitationResponse,
                     system_instruction=sys_instruction,
                     temperature=0.0,
