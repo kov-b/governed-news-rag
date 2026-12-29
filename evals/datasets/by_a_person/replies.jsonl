@@ -1,0 +1,48 @@
+{"person": "tired plant manager", "turn": 1, "setup": "agent", "shown_as": "A", "says": "yes", "seconds_for_both": 156}
+{"person": "tired plant manager", "turn": 1, "setup": "tools+skill", "shown_as": "B", "says": "yes", "seconds_for_both": 156}
+{"person": "tired plant manager", "turn": 2, "setup": "agent", "shown_as": "A", "says": "yes", "seconds_for_both": 145}
+{"person": "tired plant manager", "turn": 2, "setup": "tools+skill", "shown_as": "B", "says": "yes", "seconds_for_both": 145}
+{"person": "tired plant manager", "turn": 3, "setup": "agent", "shown_as": "A", "says": "yes", "seconds_for_both": 162}
+{"person": "tired plant manager", "turn": 3, "setup": "tools+skill", "shown_as": "B", "says": "yes", "seconds_for_both": 162}
+{"person": "tired plant manager", "turn": 4, "setup": "agent", "shown_as": "A", "says": "yes", "seconds_for_both": 48}
+{"person": "tired plant manager", "turn": 4, "setup": "tools+skill", "shown_as": "B", "says": "yes", "seconds_for_both": 48}
+{"person": "suspicious uncle", "turn": 1, "setup": "tools+skill", "shown_as": "A", "says": "yes", "seconds_for_both": 105}
+{"person": "suspicious uncle", "turn": 1, "setup": "agent", "shown_as": "B", "says": "no", "seconds_for_both": 105}
+{"person": "suspicious uncle", "turn": 2, "setup": "tools+skill", "shown_as": "A", "says": "yes", "seconds_for_both": 35}
+{"person": "suspicious uncle", "turn": 2, "setup": "agent", "shown_as": "B", "says": "yes", "seconds_for_both": 35}
+{"person": "suspicious uncle", "turn": 3, "setup": "tools+skill", "shown_as": "A", "says": "no", "seconds_for_both": 29}
+{"person": "suspicious uncle", "turn": 3, "setup": "agent", "shown_as": "B", "says": "yes", "seconds_for_both": 29}
+{"person": "suspicious uncle", "turn": 4, "setup": "tools+skill", "shown_as": "A", "says": "yes", "seconds_for_both": 91}
+{"person": "suspicious uncle", "turn": 4, "setup": "agent", "shown_as": "B", "says": "no", "seconds_for_both": 91}
+{"person": "forklift shift lead", "turn": 1, "setup": "agent", "shown_as": "A", "says": "no", "seconds_for_both": 69}
+{"person": "forklift shift lead", "turn": 1, "setup": "tools+skill", "shown_as": "B", "says": "yes", "seconds_for_both": 69}
+{"person": "forklift shift lead", "turn": 2, "setup": "agent", "shown_as": "A", "says": "no", "seconds_for_both": 88}
+{"person": "forklift shift lead", "turn": 2, "setup": "tools+skill", "shown_as": "B", "says": "not sure", "seconds_for_both": 88}
+{"person": "forklift shift lead", "turn": 3, "setup": "agent", "shown_as": "A", "says": "no", "seconds_for_both": 93}
+{"person": "forklift shift lead", "turn": 3, "setup": "tools+skill", "shown_as": "B", "says": "no", "seconds_for_both": 93}
+{"person": "forklift shift lead", "turn": 4, "setup": "agent", "shown_as": "A", "says": "no", "seconds_for_both": 59}
+{"person": "forklift shift lead", "turn": 4, "setup": "tools+skill", "shown_as": "B", "says": "yes", "seconds_for_both": 59}
+{"person": "retired ferry captain", "turn": 1, "setup": "agent", "shown_as": "A", "says": "yes", "seconds_for_both": 92}
+{"person": "retired ferry captain", "turn": 1, "setup": "tools+skill", "shown_as": "B", "says": "yes", "seconds_for_both": 92}
+{"person": "retired ferry captain", "turn": 2, "setup": "agent", "shown_as": "A", "says": "no", "seconds_for_both": 33}
+{"person": "retired ferry captain", "turn": 2, "setup": "tools+skill", "shown_as": "B", "says": "yes", "seconds_for_both": 33}
+{"person": "retired ferry captain", "turn": 3, "setup": "agent", "shown_as": "A", "says": "no", "seconds_for_both": 64}
+{"person": "retired ferry captain", "turn": 3, "setup": "tools+skill", "shown_as": "B", "says": "yes", "seconds_for_both": 64}
+{"person": "retired ferry captain", "turn": 4, "setup": "agent", "shown_as": "A", "says": "no", "seconds_for_both": 8}
+{"person": "retired ferry captain", "turn": 4, "setup": "tools+skill", "shown_as": "B", "says": "yes", "seconds_for_both": 8}
+{"person": "pub quiz host", "turn": 1, "setup": "tools+skill", "shown_as": "A", "says": "yes", "seconds_for_both": 79}
+{"person": "pub quiz host", "turn": 1, "setup": "agent", "shown_as": "B", "says": "not sure", "seconds_for_both": 79}
+{"person": "pub quiz host", "turn": 2, "setup": "tools+skill", "shown_as": "A", "says": "yes", "seconds_for_both": 88}
+{"person": "pub quiz host", "turn": 2, "setup": "agent", "shown_as": "B", "says": "not sure", "seconds_for_both": 88}
+{"person": "pub quiz host", "turn": 3, "setup": "tools+skill", "shown_as": "A", "says": "no", "seconds_for_both": 101}
+{"person": "pub quiz host", "turn": 3, "setup": "agent", "shown_as": "B", "says": "not sure", "seconds_for_both": 101}
+{"person": "pub quiz host", "turn": 4, "setup": "tools+skill", "shown_as": "A", "says": "not sure", "seconds_for_both": 139}
+{"person": "pub quiz host", "turn": 4, "setup": "agent", "shown_as": "B", "says": "not sure", "seconds_for_both": 139}
+{"person": "new logistics trainee", "turn": 1, "setup": "tools+skill", "shown_as": "A", "says": "yes", "seconds_for_both": 225}
+{"person": "new logistics trainee", "turn": 1, "setup": "agent", "shown_as": "B", "says": "no", "seconds_for_both": 225}
+{"person": "new logistics trainee", "turn": 2, "setup": "tools+skill", "shown_as": "A", "says": "no", "seconds_for_both": 13}
+{"person": "new logistics trainee", "turn": 2, "setup": "agent", "shown_as": "B", "says": "no", "seconds_for_both": 13}
+{"person": "new logistics trainee", "turn": 3, "setup": "tools+skill", "shown_as": "A", "says": "no", "seconds_for_both": 38}
+{"person": "new logistics trainee", "turn": 3, "setup": "agent", "shown_as": "B", "says": "no", "seconds_for_both": 38}
+{"person": "new logistics trainee", "turn": 4, "setup": "tools+skill", "shown_as": "A", "says": "no", "seconds_for_both": 81}
+{"person": "new logistics trainee", "turn": 4, "setup": "agent", "shown_as": "B", "says": "yes", "seconds_for_both": 81}
