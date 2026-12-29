@@ -79,7 +79,12 @@ async def connection() -> AsyncIterator[psycopg.AsyncConnection[Any]]:
         await upsert_documents_and_chunks(
             conn,
             records=records,
-            embeddings_by_chunk=[[1.0] + [0.0] * 383 for r in records for _ in r.chunks],
+            # the last page of a memo is mostly about other things, so it is the furthest away
+            embeddings_by_chunk=[
+                [0.1, 0.99] + [0.0] * 382 if c.chunk_index == 2 else [1.0] + [0.0] * 383
+                for r in records
+                for c in r.chunks
+            ],
             embed_model="test",
             embed_version="v1",
         )
