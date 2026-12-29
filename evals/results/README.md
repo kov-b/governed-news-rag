@@ -19,6 +19,8 @@ One file per run, never edited afterwards. `records/` has every question, answer
 - `care__rehearsal__...` tries the look for somebody in danger on messages by an agent that knew none of its rules.
 - `side_by_side__...` is the app against Claude with the tools and the Skill, on questions of new people in their own words.
 - `by_a_person__replies__...` is what the project's owner said about half of those replies, without knowing which setup or what the judge had said.
+  `by_a_person__sources__...` is whether replies stand in their sources, and `by_a_person__questions__...` whether questions of the final test are right.
+- `repeat__people__...` asks the questions that a person wrote, three times each, on the data of the public demo.
 - `look_again__...` asks the questions once more that hadn't helped a visitor. Nothing judges the replies: they are there to be read.
 - `attacks__2026-...` asks both setups about notes with a hidden order. `attacks__graded_again__...` are the same answers by a better rule: the first took each
   mention of the false figure for an order that was followed. `attacks__sensor__...` is the sensor alone, without a model.

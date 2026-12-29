@@ -39,7 +39,8 @@ may have a say.
   46<!--[src:evals/results/by_number__test__2026-12-27T20-51-30Z.json#systems.agent.without.of]--> without a number right.
 - The final test was taken by the version of 22 December. What changed since has [tests of its own](docs/EVALUATION.md). They found one weakness: asked for a detail that a record lacks, Claude
   invented none in the last run of 42, and in the run before it gave one wrong answer.
-- An AI judged part of the answers, and a person has checked only a small part of that. [Two sentences here said otherwise until 28 December](docs/EVALUATION.md#a-second-ai-and-no-person), and [one published number had to be withdrawn](docs/EVALUATION.md#a-correction).
+- An AI judged part of the answers, and a person [has checked only a small part of that](docs/EVALUATION.md#then-a-person-looked). [Two sentences here said otherwise until 28 December](docs/EVALUATION.md#a-second-ai-and-no-person), and [one published number had to be withdrawn](docs/EVALUATION.md#a-correction).
+- It mixes up company files that resemble each other. Of [the first 13 questions that a person wrote](docs/EVALUATION.md#questions-that-a-person-wrote) it got 10<!--[src:evals/results/repeat__people__2026-12-29T04-34-49Z.json#setups.agent.right_every_time]--> right in all three rounds and 3<!--[src:evals/results/repeat__people__2026-12-29T04-34-49Z.json#setups.agent.never_right]--> in none.
 - The two companies are invented, and no real customer has used it. The news is real, from [GDELT](https://www.gdeltproject.org/).
 
 ## How it works
@@ -64,7 +65,7 @@ Built with Python, the Anthropic SDK, an MCP server, an Agent Skill, LangGraph, 
 
 - **The access rule is in the database, and not in the prompt.** A prompt can be talked round. A row that was never fetched can't be told.
 - **The plan stands before anything is read.** That costs a second idea: if the date stands in the document, the agent can't look that day up. In return no document can send it anywhere.
-- **Code checks what code can check.** It is free, instant and gives the same verdict every time. A second model judges only the rest, and [no person has checked that model yet](docs/EVALUATION.md#a-second-ai-and-no-person).
+- **Code checks what code can check.** It is free, instant and gives the same verdict every time. A second model judges only the rest, and a person agreed with it on [13<!--[src:evals/results/by_a_person__sources__2026-12-29T04-32-12Z.json#agree.count]--> of 15<!--[src:evals/results/by_a_person__sources__2026-12-29T04-32-12Z.json#agree.of]--> answers](docs/EVALUATION.md#then-a-person-looked).
 - **The other way was built as well.** Claude with the same tools and no fixed steps gets the same questions, so the choice rests on numbers. For questions in people's own words they speak against the fixed steps. [All decisions, with their price](docs/DECISIONS.md)
 
 ## Run it, or copy the idea

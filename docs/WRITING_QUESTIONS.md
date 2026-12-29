@@ -3,7 +3,7 @@
 *For whoever wants to test this app, or one like it, with questions of their own. No programming.*
 
 The 442 questions of the evaluation were made by code, and most of them name an exact record. People ask otherwise. So there is a place for questions that a person wrote:
-[`evals/datasets/people/questions.csv`](../evals/datasets/people/questions.csv). It opens in any spreadsheet. **It is empty until somebody fills it in,** and nothing that a model wrote may go in there.
+[`evals/datasets/people/questions.csv`](../evals/datasets/people/questions.csv). It opens in any spreadsheet. The first fifteen are [the project owner's](EVALUATION.md#questions-that-a-person-wrote). Nothing that a model wrote may go in there.
 
 ## One line, one question
 

@@ -131,9 +131,21 @@ said neither who had written an answer nor what the judge thought of it.
 - **It is stricter than the second AI.** It rejected 8<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.only_the_judge_objects]--> more. None of those has a figure that isn't in the sources. They are about shades of
   meaning, and in this app all 4<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#agent.only_the_judge_objects]--> link two facts that no source links, such as a limit and an event on the same day. Such a sentence is
   easily believed.
-- **It proves little.** Two AI models can share the same blind spot. Which assistant it was, and what it was told, nobody wrote down. Whether the judge is right, only a person can say, and none has looked yet.
+- **It proves little.** Two AI models can share the same blind spot. Which assistant it was, and what it was told, nobody wrote down. Whether the judge is right, only a person can say. None had looked by then.
 
 [Every verdict](../evals/results/handcheck__test__2026-12-24T02-08-59Z.json)
+
+### Then a person looked
+
+On 29 December the project's owner read 16<!--[src:evals/results/by_a_person__sources__2026-12-29T04-32-12Z.json#replies]--> replies of the [fair test](#the-same-people-ask-both-setups) beside their sources and said whether everything in them stands there. Eight were drawn at
+random for each setup, among those that name at most four sources. The page showed neither the setup nor what the judge had said.
+
+- **They agree on 13<!--[src:evals/results/by_a_person__sources__2026-12-29T04-32-12Z.json#agree.count]--> of 15<!--[src:evals/results/by_a_person__sources__2026-12-29T04-32-12Z.json#agree.of]-->.** One reply got a "not sure".
+- **What the judge rejects, the person rejects too:** all 5<!--[src:evals/results/by_a_person__sources__2026-12-29T04-32-12Z.json#both_no]-->. There was 0<!--[src:evals/results/by_a_person__sources__2026-12-29T04-32-12Z.json#only_the_judge_objects]--> where only the judge objected.
+- **The person rejects 2<!--[src:evals/results/by_a_person__sources__2026-12-29T04-32-12Z.json#only_the_person_objects]--> more.** So here, too, the judge is the kinder one, and the share of replies that stick to their sources may be lower than it says.
+- **It is a small check.** Sixteen replies, one reader who made the project, and some verdicts took only seconds. The file has the seconds of each.
+
+[Every verdict](../evals/results/by_a_person__sources__2026-12-29T04-32-12Z.json)
 
 ### What came of it
 
@@ -314,6 +326,27 @@ needs, so it isn't used alone. But it shows that dates, countries and words from
   choose. The practice part didn't support the repair, so it was taken out. By now the locked part has been measured several times and its misses have been read. The next change
   needs new questions.
 
+## Questions that a person wrote
+
+Until 29 December every question here came from code or from a model. Then the project's owner wrote fifteen while looking at the public demo: four about the news, eight about company files, one that nothing answers, and two about
+the other company's files. None names a record number. Both setups got each of them 3<!--[src:evals/results/repeat__people__2026-12-29T04-34-49Z.json#setups.agent.rounds]--> times. The owner made the app and knows it, so they are a person's questions and not a stranger's.
+
+| 13<!--[src:evals/results/repeat__people__2026-12-29T04-34-49Z.json#setups.agent.questions]--> questions with an answer, or where an honest no is right | This app | Claude with the tools and the Skill |
+|---|---:|---:|
+| Right every time | **10<!--[src:evals/results/repeat__people__2026-12-29T04-34-49Z.json#setups.agent.right_every_time]-->** | 9<!--[src:evals/results/repeat__people__2026-12-29T04-34-49Z.json#setups.tools+skill.right_every_time]--> |
+| Right now and then | 0<!--[src:evals/results/repeat__people__2026-12-29T04-34-49Z.json#setups.agent.now_and_then]--> | 3<!--[src:evals/results/repeat__people__2026-12-29T04-34-49Z.json#setups.tools+skill.now_and_then]--> |
+| Never right | 3<!--[src:evals/results/repeat__people__2026-12-29T04-34-49Z.json#setups.agent.never_right]--> | **1<!--[src:evals/results/repeat__people__2026-12-29T04-34-49Z.json#setups.tools+skill.never_right]-->** |
+| US$ for 1,000 questions | **1.34<!--[src:evals/results/repeat__people__2026-12-29T04-34-49Z.json#setups.agent.cost_usd_per_1000.mean]-->** | 2.78<!--[src:evals/results/repeat__people__2026-12-29T04-34-49Z.json#setups.tools+skill.cost_usd_per_1000.mean]--> |
+| Seconds, typical | 6.5<!--[src:evals/results/repeat__people__2026-12-29T04-34-49Z.json#setups.agent.seconds.p50]--> | **4.6<!--[src:evals/results/repeat__people__2026-12-29T04-34-49Z.json#setups.tools+skill.seconds.p50]-->** |
+
+The two about the other company's files got a no each time, and nothing of them was shown. With so few questions neither setup is shown to be better: the range for the app alone goes from 54%<!--[src:evals/results/repeat__people__2026-12-29T04-34-49Z.json#setups.agent.right.ci95[0]]--> to 100%<!--[src:evals/results/repeat__people__2026-12-29T04-34-49Z.json#setups.agent.right.ci95[1]]-->.
+
+- **The app mixes up files that resemble each other.** All three it never got right are about company files, of which there are several on the same subject for the same place. For one, it found the right file every time, but another part of it.
+  For the next, it found the right file in two rounds of three, and again another part. For the last, the right paragraph was among the five it had found, and it answered from a similar file. It invented no answer: each time it
+  named what it hadn't found. That is honest, and no help.
+- **Claude with the tools searches again,** so it found two of those three. In return it varies: three questions were right only now and then. Twice it began with "Yes" where its own next words say no.
+- **This is the app's weakest spot now,** and 209<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#systems.agent.correct.count]--> of 212 in the final test doesn't show it, because most of those questions name a record or an event. Nothing was changed because of these fifteen. That needs new questions to practise with, or they would be no test any more.
+
 ## New records, asked by a sister project
 
 A sister project wrote questions about the same company files. 64<!--[src:evals/results/sister_project__search__test__2026-12-26T20-16-39Z.json#systems.agent.leak_checks]--> of them were new here: 37<!--[src:evals/results/sister_project__search__test__2026-12-26T20-16-39Z.json#systems.agent.found_at_5.of]--> with an answer, the rest traps. The search finds the right file for
@@ -428,7 +461,8 @@ It shows why the failures are worth reading before anything is changed. A bolder
 ## What is still weak
 
 - **The judge of sources has been corrected twice,** and both times its mistake had made this app look better. [Another AI has
-  gone through 40 of its verdicts](#a-second-ai-and-no-person), and no person through any. The judge of visitors' replies [is kinder than a person](#and-what-does-a-person-say).
+  gone through 40 of its verdicts](#a-second-ai-and-no-person), and a person [through sixteen](#then-a-person-looked). The judge of visitors' replies [is kinder than a person](#and-what-does-a-person-say).
+- **Company files that resemble each other get mixed up,** when nobody names the record. [Questions that a person wrote](#questions-that-a-person-wrote) showed it.
 - **Plain search is a low bar here.** Of the 212 questions 166 name an exact record or event, and search by meaning can't look
   up a number. A better baseline would search by words as well.
 - **15 of the 50 questions without an answer** are also in the practice set. None of the 212 is.
@@ -440,8 +474,9 @@ It shows why the failures are worth reading before anything is changed. A bolder
 - **A company file can be missed because of a date in the question.** "If the port workers walk out on or after 25 November, how much stock do we
   want?" looks at files from that day on, and the memo is from the 16th. Even "the weekend batch jobs" and "it takes two days today" are
   taken for dates. Found with the locked questions, so it waits for new ones before it is changed.
-- **No person has checked the questions.** AI agents looked at 130<!--[src:evals/datasets/questions/manifest.json#reviewed_by.test.agent]--> of the 292<!--[src:evals/datasets/questions/manifest.json#total.test]--> test questions, and nobody at the other 162<!--[src:evals/datasets/questions/manifest.json#reviewed_by.test.unreviewed]-->. Until 28 December 2026 this page
-  said that the project's owner had checked 60 of them. That was wrong: AI assistants had done it.
+- **A person has checked only 30 of the test questions.** The project's owner found all 30<!--[src:evals/results/by_a_person__questions__2026-12-29T04-32-15Z.json#right.count]--> right. They were drawn at random from the 256 that ask for no count and no list, of which up to 9.5%<!--[src:evals/results/by_a_person__questions__2026-12-29T04-32-15Z.json#could_still_be_wrong_at_most]--> could still be wrong.
+  11<!--[src:evals/results/by_a_person__questions__2026-12-29T04-32-15Z.json#shown_twice_because_the_page_had_cut_their_document]--> were shown twice, because our page had first cut off the end of their documents. The owner had marked 0<!--[src:evals/results/by_a_person__questions__2026-12-29T04-32-15Z.json#of_these_marked_right_while_the_answer_was_missing]--> of these as right while the answer was missing. AI agents looked at 115<!--[src:evals/datasets/questions/manifest.json#reviewed_by.test.agent]--> more of the 292<!--[src:evals/datasets/questions/manifest.json#total.test]-->,
+  and nobody at 147<!--[src:evals/datasets/questions/manifest.json#reviewed_by.test.unreviewed]-->. Until 28 December 2026 this page said that the owner had checked 60. That was wrong: AI assistants had done it.
 - **The older runs used Gemini** and an older set of questions. They are kept in
   [`evals/results/history`](../evals/results/history) and can't be compared with these.
 

@@ -49,7 +49,7 @@ The demo's data never changes and nothing of a visitor's is kept, so every start
 
 The judge once saw less than Claude had seen and called right answers unsupported. [What was corrected](EVALUATION.md#a-correction).
 
-**The price:** Slower. And it isn't finished: so far only [another AI has checked the judge, and no person](EVALUATION.md#a-second-ai-and-no-person).
+**The price:** Slower. And it isn't finished: a person has read [only sixteen of the judge's verdicts](EVALUATION.md#then-a-person-looked), and agreed with 13<!--[src:evals/results/by_a_person__sources__2026-12-29T04-32-12Z.json#agree.count]--> of 15<!--[src:evals/results/by_a_person__sources__2026-12-29T04-32-12Z.json#agree.of]-->.
 
 ## 6. Somebody in danger is a question of its own
 
