@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "run_id": "figures__2026-12-29T18-55-52Z",
+  "created_at": "2026-12-29T18:55:52Z",
+  "git_sha": "d85bd44",
+  "runs": [
+    "dev__2026-12-22T21-43-29Z",
+    "dev__2026-12-22T22-19-41Z",
+    "dev__2026-12-24T06-09-01Z",
+    "dev__2026-12-27T02-06-23Z",
+    "dev__2026-12-27T02-34-16Z",
+    "dev__2026-12-27T02-43-34Z",
+    "dev__2026-12-27T20-59-06Z",
+    "dev__2026-12-29T05-15-48Z",
+    "dev__2026-12-29T05-28-48Z",
+    "dev__2026-12-29T05-39-43Z",
+    "test__2026-12-22T23-26-14Z"
+  ],
+  "answers": 994,
+  "sentences": 2237,
+  "taken_out": 3,
+  "swapped_for_a_neighbours_figure": 1081,
+  "noticed_as": {
+    "stands_nowhere": 0,
+    "or_with_another_record": 932
+  },
+  "which": [
+    {
+      "run": "dev__2026-12-22T21-43-29Z",
+      "question": "dev_unans_015",
+      "sentence": "The retrieved GDELT events tied to Malta and Valletta are dated between 2026-11-23 and 2026-12-07, and none is dated 2026-12-05."
+    },
+    {
+      "run": "dev__2026-12-24T06-09-01Z",
+      "question": "dev_temporal_003",
+      "sentence": "I found one source for that event on 2025-11-25 in Ear Falls, Ontario: netnewsledger.com, which covered it in 10 articles."
+    },
+    {
+      "run": "dev__2026-12-29T05-39-43Z",
+      "question": "dev_temporal_005",
+      "sentence": "I found one source for this event between 2026-11-25 and 2026-11-27: english.news.cn, dated 2026-11-26, which reported China criticizing or denouncing an action in Zhengzhou, Henan."
+    }
+  ]
+}
