@@ -17,7 +17,7 @@ from gdelt_intel.agent.guardrails import (
     classify_abstain_reason,
     is_chunk_authorized,
 )
-from gdelt_intel.agent.language import language_of
+from gdelt_intel.agent.language import language_of, only_the_first
 from gdelt_intel.agent.state import AgentDeps, AgentState, extract_deps
 from gdelt_intel.agent.steps.answer import CLAUDE_REFUSED
 from gdelt_intel.agent.steps.cache import build_deterministic_cache_intent
@@ -33,6 +33,7 @@ from gdelt_intel.db.rls import tenant_tx
 from gdelt_intel.ingestion.reference import load_reference_tables
 from gdelt_intel.llm.base import LLMUsage
 from gdelt_intel.observability.metrics import record_abstention
+from gdelt_intel.retrieval.exact import MAX_IDENTIFIERS, left_out
 
 
 def _parse_utc_timestamp(raw: Any) -> dt.datetime | None:
@@ -192,6 +193,8 @@ async def _refusal(
     seen = re.sub(r"[<>\"\[\]\s]+", " ", closest[0]).strip()[:120] if closest else ""
     if closest and replies.wants_more_than_a_search(question):
         said = f"{said.strip()} {replies.CANT_COMPARE}"
+    if too_many := left_out(question):
+        said = f"{said.strip()} {only_the_first(MAX_IDENTIFIERS, too_many, '')}"
     if replies.before_the_news(intent.get("date_to"), span):
         span = None  # the reply has said already when the news begins
     hint = replies.what_to_ask(

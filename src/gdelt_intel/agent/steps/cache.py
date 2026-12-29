@@ -12,7 +12,7 @@ from gdelt_intel.agent.compaction import _extract_entities
 from gdelt_intel.agent.state import AgentState, extract_deps
 from gdelt_intel.agent.steps.common import effective_ref_date, emit
 from gdelt_intel.agent.steps.intent import deterministic_intent
-from gdelt_intel.retrieval.exact import extract_identifiers
+from gdelt_intel.retrieval.exact import all_identifiers
 
 _CACHE_ENTITY_DICT: tuple[str, ...] = (
     "nato",
@@ -49,7 +49,7 @@ def build_deterministic_cache_intent(
             entities.append(term)
     # Two questions that differ only in a number ask for different things, yet look almost the same
     # to the similarity check. Every number is therefore part of the key, not of the comparison.
-    numbers = [i.lower() for i in extract_identifiers(question)]
+    numbers = [i.lower() for i in all_identifiers(question)]
     numbers += re.findall(r"(?<![\w-])\d[\d.,-]*\d|(?<![\w-])\d(?![\w-])", question)
     payload = det.model_dump(mode="json")
     payload["entities"] = sorted(set(entities))[:10] + sorted(set(numbers))

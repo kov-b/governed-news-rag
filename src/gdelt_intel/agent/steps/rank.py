@@ -15,7 +15,7 @@ from gdelt_intel.agent.steps.common import effective_ref_date, elapsed_ms, emit,
 from gdelt_intel.db.rls import tenant_tx
 from gdelt_intel.own_document import OWN_DOCUMENT
 from gdelt_intel.retrieval.dense import RetrievedChunk
-from gdelt_intel.retrieval.exact import extract_identifiers
+from gdelt_intel.retrieval.exact import PAGES_OF_EACH, extract_identifiers
 
 #: Stories that Claude picks from, besides five from the search.
 _REPORTED_KEPT = 20
@@ -188,6 +188,24 @@ def _select_multihop_post_rerank(
     return selected
 
 
+def _pages_in_turns(
+    ranked: list[dict[str, Any]], named: list[str], texts: dict[str, str]
+) -> list[dict[str, Any]]:
+    """All pages of the records that a question names, one of each record in turns, marked with
+    their record. "What limits do ACM-2048 and ACM-2066 set?" kept five of six pages, and the one
+    with the second limit was the sixth."""
+    pages: dict[str, list[dict[str, Any]]] = {name: [] for name in named}
+    for it in ranked:
+        # a file is about the record in its title, and may mention another one
+        for words in (str(it.get("title") or ""), texts.get(str(it.get("chunk_id", "")), "")):
+            if of := next((name for name in named if name in words), None):
+                if it.get("exact_match"):
+                    pages[of].append(it | {"of_record": of})
+                break
+    turns = itertools.zip_longest(*pages.values())
+    return [it for turn in turns for it in turn if it]
+
+
 def _with_every_page_named(
     kept: list[dict[str, Any]], ranked: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
@@ -249,6 +267,8 @@ async def rerank_and_compact_node(state: AgentState, config: RunnableConfig) -> 
     )
     if is_timeline:
         search_items = [it for it in search_items if not it.get("reported")]
+    named = extract_identifiers(str(state.get("question", "")))
+    several = len(named) > 1
     cand_limit = 12
     keep_top_k = 5
     distinct_hops: list[str] = []
@@ -262,6 +282,7 @@ async def rerank_and_compact_node(state: AgentState, config: RunnableConfig) -> 
     # pieces more, and an exact record still goes first.
     candidates = [*candidates, *own_items]
 
+    everything: list[dict[str, Any]] = []
     if deps.reranker is not None and candidates:
         chunk_models: list[RetrievedChunk] = []
         meta_by_cid: dict[str, dict[str, Any]] = {}
@@ -299,15 +320,14 @@ async def rerank_and_compact_node(state: AgentState, config: RunnableConfig) -> 
                 )
             )
         if chunk_models:
-            rerank_k = (
-                len(chunk_models) if len(distinct_hops) >= 2 else min(keep_top_k, len(chunk_models))
-            )
+            in_full = len(distinct_hops) >= 2 or several
+            rerank_k = len(chunk_models) if in_full else min(keep_top_k, len(chunk_models))
             question = str(state.get("question", ""))
             by_part: dict[str, list[RetrievedChunk]] = {}
             for chunk in chunk_models:
                 # Two parts in one sentence look like neither. A named record finds itself.
                 part = str(meta_by_cid[str(chunk.chunk_id)].get("sub_query") or "")
-                own_words = len(distinct_hops) >= 2 and not extract_identifiers(question)
+                own_words = len(distinct_hops) >= 2 and not named
                 by_part.setdefault(part if own_words and part else question, []).append(chunk)
             reranked: list[RetrievedChunk] = []
             for words, chunks in by_part.items():
@@ -324,6 +344,7 @@ async def rerank_and_compact_node(state: AgentState, config: RunnableConfig) -> 
                 meta["rerank_score"] = raw_score
                 meta["rerank_prob"] = sigmoid(raw_score)
                 reranked_meta.append(meta)
+            everything = reranked_meta
             if len(distinct_hops) >= 2:
                 search_items = _with_every_page_named(
                     _select_multihop_post_rerank(
@@ -341,12 +362,18 @@ async def rerank_and_compact_node(state: AgentState, config: RunnableConfig) -> 
                 -float(it.get("rerank_prob", it.get("score", 0.0))),
             )
         )
+        everything = search_items
         if len(distinct_hops) >= 2:
             search_items = _select_multihop_post_rerank(
                 search_items, distinct_hops=distinct_hops, keep_top_k=keep_top_k
             )
         else:
             search_items = search_items[:keep_top_k]
+    if several and (pages := _pages_in_turns(everything, named, deps.text_cache)):
+        in_turns = {str(it["chunk_id"]) for it in pages}
+        rest = [it for it in search_items if str(it.get("chunk_id")) not in in_turns]
+        # beside them as many others as beside one record. Two searches have chosen theirs already.
+        search_items = [*pages, *rest[: keep_top_k - (0 if distinct_hops else PAGES_OF_EACH)]]
     if is_timeline:
         found = [*reported, *search_items[:keep_top_k]]
         search_items = sorted(

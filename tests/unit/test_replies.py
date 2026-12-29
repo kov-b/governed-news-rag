@@ -381,6 +381,21 @@ async def test_a_comparison_that_fails_says_what_can_be_asked_instead() -> None:
     assert "compare" not in said(result)
 
 
+FIVE = "Compare the limits of ACM-2011, ACM-2012, ACM-2013, ACM-2014 and ACM-2015"
+
+
+async def test_a_fifth_record_is_not_looked_up_and_the_reply_says_so() -> None:
+    tools, answer = _limits()
+    read = Intent(about="company files")
+    result = await ask(FIVE, _Claude(read, answer), tools)
+    assert "ACM-2011 sets 100 hours." in said(result)
+    assert said(result).endswith("I look up 4 records at a time. I left out ACM-2015.")
+    declined = await ask(FIVE, _Claude(read), tools)
+    assert declined["abstained"] and "I left out ACM-2015." in said(declined)
+    four = await ask(FIVE.replace(" and ACM-2015", ""), _Claude(read, answer), tools)
+    assert "left out" not in said(four)
+
+
 async def test_a_list_of_news_is_not_touched() -> None:
     news = CitationResponse(sentences=[CitedSentence(text="A strike began.", source_ids=[CHUNK])])
     read = Intent(about="news", countries=["FR"])

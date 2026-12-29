@@ -14,6 +14,8 @@ import pytest
 import pytest_asyncio
 from evals.systems import passage_reader
 
+from gdelt_intel.agent.state import AgentDeps
+from gdelt_intel.agent.steps.rank import rerank_and_compact_node
 from gdelt_intel.auth.context import RequestAuthContext, Role
 from gdelt_intel.config import Settings
 from gdelt_intel.db.pool import DatabasePools
@@ -57,17 +59,27 @@ def _record(number: int, tenant: str, role: Role) -> DocumentRecord:
     )
 
 
+def _memo(number: int) -> DocumentRecord:
+    """As long as a real one: three pages, and the limit at the end of the last."""
+    record, code = _record(number, "acme_corp", "public"), f"TST-{number}"
+    log = "The yard keeps a daily log of arrivals, departures and open permits. " * 32
+    pages = [f"{code}: owners. {log}", f"{code}: tables. {log}", f"{log}{record.chunks[0].text}"]
+    chunks = [TextChunk(chunk_index=i, text=t, token_count=450) for i, t in enumerate(pages)]
+    return dataclasses.replace(record, chunks=chunks)
+
+
 @pytest_asyncio.fixture
 async def connection() -> AsyncIterator[psycopg.AsyncConnection[Any]]:
     settings = Settings()
     records = [_record(9000 + n, "acme_corp", "public") for n in range(40)]
     records.append(_record(9999, "acme_corp", "restricted"))
+    records += [_memo(9501), _memo(9502)]
     writer = settings.database_url_writer.get_secret_value()
     async with await psycopg.AsyncConnection.connect(writer) as conn:
         await upsert_documents_and_chunks(
             conn,
             records=records,
-            embeddings_by_chunk=[[1.0] + [0.0] * 383 for _ in records],
+            embeddings_by_chunk=[[1.0] + [0.0] * 383 for r in records for _ in r.chunks],
             embed_model="test",
             embed_version="v1",
         )
@@ -114,6 +126,32 @@ async def test_a_record_and_an_event_both_get_a_place(
 ) -> None:
     titles = await _ask(connection, "Compare TST-9031 and TST-9007", "acme_corp", "public")
     assert set(titles[:2]) == {"Reserve ceiling (TST-9031)", "Reserve ceiling (TST-9007)"}
+
+
+async def test_the_limits_of_two_named_records_are_both_among_the_passages(
+    connection: psycopg.AsyncConnection[Any],
+) -> None:
+    """The live demo gave one and "found nothing" for the other (29 December 2026)."""
+    question = "What reserve limits do records TST-9501 and TST-9502 set?"
+    who = RequestAuthContext(tenant_id="acme_corp", role="public", user_id="t")
+    hits, _ = await hybrid_retrieve(
+        connection, query=question, embedder=OneDirectionEmbedder(), auth_ctx=who, top_k=20
+    )
+    items = [
+        {k: str(getattr(h, k)) for k in ("chunk_id", "doc_id", "tenant_id", "access_role")}
+        | {"title": h.title, "source_type": h.source_type, "exact_match": h.exact_match}
+        for h in hits
+    ]
+    deps = AgentDeps(
+        auth_ctx=who,
+        mcp_client=None,
+        settings=Settings(),
+        text_cache={str(h.chunk_id): h.text for h in hits},
+    )
+    state: Any = {"question": question, "intent": {"task": "lookup"}, "retrieved": items}
+    ranked = await rerank_and_compact_node(state, {"configurable": {"deps": deps}})
+    read = " ".join(deps.text_cache[it["chunk_id"]] for it in ranked["retrieved"])
+    assert "ceiling of 9501 tonnes" in read and "ceiling of 9502 tonnes" in read
 
 
 @pytest.mark.parametrize(

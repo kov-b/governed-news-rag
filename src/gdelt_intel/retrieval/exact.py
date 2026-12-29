@@ -31,7 +31,9 @@ from gdelt_intel.retrieval.dense import ALLOWED_EMBED_COLUMNS, RetrievedChunk
 
 #: "ACM-2048" style record numbers, and the cluster IDs this system gives to news events.
 _IDENTIFIER_RE = re.compile(r"\b(?:[A-Z]{2,6}-\d{3,8}|cls_[0-9a-f]{16})\b")
-_MAX_IDENTIFIERS = 4
+MAX_IDENTIFIERS = 4
+#: Pages of each. The memos here have three.
+PAGES_OF_EACH = 3
 
 # Every page of a memo has the number in its title. The page with it in the text goes first.
 #
@@ -93,7 +95,12 @@ def all_identifiers(text: str) -> list[str]:
 
 def extract_identifiers(question: str) -> list[str]:
     """The same for a question. Only the first few are looked up."""
-    return all_identifiers(question)[:_MAX_IDENTIFIERS]
+    return all_identifiers(question)[:MAX_IDENTIFIERS]
+
+
+def left_out(question: str) -> list[str]:
+    """The records of a question that aren't looked up. The reply says so."""
+    return all_identifiers(question)[MAX_IDENTIFIERS:]
 
 
 async def exact_retrieve(
@@ -102,7 +109,7 @@ async def exact_retrieve(
     identifiers: Sequence[str],
     query_embedding: Sequence[float],
     auth_ctx: RequestAuthContext,
-    per_identifier: int = 3,
+    per_identifier: int = PAGES_OF_EACH,
     source_types: Sequence[str] | None = None,
     embed_column: str = "embedding",
 ) -> list[RetrievedChunk]:

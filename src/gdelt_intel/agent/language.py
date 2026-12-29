@@ -86,6 +86,25 @@ ONLY_THE_CLOSEST = {
 }
 
 
+#: More records in one question than are looked up.
+ONLY_THE_FIRST = {
+    "en": "I look up {n} records at a time. I left out {names}.",
+    "es": "Busco {n} registros a la vez. He dejado fuera {names}.",
+    "de": "Ich schlage {n} Einträge auf einmal nach. Ausgelassen habe ich {names}.",
+    "fr": "Je consulte {n} dossiers à la fois. J'ai laissé de côté {names}.",
+    "it": "Cerco {n} documenti alla volta. Ho lasciato fuori {names}.",
+    "pt": "Consulto {n} registros por vez. Deixei de fora {names}.",
+}
+
+
+def only_the_first(looked_up: int, left_out: list[str], typed: str) -> str:
+    """Said by code, because Claude can't know what the search didn't bring. Nothing of whether
+    those records exist."""
+    code = language_of(typed) if typed else "en"
+    words = ONLY_THE_FIRST.get(code, ONLY_THE_FIRST["en"])
+    return words.format(n=looked_up, names=", ".join(left_out))
+
+
 def only_the_closest(files: int, compared: bool, typed: str) -> str:
     """What code says of a list or a comparison that rests on a search. Never how many there are:
     a search can't know that."""

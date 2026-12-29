@@ -11,7 +11,7 @@ from langchain_core.runnables import RunnableConfig
 from pydantic import ValidationError
 
 from gdelt_intel.agent.guardrails import verify_citations
-from gdelt_intel.agent.language import only_the_closest
+from gdelt_intel.agent.language import only_the_closest, only_the_first
 from gdelt_intel.agent.replies import wants_more_than_a_search
 from gdelt_intel.agent.sanitize import extract_allowed_domains, sanitize_output
 from gdelt_intel.agent.state import AgentState, CitationResponse, extract_deps
@@ -39,7 +39,13 @@ from gdelt_intel.llm.resilience import ProviderUnavailableError
 from gdelt_intel.own_document import OWN_DOCUMENT
 from gdelt_intel.retrieval.budget import ContextBudgetPacker
 from gdelt_intel.retrieval.dense import RetrievedChunk
-from gdelt_intel.retrieval.exact import all_identifiers, extract_identifiers
+from gdelt_intel.retrieval.exact import (
+    MAX_IDENTIFIERS,
+    PAGES_OF_EACH,
+    all_identifiers,
+    extract_identifiers,
+    left_out,
+)
 from gdelt_intel.retrieval.query_parser import calendar_note
 
 #: What marks the beginning and the end of a passage. Written inside one, it would end it early, and
@@ -49,6 +55,9 @@ _MARK = re.compile(r"<(?=\s*/?\s*untrusted_document)", re.IGNORECASE)
 CLAUDE_REFUSED = "claude_refused"
 #: Room for a list of events. The usual limit for passages would cut off its end.
 _FULL_LIST_CONTEXT_TOKENS = 6000
+#: A page of a company file, with its title. The usual limit holds the pages of one record, and each
+#: page of a second one brings its own room. Otherwise its limit, at the end, is what gets cut off.
+_ONE_PAGE_TOKENS = 600
 
 
 def _asked_and_found(question: str, texts: list[str]) -> list[str]:
@@ -128,6 +137,8 @@ async def generate_cited_answer_node(state: AgentState, config: RunnableConfig) 
     metrics_tokens = sum(max(1, packer.count_tokens(b)) for b in metric_blocks)
     full_list = any(it.get("listed") for it in meta_by_cid_ctx.values())
     chunk_budget = max(128, deps.settings.harness_max_context_tokens - metrics_tokens)
+    of_records = sum(bool(it.get("of_record")) for it in retrieved)
+    chunk_budget += _ONE_PAGE_TOKENS * max(0, of_records - PAGES_OF_EACH)
     if full_list or str((state.get("intent") or {}).get("task", "")) == "timeline":
         chunk_budget = _FULL_LIST_CONTEXT_TOKENS
     packed_chunks = packer.pack(pack_models, max_tokens=chunk_budget)
@@ -330,6 +341,10 @@ async def verify_citations_node(state: AgentState, config: RunnableConfig) -> di
         typed = str(flags.get("asked_in_their_language") or "")
         note = only_the_closest(files, wants == "the extreme", typed)
         # beside what Claude didn't find, and apart from the sentences that have a source
+        rendered += f"{' ' if '\n\n' in rendered else '\n\n'}{note}"
+    if not verified.abstained and (too_many := left_out(asked)):
+        typed = str(flags.get("asked_in_their_language") or "")
+        note = only_the_first(MAX_IDENTIFIERS, too_many, typed)
         rendered += f"{' ' if '\n\n' in rendered else '\n\n'}{note}"
 
     await emit(deps, "STEP_FINISHED", stepName="verify_citations")
