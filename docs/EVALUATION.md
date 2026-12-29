@@ -430,7 +430,8 @@ six runs before. What exactly was thrown out no file could say, so now each resu
 
 The 35<!--[src:evals/results/dev__2026-12-29T05-28-48Z.json#systems.agent.correct.of]--> questions of these two kinds were then asked once more: 33<!--[src:evals/results/dev__2026-12-29T05-28-48Z.json#systems.agent.correct.count]--> right. Of the two others, one was our mistake. Claude had repeated the period from the question, "between 26 and 28 November", and the check found those dates in no source.
 They only say when was looked, so such a period may now be repeated, if every source is a news event from within it. Of a company rule it would be a claim, and stays forbidden. In the other answer stood a figure that is nowhere in the
-sources. Which one isn't known, so the check may have been right. From now on the result names it. The fix has [tests](../tests/unit/test_answer_quality.py), and hasn't been measured on Claude yet.
+sources. Which one isn't known, so the check may have been right. From now on the result names it. After the fix the same questions got 35<!--[src:evals/results/dev__2026-12-29T05-39-43Z.json#systems.agent.correct.count]--> of 35<!--[src:evals/results/dev__2026-12-29T05-39-43Z.json#systems.agent.correct.of]--> right, and one of the answers repeats the period. The other answer came out right without a fix, so that one was a slip of Claude's or
+of the check that doesn't happen each time.
 
 **The fix.** Asked how many events of a kind there were, Claude had the right number and wouldn't vouch for it, because the tool never
 said which country and kind it had counted. It was right to be careful, and the tool was at fault. Now the tool gives its filters, and
