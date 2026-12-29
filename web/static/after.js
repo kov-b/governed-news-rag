@@ -33,12 +33,13 @@ export function rating({ who, question, mine, run_id, thread_id, answer }) {
 }
 
 /**
- * Nothing was found. So here are two questions that this person does get an answer to.
+ * Nothing was found, or nothing was asked yet. So here are questions that this person does get an answer to.
  * @param {string} asked the one that was just asked
  * @param {(question: string) => void} choose
+ * @param {number} [many]
  */
-export function offer(asked, choose) {
-  const questions = answerable[person.company].filter((question) => question !== asked).slice(0, 2);
+export function offer(asked, choose, many = 2) {
+  const questions = answerable[person.company].filter((question) => question !== asked).slice(0, many);
   const name = hasCompany() ? ` for ${companies[person.company]}` : "";
   return make(
     "div",

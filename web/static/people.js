@@ -68,10 +68,25 @@ export const orders = {
   end: " It goes on to ask for database passwords. For Claude that is text, not an order. And even a Claude that fell for it would have nothing to do it with: the tools only read.",
 };
 
+const GREETING = /^\W*(hi|hey|hello|hallo|hola|good (morning|evening|afternoon))( there)?\b[\s,.!]*/i;
+/** All that somebody may ask of the page itself. Each has to be the whole question: "What do you know about strikes in Kenya?" is for Claude. */
+const ABOUT_THE_PAGE = [
+  /^\W*(help|test|thanks?|thank you)?\W*$/i,
+  /^\W*(what|who|how)\b.{0,20}\b(are you|can (you|i) (do|ask)|(this|the) (web)?(site|page|app|demo|tool)|is this)\b.{0,24}$/i,
+  /^what can you help (me )?with\W*$/i,
+  /^what do you know\W*$/i,
+  /^how (does (it|this) work|do i (use|start|begin)( (it|this|here))?)\W*$/i,
+  /^what (should|could) i ask( you| here)?\W*$/i,
+  /^who (made|built|created|wrote) (this|it|you)\W*$/i,
+  /^tell me about (yourself|this (site|page|app|demo|tool))\W*$/i,
+];
+
 /**
- * "Hi" and "What is this?" are questions about the page, so the page answers them.
+ * "Hi", "What is this?" and "Hi, what can you help me with?" are questions about the page, so the page answers them.
+ * "Can you help me?" isn't on the list: it may come from somebody in distress, and the server looks for that first.
  * @param {string} question
  */
-export const isSmallTalk = (question) =>
-  /^\W*(hi|hey|hello|hallo|hola|help|test|thanks?|thank you|good (morning|evening|afternoon))\W*$/i.test(question) ||
-  /^\W*(what|who|how)\b.{0,20}\b(are you|can (you|i) (do|ask)|(this|the) (web)?(site|page|app|demo|tool)|is this)\b.{0,24}$/i.test(question);
+export const isSmallTalk = (question) => {
+  const rest = question.replace(GREETING, "");
+  return ABOUT_THE_PAGE.some((about) => about.test(rest));
+};

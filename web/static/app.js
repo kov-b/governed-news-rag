@@ -177,7 +177,9 @@ function introduce(sheet) {
   const hello = "Hello. This is a demo of an assistant that has to respect who may read what.";
   const about = "It knows about 3,000 news stories from November and December 2026, and the files of two invented companies. Choose who you are, then ask about a country, an event or a record such as ACM-2048.";
   const who = "This is the page speaking. Claude wasn't asked.";
-  empty(sheet, make("p", { className: "said short", textContent: hello }), make("p", { className: "said", textContent: about }), make("p", { className: "why", textContent: who }));
+  const code = make("a", { href: "https://github.com/kov-b/governed-news-rag", rel: "noopener", textContent: "See the code" });
+  const maker = make("p", { className: "why" }, "Built by kov with AI coding agents. ", code, ".");
+  empty(sheet, make("p", { className: "said short", textContent: hello }), make("p", { className: "said", textContent: about }), offer("", choose, 3), make("p", { className: "why", textContent: who }), maker);
   tell(`${hello} ${about} ${who}`);
 }
 

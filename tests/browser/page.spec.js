@@ -288,6 +288,55 @@ test("a greeting is answered by the page, and Claude isn't asked", async ({ page
   await expect(answer(page)).toContainText("Claude wasn't asked.");
 });
 
+// asked of the live demo on 29 December 2026, "Hi, what can you help me with?" brought five unrelated news stories
+test("whoever asks what this is gets the page's own introduction, and everybody else gets Claude", async ({ page }) => {
+  await page.goto("/");
+  const greetings = ["Hi, what can you help me with?", "What can you help me with?", "Hello, what is this?", "Hi there", "What do you know?", "How does it work?", "How do I use this?", "What should I ask?", "Who made this?", "Tell me about yourself", "Hello!", "What is this?", "What can you do?"];
+  // the last one may come from somebody in distress, and the server looks for that first
+  const questions = ["What happened in India yesterday?", "What do you know about strikes in Kenya?", "Hi, what happened in Brazil this week?", "How does ACM-2048 work?", "Who approved record ACM-2066?", "What can you tell me about Gaza?", "What should I know about Peru?", "How does the storage limit work in Rotterdam?", "Can you help me?"];
+  const answeredByThePage = await page.evaluate(async ([people, all]) => {
+    const { isSmallTalk } = await import(/** @type {string} */ (people));
+    return /** @type {string[]} */ (all).filter((words) => isSmallTalk(words));
+  }, /** @type {const} */ (["/static/people.js", [...greetings, ...questions]]));
+  expect(answeredByThePage).toEqual(greetings);
+});
+
+test("the introduction offers questions that have an answer, and says who made this", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Your question").fill("Hi, what can you help me with?");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(answer(page)).toContainText("Built by kov");
+  const offered = answer(page).locator(".offer button");
+  await expect(offered).toHaveCount(3);
+  const words = await offered.first().textContent();
+  await offered.first().click();
+  await expect(page.getByLabel("Your question")).toHaveValue(words ?? "");
+});
+
+test("every source in a row of marks becomes a button", async ({ page }) => {
+  await page.goto("/");
+  const drawn = await page.evaluate(async (sheet) => {
+    const { withMarks } = await import(sheet);
+    const box = document.createElement("div");
+    /** @param {string} text */
+    const marks = (text) => {
+      box.replaceChildren(...withMarks(text, box));
+      return `${[...box.querySelectorAll(".cite")].map((mark) => mark.textContent).join()} | ${box.textContent}`;
+    };
+    return ["a missing woman. [1][2][3][4][5]", "It sets 970 tonnes [1].", "Two agree [1][2].", "x [1] [2]", "EU [draft] text [3] and more"].map(marks);
+  }, "/static/sheet.js");
+  expect(drawn).toEqual(["1,2,3,4,5 | a missing woman. 12345", "1 | It sets 970 tonnes 1.", "1,2 | Two agree 12.", "1,2 | x 1 2", "3 | EU [draft] text 3 and more"]);
+});
+
+test("both pages say who made this, and show the code", async ({ page }) => {
+  for (const path of ["/", "/about"]) {
+    await page.goto(path);
+    await expect(page.locator("main")).toContainText("Built by kov");
+    await expect(page.locator('main a[href="https://github.com/kov-b/governed-news-rag"]')).toBeVisible();
+    await expect(page.locator("body")).not.toContainText("[YOUR");
+  }
+});
+
 test.describe("on a phone", () => {
   const { viewport, isMobile, hasTouch, deviceScaleFactor, userAgent } = devices["iPhone 13"];
   test.use({ viewport, isMobile, hasTouch, deviceScaleFactor, userAgent });

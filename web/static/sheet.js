@@ -145,8 +145,9 @@ function drawRefusal(sheet, { answer, summary }) {
  * @param {string} text
  * @param {HTMLElement} sheet
  */
-function withMarks(text, sheet) {
-  return text.split(/(\S{0,24} ?\[\d+\])/).flatMap((part) => {
+export function withMarks(text, sheet) {
+  // the word may hold no brackets: in "woman. [1][2][3]" it was read as "[2]", and only the first and the last became buttons
+  return text.split(/([^\s[\]]{0,24} ?\[\d+\])/).flatMap((part) => {
     const [, word = "", n = ""] = /^(.*)\[(\d+)\]$/.exec(part) ?? [];
     if (!n) return inOnePiece(part);
     const mark = make("button", { type: "button", className: "cite", textContent: n, ariaLabel: `Source ${n}` });
