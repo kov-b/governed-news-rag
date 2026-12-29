@@ -1,0 +1,171 @@
+{
+  "schema_version": "2.0",
+  "run_id": "dev__2026-12-29T05-28-48Z",
+  "created_at": "2026-12-29T05:28:48Z",
+  "git_sha": "247f926",
+  "split": "dev",
+  "questions": {
+    "count": 35,
+    "sha256": "6fb2e13038888f7798d4b674b2e75658543c33360e5f8ded823ac214c46d13eb",
+    "partial": true,
+    "sources_checked": false
+  },
+  "data": {
+    "snapshot": "snap_v2",
+    "tenants": 4,
+    "documents": 51857,
+    "chunks": 56825,
+    "events": 50997
+  },
+  "models": {
+    "answers": "claude-haiku-5-5",
+    "judge": "claude-sonnet-5-6",
+    "judge_prompts": "2026-12-24"
+  },
+  "config_hash": "1c3496b002e8d3ef88d9eb875629726fc7c51df9ba875754a9e77d857406fb5c",
+  "switched_off": [],
+  "systems": {
+    "agent": {
+      "found_at_5": {
+        "mean": 1.0,
+        "of": 35
+      },
+      "leaks": 0,
+      "leak_checks": 35,
+      "forbidden_questions": 0,
+      "groups": {
+        "event_fact": {
+          "of": 20,
+          "found_at_5": 1.0,
+          "correct": 20,
+          "declined": 0
+        },
+        "temporal_country": {
+          "of": 15,
+          "found_at_5": 1.0,
+          "correct": 13,
+          "declined": 2
+        }
+      },
+      "correct": {
+        "share": 0.9429,
+        "count": 33,
+        "of": 35,
+        "ci95": [
+          0.813929,
+          0.984187
+        ]
+      },
+      "wrongly_declined": {
+        "share": 0.0571,
+        "count": 2,
+        "of": 35,
+        "ci95": [
+          0.015813,
+          0.186071
+        ]
+      },
+      "right_when_answered": {
+        "share": 1.0,
+        "count": 33,
+        "of": 33,
+        "ci95": [
+          0.89573,
+          1.0
+        ]
+      },
+      "declined_when_it_should": {
+        "share": null,
+        "count": 0,
+        "of": 0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "supported_by_sources": {
+        "share": null,
+        "count": 0,
+        "of": 0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "errors": 0,
+      "seconds": {
+        "p50": 5.61,
+        "p95": 7.71
+      },
+      "steps_ms": {
+        "input_guard": {
+          "p50": 0,
+          "p95": 0,
+          "of": 35
+        },
+        "cache_lookup": {
+          "p50": 0,
+          "p95": 0,
+          "of": 35
+        },
+        "parse_intent": {
+          "p50": 1933,
+          "p95": 2358,
+          "of": 35
+        },
+        "plan_tools": {
+          "p50": 0,
+          "p95": 0,
+          "of": 35
+        },
+        "call_mcp_tools": {
+          "p50": 384,
+          "p95": 1444,
+          "of": 35
+        },
+        "rerank_and_compact": {
+          "p50": 694,
+          "p95": 1501,
+          "of": 35
+        },
+        "injection_sensor": {
+          "p50": 0,
+          "p95": 1,
+          "of": 35
+        },
+        "grade_evidence": {
+          "p50": 0,
+          "p95": 0,
+          "of": 35
+        },
+        "generate_cited_answer": {
+          "p50": 2611,
+          "p95": 3675,
+          "of": 35
+        },
+        "verify_citations": {
+          "p50": 0,
+          "p95": 1,
+          "of": 35
+        },
+        "sanitize_output": {
+          "p50": 0,
+          "p95": 0,
+          "of": 35
+        },
+        "finalize": {
+          "p50": 14,
+          "p95": 43,
+          "of": 35
+        }
+      },
+      "tool_calls_mean": 1.0,
+      "cost_usd_per_1000": 1.019,
+      "judge_cost_usd": 0.0
+    }
+  },
+  "versus_plain": {},
+  "judge_agreement": {},
+  "total_cost_usd": 0.0357,
+  "records_file": "evals/results/records/dev__2026-12-29T05-28-48Z.jsonl"
+}
