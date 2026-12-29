@@ -5,6 +5,10 @@
 For each setup: the mean, the spread between the rounds, a 95% range over the questions, seconds
 (typical and slowest twentieth), what 1,000 questions cost, and where the time goes. Never with the
 final test, which runs once for each model.
+
+    uv run python -m evals.repeat --questions people --use test --max-usd 0.6
+
+asks the questions that a person wrote, on the data of the public demo, where they were written.
 """
 
 from __future__ import annotations
@@ -12,6 +16,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import statistics
 from collections import defaultdict
 from collections.abc import Sequence
@@ -112,6 +117,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--systems", default="agent,tools+skill")
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--questions", choices=("practice", "people"), default="practice")
+    parser.add_argument("--use", choices=("practice", "test"), default="practice")
     parser.add_argument("--only", default="", help="only these kinds of question")
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--max-usd", type=float, default=1.0)
@@ -122,9 +128,11 @@ def main(argv: list[str] | None = None) -> int:
         source = QUESTIONS
         if args.questions == "people":
             source = Path(folder)
-            items = people.as_items(people.read(), "practice")
+            items = people.as_items(people.read(), args.use)
             if not items:
-                raise SystemExit(f"Nobody has written practice questions yet: {people.PEOPLE}")
+                raise SystemExit(f"Nobody has written {args.use} questions yet: {people.PEOPLE}")
+            # they were written while reading the public demo, so that is the data they are about
+            os.environ["EVAL_DATABASE_URL"] = Settings().database_url.get_secret_value()
             text = "".join(i.model_dump_json() + "\n" for i in items)
             (source / "dev.jsonl").write_text(text, encoding="utf-8")
         rounds, spent = asyncio.run(ask(args, source))
@@ -133,6 +141,10 @@ def main(argv: list[str] | None = None) -> int:
         "repeat__dev" if args.questions == "practice" else "repeat__people",
         {
             "answered_by": str(Settings().llm_model),
+            "data": "the evaluation"
+            if args.questions == "practice"
+            else "the public demo",
+            "use": args.use,
             "only": args.only,
             "limit": args.limit,
             "setups": {

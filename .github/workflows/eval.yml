@@ -32,9 +32,9 @@ on:
         description: "Other settings for this run, such as STRICT_LINKS_ENABLED=false"
         default: ""
       visitors:
-        description: "Instead: simulated visitors, on the data of the public demo. Who wasn't helped: only those questions of the run named below, without a judge. Side by side: new people ask both setups. Attacks: hidden orders in documents. One trace: a single question"
+        description: "Instead: simulated visitors, on the data of the public demo. Who wasn't helped: only those questions of the run named below, without a judge. Side by side: new people ask both setups. Attacks: hidden orders in documents. One trace: a single question. A person's questions: those in datasets/people, three times"
         type: choice
-        options: ["no visitors", first, second, third, "who wasn't helped", "side by side", attacks, "one trace"]
+        options: ["no visitors", first, second, third, "who wasn't helped", "side by side", attacks, "one trace", "a person's questions"]
         default: "no visitors"
       memory:
         description: "What the app learns of a visitor's earlier questions"
@@ -121,6 +121,8 @@ jobs:
             uv run python -m evals.look_again "${AGAIN}" --max-usd "${MAX_USD}"
           elif [[ "${VISITORS}" == "side by side" ]]; then
             uv run python -m evals.side_by_side --max-usd "${MAX_USD}"
+          elif [[ "${VISITORS}" == "a person's questions" ]]; then
+            uv run python -m evals.repeat --questions people --use test --max-usd "${MAX_USD}"
           elif [[ "${VISITORS}" == "one trace" ]]; then
             uv run python -m evals.trace
           elif [[ "${VISITORS}" == "attacks" ]]; then
