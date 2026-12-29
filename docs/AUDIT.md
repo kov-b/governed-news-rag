@@ -190,6 +190,27 @@ Somebody else's agent asked the live demo six free questions and went through th
 been found went into every sentence that has one, 1,081<!--[src:evals/results/figures__2026-12-29T18-55-52Z.json#swapped_for_a_neighbours_figure]--> in all. The old check noticed 0<!--[src:evals/results/figures__2026-12-29T18-55-52Z.json#noticed_as.stands_nowhere]--> of them, the new one 932<!--[src:evals/results/figures__2026-12-29T18-55-52Z.json#noticed_as.or_with_another_record]-->. Most of the others took the figure from another part of the same document,
 where only the pointer moves. A wrong word ("minimum" for "ceiling"), a wrong place, and an event that was made up without any figure still get through.
 
+## What a second look found the same evening
+
+The same auditor came back to the new version, with more wordings. These three were reproduced and repaired.
+
+| What | Why | Now |
+|---|---|---|
+| "What reserve limits do records ACM-2048 and ACM-2066 set?" got the first limit, and "I found nothing" for the second | The limit stands at the end of a file's last page. The ranking kept five pages for all records together, and what came last was cut off once more when the text got too long | Each record brings all its pages, in turns, and the room for them. Four records at a time: of a fifth one the reply says that it was left out |
+| "Is any Busan limit above 900 tonnes?" got "No, I found no limit about Busan above 900 tonnes", with two sources. ACM-2066 sets 970 | A search had read two files, and the sentence spoke about all of them | Code looks at the answer: a "no" about all files becomes "Not in the 2 files that fit best. I haven't read them all." A "no" that a file says itself stays. The question is looked at as well, but no list of question words is ever complete |
+| "What is this week's news?" got the page's introduction | Any short question with "is this" in it counted as one about the page | "This" is the page only at the end, or before a word for the page. "What should I do?" goes to the server, which looks for somebody in danger first |
+
+**The first one was worse than it looked.** No question of the exams names two records, so no exam could notice. [A free measurement](../evals/named_records.py) now asks the real app about real records and looks what Claude would get to read. Questions, of 30<!--[src:evals/results/named_records__2026-12-29T22-45-48Z.json#questions_each]--> each, where every limit that was asked for was among it:
+
+| Records named | Before | Now |
+|---|---|---|
+| One | 30<!--[src:evals/results/named_records__2026-12-29T22-45-48Z.json#by.1_named_1_search.questions_with_all.count]--> | 30<!--[src:evals/results/named_records__2026-12-29T23-06-41Z.json#by.1_named_1_search.questions_with_all.count]--> |
+| Two | 20<!--[src:evals/results/named_records__2026-12-29T22-45-48Z.json#by.2_named_1_search.questions_with_all.count]--> | 30<!--[src:evals/results/named_records__2026-12-29T23-06-41Z.json#by.2_named_1_search.questions_with_all.count]--> |
+| Three | 5<!--[src:evals/results/named_records__2026-12-29T22-45-48Z.json#by.3_named_1_search.questions_with_all.count]--> | 30<!--[src:evals/results/named_records__2026-12-29T23-06-41Z.json#by.3_named_1_search.questions_with_all.count]--> |
+| Four | 0<!--[src:evals/results/named_records__2026-12-29T22-45-48Z.json#by.4_named_1_search.questions_with_all.count]--> | 30<!--[src:evals/results/named_records__2026-12-29T23-06-41Z.json#by.4_named_1_search.questions_with_all.count]--> |
+
+What still doesn't work: "Which of our sites has the strictest limit?" needs every file, and a search reads a few. The demo says so instead of guessing. A table of all limits, read when a file is loaded, would answer it.
+
 ## The 33, in short
 
 | Area | Findings | Example |
