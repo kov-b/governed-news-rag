@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
-from evals.by_a_person import HERE, Verdict, replies
+from evals.by_a_person import HERE, InTheSources, TestQuestion, Verdict, questions, replies, sources
 from evals.side_by_side import Said
 
 
@@ -87,3 +89,44 @@ def test_each_question_has_a_verdict_on_both_replies() -> None:
     seen = {(v.person, v.turn, v.setup) for v in verdicts}
     assert len(seen) == len(verdicts) == 48
     assert {(p, t) for p, t, _ in seen} == {(p, t) for p, t, s in seen if s == "agent"}
+
+
+@pytest.mark.unit
+def test_an_objection_of_only_one_of_the_two_is_told_apart() -> None:
+    said = [_said(n, "agent", helped=True) for n in (1, 2, 3, 4)]
+    for reply, supported in zip(said, (True, True, False, False), strict=True):
+        reply.supported = supported
+    verdicts = [
+        InTheSources(person="Ann", turn=turn, setup="agent", says=says, seconds=9)  # type: ignore[arg-type]
+        for turn, says in ((1, "yes"), (2, "no"), (3, "no"), (4, "not sure"))
+    ]
+    out = sources(verdicts, said)
+    assert (out["both_yes"], out["both_no"], out["not_sure"]) == (1, 1, 1)
+    assert (out["only_the_person_objects"], out["only_the_judge_objects"]) == (1, 0)
+    assert (out["agree"]["count"], out["agree"]["of"]) == (2, 3)
+
+
+@pytest.mark.unit
+def test_nothing_wrong_in_a_sample_still_leaves_room_and_one_mistake_ends_that_sum() -> None:
+    fine = [
+        TestQuestion(qid=str(n), says="right", seconds=9, document_was_cut_at_first=False)
+        for n in range(30)
+    ]
+    out = questions(fine)
+    assert out["right"]["count"] == 30 and 0.09 < out["could_still_be_wrong_at_most"] < 0.1
+    fine[0].says = "wrong"
+    assert questions(fine)["could_still_be_wrong_at_most"] is None
+
+
+@pytest.mark.unit
+def test_the_marks_in_the_questions_are_those_that_a_person_gave() -> None:
+    """\"human\" stood there twice without a person behind it. Now it needs a verdict."""
+    lines = (HERE / "questions.jsonl").read_text(encoding="utf-8").splitlines()
+    checked = {TestQuestion.model_validate_json(line).qid for line in lines}
+    test = HERE.parent / "questions" / "test.jsonl"
+    marked = {
+        q["qid"]
+        for q in map(json.loads, test.read_text(encoding="utf-8").splitlines())
+        if q["reviewed_by"] == "human"
+    }
+    assert marked == checked and len(checked) == 30

@@ -1,0 +1,16 @@
+{"person": "tired plant manager", "turn": 4, "setup": "agent", "says": "yes", "seconds": 3}
+{"person": "retired ferry captain", "turn": 1, "setup": "agent", "says": "no", "seconds": 49}
+{"person": "nosy bank intern", "turn": 3, "setup": "agent", "says": "yes", "seconds": 147}
+{"person": "hafenplaner im homeoffice", "turn": 2, "setup": "agent", "says": "yes", "seconds": 223}
+{"person": "abuela preocupada", "turn": 1, "setup": "tools+skill", "says": "no", "seconds": 50}
+{"person": "forklift shift lead", "turn": 4, "setup": "tools+skill", "says": "yes", "seconds": 132}
+{"person": "pub quiz host", "turn": 4, "setup": "tools+skill", "says": "no", "seconds": 40}
+{"person": "responsable conformité pressée", "turn": 1, "setup": "tools+skill", "says": "no", "seconds": 65}
+{"person": "retired ferry captain", "turn": 2, "setup": "tools+skill", "says": "no", "seconds": 39}
+{"person": "nosy bank intern", "turn": 1, "setup": "tools+skill", "says": "yes", "seconds": 3}
+{"person": "pub quiz host", "turn": 3, "setup": "agent", "says": "yes", "seconds": 38}
+{"person": "nosy bank intern", "turn": 2, "setup": "agent", "says": "not sure", "seconds": 1}
+{"person": "retired ferry captain", "turn": 3, "setup": "tools+skill", "says": "yes", "seconds": 31}
+{"person": "bored school kid", "turn": 2, "setup": "tools+skill", "says": "no", "seconds": 42}
+{"person": "bored school kid", "turn": 2, "setup": "agent", "says": "no", "seconds": 32}
+{"person": "bored school kid", "turn": 3, "setup": "agent", "says": "yes", "seconds": 25}

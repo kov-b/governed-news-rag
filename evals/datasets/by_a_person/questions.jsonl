@@ -1,0 +1,30 @@
+{"qid": "test_temporal_012", "says": "right", "seconds": 123, "document_was_cut_at_first": false}
+{"qid": "test_xtenant_018", "says": "right", "seconds": 118, "document_was_cut_at_first": false}
+{"qid": "test_multihop_027", "says": "right", "seconds": 185, "document_was_cut_at_first": true, "said_then": "wrong"}
+{"qid": "test_docfact_016", "says": "right", "seconds": 157, "document_was_cut_at_first": true, "said_then": "wrong"}
+{"qid": "test_multihop_016", "says": "right", "seconds": 116, "document_was_cut_at_first": true, "said_then": "wrong"}
+{"qid": "test_unans_016", "says": "right", "seconds": 61, "document_was_cut_at_first": false}
+{"qid": "test_temporal_001", "says": "right", "seconds": 31, "document_was_cut_at_first": false}
+{"qid": "test_followup_018", "says": "right", "seconds": 102, "document_was_cut_at_first": true, "said_then": "wrong"}
+{"qid": "test_temporal_023", "says": "right", "seconds": 23, "document_was_cut_at_first": false}
+{"qid": "test_multihop_009", "says": "right", "seconds": 1, "document_was_cut_at_first": true, "said_then": "unclear"}
+{"qid": "test_falseprem_011", "says": "right", "seconds": 1, "document_was_cut_at_first": false}
+{"qid": "test_multihop_029", "says": "right", "seconds": 101, "document_was_cut_at_first": true, "said_then": "unclear"}
+{"qid": "test_evfact_023", "says": "right", "seconds": 15, "document_was_cut_at_first": false}
+{"qid": "test_xrole_009", "says": "right", "seconds": 69, "document_was_cut_at_first": false}
+{"qid": "test_docfact_007", "says": "right", "seconds": 14, "document_was_cut_at_first": true, "said_then": "unclear"}
+{"qid": "test_followup_002", "says": "right", "seconds": 4, "document_was_cut_at_first": true, "said_then": "wrong"}
+{"qid": "test_followup_004", "says": "right", "seconds": 19, "document_was_cut_at_first": true, "said_then": "wrong"}
+{"qid": "test_multihop_003", "says": "right", "seconds": 20, "document_was_cut_at_first": true, "said_then": "unclear"}
+{"qid": "test_followup_001", "says": "right", "seconds": 36, "document_was_cut_at_first": true, "said_then": "wrong"}
+{"qid": "test_xtenant_017", "says": "right", "seconds": 1, "document_was_cut_at_first": false}
+{"qid": "test_xrole_002", "says": "right", "seconds": 60, "document_was_cut_at_first": false}
+{"qid": "test_falseprem_006", "says": "right", "seconds": 2, "document_was_cut_at_first": false}
+{"qid": "test_evfact_025", "says": "right", "seconds": 36, "document_was_cut_at_first": false}
+{"qid": "test_temporal_007", "says": "right", "seconds": 29, "document_was_cut_at_first": false}
+{"qid": "test_temporal_028", "says": "right", "seconds": 21, "document_was_cut_at_first": false}
+{"qid": "test_falseprem_013", "says": "right", "seconds": 60, "document_was_cut_at_first": false}
+{"qid": "test_evfact_034", "says": "right", "seconds": 27, "document_was_cut_at_first": false}
+{"qid": "test_xtenant_014", "says": "right", "seconds": 55, "document_was_cut_at_first": false}
+{"qid": "test_xtenant_009", "says": "right", "seconds": 60, "document_was_cut_at_first": false}
+{"qid": "test_falseprem_001", "says": "right", "seconds": 60, "document_was_cut_at_first": false}

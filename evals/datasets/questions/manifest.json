@@ -1,5 +1,5 @@
 {
-  "version": "2.1.1",
+  "version": "2.1.2",
   "snapshot_id": "snap_v2",
   "made_by": "code, from the documents; see docs/EVALUATION.md",
   "total": {
@@ -41,13 +41,14 @@
       "unreviewed": 150
     },
     "test": {
-      "unreviewed": 162,
-      "agent": 130
+      "unreviewed": 147,
+      "agent": 115,
+      "human": 30
     }
   },
   "sha256": {
     "dev.jsonl": "6fb2e13038888f7798d4b674b2e75658543c33360e5f8ded823ac214c46d13eb",
-    "test.jsonl": "7d433ae8d1e3a5ea9131aeab9a863bd3aded17bf67d21b626091ffa93687410d"
+    "test.jsonl": "de284575302baca47b21d6f01e1ed755ff6223b1dfc6247809c1e32f025b5165"
   },
   "changes": [
     {
@@ -61,6 +62,12 @@
       "date": "2026-12-28",
       "change": "60 test questions were marked as checked by a person. The project's owner says that AI assistants did it, so they are marked \"agent\" now. No question and no expected answer changed. The final test ran on the file with the checksum below.",
       "before": "test.jsonl e05791823e4f896baddf3e4cd3451a8d6f4acd04e600581fc7e0f16770258c79"
+    },
+    {
+      "version": "2.1.2",
+      "date": "2026-12-29",
+      "change": "30 test questions, drawn at random among those that aren't counts or lists, were checked by the project's owner and are marked \"human\". The verdicts are in datasets/by_a_person/questions.jsonl. No question and no expected answer changed.",
+      "before": "test.jsonl 7d433ae8d1e3a5ea9131aeab9a863bd3aded17bf67d21b626091ffa93687410d"
     }
   ]
 }

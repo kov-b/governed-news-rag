@@ -141,9 +141,7 @@ def main(argv: list[str] | None = None) -> int:
         "repeat__dev" if args.questions == "practice" else "repeat__people",
         {
             "answered_by": str(Settings().llm_model),
-            "data": "the evaluation"
-            if args.questions == "practice"
-            else "the public demo",
+            "data": "the evaluation" if args.questions == "practice" else "the public demo",
             "use": args.use,
             "only": args.only,
             "limit": args.limit,
