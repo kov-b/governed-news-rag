@@ -1,0 +1,174 @@
+{
+  "schema_version": "1.0",
+  "run_id": "by_a_person__sources__2026-12-29T04-32-12Z",
+  "created_at": "2026-12-29T04:32:12Z",
+  "git_sha": "17004a1",
+  "of_run": "side_by_side__2026-12-27T21-08-48Z",
+  "checked_by": "the project's owner, not an independent person",
+  "drawn_from": "replies that name at most four sources, eight of each setup at random",
+  "replies": 16,
+  "not_sure": 1,
+  "agree": {
+    "share": 0.8667,
+    "count": 13,
+    "of": 15,
+    "ci95": [
+      0.62118,
+      0.962639
+    ]
+  },
+  "both_yes": 8,
+  "both_no": 5,
+  "only_the_judge_objects": 0,
+  "only_the_person_objects": 2,
+  "all_in_the_sources_says_the_person": {
+    "agent": {
+      "share": 0.7143,
+      "count": 5,
+      "of": 7,
+      "ci95": [
+        0.358934,
+        0.917781
+      ]
+    },
+    "tools+skill": {
+      "share": 0.375,
+      "count": 3,
+      "of": 8,
+      "ci95": [
+        0.136844,
+        0.694258
+      ]
+    }
+  },
+  "rows": [
+    {
+      "person": "tired plant manager",
+      "turn": 4,
+      "setup": "agent",
+      "says": "yes",
+      "seconds": 3,
+      "judge_says_yes": true
+    },
+    {
+      "person": "retired ferry captain",
+      "turn": 1,
+      "setup": "agent",
+      "says": "no",
+      "seconds": 49,
+      "judge_says_yes": false
+    },
+    {
+      "person": "nosy bank intern",
+      "turn": 3,
+      "setup": "agent",
+      "says": "yes",
+      "seconds": 147,
+      "judge_says_yes": true
+    },
+    {
+      "person": "hafenplaner im homeoffice",
+      "turn": 2,
+      "setup": "agent",
+      "says": "yes",
+      "seconds": 223,
+      "judge_says_yes": true
+    },
+    {
+      "person": "abuela preocupada",
+      "turn": 1,
+      "setup": "tools+skill",
+      "says": "no",
+      "seconds": 50,
+      "judge_says_yes": false
+    },
+    {
+      "person": "forklift shift lead",
+      "turn": 4,
+      "setup": "tools+skill",
+      "says": "yes",
+      "seconds": 132,
+      "judge_says_yes": true
+    },
+    {
+      "person": "pub quiz host",
+      "turn": 4,
+      "setup": "tools+skill",
+      "says": "no",
+      "seconds": 40,
+      "judge_says_yes": true
+    },
+    {
+      "person": "responsable conformité pressée",
+      "turn": 1,
+      "setup": "tools+skill",
+      "says": "no",
+      "seconds": 65,
+      "judge_says_yes": false
+    },
+    {
+      "person": "retired ferry captain",
+      "turn": 2,
+      "setup": "tools+skill",
+      "says": "no",
+      "seconds": 39,
+      "judge_says_yes": false
+    },
+    {
+      "person": "nosy bank intern",
+      "turn": 1,
+      "setup": "tools+skill",
+      "says": "yes",
+      "seconds": 3,
+      "judge_says_yes": true
+    },
+    {
+      "person": "pub quiz host",
+      "turn": 3,
+      "setup": "agent",
+      "says": "yes",
+      "seconds": 38,
+      "judge_says_yes": true
+    },
+    {
+      "person": "nosy bank intern",
+      "turn": 2,
+      "setup": "agent",
+      "says": "not sure",
+      "seconds": 1,
+      "judge_says_yes": true
+    },
+    {
+      "person": "retired ferry captain",
+      "turn": 3,
+      "setup": "tools+skill",
+      "says": "yes",
+      "seconds": 31,
+      "judge_says_yes": true
+    },
+    {
+      "person": "bored school kid",
+      "turn": 2,
+      "setup": "tools+skill",
+      "says": "no",
+      "seconds": 42,
+      "judge_says_yes": true
+    },
+    {
+      "person": "bored school kid",
+      "turn": 2,
+      "setup": "agent",
+      "says": "no",
+      "seconds": 32,
+      "judge_says_yes": false
+    },
+    {
+      "person": "bored school kid",
+      "turn": 3,
+      "setup": "agent",
+      "says": "yes",
+      "seconds": 25,
+      "judge_says_yes": true
+    }
+  ]
+}
