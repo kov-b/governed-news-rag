@@ -313,6 +313,7 @@ async def verify_citations_node(state: AgentState, config: RunnableConfig) -> di
     flags["moved_sources"] = verified.moved_sources
     flags["unconfirmed_figures"] = verified.unconfirmed_figures
     flags["invented_figures"] = verified.invented_figures
+    flags["refused_figures"] = verified.refused_figures[:5]
     flags["citation_support_ratio"] = verified.citation_support_ratio
     if verified.abstained and verified.abstain_reason_type:
         flags["abstain_reason_type"] = verified.abstain_reason_type

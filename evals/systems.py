@@ -102,6 +102,8 @@ def _thrown_out(flags: dict[str, Any]) -> dict[str, int | list[str]]:
     }
     if wrong := flags.get("rejected_source_ids"):
         out["sources_it_was_not_given"] = [str(source)[:60] for source in wrong[:5]]
+    if figures := flags.get("refused_figures"):
+        out["figures"] = [str(figure)[:30] for figure in figures[:5]]
     return out
 
 

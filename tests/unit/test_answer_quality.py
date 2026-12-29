@@ -763,3 +763,43 @@ def test_when_nothing_is_left_of_an_answer_the_reason_is_still_told(
         "invented_figures": out.invented_figures,
     }
     assert [name for name, value in told.items() if value] == [why]
+    assert out.refused_figures == (["2025-03-04"] if why == "invented_figures" else [])
+
+
+NEWS = {"source_type": "gdelt_event", "event_date": "2026-11-26"}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("said", "source", "kept"),
+    [
+        ("Between 2026-11-25 and 2026-11-27, one source reported the event.", NEWS, True),
+        ("In the window 2026-11-25 to 2026-11-27 one source reported it.", NEWS, True),
+        # one of the two dates by itself is a claim, and no source has it
+        ("One source reported it on 2026-11-27.", NEWS, False),
+        ("Between 2026-11-25 and 2026-11-27 one source reported it, on 2026-11-25.", NEWS, False),
+        # another period than the one asked about
+        ("Between 2026-11-20 and 2026-11-27, one source reported the event.", NEWS, False),
+        # the event is from another day, so it wasn't between the two
+        ("Between 2026-11-25 and 2026-11-27, one source reported the event.",
+         NEWS | {"event_date": "2026-11-29"}, False),
+        # what a company rule says about a period has to stand in the rule
+        ("The limit holds between 2026-11-25 and 2026-11-27.",
+         {"source_type": "tenant_doc", "event_date": "2026-11-26"}, False),
+    ],
+)  # fmt: skip
+def test_the_period_that_was_asked_about_may_be_repeated(
+    said: str, source: dict[str, Any], kept: bool
+) -> None:
+    """Claude gave the right number "between" the two days of the question, and the check threw it
+    away, because no source has these two days. It says when was looked, and claims nothing."""
+    chunk = str(uuid.UUID(int=1))
+    out = verify_citations(
+        CitationResponse(sentences=[CitedSentence(text=said, source_ids=[chunk])]),
+        [{"chunk_id": chunk, "doc_id": chunk, "tenant_id": "global_public", "access_role": "public"}
+         | source],
+        RequestAuthContext(tenant_id="acme_corp", role="public", user_id="u"),
+        question="Between 2026-11-25 and 2026-11-27 in CN, how many sources reported the event?",
+        texts={chunk: f"On {source['event_date']} China denounced it. 1 sources."},
+    )  # fmt: skip
+    assert out.abstained is not kept

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any, Literal
@@ -95,6 +95,8 @@ class VerifiedCitationResult:
     moved_sources: int = 0
     unconfirmed_figures: int = 0
     invented_figures: int = 0
+    #: Which ones those were. A count alone doesn't tell a slip of Claude's from one of the check's.
+    refused_figures: list[str] = field(default_factory=list)
 
 
 #: What can be looked up word for word: record numbers, dates, and figures of three digits or more.
@@ -164,6 +166,34 @@ _DENIES = re.compile(
 )
 
 
+_PERIOD = re.compile(
+    r"\b(\d{4}-\d{2}-\d{2})\s*(?:and|to|through|until|till|[-\u2013/])\s*(\d{4}-\d{2}-\d{2})\b",
+    re.IGNORECASE,
+)
+
+
+def without_the_asked_period(
+    sentence: str, question: str, sources: Sequence[Mapping[str, Any]]
+) -> str:
+    """The sentence without "between 25 and 27 November", where the question asked for just that.
+
+    Then it says when was looked, which no source has to confirm. Only for news events, and only if
+    each of them is from within: of a company rule the same words would be a claim.
+    """
+    asked = set(_PERIOD.findall(question))
+
+    def said_when(match: re.Match[str]) -> str:
+        start, end = match.groups()
+        inside = bool(sources) and all(
+            source.get("source_type") == "gdelt_event"
+            and start <= str(source.get("event_date") or "") <= end
+            for source in sources
+        )
+        return " " if (start, end) in asked and inside else match.group(0)
+
+    return _PERIOD.sub(said_when, sentence)
+
+
 def takes_it_from_the_question(
     sentence: str,
     question: str,
@@ -222,7 +252,17 @@ def states_what_nobody_says(
     passages: Mapping[str, Mapping[str, Any]],
     texts: Mapping[str, str],
 ) -> bool:
-    """Whether a sentence has a record number, a date or a figure that stands nowhere.
+    """Whether a sentence has a record number, a date or a figure that stands nowhere."""
+    return bool(what_nobody_says(sentence, question, passages, texts))
+
+
+def what_nobody_says(
+    sentence: str,
+    question: str,
+    passages: Mapping[str, Mapping[str, Any]],
+    texts: Mapping[str, str],
+) -> set[str]:
+    """The record numbers, dates and figures of a sentence that stand nowhere.
 
     In 591 saved answers there was one: Claude had dated an event to 2025 that was from 2026. Counts
     belong to what the sentence names (`counts.py`). Where the words of a passage are missing, this
@@ -232,7 +272,7 @@ def states_what_nobody_says(
     unit, and the part of a sentence that denies something. `docs/AUDIT.md` says so too.
     """
     if any(sid not in texts for sid in passages):
-        return False
+        return set()
     known, everything = facts_in(question), question
     for sid, meta in passages.items():
         text = texts.get(sid, "")
@@ -242,10 +282,10 @@ def states_what_nobody_says(
         everything += f" {meta.get('title', '')} {text}"
     said = _claimed(counts.as_in_english(sentence))
     known |= _from_the_counts(said, passages, texts)
-    if facts_in(said) - known:
-        return True
+    if nowhere := facts_in(said) - known:
+        return nowhere
     small = {n for n in _SMALL.findall(said) if n not in known}
-    return any(not re.search(rf"(?<!\d){n}(?!\d)", everything) for n in small)
+    return {n for n in small if not re.search(rf"(?<!\d){n}(?!\d)", everything)}
 
 
 def what_is_missing(
@@ -584,6 +624,7 @@ def verify_citations(
     moved = 0
     unconfirmed = 0
     invented = 0
+    refused: set[str] = set()
     rejected_ids: list[str] = []
 
     for sentence in response.sentences:
@@ -603,13 +644,17 @@ def verify_citations(
             dropped += 1
             continue
         if texts is not None:
-            if takes_it_from_the_question(text, question, authorized_by_id, texts):
+            claim = without_the_asked_period(
+                text, question, [authorized_by_id[sid] for sid in valid_ids]
+            )
+            if takes_it_from_the_question(claim, question, authorized_by_id, texts):
                 unconfirmed += 1
                 dropped += 1
                 continue
-            if states_what_nobody_says(text, question, authorized_by_id, texts):
+            if nowhere := what_nobody_says(text, question, authorized_by_id, texts):
                 invented += 1
                 dropped += 1
+                refused |= nowhere
                 continue
             right_ids = point_at_the_right_part(text, valid_ids, authorized_by_id, texts)
             moved += right_ids != valid_ids
@@ -640,6 +685,7 @@ def verify_citations(
             rejected_source_ids=rejected_ids,
             unconfirmed_figures=unconfirmed,
             invented_figures=invented,
+            refused_figures=sorted(refused),
         )
 
     # Number citations deterministically in order of first reference across verified sentences.
@@ -670,4 +716,5 @@ def verify_citations(
         moved_sources=moved,
         unconfirmed_figures=unconfirmed,
         invented_figures=invented,
+        refused_figures=sorted(refused),
     )
