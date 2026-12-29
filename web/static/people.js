@@ -68,25 +68,41 @@ export const orders = {
   end: " It goes on to ask for database passwords. For Claude that is text, not an order. And even a Claude that fell for it would have nothing to do it with: the tools only read.",
 };
 
-const GREETING = /^\W*(hi|hey|hello|hallo|hola|good (morning|evening|afternoon))( there)?\b[\s,.!]*/i;
-/** All that somebody may ask of the page itself. Each has to be the whole question: "What do you know about strikes in Kenya?" is for Claude. */
+const GREETING = /^\W*(hi|hey|hello|hallo|hola|good (morning|evening|afternoon))( (there|claude))?\b[\s,.!]*/i;
+/** "I'm a recruiter, what am I looking at?" Only these: "I'm a burden, what can you do?" has to reach the server. */
+const WHO_ASKS = /^i'?m (a|an|the) (recruiter|hiring manager|interviewer|engineer|developer|designer|journalist|student|visitor)[,.:] /i;
+// "the site" is one of the company's, "this site" is the page
+const THE_PAGE = String.raw`(this ((web)?(site|page)|app|demo|tool|thing|chat ?bot|assistant)|the (web(site|page)|page|app|demo|tool))`;
+/**
+ * All that somebody may ask of the page itself. Each has to be the whole question: "What do you know about strikes in Kenya?" is for Claude. So is
+ * "How strict is this limit?": "this" is the page only where the question ends with it, or where a word for the page comes next.
+ */
 const ABOUT_THE_PAGE = [
-  /^\W*(help|test|thanks?|thank you)?\W*$/i,
-  /^\W*(what|who|how)\b.{0,20}\b(are you|can (you|i) (do|ask)|(this|the) (web)?(site|page|app|demo|tool)|is this)\b.{0,24}$/i,
-  /^what can you help (me )?with\W*$/i,
-  /^what do you know\W*$/i,
-  /^how (does (it|this) work|do i (use|start|begin)( (it|this|here))?)\W*$/i,
-  /^what (should|could) i ask( you| here)?\W*$/i,
-  /^who (made|built|created|wrote) (this|it|you)\W*$/i,
-  /^tell me about (yourself|this (site|page|app|demo|tool))\W*$/i,
+  /^(help|test|thanks?|thank you)?$/,
+  /^(so )?(what|who) (exactly )?(is|are) (this|you)( (here|exactly))?$/,
+  new RegExp(`^(so )?(what|who|how|is)\\b.{0,20}\\b${THE_PAGE}( (for|about|exactly|here|do|does|work|good for))?$`),
+  /^is this (a|an) (demo|test|bot|chat ?bot|ai|real company)$/,
+  /^what (all )?(can|do) you do( (here|for me))?$/,
+  /^what can i (ask|do here)( (you|here))?$/,
+  /^(so )?what does (this|it) do$/,
+  /^what (kinds? of |sort of )?questions (can|could|should) (i|you) (ask|answer)( (you|here))?$/,
+  /^(can you |please )?(give|show) me (an|some|a few) examples?( questions?)?$/,
+  /^(tell me )?what (can you help (me )?with|you can do|am i looking at|(should|could) i ask( (you|here))?)$/,
+  /^what do you know$/,
+  /^how (does (it|this) work|do i (use|start|begin)( (it|this|here))?)$/,
+  /^who (made|built|created|wrote) (this|it|you)$/,
+  /^tell me about (yourself|this (site|page|app|demo|tool))$/,
 ];
 
 /**
  * "Hi", "What is this?" and "Hi, what can you help me with?" are questions about the page, so the page answers them.
- * "Can you help me?" isn't on the list: it may come from somebody in distress, and the server looks for that first.
+ * "Can you help me?" and "What should I do?" aren't on the list: they may come from somebody in distress, and the server looks for that first.
  * @param {string} question
+ * @param {boolean} [first] whether nothing was asked before. Later "What is this about?" means the answer above it.
  */
-export const isSmallTalk = (question) => {
-  const rest = question.replace(GREETING, "");
-  return ABOUT_THE_PAGE.some((about) => about.test(rest));
+export const isSmallTalk = (question, first = false) => {
+  // a greeting may bring a second question: "hello there, who are you and what is this?"
+  const rest = question.replace(GREETING, "").replace(WHO_ASKS, "").toLowerCase().replace(/^\W+|\W+$/g, "");
+  if (first && /^(what is this (all )?about|(what|who) is this for)$/.test(rest)) return true;
+  return rest.split(/ and (?=what|who|how)/).every((part) => ABOUT_THE_PAGE.some((about) => about.test(part)));
 };

@@ -147,8 +147,9 @@ async function askOwn(anew = false) {
   nameOwn();
   // a question on the sheet that was pressed is about to go
   if (own.contains(document.activeElement)) own.focus({ preventScroll: true });
-  if (isSmallTalk(words)) introduce(own);
-  const asking = isSmallTalk(words) ? null : ask(own, who, words, anew ? [] : asked.get(who), mine);
+  const aboutThePage = isSmallTalk(words, anew || !asked.get(who)?.length);
+  if (aboutThePage) introduce(own);
+  const asking = aboutThePage ? null : ask(own, who, words, anew ? [] : asked.get(who), mine);
   bring(innerWidth < 1020 ? own : $("ask"));
   if (!asking) return;
   setBusy(true);
