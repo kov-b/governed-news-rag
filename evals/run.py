@@ -107,7 +107,12 @@ def on_database(dsn: SecretStr, database: str) -> SecretStr:
 
 @asynccontextmanager
 async def open_systems(
-    names: Sequence[str], base: Settings, today: dt.date, *, search_only: bool
+    names: Sequence[str],
+    base: Settings,
+    today: dt.date,
+    *,
+    search_only: bool,
+    instead: LLMClient | None = None,
 ) -> AsyncIterator[list[System]]:
     """Start the real app and the real MCP server inside this process, on the test data.
 
@@ -176,7 +181,7 @@ async def open_systems(
             saver = await stack.enter_async_context(open_checkpointer(cfg))
             app = create_app(
                 cfg,
-                llm_client=NoModel() if search_only else None,
+                llm_client=instead or (NoModel() if search_only else None),
                 mcp_client_factory=lambda api_token, user: mcp_for(user, api_token),
                 checkpointer=saver,
                 embedder=embedder,
