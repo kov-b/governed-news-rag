@@ -48,3 +48,47 @@ def nothing_about(parts: list[str], typed: str) -> str:
     before, link = NOTHING_ABOUT.get(language_of(typed), NOTHING_ABOUT["en"])
     named = f" {link} ".join(filter(None, [", ".join(parts[:-1]), *parts[-1:]]))
     return f"{before} {named}."
+
+
+#: After an answer from the few company files that a search brings: one file, several, and where
+#: somebody asked for the highest or the strictest of them.
+ONLY_THE_CLOSEST = {
+    "en": (
+        "This is the one file that fits best, not a full list.",
+        "These are the {n} files that fit best, not a full list.",
+        "I compared only the {n} files that fit best, not all of them.",
+    ),
+    "es": (
+        "Este es el archivo que mejor encaja, no una lista completa.",
+        "Estos son los {n} archivos que mejor encajan, no una lista completa.",
+        "Solo comparé los {n} archivos que mejor encajan, no todos.",
+    ),
+    "de": (
+        "Das ist die eine Datei, die am besten passt, keine vollständige Liste.",
+        "Das sind die {n} Dateien, die am besten passen, keine vollständige Liste.",
+        "Verglichen habe ich nur die {n} Dateien, die am besten passen, nicht alle.",
+    ),
+    "fr": (
+        "C'est le fichier qui correspond le mieux, pas une liste complète.",
+        "Ce sont les {n} fichiers qui correspondent le mieux, pas une liste complète.",
+        "Je n'ai comparé que les {n} fichiers qui correspondent le mieux, pas tous.",
+    ),
+    "it": (
+        "Questo è il file più adatto, non un elenco completo.",
+        "Questi sono i {n} file più adatti, non un elenco completo.",
+        "Ho confrontato solo i {n} file più adatti, non tutti.",
+    ),
+    "pt": (
+        "Este é o arquivo que melhor corresponde, não uma lista completa.",
+        "Estes são os {n} arquivos que melhor correspondem, não uma lista completa.",
+        "Comparei apenas os {n} arquivos que melhor correspondem, não todos.",
+    ),
+}
+
+
+def only_the_closest(files: int, compared: bool, typed: str) -> str:
+    """What code says of a list or a comparison that rests on a search. Never how many there are:
+    a search can't know that."""
+    code = language_of(typed) if typed else "en"
+    one, several, best = ONLY_THE_CLOSEST.get(code, ONLY_THE_CLOSEST["en"])
+    return (one if files == 1 else best if compared else several).format(n=files)

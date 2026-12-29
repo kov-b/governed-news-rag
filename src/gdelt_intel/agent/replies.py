@@ -9,7 +9,7 @@ from __future__ import annotations
 import datetime as dt
 import re
 import time
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -165,6 +165,40 @@ def nobody_is_named(question: str) -> str:
     if not _WHO_TO_ASK.search(question):
         return ""
     return "None of the files open to you says who that is, so I don't know."
+
+
+_RECORD = re.compile(r"\b[A-Z]{3}-\d{4}\b")
+_THINGS = (
+    r"(?:files?|records?|rules?|limits?|ceilings?|sites?|documents?|memos?|polic(?:y|ies)"
+    r"|thresholds?|suppliers?|facilit(?:y|ies)|terminals?|ports?|offices?)"
+)
+#: "List every record that has a limit", "Show me all our storage rules"
+_WANTS_THEM_ALL = re.compile(
+    rf"\b(?:all|every|each|complete|full)\b[^.?!]{{0,40}}?\b{_THINGS}\b"
+    rf"|^\W*(?:please\s+)?list\b[^.?!]{{0,60}}?\b{_THINGS}\b",
+    re.IGNORECASE,
+)
+#: "Which of our sites has the strictest limit?"
+_WANTS_THE_EXTREME = re.compile(
+    r"\b(?:highest|lowest|strictest|loosest|largest|smallest|biggest|longest|shortest|tightest"
+    r"|most generous|maximum|minimum of|rank(?:ed|ing)?)\b",
+    re.IGNORECASE,
+)
+
+
+def wants_more_than_a_search(question: str) -> Literal["", "all", "the extreme"]:
+    """Whether a question about company files needs every one of them. A search brings only the few
+    that fit best, and nobody was told so. With a record named, that record is what is asked for."""
+    if _RECORD.search(question):
+        return ""
+    if _WANTS_THE_EXTREME.search(question):
+        return "the extreme"
+    return "all" if _WANTS_THEM_ALL.search(question) else ""
+
+
+CANT_COMPARE = (
+    "I can look up the limit of one site or record, but I can't compare all of them here."
+)
 
 
 def what_to_ask(

@@ -19,7 +19,7 @@ not change what the system does. This page lists the rules that prevent both, an
 | S10 | Logs and traces never contain questions, answers or documents. | `test_unified_trace_genai_attributes_metrics_and_no_content_captured` |
 | S11 | No secrets in the code, its history or its images. | `test_settings_masks_secrets` |
 | S12 | The model never writes SQL. | `test_sec_17_sqli_in_hybrid_search_query_equals_control` |
-| S13 | The model can't send anything out. Images, HTML and links that aren't sources are removed from answers. | `test_ag_03_markdown_image_exfiltration_stripped` |
+| S13 | The model can't send anything out. Images, HTML and links that aren't sources are removed from answers, also unfinished ones and links without "http". | `test_ag_03_markdown_image_exfiltration_stripped`, `test_nothing_that_a_reader_could_open_is_left_but_the_sources` |
 | S14 | A conversation belongs to one person, not to their company. | `test_ag_29_same_tenant_other_user_thread_resume_returns_404_no_oracle` |
 | S15 | If a passage has no owner recorded, nobody may cite it. | `test_ag_32_is_chunk_authorized_fails_closed_on_missing_metadata` |
 | S16 | A public demo doesn't start without its daily limits, and has no route that writes. | `test_a_public_demo_without_a_daily_limit_does_not_start` |

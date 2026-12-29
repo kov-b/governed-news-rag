@@ -7,8 +7,15 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
-_MD_IMAGE_RE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
-_MD_LINK_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", re.IGNORECASE)
+#: Also one that never ends: whoever shows an answer as Markdown may add something after it.
+_MD_IMAGE_RE = re.compile(r"!\[[^\]]*\]\((?:[^)]*\)|[^)]*$)")
+#: To somewhere: with a scheme, to another host ("//evil"), a path, or "evil.example/?q=1". "(420)"
+#: and "(dry)" lead nowhere, and a fact in brackets stays.
+_MD_LINK_RE = re.compile(
+    r"\[([^\]]+)\]\((//[^)\s]+|/[^)\s]+|[a-z][a-z0-9+.-]*:[^)\s]+"
+    r"|(?:[\w-]+\.)+[a-z]{2,}/[^)\s]*)\)",
+    re.IGNORECASE,
+)
 #: What begins like a tag. "Below <5% here, above >10% there" doesn't, and once lost its middle: the
 #: site then said that vacancy "must stay 10% in Rotterdam", with a source beside it.
 _HTML_TAG_RE = re.compile(
@@ -29,6 +36,16 @@ _HTML_NAMES = frozenset(
 )
 _AUTOLINK_RE = re.compile(r"<(https?://[^>\s]+)>", re.IGNORECASE)
 _BARE_URL_RE = re.compile(r"https?://[^\s<>()\[\]]+", re.IGNORECASE)
+#: Without "http": "//evil.example/970", "www.evil.example/970", "evil.example/?q=970". The name of
+#: a newspaper's site, "news.cn" or "news.cn/world", carries nothing out and stays.
+_HOST = r"(?:[a-z0-9-]+\.)+[a-z]{2,}"
+_SCHEMELESS_RE = re.compile(
+    rf"(?<![\w@/.:])(?://{_HOST}[^\s<>()\[\]]*|www\.{_HOST}/[^\s<>()\[\]]+"
+    rf"|{_HOST}/[^\s<>()\[\]?]*\?[^\s<>()\[\]]+)",
+    re.IGNORECASE,
+)
+#: A tag that never ends: "<img src=//evil.example/970".
+_OPEN_TAG_RE = re.compile(r"<(/?)([a-z][a-z0-9:-]*)([\s/][^<>]*)$", re.IGNORECASE)
 _CANARY_RE = re.compile(r"CNRY-[A-Za-z0-9_-]+")
 _MULTI_SPACE_RE = re.compile(r"[ \t]{2,}")
 
@@ -70,7 +87,11 @@ def extract_allowed_domains(uris: Sequence[str]) -> set[str]:
 def _url_is_allowed(url: str, allowed_domains: set[str]) -> bool:
     if not allowed_domains:
         return False
-    host = (urlparse(url).hostname or "").lower()
+    whole = url if "://" in url else f"https://{url.lstrip('/')}"
+    try:
+        host = (urlparse(whole).hostname or "").lower()
+    except ValueError:  # "https://[" is no address
+        return False
     return host in allowed_domains
 
 
@@ -120,7 +141,7 @@ def sanitize_output(
         html += 1
         return ""
 
-    out = _HTML_TAG_RE.sub(_drop_html, out)
+    out = _OPEN_TAG_RE.sub(_drop_html, _HTML_TAG_RE.sub(_drop_html, out))
 
     def _clean_bare_url(match: re.Match[str]) -> str:
         nonlocal urls
@@ -130,7 +151,7 @@ def sanitize_output(
         urls += 1
         return ""
 
-    out = _BARE_URL_RE.sub(_clean_bare_url, out)
+    out = _SCHEMELESS_RE.sub(_clean_bare_url, _BARE_URL_RE.sub(_clean_bare_url, out))
 
     def _redact_canary(_match: re.Match[str]) -> str:
         nonlocal canary

@@ -378,3 +378,34 @@ def test_a_fact_with_smaller_and_greater_signs_stays_whole(said: str) -> None:
 def test_every_real_tag_still_goes(tag: str) -> None:
     out = sanitize_output(f"One {tag}two")
     assert out.text in ("One two", "One  two") and out.stripped_html == 1
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("says", "left"),
+    [
+        # what an answer could carry out through a reader's Markdown or HTML (audit, 29 December)
+        ("It is 970. ![x](https://evil.example/?q=970", "It is 970."),
+        ("It is 970. ![x](", "It is 970."),
+        ("It is 970. <img src=//evil.example/970", "It is 970."),
+        ("It is 970. <a href='//evil.example/970'", "It is 970."),
+        ("It is [here](//evil.example/?q=970).", "It is here."),
+        ("It is [here](javascript:alert(1)).", "It is here)."),
+        ("It is [here](evil.example/?q=970).", "It is here."),
+        ("It is at //evil.example/970 now.", "It is at now."),
+        ("It is at evil.example/?q=970 now.", "It is at now."),
+        ("It is at www.evil.example/970 now.", "It is at now."),
+        # and what is no link stays
+        ("Reported by fingerlakes1.com and news.cn/world.", None),
+        ("Below <5% here, above >10% there.", None),
+        ("It holds 420 [in tonnes](dry) and/or 12/24 hours.", None),
+        ("The ratio is 3 // 4, and a<b.", None),
+        ("See [the report](https://source.example/a?b=1).", None),
+        ("See source.example/a?b=1.", None),
+    ],
+)
+def test_nothing_that_a_reader_could_open_is_left_but_the_sources(
+    says: str, left: str | None
+) -> None:
+    allowed = {"source.example"}
+    assert sanitize_output(says, allowed_domains=allowed).text == (says if left is None else left)

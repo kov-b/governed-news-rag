@@ -11,6 +11,8 @@ from langchain_core.runnables import RunnableConfig
 from pydantic import ValidationError
 
 from gdelt_intel.agent.guardrails import verify_citations
+from gdelt_intel.agent.language import only_the_closest
+from gdelt_intel.agent.replies import wants_more_than_a_search
 from gdelt_intel.agent.sanitize import extract_allowed_domains, sanitize_output
 from gdelt_intel.agent.state import AgentState, CitationResponse, extract_deps
 from gdelt_intel.agent.steps.common import (
@@ -318,13 +320,25 @@ async def verify_citations_node(state: AgentState, config: RunnableConfig) -> di
     if verified.abstained and verified.abstain_reason_type:
         flags["abstain_reason_type"] = verified.abstain_reason_type
 
+    rendered = verified.rendered_text
+    cited = {(c.get("source_type"), c.get("doc_id")) for c in verified.citations}
+    files = sum(kind == "tenant_doc" for kind, _ in cited)
+    asked = str(state.get("question", ""))
+    if files and files == len(cited) and (wants := wants_more_than_a_search(asked)):
+        # only if it was found to be in another language: "List every record that has a limit" has
+        # an "a" and no other small word, and would pass for Portuguese
+        typed = str(flags.get("asked_in_their_language") or "")
+        note = only_the_closest(files, wants == "the extreme", typed)
+        # beside what Claude didn't find, and apart from the sentences that have a source
+        rendered += f"{' ' if '\n\n' in rendered else '\n\n'}{note}"
+
     await emit(deps, "STEP_FINISHED", stepName="verify_citations")
     return {
         "answer": {
             "sentences": [s.model_dump(mode="json") for s in verified.sentences],
             "timeline_entries": [e.model_dump(mode="json") for e in verified.timeline_entries],
             "citations": verified.citations,
-            "rendered_text": verified.rendered_text,
+            "rendered_text": rendered,
         },
         "abstained": verified.abstained,
         "abstain_reason": verified.abstain_reason,

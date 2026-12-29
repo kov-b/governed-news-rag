@@ -190,6 +190,8 @@ async def _refusal(
         if it.get("source_type") == "tenant_doc" and is_chunk_authorized(it, deps.auth_ctx)
     ]
     seen = re.sub(r"[<>\"\[\]\s]+", " ", closest[0]).strip()[:120] if closest else ""
+    if closest and replies.wants_more_than_a_search(question):
+        said = f"{said.strip()} {replies.CANT_COMPARE}"
     if replies.before_the_news(intent.get("date_to"), span):
         span = None  # the reply has said already when the news begins
     hint = replies.what_to_ask(

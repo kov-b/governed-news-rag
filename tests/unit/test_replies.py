@@ -323,6 +323,80 @@ async def test_soldiers_of_one_country_in_another() -> None:
     assert set(searched[0]["countries"]) == {"US", "VE"}
 
 
+# ---------- a list that is cut short says so ----------
+
+
+def _limits(n: int = 3) -> tuple[_Tools, CitationResponse]:
+    chunks = [f"00000000-0000-0000-0000-00000000000{i}" for i in range(1, n + 1)]
+    items = [
+        _item(c, title=f"Limits (ACM-201{i})", snippet=f"ACM-201{i} sets {i}00 hours.")
+        for i, c in enumerate(chunks, 1)
+    ]
+    says = [
+        CitedSentence(text=f"ACM-201{i} sets {i}00 hours.", source_ids=[c])
+        for i, c in enumerate(chunks, 1)
+    ]
+    return _Tools(items), CitationResponse(sentences=says)
+
+
+@pytest.mark.parametrize(
+    ("asks", "adds"),
+    [
+        ("List every ACM record that has a reserve limit", "not a full list"),
+        ("Show me all our storage rules.", "not a full list"),
+        ("Which of our sites has the strictest storage limit, and what is it?", "compared only"),
+        ("What is the highest reserve ceiling of all sites?", "compared only"),
+        ("What does record ACM-2011 say about every delivery?", ""),
+        ("What are the limits for Busan?", ""),
+        ("How long must each container wait in Busan?", ""),
+    ],
+)
+async def test_a_list_of_company_files_says_that_it_is_not_all_of_them(
+    asks: str, adds: str
+) -> None:
+    """Asked for every record with a limit, the demo gave 3 of 75 and said nothing (29 December)."""
+    tools, answer = _limits()
+    result = await ask(asks, _Claude(Intent(about="company files"), answer), tools)
+    assert "ACM-2011 sets 100 hours." in said(result)
+    if adds:
+        assert said(result).endswith(".") and adds in said(result) and "3 files" in said(result)
+    else:
+        assert "files that fit best" not in said(result)
+    # what code can't know, it doesn't claim: how many there are
+    assert " of 75" not in said(result)
+
+
+async def test_a_single_file_is_no_list_either() -> None:
+    tools, answer = _limits(1)
+    result = await ask("List all our limits", _Claude(Intent(about="company files"), answer), tools)
+    assert "the one file that fits best" in said(result)
+
+
+async def test_a_comparison_that_fails_says_what_can_be_asked_instead() -> None:
+    tools, _ = _limits()
+    asks = "Which of our sites has the strictest storage limit?"
+    result = await ask(asks, _Claude(Intent(about="company files")), tools)
+    assert result["abstained"] and "I can't compare all of them" in said(result)
+    result = await ask("What is our rule on drones?", _Claude(Intent(about="company files")), tools)
+    assert "compare" not in said(result)
+
+
+async def test_a_list_of_news_is_not_touched() -> None:
+    news = CitationResponse(sentences=[CitedSentence(text="A strike began.", source_ids=[CHUNK])])
+    read = Intent(about="news", countries=["FR"])
+    result = await ask("List all strikes in France", _Claude(read, news), _Tools([_news("Strike")]))
+    assert "A strike began." in said(result) and "fit best" not in said(result)
+
+
+async def test_it_is_said_in_the_language_of_the_question() -> None:
+    tools, answer = _limits()
+    read = Intent(about="company files", in_english="List all our storage limits")
+    result = await ask(
+        "Muéstrame la lista de todas las reglas de la empresa", _Claude(read, answer), tools
+    )
+    assert "3 archivos" in said(result) and "not a full list" not in said(result)
+
+
 # ---------- nothing found, and nothing else in its place ----------
 
 
