@@ -10,8 +10,8 @@ GDELT often gets the place wrong, and a singer's wedding photo counts as news fr
 asked what happened there got that. So a story whose headline doesn't bear out its place only comes
 in when a day has too few others.
 
-A headline can name a country and mean something else: the turkeys of Thanksgiving, a mayor of Brazil
-in Indiana. No rule tells them apart, so somebody reads them: data/demo/left_out.json.
+A headline can name a country and mean something else: the turkeys of Thanksgiving, a mayor of
+Brazil in Indiana. No rule tells them apart, so somebody reads them: data/demo/left_out.json.
 """
 
 from __future__ import annotations

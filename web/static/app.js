@@ -256,13 +256,14 @@ $("copy").addEventListener("click", async () => {
   }
 });
 
-// ---------- what waits until somebody gets there ----------
-new IntersectionObserver(([entry], watcher) => {
-  if (!entry?.isIntersecting) return;
-  watcher.disconnect();
+// ---------- what waits until the page stands ----------
+// not until somebody gets there: whoever jumped to the dots from the menu found an empty place
+const drawDots = () => {
   // without the numbers there is no picture, and the rest of the page works as before
   import("./dots.js").then((dots) => { drawLibrary = dots.drawLibrary; drawLibrary(); }).catch(() => {});
-}, { rootMargin: "0px 0px -15% 0px" }).observe($("library"));
+};
+if (document.readyState === "complete") drawDots();
+else addEventListener("load", drawDots, { once: true });
 
 if (!calm.matches) {
   // the bars grow when you get there

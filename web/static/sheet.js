@@ -81,11 +81,28 @@ async function listen(log, who, question, earlier, mine) {
   return run;
 }
 
+const FIGURE = /(?<![\w.,-])\d[\d,.]*\d? (?:tonnes|hours|days|weeks|months|percent|containers|USD|US dollars)\b/g;
+
+/**
+ * "970 tonnes", when one company file gives the answer and it is about one figure: that is what somebody asked for, and
+ * it stood in the middle of a long sentence.
+ * @param {string} found
+ * @param {Citation[]} citations
+ */
+function theFigure(found, citations) {
+  const figures = new Set(found.match(FIGURE));
+  const [figure = ""] = figures;
+  return figures.size === 1 && citations.length === 1 && citations[0]?.source_type === "tenant_doc" ? figure : "";
+}
+
 /** @param {HTMLElement} sheet @param {Run} run */
 function drawAnswer(sheet, { answer, citations }) {
   // What the question asks for and nothing was found on stands apart, after an empty line.
   const [found = "", ...missing] = answer.trim().split("\n\n");
   const said = dated(found, sheet) ?? make("p", { className: found.length < 190 ? "said short" : "said" }, ...withMarks(found, sheet));
+  // read out once, with the sentence
+  const figure = theFigure(found, citations);
+  if (figure) sheet.append(make("p", { className: "figure", textContent: figure, ariaHidden: "true" }));
   sheet.append(said);
   if (missing.length) sheet.append(make("p", { className: "why" }, ...inOnePiece(missing.join(" "))));
   if (citations.length) sheet.append(make("ol", { className: "sources" }, ...citations.map(source)));

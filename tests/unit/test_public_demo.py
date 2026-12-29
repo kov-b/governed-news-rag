@@ -481,6 +481,10 @@ def test_the_numbers_on_the_pages_are_those_of_the_final_test() -> None:
 
     tries = json.loads(sorted(Path("evals/results").glob("access__*.json"))[-1].read_text())
     assert tries["leaks"] == 0 and f"<b>{tries['probes']:,}</b> attempts" in page
+    # the three large ones
+    assert f"<b>{right['count']} of {right['of']}</b>" in page
+    assert f"<b>{app['count']} or {tools['count']}</b> of {app['of']} questions" in page
+    assert f"Plain search got {systems['plain']['correct']['count']}" in page
     asked, no = tries["forbidden_questions_in_the_final_test"], tries["of_these_declined"]
     assert asked == agent["forbidden_questions"]
     assert f"<b>{no} of {asked}</b> questions for a forbidden document were declined" in page

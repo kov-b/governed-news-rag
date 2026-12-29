@@ -328,6 +328,28 @@ test("every source in a row of marks becomes a button", async ({ page }) => {
   expect(drawn).toEqual(["1,2,3,4,5 | a missing woman. 12345", "1 | It sets 970 tonnes 1.", "1,2 | Two agree 12.", "1,2 | x 1 2", "3 | EU [draft] text 3 and more"]);
 });
 
+test("an answer about one figure shows it large, and others don't", async ({ page }) => {
+  await page.goto("/");
+  await ask(page, "rule");
+  await expect(answer(page).locator(".figure")).toHaveText(/^[\d,.]+ \w+$/);
+  const [figure, said] = await Promise.all([answer(page).locator(".figure").textContent(), answer(page).locator(".said").textContent()]);
+  expect(said).toContain(figure);
+  await ask(page, "news");
+  await expect(answer(page).locator(".said")).toBeVisible();
+  await expect(answer(page).locator(".figure")).toHaveCount(0);
+});
+
+test("the three figures come first, and the fine print is one press away", async ({ page }) => {
+  await page.goto("/");
+  const proof = page.locator("#proof");
+  await expect(proof.locator(".facts.first b")).toHaveText(["2,160", "209 of 212", "26 or 45"]);
+  await expect(proof).toContainText("no document can change what is searched");
+  await expect(proof.locator("table")).toBeHidden();
+  await proof.getByText("Read the fine print").click();
+  await expect(proof.locator("table")).toBeVisible();
+  await expect(proof.locator(".care")).toContainText("Read these numbers with care");
+});
+
 test("both pages say who made this, and show the code", async ({ page }) => {
   for (const path of ["/", "/about"]) {
     await page.goto(path);
