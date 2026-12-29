@@ -674,6 +674,68 @@ def test_a_figure_that_stands_nowhere_takes_its_sentence_along(says: str, kept: 
     assert check(meta, {}).sentences
 
 
+_TWO_RECORDS = {
+    "a": (
+        "ACM-2048 Rotterdam storage limit",
+        "Record ACM-2048 sets a storage ceiling of 420 tonnes for Rotterdam. "
+        "Review every 6 months. Approved by the board.",
+    ),
+    "b": (
+        "ACM-2066 Busan reserve limit",
+        "Record ACM-2066 sets a reserve limit of 970 tonnes for Busan Transshipment Pier.",
+    ),
+    "n": (
+        "Protest in Lyon",
+        "On 2026-12-10 teachers protested in Lyon, France. 35 articles in 12 outlets.",
+    ),
+}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("says", "cited", "kept"),
+    [
+        ("ACM-2048 sets a ceiling of 420 tonnes.", "a", True),
+        ("ACM-2048 sets a ceiling of 970 tonnes.", "a", False),
+        ("ACM-2048 sets a ceiling of 970 tonnes.", "b", False),
+        ("ACM-2048 sets a ceiling of 420 kilograms.", "a", False),
+        ("It is reviewed every 12 months.", "a", False),  # the 12 are outlets, in the news
+        ("It is reviewed every 6 months.", "a", True),
+        ("The two limits add up to 1,390 tonnes.", "ab", True),
+        ("ACM-2048 and ACM-2066 set 1,390 tonnes together.", "ab", True),
+        ("The two limits add up to 1,391 tonnes.", "ab", False),
+        ("ACM-2048 sets 420 tonnes and ACM-2066 sets 970 tonnes.", "ab", True),
+        ("ACM-2048 doesn't set 970 tonnes but 420.", "a", True),
+        ("ACM-2048 sets 420 tonnes, and 35 articles speak of Lyon.", "an", True),
+        ("Its limit is 970 tonnes.", "a", False),
+        ("The protest was in 12 outlets, with 35 articles.", "n", True),
+        ("The protest was on 2026-12-10.", "n", True),
+        ("The ceiling is 420 t.", "a", True),
+        ("Der Grenzwert liegt bei 420 Tonnen.", "a", True),  # a unit it can't read says nothing
+    ],
+)
+def test_a_figure_belongs_to_the_record_that_the_sentence_names(
+    says: str, cited: str, kept: bool
+) -> None:
+    """One record's figure passed for another's, because both had been found (29 December)."""
+    passages = [
+        {
+            "chunk_id": cid,
+            "doc_id": f"doc-{cid}",
+            "title": title,
+            "tenant_id": "global_public" if cid == "n" else "acme_corp",
+            "access_role": "public" if cid == "n" else "restricted",
+            "source_type": "gdelt_event" if cid == "n" else "tenant_doc",
+        }
+        for cid, (title, _) in _TWO_RECORDS.items()
+    ]
+    texts = {cid: text for cid, (_, text) in _TWO_RECORDS.items()}
+    ctx = RequestAuthContext(tenant_id="acme_corp", role="restricted", user_id="u")
+    reply = CitationResponse(sentences=[CitedSentence(text=says, source_ids=list(cited))])
+    shown = verify_citations(reply, passages, ctx, question="What does it set?", texts=texts)
+    assert bool(shown.sentences) is kept
+
+
 @pytest.mark.unit
 @pytest.mark.parametrize(
     ("says", "kept"),

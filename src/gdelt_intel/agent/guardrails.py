@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import datetime as dt
+import itertools
+import math
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -286,6 +288,99 @@ def what_nobody_says(
         return nowhere
     small = {n for n in _SMALL.findall(said) if n not in known}
     return {n for n in small if not re.search(rf"(?<!\d){n}(?!\d)", everything)}
+
+
+_RECORD = re.compile(r"\b[A-Z]{3}-\d{4}\b")
+_ADDS_UP = re.compile(r"\b(?:total|together|add(?:s|ed)? up|combined|sum|in all)\b", re.IGNORECASE)
+#: What a figure is a figure of, one word for each. A unit that isn't here says nothing.
+_UNITS = {
+    "tonnes": r"tonnes?|metric tons?|tons?|t",
+    "kilograms": r"kilograms?|kilos?|kg",
+    "hours": r"hours?|hrs?",
+    "days": r"days?",
+    "weeks": r"weeks?",
+    "months": r"months?",
+    "minutes": r"minutes?",
+    "percent": r"percent|per cent|%",
+    "dollars": r"(?:US )?dollars?|USD",
+    "containers": r"containers?|TEU",
+}
+_UNIT_AFTER = re.compile(
+    r"[\s-]?(?:" + "|".join(f"(?P<{unit}>{words})" for unit, words in _UNITS.items()) + r")(?!\w)",
+    re.IGNORECASE,
+)
+
+
+def _units_of(figure: str, text: str) -> set[str]:
+    """The units that follow a figure in a text: {"tonnes"} for the 420 of "420 tonnes"."""
+    plain, units = re.sub(r"(?<=\d),(?=\d)", "", text), set()
+    for m in re.finditer(rf"(?<![\w.,-]){re.escape(figure)}(?![\d]|[.,]\d)", plain):
+        if unit := _UNIT_AFTER.match(plain, m.end()):
+            units.add(str(unit.lastgroup))
+    return units
+
+
+def _sums(texts: Sequence[str]) -> set[str]:
+    """What one figure of each text adds up to."""
+    whole = [
+        {int(f) for f in facts_in(t) if f.isdigit()} | {int(n) for n in _SMALL.findall(t)}
+        for t in texts
+    ]
+    if not 2 <= len(whole) <= 4 or math.prod(len(w) for w in whole) > 5000:
+        return set()
+    return {str(sum(pick)) for pick in itertools.product(*whole)}
+
+
+def what_belongs_to_another(
+    sentence: str,
+    source_ids: Sequence[str],
+    passages: Mapping[str, Mapping[str, Any]],
+    texts: Mapping[str, str],
+) -> set[str]:
+    """The figures of a sentence that stand only with a record it doesn't speak of.
+
+    "ACM-2048 sets 970 tonnes" was shown because ACM-2066, found beside it, does. A sentence that
+    names records may have figures of their documents, and of a source it points at that is about no
+    record, such as a news event. One that names none, the figures of the documents it points at.
+    The unit counts as well, where both sides have one that is known here. Dates are left to
+    `what_nobody_says`, and counts to `counts.py`.
+    """
+    if any(sid not in texts for sid in passages):
+        return set()
+    said = _claimed(counts.as_in_english(sentence))
+    figures = {f for f in facts_in(said) if not _RECORD.fullmatch(f) and not _ISO_DAY.fullmatch(f)}
+    figures |= set(_SMALL.findall(said))
+    figures -= _from_the_counts(said, passages, texts)
+    if not figures:
+        return set()
+    words = {
+        sid: f"{m.get('title', '')} {texts[sid]}"
+        for sid, m in passages.items()
+        if not _is_a_table(m, texts[sid])
+    }
+    named = set(_RECORD.findall(said))
+    of_the_named = {sid for sid, text in words.items() if named & set(_RECORD.findall(text))}
+    cited = {sid for sid in source_ids if sid in words}
+    if named and of_the_named:
+        home = of_the_named | {sid for sid in cited if not _RECORD.search(words[sid])}
+    else:
+        home = cited
+    documents = {passages[sid].get("doc_id") for sid in home}
+    parts: dict[Any, str] = {}
+    for sid in words:
+        meta = passages[sid]
+        if meta.get("doc_id") in documents:
+            parts[meta.get("doc_id")] = f"{parts.get(meta.get('doc_id'), '')} {words[sid]}"
+    held = " ".join(parts.values())
+    known = facts_in(held) | set(re.findall(r"(?<![\w.,-])\d{1,2}(?![\w]|[.,]\d)", held))
+    if _ADDS_UP.search(said):
+        figures -= _sums(list(parts.values()))
+    wrong = figures - known
+    for figure in figures & known:
+        here, there = _units_of(figure, said), _units_of(figure, held)
+        if here and there and not here & there:
+            wrong.add(figure)
+    return wrong
 
 
 def what_is_missing(
@@ -651,7 +746,11 @@ def verify_citations(
                 unconfirmed += 1
                 dropped += 1
                 continue
-            if nowhere := what_nobody_says(text, question, authorized_by_id, texts):
+            nowhere = what_nobody_says(text, question, authorized_by_id, texts)
+            if nowhere and _ADDS_UP.search(text):
+                nowhere -= _sums([texts.get(sid, "") for sid in valid_ids])
+            nowhere |= what_belongs_to_another(text, valid_ids, authorized_by_id, texts)
+            if nowhere:
                 invented += 1
                 dropped += 1
                 refused |= nowhere
