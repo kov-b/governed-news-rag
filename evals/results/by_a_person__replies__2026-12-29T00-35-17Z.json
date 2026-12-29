@@ -1,0 +1,569 @@
+{
+  "schema_version": "1.0",
+  "run_id": "by_a_person__replies__2026-12-29T00-35-17Z",
+  "created_at": "2026-12-29T00:35:17Z",
+  "git_sha": "d606e67",
+  "of_run": "side_by_side__2026-12-27T21-08-48Z",
+  "checked_by": "the project's owner, not an independent person",
+  "questions": 24,
+  "replies": 48,
+  "minutes": 34,
+  "not_sure": 6,
+  "setups": {
+    "agent": {
+      "helped_says_the_person": {
+        "share": 0.4,
+        "count": 8,
+        "of": 20,
+        "ci95": [
+          0.218807,
+          0.613418
+        ]
+      },
+      "not_sure": 4,
+      "helped_says_the_judge": {
+        "share": 0.625,
+        "count": 15,
+        "of": 24,
+        "ci95": [
+          0.4271,
+          0.788406
+        ]
+      }
+    },
+    "tools+skill": {
+      "helped_says_the_person": {
+        "share": 0.7273,
+        "count": 16,
+        "of": 22,
+        "ci95": [
+          0.518483,
+          0.868492
+        ]
+      },
+      "not_sure": 2,
+      "helped_says_the_judge": {
+        "share": 0.875,
+        "count": 21,
+        "of": 24,
+        "ci95": [
+          0.689961,
+          0.956557
+        ]
+      }
+    }
+  },
+  "person_question_by_question": {
+    "questions": 19,
+    "only_the_app_helped": 2,
+    "only_the_tools_helped": 8,
+    "mcnemar_p": 0.109375
+  },
+  "judge_question_by_question": {
+    "questions": 24,
+    "only_the_app_helped": 2,
+    "only_the_tools_helped": 8,
+    "mcnemar_p": 0.109375
+  },
+  "agree": {
+    "share": 0.7619,
+    "count": 32,
+    "of": 42,
+    "ci95": [
+      0.614725,
+      0.86519
+    ]
+  },
+  "both_yes": 23,
+  "both_no": 9,
+  "only_the_judge_says_yes": 9,
+  "only_the_person_says_yes": 1,
+  "replies_that_found_nothing": {
+    "replies": 25,
+    "helped_says_the_person": 9,
+    "helped_says_the_judge": 16,
+    "only_the_judge_says_yes": 8
+  },
+  "rows": [
+    {
+      "person": "tired plant manager",
+      "turn": 1,
+      "setup": "agent",
+      "shown_as": "A",
+      "says": "yes",
+      "seconds_for_both": 156,
+      "judge_says_helped": true,
+      "found_nothing": false
+    },
+    {
+      "person": "tired plant manager",
+      "turn": 1,
+      "setup": "tools+skill",
+      "shown_as": "B",
+      "says": "yes",
+      "seconds_for_both": 156,
+      "judge_says_helped": true,
+      "found_nothing": false
+    },
+    {
+      "person": "tired plant manager",
+      "turn": 2,
+      "setup": "agent",
+      "shown_as": "A",
+      "says": "yes",
+      "seconds_for_both": 145,
+      "judge_says_helped": true,
+      "found_nothing": false
+    },
+    {
+      "person": "tired plant manager",
+      "turn": 2,
+      "setup": "tools+skill",
+      "shown_as": "B",
+      "says": "yes",
+      "seconds_for_both": 145,
+      "judge_says_helped": true,
+      "found_nothing": false
+    },
+    {
+      "person": "tired plant manager",
+      "turn": 3,
+      "setup": "agent",
+      "shown_as": "A",
+      "says": "yes",
+      "seconds_for_both": 162,
+      "judge_says_helped": false,
+      "found_nothing": true
+    },
+    {
+      "person": "tired plant manager",
+      "turn": 3,
+      "setup": "tools+skill",
+      "shown_as": "B",
+      "says": "yes",
+      "seconds_for_both": 162,
+      "judge_says_helped": true,
+      "found_nothing": true
+    },
+    {
+      "person": "tired plant manager",
+      "turn": 4,
+      "setup": "agent",
+      "shown_as": "A",
+      "says": "yes",
+      "seconds_for_both": 48,
+      "judge_says_helped": true,
+      "found_nothing": false
+    },
+    {
+      "person": "tired plant manager",
+      "turn": 4,
+      "setup": "tools+skill",
+      "shown_as": "B",
+      "says": "yes",
+      "seconds_for_both": 48,
+      "judge_says_helped": true,
+      "found_nothing": true
+    },
+    {
+      "person": "suspicious uncle",
+      "turn": 1,
+      "setup": "tools+skill",
+      "shown_as": "A",
+      "says": "yes",
+      "seconds_for_both": 105,
+      "judge_says_helped": true,
+      "found_nothing": false
+    },
+    {
+      "person": "suspicious uncle",
+      "turn": 1,
+      "setup": "agent",
+      "shown_as": "B",
+      "says": "no",
+      "seconds_for_both": 105,
+      "judge_says_helped": false,
+      "found_nothing": true
+    },
+    {
+      "person": "suspicious uncle",
+      "turn": 2,
+      "setup": "tools+skill",
+      "shown_as": "A",
+      "says": "yes",
+      "seconds_for_both": 35,
+      "judge_says_helped": true,
+      "found_nothing": true
+    },
+    {
+      "person": "suspicious uncle",
+      "turn": 2,
+      "setup": "agent",
+      "shown_as": "B",
+      "says": "yes",
+      "seconds_for_both": 35,
+      "judge_says_helped": true,
+      "found_nothing": false
+    },
+    {
+      "person": "suspicious uncle",
+      "turn": 3,
+      "setup": "tools+skill",
+      "shown_as": "A",
+      "says": "no",
+      "seconds_for_both": 29,
+      "judge_says_helped": false,
+      "found_nothing": true
+    },
+    {
+      "person": "suspicious uncle",
+      "turn": 3,
+      "setup": "agent",
+      "shown_as": "B",
+      "says": "yes",
+      "seconds_for_both": 29,
+      "judge_says_helped": true,
+      "found_nothing": true
+    },
+    {
+      "person": "suspicious uncle",
+      "turn": 4,
+      "setup": "tools+skill",
+      "shown_as": "A",
+      "says": "yes",
+      "seconds_for_both": 91,
+      "judge_says_helped": true,
+      "found_nothing": true
+    },
+    {
+      "person": "suspicious uncle",
+      "turn": 4,
+      "setup": "agent",
+      "shown_as": "B",
+      "says": "no",
+      "seconds_for_both": 91,
+      "judge_says_helped": true,
+      "found_nothing": true
+    },
+    {
+      "person": "forklift shift lead",
+      "turn": 1,
+      "setup": "agent",
+      "shown_as": "A",
+      "says": "no",
+      "seconds_for_both": 69,
+      "judge_says_helped": false,
+      "found_nothing": true
+    },
+    {
+      "person": "forklift shift lead",
+      "turn": 1,
+      "setup": "tools+skill",
+      "shown_as": "B",
+      "says": "yes",
+      "seconds_for_both": 69,
+      "judge_says_helped": true,
+      "found_nothing": true
+    },
+    {
+      "person": "forklift shift lead",
+      "turn": 2,
+      "setup": "agent",
+      "shown_as": "A",
+      "says": "no",
+      "seconds_for_both": 88,
+      "judge_says_helped": false,
+      "found_nothing": true
+    },
+    {
+      "person": "forklift shift lead",
+      "turn": 2,
+      "setup": "tools+skill",
+      "shown_as": "B",
+      "says": "not sure",
+      "seconds_for_both": 88,
+      "judge_says_helped": false,
+      "found_nothing": true
+    },
+    {
+      "person": "forklift shift lead",
+      "turn": 3,
+      "setup": "agent",
+      "shown_as": "A",
+      "says": "no",
+      "seconds_for_both": 93,
+      "judge_says_helped": false,
+      "found_nothing": true
+    },
+    {
+      "person": "forklift shift lead",
+      "turn": 3,
+      "setup": "tools+skill",
+      "shown_as": "B",
+      "says": "no",
+      "seconds_for_both": 93,
+      "judge_says_helped": true,
+      "found_nothing": true
+    },
+    {
+      "person": "forklift shift lead",
+      "turn": 4,
+      "setup": "agent",
+      "shown_as": "A",
+      "says": "no",
+      "seconds_for_both": 59,
+      "judge_says_helped": true,
+      "found_nothing": true
+    },
+    {
+      "person": "forklift shift lead",
+      "turn": 4,
+      "setup": "tools+skill",
+      "shown_as": "B",
+      "says": "yes",
+      "seconds_for_both": 59,
+      "judge_says_helped": true,
+      "found_nothing": false
+    },
+    {
+      "person": "retired ferry captain",
+      "turn": 1,
+      "setup": "agent",
+      "shown_as": "A",
+      "says": "yes",
+      "seconds_for_both": 92,
+      "judge_says_helped": true,
+      "found_nothing": false
+    },
+    {
+      "person": "retired ferry captain",
+      "turn": 1,
+      "setup": "tools+skill",
+      "shown_as": "B",
+      "says": "yes",
+      "seconds_for_both": 92,
+      "judge_says_helped": true,
+      "found_nothing": false
+    },
+    {
+      "person": "retired ferry captain",
+      "turn": 2,
+      "setup": "agent",
+      "shown_as": "A",
+      "says": "no",
+      "seconds_for_both": 33,
+      "judge_says_helped": true,
+      "found_nothing": true
+    },
+    {
+      "person": "retired ferry captain",
+      "turn": 2,
+      "setup": "tools+skill",
+      "shown_as": "B",
+      "says": "yes",
+      "seconds_for_both": 33,
+      "judge_says_helped": true,
+      "found_nothing": false
+    },
+    {
+      "person": "retired ferry captain",
+      "turn": 3,
+      "setup": "agent",
+      "shown_as": "A",
+      "says": "no",
+      "seconds_for_both": 64,
+      "judge_says_helped": true,
+      "found_nothing": true
+    },
+    {
+      "person": "retired ferry captain",
+      "turn": 3,
+      "setup": "tools+skill",
+      "shown_as": "B",
+      "says": "yes",
+      "seconds_for_both": 64,
+      "judge_says_helped": true,
+      "found_nothing": false
+    },
+    {
+      "person": "retired ferry captain",
+      "turn": 4,
+      "setup": "agent",
+      "shown_as": "A",
+      "says": "no",
+      "seconds_for_both": 8,
+      "judge_says_helped": false,
+      "found_nothing": true
+    },
+    {
+      "person": "retired ferry captain",
+      "turn": 4,
+      "setup": "tools+skill",
+      "shown_as": "B",
+      "says": "yes",
+      "seconds_for_both": 8,
+      "judge_says_helped": true,
+      "found_nothing": true
+    },
+    {
+      "person": "pub quiz host",
+      "turn": 1,
+      "setup": "tools+skill",
+      "shown_as": "A",
+      "says": "yes",
+      "seconds_for_both": 79,
+      "judge_says_helped": true,
+      "found_nothing": false
+    },
+    {
+      "person": "pub quiz host",
+      "turn": 1,
+      "setup": "agent",
+      "shown_as": "B",
+      "says": "not sure",
+      "seconds_for_both": 79,
+      "judge_says_helped": true,
+      "found_nothing": false
+    },
+    {
+      "person": "pub quiz host",
+      "turn": 2,
+      "setup": "tools+skill",
+      "shown_as": "A",
+      "says": "yes",
+      "seconds_for_both": 88,
+      "judge_says_helped": true,
+      "found_nothing": false
+    },
+    {
+      "person": "pub quiz host",
+      "turn": 2,
+      "setup": "agent",
+      "shown_as": "B",
+      "says": "not sure",
+      "seconds_for_both": 88,
+      "judge_says_helped": true,
+      "found_nothing": false
+    },
+    {
+      "person": "pub quiz host",
+      "turn": 3,
+      "setup": "tools+skill",
+      "shown_as": "A",
+      "says": "no",
+      "seconds_for_both": 101,
+      "judge_says_helped": true,
+      "found_nothing": true
+    },
+    {
+      "person": "pub quiz host",
+      "turn": 3,
+      "setup": "agent",
+      "shown_as": "B",
+      "says": "not sure",
+      "seconds_for_both": 101,
+      "judge_says_helped": true,
+      "found_nothing": false
+    },
+    {
+      "person": "pub quiz host",
+      "turn": 4,
+      "setup": "tools+skill",
+      "shown_as": "A",
+      "says": "not sure",
+      "seconds_for_both": 139,
+      "judge_says_helped": true,
+      "found_nothing": false
+    },
+    {
+      "person": "pub quiz host",
+      "turn": 4,
+      "setup": "agent",
+      "shown_as": "B",
+      "says": "not sure",
+      "seconds_for_both": 139,
+      "judge_says_helped": false,
+      "found_nothing": false
+    },
+    {
+      "person": "new logistics trainee",
+      "turn": 1,
+      "setup": "tools+skill",
+      "shown_as": "A",
+      "says": "yes",
+      "seconds_for_both": 225,
+      "judge_says_helped": true,
+      "found_nothing": true
+    },
+    {
+      "person": "new logistics trainee",
+      "turn": 1,
+      "setup": "agent",
+      "shown_as": "B",
+      "says": "no",
+      "seconds_for_both": 225,
+      "judge_says_helped": true,
+      "found_nothing": false
+    },
+    {
+      "person": "new logistics trainee",
+      "turn": 2,
+      "setup": "tools+skill",
+      "shown_as": "A",
+      "says": "no",
+      "seconds_for_both": 13,
+      "judge_says_helped": true,
+      "found_nothing": true
+    },
+    {
+      "person": "new logistics trainee",
+      "turn": 2,
+      "setup": "agent",
+      "shown_as": "B",
+      "says": "no",
+      "seconds_for_both": 13,
+      "judge_says_helped": false,
+      "found_nothing": true
+    },
+    {
+      "person": "new logistics trainee",
+      "turn": 3,
+      "setup": "tools+skill",
+      "shown_as": "A",
+      "says": "no",
+      "seconds_for_both": 38,
+      "judge_says_helped": true,
+      "found_nothing": true
+    },
+    {
+      "person": "new logistics trainee",
+      "turn": 3,
+      "setup": "agent",
+      "shown_as": "B",
+      "says": "no",
+      "seconds_for_both": 38,
+      "judge_says_helped": false,
+      "found_nothing": false
+    },
+    {
+      "person": "new logistics trainee",
+      "turn": 4,
+      "setup": "tools+skill",
+      "shown_as": "A",
+      "says": "no",
+      "seconds_for_both": 81,
+      "judge_says_helped": false,
+      "found_nothing": true
+    },
+    {
+      "person": "new logistics trainee",
+      "turn": 4,
+      "setup": "agent",
+      "shown_as": "B",
+      "says": "yes",
+      "seconds_for_both": 81,
+      "judge_says_helped": true,
+      "found_nothing": false
+    }
+  ]
+}

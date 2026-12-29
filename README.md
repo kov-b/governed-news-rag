@@ -29,7 +29,7 @@ neither a clever question nor a forgotten filter gets round it.
 Question by question, 2<!--[src:evals/results/compare__test__tools+skill-agent__2026-12-27T20-53-10Z.json#right.better]--> only the app got right, 3<!--[src:evals/results/compare__test__tools+skill-agent__2026-12-27T20-53-10Z.json#right.worse]--> only the other: no difference that this test could show. The fixed steps are cheaper and no document can change them; the free setup is faster.
 
 **In people's own words, Claude working freely is much more helpful.** Twelve invented people asked both setups the same 48 questions. This app helped with 26<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.agent.helped.count]-->, Claude with the tools with **45<!--[src:evals/results/side_by_side__2026-12-27T21-08-48Z.json#setups.tools+skill.helped.count]-->**. It says what it can't do and keeps the thread, while the fixed
-steps take everything for a search. Neither showed anybody a file that wasn't theirs. So [our recommendation has changed](docs/FIXED_STEPS_OR_TOOLS.md): begin with Claude and the tools, and keep the fixed steps for questions of known kinds, high volume, and where no document
+steps take everything for a search. An AI judged that. The project's owner then read half of it without knowing which was which, and [found the same order but fewer helpful replies](docs/EVALUATION.md#and-what-does-a-person-say): 8<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#setups.agent.helped_says_the_person.count]--> of 20<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#setups.agent.helped_says_the_person.of]--> against 16<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#setups.tools+skill.helped_says_the_person.count]--> of 22<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#setups.tools+skill.helped_says_the_person.of]-->. Neither showed anybody a file that wasn't theirs. So [our recommendation has changed](docs/FIXED_STEPS_OR_TOOLS.md): begin with Claude and the tools, and keep the fixed steps for questions of known kinds, high volume, and where no document
 may have a say.
 
 ## What these results don't show
@@ -39,7 +39,7 @@ may have a say.
   46<!--[src:evals/results/by_number__test__2026-12-27T20-51-30Z.json#systems.agent.without.of]--> without a number right.
 - The final test was taken by the version of 22 December. What changed since has [tests of its own](docs/EVALUATION.md). They found one weakness: asked for a detail that a record lacks, Claude
   invented none in the last run of 42, and in the run before it gave one wrong answer.
-- An AI judged part of the answers, and no person has checked it. [Two sentences here said otherwise until 28 December](docs/EVALUATION.md#a-second-ai-and-no-person), and [one published number had to be withdrawn](docs/EVALUATION.md#a-correction).
+- An AI judged part of the answers, and a person has checked only a small part of that. [Two sentences here said otherwise until 28 December](docs/EVALUATION.md#a-second-ai-and-no-person), and [one published number had to be withdrawn](docs/EVALUATION.md#a-correction).
 - The two companies are invented, and no real customer has used it. The news is real, from [GDELT](https://www.gdeltproject.org/).
 
 ## How it works

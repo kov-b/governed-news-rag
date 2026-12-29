@@ -18,6 +18,8 @@ see whether a second look at a question that Claude declined helps, or talks it 
 `natural/dev.jsonl` (46) and `natural/test.jsonl` (83) are questions in people's own words, without record or event numbers. An AI agent wrote each
 from one story or memo of the public demo and was told nothing about the search. No person has checked them.
 
+`by_a_person/replies.jsonl` (48) are the verdicts of the project's owner on replies of the fair test, read by [`by_a_person.py`](../by_a_person.py).
+
 `people/questions.csv` is for questions that a person wrote. It is empty until somebody does ([how](../../docs/WRITING_QUESTIONS.md)). [`people.py`](../people.py) reads it and
 refuses a line without its writer, and [`overlap.py`](../overlap.py) looks for record numbers and for the same question in practice and test.
 

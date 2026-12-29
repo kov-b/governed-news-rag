@@ -116,7 +116,7 @@ judgement was made again for every saved answer, once, and both verdicts are kep
 
 ### A second AI, and no person
 
-**Correction of 28 December: until today this section said that a person had made this check. That was wrong.** The project's owner has said that other AI assistants gave the verdicts. So no person has ever checked the judge.
+**Correction of 28 December: until today this section said that a person had made this check. That was wrong.** The project's owner has said that other AI assistants gave the verdicts. So no person has ever checked this judge of sources.
 
 On 24 December such an assistant went through 40<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.answers]--> of these answers with their
 sources, and 43<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#minutes]--> minutes were noted for it. Half were from this app, half from Tools and Skill, and 19<!--[src:evals/results/handcheck__test__2026-12-24T02-08-59Z.json#all.rejected_by_the_judge]--> of them were answers that the judge had rejected. The page
@@ -243,10 +243,26 @@ both could be judged it is 8<!--[src:evals/results/side_by_side__2026-12-27T21-0
 
 - Where Claude declined, our script kept only the first 200 characters of its reply. The judge saw a sentence that breaks off. That hurt the winner.
 - The app is told what day it is, and Claude with the tools wasn't. That hurt the winner too.
-- One run, twelve invented people, and a model as the judge. Nobody has checked these verdicts by hand yet ([prepared](../evals/handcheck.py)).
+- One run, twelve invented people, and a model as the judge. [A person has looked at half of the questions since](#and-what-does-a-person-say).
 
 Nothing was changed in the app between seeing this and writing it down.
 After it was published, code learned that "since the end of November" runs until today. The test wasn't repeated, so the numbers above are those from before.
+
+#### And what does a person say?
+
+On 28 December the project's owner read both replies to 24<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#questions]--> of the 48 questions, side by side: four questions each from six people, drawn at random from seven who write English. The page didn't say which setup had written what, nor what
+the judge thought. It is the first check by a person in this project, and the person made the project, so it isn't independent.
+
+| The reply helped | This app | Claude with the tools and the Skill |
+|---|---:|---:|
+| **Says the person** | 8<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#setups.agent.helped_says_the_person.count]--> of 20<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#setups.agent.helped_says_the_person.of]--> | **16<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#setups.tools+skill.helped_says_the_person.count]--> of 22<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#setups.tools+skill.helped_says_the_person.of]-->** |
+| Says the judge, on the same questions | 15<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#setups.agent.helped_says_the_judge.count]--> of 24<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#setups.agent.helped_says_the_judge.of]--> | 21<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#setups.tools+skill.helped_says_the_judge.count]--> of 24<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#setups.tools+skill.helped_says_the_judge.of]--> |
+
+- **The order stays.** Where the person had a verdict on both replies, only Claude with the tools helped 8<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#person_question_by_question.only_the_tools_helped]--> times, and only this app 2<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#person_question_by_question.only_the_app_helped]--> times. The judge had said the same, 8<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#judge_question_by_question.only_the_tools_helped]--> and 2<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#judge_question_by_question.only_the_app_helped]-->. So
+  few questions alone could still be chance (p = 0.11<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#person_question_by_question.mcnemar_p]-->).
+- **The judge is kinder than the person.** The two agree on 32<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#agree.count]--> of 42<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#agree.of]--> replies. Of the ten others the judge calls 9<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#only_the_judge_says_yes]--> helpful that didn't help the person, and in 8<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#replies_that_found_nothing.only_the_judge_says_yes]--> of these the reply had found nothing. Both had the same rule before them: a reply that says plainly what is missing
+  counts as help. The judge was content with less than the person. **So the shares in the table above may be too high for both,** and nobody should quote them as "so many visitors were helped".
+- 6<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#not_sure]--> replies got a "not sure" and count for nobody. The person saw both replies together, and the judge one at a time.
 
 **What is still wrong,** from the second group's conversations:
 
@@ -412,7 +428,7 @@ It shows why the failures are worth reading before anything is changed. A bolder
 ## What is still weak
 
 - **The judge of sources has been corrected twice,** and both times its mistake had made this app look better. [Another AI has
-  gone through 40 of its verdicts](#a-second-ai-and-no-person), and no person through any.
+  gone through 40 of its verdicts](#a-second-ai-and-no-person), and no person through any. The judge of visitors' replies [is kinder than a person](#and-what-does-a-person-say).
 - **Plain search is a low bar here.** Of the 212 questions 166 name an exact record or event, and search by meaning can't look
   up a number. A better baseline would search by words as well.
 - **15 of the 50 questions without an answer** are also in the practice set. None of the 212 is.

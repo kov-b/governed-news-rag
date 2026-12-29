@@ -47,7 +47,7 @@ On questions by record no difference in who is right can be seen: 2<!--[src:eval
 
 ## What this rests on, and what not
 
-One run of each, with Claude Haiku 5.5. No real person has asked either of them. The people were invented by a model and their questions judged by another, and the two companies are invented too. [What was unfair in it](EVALUATION.md#the-same-people-ask-both-setups)
+One run of each, with Claude Haiku 5.5. No real person has asked either of them. The people were invented by a model and the replies judged by another. The project's owner read half of them and [found the same order and fewer helpful replies](EVALUATION.md#and-what-does-a-person-say), 8<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#setups.agent.helped_says_the_person.count]--> of 20<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#setups.agent.helped_says_the_person.of]--> against 16<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#setups.tools+skill.helped_says_the_person.count]--> of 22<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#setups.tools+skill.helped_says_the_person.of]-->. The two companies are invented too. [What was unfair in it](EVALUATION.md#the-same-people-ask-both-setups)
 hurt the setup that won. So take the tables as a reason to test both with your own people, and not as a forecast.
 
 [Try the free setup in your own Claude Code](../examples/claude_code) · [How everything was measured](EVALUATION.md)
