@@ -89,6 +89,22 @@ class PlainSearch:
         )
 
 
+def _thrown_out(flags: dict[str, Any]) -> dict[str, int | list[str]]:
+    """Only what there was. A source is quoted as Claude wrote it, cut short: it should be an ID."""
+    out: dict[str, int | list[str]] = {
+        name: int(flags[flag])
+        for name, flag in (
+            ("sentences", "dropped_sentences"),
+            ("figure_only_in_the_question", "unconfirmed_figures"),
+            ("figure_that_stands_nowhere", "invented_figures"),
+        )
+        if flags.get(flag)
+    }
+    if wrong := flags.get("rejected_source_ids"):
+        out["sources_it_was_not_given"] = [str(source)[:60] for source in wrong[:5]]
+    return out
+
+
 class Agent:
     """The app itself, over HTTP. In a follow-up it is asked the earlier questions first."""
 
@@ -134,6 +150,7 @@ class Agent:
             cited=[str(c.get("chunk_id")) for c in body["answer"].get("citations") or []],
             tools=[str(t) for t in (body.get("flags") or {}).get("planned_tools") or []],
             second_look=str((body.get("flags") or {}).get("second_look") or ""),
+            thrown_out=_thrown_out(body.get("flags") or {}),
             input_tokens=int(spent.get("input_tokens", 0)),
             output_tokens=int(spent.get("output_tokens", 0)),
             cost_usd=float(spent.get("cost_usd", 0.0)),

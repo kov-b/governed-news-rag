@@ -727,3 +727,39 @@ def test_a_timeline_is_checked_for_invented_figures_too() -> None:
     )
     assert "150 people" in shown.rendered_text and "2026-11-30" in shown.rendered_text
     assert "9,000" not in shown.rendered_text and shown.invented_figures == 1
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("said", "source", "why"),
+    [
+        ("One source reported it on 2026-11-26.", "cls_0d9fe388c5ccbfa6", "rejected_source_ids"),
+        ("The limit rose from 150 hours.", "", "unconfirmed_figures"),
+        ("It happened on 2025-03-04.", "", "invented_figures"),
+    ],
+)
+def test_when_nothing_is_left_of_an_answer_the_reason_is_still_told(
+    said: str, source: str, why: str
+) -> None:
+    """In a practice run three questions got no answer, and no file said what was thrown out."""
+    chunk = str(uuid.UUID(int=1))
+    found = {
+        "chunk_id": chunk, "doc_id": str(uuid.UUID(int=2)), "tenant_id": "global_public",
+        "access_role": "public", "source_type": "gdelt_event", "event_date": "2026-11-26",
+    }  # fmt: skip
+    out = verify_citations(
+        CitationResponse(sentences=[CitedSentence(text=said, source_ids=[source or chunk])]),
+        [found],
+        RequestAuthContext(tenant_id="acme_corp", role="public", user_id="u"),
+        question="Why did the limit rise from 150 hours in cluster [cls_0d9fe388c5ccbfa6]?",
+        texts={
+            chunk: "On 2026-11-26 China denounced it [Cluster cls_0d9fe388c5ccbfa6]. 1 sources."
+        },
+    )
+    assert out.abstained and out.abstain_reason == "insufficient_citations"
+    told = {
+        "rejected_source_ids": out.rejected_source_ids,
+        "unconfirmed_figures": out.unconfirmed_figures,
+        "invented_figures": out.invented_figures,
+    }
+    assert [name for name, value in told.items() if value] == [why]

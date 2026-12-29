@@ -324,6 +324,7 @@ async def grade(
         cited=reply.cited,
         tools=reply.tools,
         second_look=reply.second_look,
+        thrown_out=reply.thrown_out,
         input_tokens=reply.input_tokens,
         output_tokens=reply.output_tokens,
         cost_usd=reply.cost_usd,

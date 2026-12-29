@@ -129,6 +129,9 @@ class Reply(BaseModel):
     queries: list[str] = Field(default_factory=list)
     #: Claude declined at first, though the record asked about was found: what came of asking again
     second_look: str = ""
+    #: What the check threw out of Claude's answer, and why: a figure that only the question has or
+    #: that stands nowhere, or a source that wasn't among those Claude was given
+    thrown_out: dict[str, int | list[str]] = Field(default_factory=dict)
     input_tokens: int = 0
     output_tokens: int = 0
     cost_usd: float = 0.0
@@ -162,6 +165,9 @@ class Record(BaseModel):
     tools: list[str] = Field(default_factory=list)
     #: Claude declined at first, though the record asked about was found: what came of asking again
     second_look: str = ""
+    #: What the check threw out of Claude's answer, and why: a figure that only the question has or
+    #: that stands nowhere, or a source that wasn't among those Claude was given
+    thrown_out: dict[str, int | list[str]] = Field(default_factory=dict)
     input_tokens: int = 0
     output_tokens: int = 0
     cost_usd: float = 0.0

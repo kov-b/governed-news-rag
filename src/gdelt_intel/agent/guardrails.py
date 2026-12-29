@@ -638,6 +638,8 @@ def verify_citations(
             citation_support_ratio=support_ratio,
             dropped_sentence_count=dropped,
             rejected_source_ids=rejected_ids,
+            unconfirmed_figures=unconfirmed,
+            invented_figures=invented,
         )
 
     # Number citations deterministically in order of first reference across verified sentences.

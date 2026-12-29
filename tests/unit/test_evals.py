@@ -347,7 +347,8 @@ async def test_what_a_system_did_is_kept_and_not_only_what_it_said() -> None:
     """A paid run once lost the note that Claude had been asked twice, which was the whole point."""
     reply = Reply(
         text="", declined=True, decline_reason="not there", cited=["c"], tools=["t"],
-        second_look="declined again", input_tokens=1, output_tokens=2, cost_usd=0.5, seconds=3.0,
+        second_look="declined again", thrown_out={"figure_only_in_the_question": 1},
+        input_tokens=1, output_tokens=2, cost_usd=0.5, seconds=3.0,
     )  # fmt: skip
     item = _item("number", 1).model_copy(
         update={"category": "unanswerable", "expected_behavior": "abstain"}
@@ -357,7 +358,7 @@ async def test_what_a_system_did_is_kept_and_not_only_what_it_said() -> None:
         prices=None, budget=Budget(1.0),  # type: ignore[arg-type]
     )  # fmt: skip
     same = set(Reply.model_fields) & set(Record.model_fields) - {"text", "passages"}
-    assert "second_look" in same and len(same) > 8
+    assert {"second_look", "thrown_out"} <= same and len(same) > 8
     assert {k: getattr(record, k) for k in same} == {k: getattr(reply, k) for k in same}
 
 
