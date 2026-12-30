@@ -126,3 +126,23 @@ def test_a_sentence_that_stands_across_two_pages_is_whole_again() -> None:
 def test_most_questions_never_read_the_files_for_this() -> None:
     for question in ("What happened in Kenya yesterday?", "Who approved the strike plan?", "Hello"):
         assert not might_be(question)
+
+
+@pytest.mark.parametrize(
+    ("question", "says"),
+    [
+        ("And the lowest limit at Busan?", "265 tonnes, in ACM-2026"),
+        ("so what is the highest limit at Rotterdam", "960 tonnes in ACM-2050"),
+        ("ok and now the highest limit in Antwerp?", "840 hours, in ACM-2028"),
+        ("Also, is any Busan limit above 900 tonnes?", "Yes, 1 of the 3 limits"),
+    ],
+)
+def test_a_second_question_may_begin_with_and(question: str, says: str) -> None:
+    assert says in _said(question)
+
+
+@pytest.mark.parametrize(
+    "question", ["and the lowest?", "And why?", "so far, the lowest at Busan?"]
+)
+def test_what_a_second_question_leaves_out_is_not_guessed(question: str) -> None:
+    assert _said(question) == ""
