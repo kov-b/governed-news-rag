@@ -7,6 +7,7 @@ const steps = {
   input_guard: ["Reading the question", "Read the question"],
   ask_in_full: ["Looking at your earlier questions", "Looked at your earlier questions"],
   parse_intent: ["Working out what is asked", "Worked out what is asked"],
+  compare_limits: ["Comparing every limit you may read", "Compared every limit you may read, without Claude"],
   plan_tools: ["Choosing its searches", "Chose its searches, before reading anything"],
   call_mcp_tools: ["Searching the database"],
   rerank_and_compact: ["Sorting what it found", "Put the best ones first"],

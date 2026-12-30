@@ -1,6 +1,6 @@
 # Decisions
 
-Eight choices that somebody else might have made differently, each with its price. Newer ones are at the bottom.
+Nine choices that somebody else might have made differently, each with its price. Newer ones are at the bottom.
 
 ## 1. A fixed plan instead of a free agent
 
@@ -80,3 +80,16 @@ visitor's words, the title too, must never be in one. The app has the text alrea
 **The price:** A document of 3,000 characters at most, sent and read anew each time. Row security can't check it a second time
 ([what does instead](../SECURITY.md#a-document-that-a-visitor-brings-along)). And while one goes along, "What happened in Norway this week?" is
 searched for like any other question, not told as a list of days, because such a list has no place for a document without a date.
+
+## 9. Code compares the limits, and only when it knows every word
+
+**Chosen:** "What is the highest ceiling at Antwerp?" is answered by code from every limit that the person may read. **Instead of:** Claude
+answering from the few files that a search brings, or the reply that it can't compare them all.
+
+A search can't answer it, however good it is: one of eleven limits for Busan is above 900 tonnes, and the search had brought two others. A first
+version looked for the words that it knew and passed over the rest. "Is it safe to go above 900 tonnes at Busan?" got a "Yes", and "the second
+highest" got the highest. Now one word that it doesn't know is enough, and the question goes to the search.
+
+**The price:** It knows the one sentence in which this demo's files set a limit. Whoever has other files needs another pattern, or better a table that
+is filled when a file is loaded. It reads the files without a tool, so it writes its own line into the audit log, and without that line it gives no answer.
+And many questions that it could answer still go to the search, because somebody put them in other words.

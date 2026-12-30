@@ -41,8 +41,9 @@ async def write_audit_entry(
     latency_ms: float,
     result_bytes: int,
     offloaded: bool,
+    actor: str = "mcp_server",
 ) -> None:
-    """Append one immutable MCP audit event into `audit_log` via `app_writer`."""
+    """Append one immutable audit event into `audit_log` via `app_writer`."""
     async with writer_conn.transaction():
         async with writer_conn.cursor() as cur:
             await cur.execute(
@@ -70,7 +71,7 @@ async def write_audit_entry(
                     tenant_id[:64],
                     role[:32],
                     user_hash,
-                    "mcp_server",
+                    actor[:64],
                     action[:64],
                     method[:64],
                     tool[:64] if tool else None,

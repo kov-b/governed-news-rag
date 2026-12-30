@@ -24,6 +24,7 @@ from gdelt_intel.agent.steps.grade import (
 )
 from gdelt_intel.agent.steps.guard import input_guard_node, refuse_node, route_after_guard
 from gdelt_intel.agent.steps.intent import parse_intent_node, route_after_intent
+from gdelt_intel.agent.steps.limits import compare_limits_node, route_after_limits
 from gdelt_intel.agent.steps.plan import plan_tools_node
 from gdelt_intel.agent.steps.rank import rerank_and_compact_node
 from gdelt_intel.agent.steps.tools import call_mcp_tools_node
@@ -41,6 +42,7 @@ def build_agent_graph(
     builder.add_node("parse_intent", parse_intent_node)
     builder.add_node("cache_lookup", cache_lookup_node)
     builder.add_node("refuse", refuse_node)
+    builder.add_node("compare_limits", compare_limits_node)
     builder.add_node("plan_tools", plan_tools_node)
     builder.add_node("call_mcp_tools", call_mcp_tools_node)
     builder.add_node("rerank_and_compact", rerank_and_compact_node)
@@ -63,7 +65,10 @@ def build_agent_graph(
     builder.add_conditional_edges(
         "parse_intent",
         route_after_intent,
-        {"refuse": "refuse", "plan_tools": "plan_tools"},
+        {"refuse": "refuse", "plan_tools": "compare_limits"},
+    )
+    builder.add_conditional_edges(
+        "compare_limits", route_after_limits, ["sanitize_output", "plan_tools"]
     )
     builder.add_edge("refuse", "finalize")
     builder.add_edge("plan_tools", "call_mcp_tools")

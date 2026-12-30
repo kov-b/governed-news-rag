@@ -333,6 +333,18 @@ test("the introduction offers questions that have an answer, and says who made t
   await expect(page.getByLabel("Your question")).toHaveValue(words ?? "");
 });
 
+// "No, I found no limit about Busan above 900 tonnes", with two sources, stood here until 29 December 2026
+test("a question about every limit is answered by code, and the page says so", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Your question").fill("Is any Busan limit above 900 tonnes?");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(answer(page)).toContainText("970 tonnes in ACM-2066");
+  await expect(answer(page).locator(".cite")).toHaveCount(1);
+  await answer(page).locator("details.steps summary").click();
+  await expect(answer(page)).toContainText("Compared every limit you may read, without Claude");
+  await expect(answer(page)).not.toContainText("Claude read them");
+});
+
 test("every source in a row of marks becomes a button", async ({ page }) => {
   await page.goto("/");
   const drawn = await page.evaluate(async (sheet) => {

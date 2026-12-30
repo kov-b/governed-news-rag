@@ -18,6 +18,9 @@ flowchart LR
    model. ([`auth/`](../src/gdelt_intel/auth))
 2. **Plan.** Claude reads the question, code checks what it read, and the tool calls are fixed. No document has been read yet, so no document
    can influence the plan. ([`agent/steps/plan.py`](../src/gdelt_intel/agent/steps/plan.py))
+   One kind of question takes a short cut here. "Is any Busan limit above 900 tonnes?" needs every limit, and a search brings a few. So code
+   reads all that this person may read, compares them, and answers without Claude. It does so only where it knows every word of the
+   question, and only for limits written as in this demo's files. ([`agent/limits.py`](../src/gdelt_intel/agent/limits.py))
 3. **Search.** Three searches run together: by meaning, by words, and by exact record number. The access rule is part of each
    SQL statement, so a forbidden passage is never fetched. ([`retrieval/`](../src/gdelt_intel/retrieval))
 4. **Rank.** A small model on the CPU puts the best passages first. A passage with the exact record number stays on top.
@@ -94,7 +97,7 @@ user marks an answer as wrong, it can be turned into a test
 | You want to... | Look at |
 |---|---|
 | follow a question from the door to the reply | [`api/runs.py`](../src/gdelt_intel/api/runs.py), then [`agent/graph.py`](../src/gdelt_intel/agent/graph.py) |
-| change one step of the agent | [`agent/steps/`](../src/gdelt_intel/agent/steps), one file each, in this order: guard, follow_up, cache, intent, plan, tools, rank, grade, answer, finish |
+| change one step of the agent | [`agent/steps/`](../src/gdelt_intel/agent/steps), one file each, in this order: guard, follow_up, cache, intent, limits, plan, tools, rank, grade, answer, finish |
 | see what Claude is told | [`agent/steps/prompts.py`](../src/gdelt_intel/agent/steps/prompts.py) |
 | understand who may read what | [`retrieval/access.py`](../src/gdelt_intel/retrieval/access.py), [`db/migrations/0001_init.sql`](../db/migrations/0001_init.sql), [`db/rls.py`](../src/gdelt_intel/db/rls.py) |
 | add a tool | [`mcp_server/tools.py`](../src/gdelt_intel/mcp_server/tools.py), its rules in [`policy.py`](../src/gdelt_intel/mcp_server/policy.py), then run [`scripts/generate_tools_lock.py`](../scripts/generate_tools_lock.py) |

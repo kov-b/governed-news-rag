@@ -1,0 +1,42 @@
+data: {"type":"RUN_STARTED","threadId":"26218318-665d-457e-86da-1f7ad3a04f00","runId":"run_6d8da3ebab4d"}
+
+data: {"type":"STEP_STARTED","stepName":"input_guard"}
+
+data: {"type":"STEP_FINISHED","stepName":"input_guard"}
+
+data: {"type":"STEP_STARTED","stepName":"cache_lookup"}
+
+data: {"type":"STEP_FINISHED","stepName":"cache_lookup"}
+
+data: {"type":"STEP_STARTED","stepName":"parse_intent"}
+
+data: {"type":"STEP_FINISHED","stepName":"parse_intent"}
+
+data: {"type":"STEP_STARTED","stepName":"compare_limits"}
+
+data: {"type":"STEP_FINISHED","stepName":"compare_limits"}
+
+data: {"type":"STEP_STARTED","stepName":"sanitize_output"}
+
+data: {"type":"STEP_FINISHED","stepName":"sanitize_output"}
+
+data: {"type":"STEP_STARTED","stepName":"finalize"}
+
+data: {"type":"STEP_FINISHED","stepName":"finalize"}
+
+data: {"type":"TEXT_MESSAGE_START","messageId":"msg_30e9c0e6d4e2","role":"assistant"}
+
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_30e9c0e6d4e2","delta":"Yes, 1 of the 11 limits for Busan Transshipment "}
+
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_30e9c0e6d4e2","delta":"Pier that you may read is above 900 tonnes: 970 "}
+
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_30e9c0e6d4e2","delta":"tonnes in ACM-2066. [1]"}
+
+data: {"type":"TEXT_MESSAGE_END","messageId":"msg_30e9c0e6d4e2"}
+
+data: {"type":"CUSTOM","name":"citations","value":[{"index":1,"chunk_id":"891a0abd-dfb2-5d91-be8b-ad88f7fd2339","doc_id":"8a20eb6c-34d8-5613-8f3a-d8091158351d","title":"Critical Mineral & Alloy Single-Source Vulnerability Note — Busan Transshipment Pier (ACM-2066)","event_date":"2026-11-20","country":"KR","source_type":"tenant_doc","source_uri":"data/tenant_docs_v2/acme_corp/internal_memos/memo_restricted_066_rare_earth_sourcin.md","access_role":"restricted"}]}
+
+data: {"type":"CUSTOM","name":"run_summary","value":{"abstained":false,"abstain_reason":"","data_as_of":"2026-12-13T23:59:59Z","stale_warning":true,"stale_reason":"Newest source event (2026-11-20T00:00:00Z) is 34560m old, exceeding the 45m freshness SLO.","newest_event_at":"2026-11-20T00:00:00Z","timeline_entries_count":0,"budgets":{"tokens_used":0,"input_tokens":0,"output_tokens":0,"cost_usd":0.0,"max_tokens":12000,"rounds_used":0,"max_rounds":4,"latency_ms":22.2,"max_wall_sec":60,"steps_ms":{"input_guard":0,"cache_lookup":0,"parse_intent":1,"compare_limits":0,"sanitize_output":0,"finalize":0}},"flags":{"input_injection_signals":[],"injection_flagged_ids":[],"injection_rules":[],"offload_used":false,"compacted":false,"canary_redacted":false,"planned_tools":[],"cache_hit":false,"cache_outcome":"disabled","answered_by":"code","citation_support_ratio":1.0,"stripped_images":0,"stripped_html":0,"stripped_urls":0,"abstain_reason_type":"","confidence_features":{"top_rerank_prob":0.0,"mean_rerank_prob":0.0,"top_rerank_logit":-50.0,"citation_support_ratio":1.0,"retrieved_count":1.0,"has_metrics":0.0},"stale_warning":true},"timing":{"verify_then_stream_ttft_ms":51.85,"pre_generation_ms":null,"verify_gate_overhead_ms":0.0}}}
+
+data: {"type":"RUN_FINISHED","threadId":"26218318-665d-457e-86da-1f7ad3a04f00","runId":"run_6d8da3ebab4d"}
+

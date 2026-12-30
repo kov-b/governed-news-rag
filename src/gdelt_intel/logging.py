@@ -25,15 +25,20 @@ _SENSITIVE_FRAGMENTS = (
 )
 
 
+def trace_id_now() -> str:
+    """The number of the question that is being answered, or "-" outside of one."""
+    known, span = trace_id_var.get(), trace.get_current_span().get_span_context()
+    if known == "-" and span.is_valid:
+        return trace.format_trace_id(span.trace_id)
+    return known
+
+
 def _inject_trace_id(
     _logger: Any, _method_name: str, event_dict: MutableMapping[str, Any]
 ) -> MutableMapping[str, Any]:
     """Which question a line belongs to. Google gives every request such a number, and its own line
     about the request carries it too."""
-    known, span = trace_id_var.get(), trace.get_current_span().get_span_context()
-    if known == "-" and span.is_valid:
-        known = trace.format_trace_id(span.trace_id)
-    event_dict.setdefault("trace_id", known)
+    event_dict.setdefault("trace_id", trace_id_now())
     return event_dict
 
 
