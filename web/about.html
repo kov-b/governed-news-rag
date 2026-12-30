@@ -20,6 +20,32 @@
   <p class="lead">It shows how an assistant can answer from the news and from a company's own documents, name its sources, and respect who may read what.</p>
   <p>Built by kov, who set the goals and the rules, with AI coding agents. <a href="https://github.com/kov-b/governed-news-rag" rel="noopener">The code is on GitHub</a>.</p>
 
+  <p><a class="ink-button" href="/#check">Check it yourself</a></p>
+
+  <h2 id="engineers">The idea, and what is its own</h2>
+  <p>Most assistants are told in the prompt what they may not say. A prompt can be talked round. Here Claude is never given what the person asking may not read, so it has nothing to give away.</p>
+  <ul class="proofs">
+    <li><b>The database decides, not the prompt.</b> The access rule stands inside every search, and the database applies it a second time by itself. <a href="https://github.com/kov-b/governed-news-rag/blob/main/db/migrations/0001_init.sql">The rule</a> · <a href="https://github.com/kov-b/governed-news-rag/blob/main/tests/integration/test_rls_isolation.py">A test that tries to get round it</a></li>
+    <li><b>The plan stands before anything is read.</b> A document that gives orders comes too late to change which search runs. <a href="https://github.com/kov-b/governed-news-rag/blob/main/docs/HOW_IT_WORKS.md">How it works</a></li>
+    <li><b>Code checks what Claude wrote.</b> A source that wasn't found goes, and so does a figure that stands in another document than the one it is said to be from. <a href="https://github.com/kov-b/governed-news-rag/blob/main/src/gdelt_intel/agent/guardrails.py">The checks</a></li>
+    <li><b>It was measured against its own opposite.</b> Claude with the same tools and no fixed steps got the same questions. In people's own words that helped more, 45 of 48 against 26, so our advice has changed. <a href="https://github.com/kov-b/governed-news-rag/blob/main/docs/FIXED_STEPS_OR_TOOLS.md">Which one to choose</a></li>
+  </ul>
+
+  <h2>What it is built with</h2>
+  <ul>
+    <li><b>Claude Haiku 5.5</b> through Anthropic's Python SDK. It reads the question into a fixed form, then writes from the passages it is given.</li>
+    <li><b>An MCP server</b> with the search tools, which the app itself uses and you can add to your own Claude Code. With it comes <a href="https://github.com/kov-b/governed-news-rag/blob/main/skills/gdelt-event-research/SKILL.md">a Skill</a>, a page of instructions for using them.</li>
+    <li><b>PostgreSQL</b> with row-level security and a search by meaning, by words and by record number. LangGraph runs the steps, Google Cloud Run the demo.</li>
+    <li><b>Three examples to copy:</b> <a href="https://github.com/kov-b/governed-news-rag/blob/main/examples/permission_aware_rag">the whole idea in one short file</a>, <a href="https://github.com/kov-b/governed-news-rag/blob/main/examples/agent_sdk">two small agents</a>, and <a href="https://github.com/kov-b/governed-news-rag/blob/main/examples/claude_code">the tools in Claude Code</a>.</li>
+  </ul>
+
+  <h2>What it can't do</h2>
+  <ul>
+    <li>It takes everything for a search. A chat, or advice, is where Claude with free tools is better.</li>
+    <li>It mixes up company files that resemble each other. Of the first 13 questions that a person wrote, it got 10 right in all three rounds.</li>
+    <li>Nobody outside has used it yet. The two companies are invented, and an AI judged part of the answers.</li>
+  </ul>
+
   <h2>What is real and what isn't</h2>
   <ul>
     <li>Acme Corp and Beta Bank don't exist. Their memos are invented, with all record numbers and limits in them.</li>

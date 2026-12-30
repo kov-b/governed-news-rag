@@ -186,6 +186,31 @@ function introduce(sheet) {
 
 $("both").addEventListener("click", () => askBoth($("secretQuestion").textContent ?? ""));
 $("askBoth").addEventListener("click", () => askBoth(question.value.trim(), asked.get(identity())));
+
+// ---------- three things to check ----------
+/** Beta Bank, cleared for everything it has. */
+function becomeBeta() {
+  Object.assign(person, { company: "beta_bank", role: "restricted" });
+  showPerson();
+}
+/** @type {Record<string, () => void>} */
+const checks = {
+  both: () => $("both").click(),
+  who: () => {
+    becomeBeta();
+    $("who").scrollIntoView({ block: "start", behavior: calm.matches ? "auto" : "smooth" });
+    tell("You are Beta Bank now. Below, Acme's files are gone.");
+  },
+  boss: () => {
+    becomeBeta();
+    question.value = ideas.beta_bank[1]?.[1] ?? "";
+    question.focus();
+    bring($("ask"));
+  },
+};
+for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll("[data-do]"))) {
+  button.addEventListener("click", () => checks[button.dataset.do ?? ""]?.());
+}
 $("anew").addEventListener("click", () => {
   asked.delete(identity());
   showPerson();
