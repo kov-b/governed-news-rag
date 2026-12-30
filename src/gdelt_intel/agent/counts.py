@@ -115,9 +115,21 @@ _OF_ALL = re.compile(
 #: "774 disapproval events", and not "a sum of 5,033 across 484 events"
 _WHAT = re.compile(
     r"\s*(?:(?!across|in|for|with|from|and|of|to|over)[a-z-]+\s+){0,3}?"
-    r"(events?|mentions?|articles?|times)\b",
+    r"(events?|mentions?|articles?|times|stor(?:y|ies)|news items?)\b",
     re.I,
 )
+#: "the most stories were the United States with 2,261": the noun stands before the figure
+_WHAT_BEFORE = re.compile(
+    r"\b(?:most|fewest|more|fewer|number of|many|by)\s+(?:\w+\s+){0,2}?"
+    r"(events?|mentions?|articles?|stor(?:y|ies)|news items?)\b",
+    re.I,
+)
+
+
+def _measure_of(noun: str) -> str:
+    """A story here is one event of the count tool. Its articles are the reports about it."""
+    word = noun.lower().rstrip("s")
+    return f"{word}s" if word in {"event", "mention", "article", "time"} else "events"
 
 
 @dataclass(frozen=True)
@@ -379,7 +391,9 @@ def _fits(figure: str, percent: bool, before: str, after: str, allowed: _Allowed
     if percent:
         return any(abs(share - value) <= half for share in allowed.shares)
     noun = _WHAT.match(after)
-    unit = noun[1].lower().rstrip("s") + "s" if noun else ""
+    if noun is None and (earlier := list(_WHAT_BEFORE.finditer(before))):
+        noun = earlier[-1]
+    unit = _measure_of(noun[1]) if noun else ""
     round_number = len(figure) - len(figure.rstrip("0")) if not digits else 0
     for measure, n in allowed.figures:
         if unit and measure != unit and measure in ("events", "mentions", "articles", "times"):

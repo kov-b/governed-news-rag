@@ -205,3 +205,49 @@ def test_answers_in_other_languages_are_not_taken_apart(says: str) -> None:
 def test_nothing_counted_is_an_answer_too(group_by: str) -> None:
     assert kept("I found no events in Chile in that time.", table(group_by, {}))
     assert not kept("I found 120 events in Chile in that time.", table(group_by, {}))
+
+
+WITH_ARTICLES = json.dumps(
+    {
+        "counted": {
+            "date_from": "2026-12-07",
+            "date_to": "2026-12-13",
+            "country": "all countries",
+            "event_type": "all types",
+            "actor": "all actors",
+        },
+        "group_by": "country",
+        "buckets": [
+            {"bucket": "United States (US)", "event_count": 160, "total_articles": 2261},
+            {"bucket": "Israel (IL)", "event_count": 49, "total_articles": 891},
+            {"bucket": "India (IN)", "event_count": 36, "total_articles": 333},
+        ],
+        "total_events": 717,
+        "total_mentions": 9000,
+        "more_buckets": True,
+    }
+)
+
+
+@pytest.mark.parametrize(
+    ("says", "right"),
+    [
+        ("The United States had 160 stories.", True),
+        ("The United States had 2,261 stories.", False),
+        ("The United States had 2,261 news items.", False),
+        ("The countries with the most stories were the United States with 2,261.", False),
+        ("The countries with the most stories were the United States with 160.", True),
+        ("The countries with the most events were the United States with 2,261.", False),
+        ("The top three by number of stories: United States (2,261).", False),
+        ("The top three by stories were the United States (160), Israel (49), India (36).", True),
+        ("The top three by stories were the United States (2,261), Israel (891).", False),
+        ("Israel had more stories than India: 49 against 36.", True),
+        ("The United States had 2,261 articles.", True),
+        ("The United States had 160 articles.", False),
+        ("The most articles came from the United States, with 2,261.", True),
+        ("The United States had the most stories, 160, and 2,261 articles about them.", True),
+    ],
+)
+def test_the_articles_about_stories_are_not_stories(says: str, right: bool) -> None:
+    """Seen live on 30 December: "stories: 2,261 for the United States", where it was 160."""
+    assert kept(says, WITH_ARTICLES) is right
