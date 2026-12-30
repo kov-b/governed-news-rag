@@ -6,16 +6,24 @@ import datetime as dt
 import re
 import uuid
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any
 
 from langchain_core.runnables import RunnableConfig
 from pydantic import ValidationError
 
-from gdelt_intel.agent.guardrails import verify_citations
+from gdelt_intel.agent import counts
+from gdelt_intel.agent.guardrails import VerifiedCitationResult, verify_citations
 from gdelt_intel.agent.language import not_in_these, only_the_closest, only_the_first
 from gdelt_intel.agent.replies import nothing_said_of_all, wants_more_than_a_search, without_only
 from gdelt_intel.agent.sanitize import extract_allowed_domains, sanitize_output
-from gdelt_intel.agent.state import AgentState, CitationResponse, CitedSentence, extract_deps
+from gdelt_intel.agent.state import (
+    AgentDeps,
+    AgentState,
+    CitationResponse,
+    CitedSentence,
+    extract_deps,
+)
 from gdelt_intel.agent.steps.common import (
     RIGHT_NOW_RE,
     check_budget,
@@ -316,6 +324,45 @@ def _no_word_about_the_rest(
     return [ours, *(s for i, s in enumerate(sentences) if i not in found)], True, True
 
 
+def _counted_by_code(
+    verified: VerifiedCitationResult, state: AgentState, deps: AgentDeps
+) -> VerifiedCitationResult | None:
+    """Claude's counts were refused, and no other is left: the table in a sentence of code's own.
+
+    It goes through the same check as Claude's.
+    """
+    if not verified.refused_figures or any(re.search(r"\d", s.text) for s in verified.sentences):
+        return None
+    question, retrieved = str(state.get("question", "")), list(state.get("retrieved") or [])
+    ours = [
+        CitedSentence(text=said, source_ids=[sid])
+        for sid in (
+            str(i.get("chunk_id")) for i in retrieved if i.get("source_type") == "gdelt_metrics"
+        )
+        if (said := counts.in_words(deps.text_cache.get(sid, ""), question))
+    ]
+    if not ours:
+        return None
+    again = verify_citations(
+        CitationResponse(sentences=ours),
+        retrieved,
+        deps.auth_ctx,
+        task="metrics",
+        max_date_lag_days=deps.settings.timeline_date_lag_days,
+        drop_policy=deps.settings.citation_drop_policy,
+        question=question,
+        texts=deps.text_cache,
+    )
+    if again.abstained or len(again.sentences) != len(ours):
+        return None
+    return replace(
+        again,
+        dropped_sentence_count=verified.dropped_sentence_count,
+        invented_figures=verified.invented_figures,
+        refused_figures=verified.refused_figures,
+    )
+
+
 async def verify_citations_node(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     """Deterministically verify every sentence citation against authorized retrieved IDs."""
     deps = extract_deps(config)
@@ -342,6 +389,10 @@ async def verify_citations_node(state: AgentState, config: RunnableConfig) -> di
     )
 
     flags = dict(state.get("flags") or {})
+    if task == "metrics" and not flags.get("asked_in_their_language"):
+        if by_code := _counted_by_code(verified, state, deps):
+            verified = by_code
+            flags["counted_by_code"] = True
     flags["dropped_sentences"] = verified.dropped_sentence_count
     flags["dropped_timeline_entries"] = verified.dropped_timeline_entries
     flags["rejected_source_ids"] = verified.rejected_source_ids

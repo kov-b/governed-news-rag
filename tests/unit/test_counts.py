@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 
+from gdelt_intel.agent.counts import in_words
 from gdelt_intel.agent.guardrails import states_what_nobody_says, takes_it_from_the_question
 
 pytestmark = pytest.mark.unit
@@ -251,3 +252,18 @@ WITH_ARTICLES = json.dumps(
 def test_the_articles_about_stories_are_not_stories(says: str, right: bool) -> None:
     """Seen live on 30 December: "stories: 2,261 for the United States", where it was 160."""
     assert kept(says, WITH_ARTICLES) is right
+
+
+def test_a_sentence_of_our_own_says_only_what_it_can() -> None:
+    peru = table("day", {"2026-12-08": 1, "2026-12-10": 7}, country="Peru (PE)")
+    said = in_words(peru, "How many stories are there about Peru?")
+    assert said and said.startswith("Counted by code: 8 stories about Peru between ")
+    every = json.loads(WITH_ARTICLES)
+    question = "Which three countries had the most stories?"
+    assert "Israel (49) and India (36)." in str(in_words(json.dumps(every), question))
+    # another measure, the other end, or only a part of the events: that needs other words
+    assert in_words(json.dumps(every), "Which country had the most articles?") is None
+    assert in_words(json.dumps(every), "Which countries had the fewest stories?") is None
+    every["counted"]["event_type"] = "14 (Protest)"
+    assert in_words(json.dumps(every), question) is None
+    assert in_words("no table", question) is None
