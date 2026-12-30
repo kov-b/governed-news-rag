@@ -69,21 +69,18 @@ def test_code_compares_all_of_them(question: str, part: str) -> None:
     "question",
     [
         # the first version answered most of these with confidence: "Is it safe ...?" got a "Yes"
-        "What is the second highest limit at Busan?",
         "What are the three highest limits at Antwerp?",
         "Is any Busan limit above 900 hours?",
         "What was the highest Busan limit in November?",
         "What is the highest limit in Busan, and is there a strike there?",
         "Which limits at Rotterdam start in December?",
         "What is the limit at Busan for dangerous goods?",
-        "Compare the highest limits of Busan and Rotterdam",
         "What is the highest limit for public files at Busan?",
         "What limit does Hamburg have for reefers?",
         "Did the Busan limit change last week?",
         "Is there no limit at Busan above 900 tonnes?",
         "What is the average limit at Hamburg and how many are there?",
         "Can we store more than 900 tonnes in Busan?",
-        "What is the difference between the highest and the lowest limit at Busan?",
         "Is it safe to go above 900 tonnes at Busan?",
         "Do we have to set a limit for Busan?",
         "What does the limit for Busan apply to?",
@@ -179,3 +176,77 @@ def test_all_of_something_else_goes_to_the_search(question: str) -> None:
 def test_one_record_sets_a_limit() -> None:
     said = _said("How many memos do we have about Hamburg?")
     assert said.startswith("1 of the records that you may read sets a limit for Hamburg")
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Second highest limit in Busan?",
+        "What is the second highest limit at Busan?",
+        "What is the second lowest limit at Busan?",
+        "Which Busan limits are between 300 and 900 tonnes?",
+        "Which limits at Busan are above 300 and below 900 tonnes?",
+        "What is the next highest limit at Busan after 970?",
+        "What is the difference between the highest and the lowest limit at Busan?",
+        "What is the median limit at Busan?",
+        "Which Busan limits are not above 900 tonnes?",
+    ],
+)
+def test_what_code_cannot_compare_is_listed_in_order(question: str) -> None:
+    """The search brought a few files, and Claude named the second highest among those."""
+    assert _said(question) == (
+        "I can't work that out, so here is each of the 3 limits for Busan Transshipment Pier that "
+        "you may read, lowest first: 265 tonnes in ACM-2026, 840 tonnes in ACM-2126, "
+        "970 tonnes in ACM-2066."
+    )
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["List the Busan limits, sorted", "Rank the limits at Busan", "Busan limits in order please"],
+)
+def test_in_order_is_what_the_list_is(question: str) -> None:
+    """Nothing is left to work out, so it doesn't say that it can't."""
+    assert _said(question).startswith("Here is each of the 3 limits for Busan")
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Who set the second highest limit at Busan?",
+        "Is the second highest limit at Busan safe?",
+        "What happened after the limit at Busan was set?",
+        "What is the second highest limit?",  # of which site, it doesn't say
+        "Compare the limits of Antwerp and Busan",  # hours and tonnes
+        "What is the average limit at Hamburg and how many are there?",
+        "Is ACM-2066 higher than ACM-2126?",
+        # what a list of today's limits can't show
+        "What was the second highest limit at Busan in November?",
+        "What is the next limit at Busan after 9 December?",
+        "Which limit at Busan comes after the one of ACM-2126?",
+        "What is the difference between a limit and a target at Busan?",
+        "Is the limit at Busan not public?",
+        "What is the second reason for the limit at Busan?",
+        "What is the order of approval for the Busan limit?",
+        "What is the highest limit at Busan in 2027?",
+        "What was the second highest limit at Busan in 2025?",
+        "In what order do the limits at Busan apply?",
+    ],
+)
+def test_and_any_other_word_still_goes_to_the_search(question: str) -> None:
+    assert _said(question) == ""
+
+
+def test_two_sites_in_one_unit_are_listed_together() -> None:
+    said = _said("Compare the highest limits of Busan and Rotterdam")
+    assert said.startswith("I can't work that out, so here is each of the 4 limits for ")
+    assert said.endswith(
+        "960 tonnes at Rotterdam Europort Hub (ACM-2050), "
+        "970 tonnes at Busan Transshipment Pier (ACM-2066)."
+    )
+
+
+def test_too_many_to_list_go_to_the_search() -> None:
+    many = [Limit(f"ACM-{3000 + n}", _BUSAN, 100 + n, "tonnes", {}) for n in range(13)]
+    asked = read("What is the second highest limit at Busan?", many)
+    assert asked is not None and answer(asked, many) is None

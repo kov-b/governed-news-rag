@@ -38,7 +38,9 @@ _SQL = f"""
     ORDER BY c.doc_id, c.chunk_index
 """  # noqa: S608 - fixed text, the values are parameters
 
-What = Literal["highest", "lowest", "above", "below", "average", "how many", "all"]
+What = Literal[
+    "highest", "lowest", "above", "below", "average", "how many", "all", "in order", "can't compare"
+]
 _A_LIMIT = frozenset("limit limits ceiling ceilings reserve reserves".split())
 _A_FILE = frozenset("memo memos file files record records document documents".split())
 _LOW = frozenset("lowest smallest strictest tightest shortest least minimum min fewest".split())
@@ -54,6 +56,16 @@ _GLUE = frozenset(
     "anywhere always across overall operational binding storage stock period periods how many "
     "terminal terminals port ports".split()
 )
+#: Words of a comparison that code doesn't work out: the second highest, between 300 and 600. A
+#: search would name a winner among the few files it brings. So every limit is told, in order.
+_IN_ORDER = frozenset("rank ranked sort sorted order ordered".split())
+_COMPARES = _IN_ORDER | frozenset(
+    "second third fourth fifth 2nd 3rd 4th 5th next higher lower than between difference range "
+    "median compare compared above over below under after before".split()
+)
+_BESIDES = frozenset("and or not but from by".split())
+#: "in 2025" is a time, and the list is what holds today
+_A_YEAR = re.compile(r"\b(?:in|since|before|after|until|for|of) (?:19|20)\d\d\b")
 _NUMBER = r"(\d[\d,]*(?:\.\d+)?)"
 _OVER = re.compile(
     rf"\b(?:above|over|beyond|exceeds?|(?:more|higher|greater|larger) than) {_NUMBER}"
@@ -189,8 +201,15 @@ def read(question: str, limits: Sequence[Limit]) -> Asked | None:
     lowest, highest, average = (bool(words & kind) for kind in (_LOW, _HIGH, _AVERAGE))
     known = _GLUE | _A_LIMIT | _A_FILE | _LOW | _HIGH | _AVERAGE | _ALL_UNIT_WORDS | of_sites
     known |= {"and"} if len(here) > 1 or len(records) > 1 else set()
-    if words - known or lowest + highest + average > 1:
-        return None
+    if (more := words - known) or lowest + highest + average > 1:
+        more = {w for w in more if not w.replace(",", "").replace(".", "").isdigit()}
+        compares = bool(more & _COMPARES or (line and "not" in more) or lowest + highest > 1)
+        if not compares or more - _COMPARES - _BESIDES or _A_YEAR.search(low):
+            return None
+        if records or not here or not words & _A_LIMIT or _SOMETHING_ELSE.search(low):
+            return None
+        only_order = more <= _IN_ORDER | _BESIDES and not (line or lowest or highest or average)
+        return Asked("in order" if only_order else "can't compare", here, units=units)
     if records:
         ask_mean = average and len(records) > 1 and not (line or here or units)
         return Asked("average", records=records) if ask_mean else None
@@ -265,6 +284,11 @@ def answer(asked: Asked, limits: Sequence[Limit]) -> tuple[str, list[Limit]] | N
         return _beside_a_line(asked, asked.number, mine, of_them)
     if n > _LISTED:
         return None
+    if asked.what in {"in order", "can't compare"}:
+        each = ", ".join(f"{_figure(x)} at {x.site} ({x.record})" for x in mine)
+        told = _each(mine) if len(asked.sites) == 1 else each
+        here_is = "Here is" if asked.what == "in order" else "I can't work that out, so here is"
+        return f"{here_is} each {of_them}, lowest first: {told}.", mine
     return f"{n} records that you may read set a limit for {where}: {_each(mine)}.", mine
 
 
