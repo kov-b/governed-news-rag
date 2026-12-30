@@ -66,7 +66,10 @@ _COUNTS_FILES = re.compile(
 _COUNTING_RE = re.compile(
     r"\b(?:how many|how often|number of|counts?|total|more or (?:fewer|less)|fewer|the most)\b"
     # "Which had more news in the last seven days, Pakistan or Iran?"
-    r"|\b(?:which|who|where)\b[^.?!]{0,30}\b(?:more|less)\b[^.?!]*\bor\b",
+    r"|\b(?:which|who|where)\b[^.?!]{0,30}\b(?:more|less)\b[^.?!]*\bor\b"
+    # "Was there more news about Russia or Ukraine?", and not "Is there anything more on it?"
+    r"|\b(?:was|were|is|are) there\b[^.?!]{0,20}\b(?:more|less) "
+    r"(?:news|stor(?:y|ies)|events?|articles?|reports?|coverage)\b[^.?!]*\bor\b",
     re.IGNORECASE,
 )
 _LATEST_RE = re.compile(r"\b(?:latest|newest|most recent)\b", re.IGNORECASE)

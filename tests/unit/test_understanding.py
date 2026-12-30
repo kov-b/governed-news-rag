@@ -684,3 +684,22 @@ async def test_and_never_more_days_than_the_tool_counts() -> None:
     asked = await _counted_from("How many stories do you have in total?", dt.date(2026, 1, 1))
     days = dt.date.fromisoformat(asked["date_to"]) - dt.date.fromisoformat(asked["date_from"])
     assert days.days == 31
+
+
+@pytest.mark.parametrize(
+    ("question", "counts"),
+    [
+        ("Was there more news about Russia or Ukraine in the last two weeks?", True),
+        ("Were there more stories from Peru or Chile this month?", True),
+        ("Is there more coverage of Peru or of Chile?", True),
+        ("Were there fewer or more reports about Iran than about Iraq?", True),
+        ("Is there more to say about the strike in Peru?", False),
+        ("Is there anything more on the strike in Peru or Chile?", False),
+        ("Are there more details about the fire or the flood?", False),
+        ("Was there more rain in Peru or Chile?", False),
+    ],
+)
+def test_more_news_about_one_or_the_other_is_a_count(question: str, counts: bool) -> None:
+    from gdelt_intel.agent.steps.intent import _COUNTING_RE
+
+    assert bool(_COUNTING_RE.search(question)) is counts
