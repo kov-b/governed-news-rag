@@ -163,7 +163,8 @@ async def test_aud_n18_retention_preserves_thread_with_recent_checkpoint() -> No
         async with await psycopg.AsyncConnection.connect(
             cfg.database_url_maint.get_secret_value()
         ) as mconn:
-            await run_retention_sweep(mconn, retention_days=30, checkpoint_ttl_hours=24)
+            # only threads matter here. 30 days would take the demo's November as well
+            await run_retention_sweep(mconn, retention_days=1500, checkpoint_ttl_hours=24)
 
         async with await psycopg.AsyncConnection.connect(
             cfg.checkpoint_database_url.get_secret_value()

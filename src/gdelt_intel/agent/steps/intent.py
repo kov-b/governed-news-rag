@@ -54,9 +54,19 @@ _TIMELINE_KEYWORDS = (
     " over time",
     " evolution of ",
 )
+#: "How many memos do we have?" The count tool knows news events only, so these are looked up.
+_COUNTS_FILES = re.compile(
+    # what is counted stands right behind it: "how many protests broke records" counts protests
+    r"\b(?:how many|number of|count) (?:of )?(?:the |our |all )?"
+    r"(?:(?!\w+s\b|(?:people|men|women|children|police)\b)[\w-]+ ){0,2}"
+    r"(?:memos?|files?|records?|documents?|polic(?:y|ies)|limits?|ceilings?)\b",
+    re.IGNORECASE,
+)
 #: Words that ask for a number. Claude alone would also count what stands in a document.
 _COUNTING_RE = re.compile(
-    r"\b(?:how many|how often|number of|counts?|total|more or (?:fewer|less)|fewer|the most)\b",
+    r"\b(?:how many|how often|number of|counts?|total|more or (?:fewer|less)|fewer|the most)\b"
+    # "Which had more news in the last seven days, Pakistan or Iran?"
+    r"|\b(?:which|who|where)\b[^.?!]{0,30}\b(?:more|less)\b[^.?!]*\bor\b",
     re.IGNORECASE,
 )
 _LATEST_RE = re.compile(r"\b(?:latest|newest|most recent)\b", re.IGNORECASE)
@@ -135,7 +145,8 @@ def deterministic_intent(
     # Follow-up inheritance when current turn narrows or shifts filters.
     if prev_countries and not countries:
         countries = prev_countries[:5]
-    if "day before" in low or "previous day" in low:
+    # "And the day before?" Not "the day before yesterday", which says itself which day it is.
+    if date_from is None and ("day before" in low or "previous day" in low):
         anchor = prev_win.get("from") or prev_win.get("to")
         if isinstance(anchor, str) and anchor:
             try:
@@ -277,10 +288,12 @@ async def parse_intent_node(state: AgentState, config: RunnableConfig) -> dict[s
             named = bool(extract_identifiers(question))
             read = Intent() if named else _checked_reading(llm_intent, today=today)
             low_q = f" {question.lower()} "
-            if det_intent.task == "metrics" or (
+            if _COUNTS_FILES.search(question):  # the count tool knows news events only
+                chosen_task: Any = "lookup"
+            elif det_intent.task == "metrics" or (
                 read.task == "metrics" and _COUNTING_RE.search(question)
             ):
-                chosen_task: Any = "metrics"
+                chosen_task = "metrics"
             elif any(kw in low_q for kw in _TIMELINE_KEYWORDS):
                 chosen_task = "timeline"
             elif llm_intent.task == "timeline" and extract_identifiers(question):

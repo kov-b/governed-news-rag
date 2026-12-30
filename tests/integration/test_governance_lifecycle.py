@@ -488,7 +488,8 @@ async def test_retention_audit_chain_tamper_and_tenant_offboarding(
         async with await psycopg.AsyncConnection.connect(
             cfg.database_url_maint.get_secret_value()
         ) as mconn:
-            ret = await run_retention_sweep(mconn, retention_days=30, checkpoint_ttl_hours=168)
+            # the aged card is from 2020. 30 days would take the demo's November as well
+            ret = await run_retention_sweep(mconn, retention_days=1500, checkpoint_ttl_hours=168)
         assert ret["gdelt_documents_deleted"] >= 1
         assert ret["artifacts_deleted"] >= 1
         assert ret["checkpoint_threads_deleted"] >= 1

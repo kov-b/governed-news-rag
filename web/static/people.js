@@ -89,9 +89,28 @@ const ABOUT_THE_PAGE = [
   /^(can you |please )?(give|show) me (an|some|a few) examples?( questions?)?$/,
   /^(tell me )?what (can you help (me )?with|you can do|am i looking at|(should|could) i ask( (you|here))?)$/,
   /^what do you know$/,
+  /^((can|could) (you|somebody|someone) |please )?explain (what this is|this (web)?(page|site|app|demo|tool))( to me)?$/,
+  /^what('?s| is) the (point|purpose|idea) (of|behind) this (web)?(page|site|app|demo|tool)$/,
+  /^i don'?t (get|understand) this (web)?(page|site|app|demo|tool)$/,
+  /^are you (a |an )?(chat ?gpt|claude|bot|robot|human|person|ai|real)$/,
+  /^what data (do you have|is (in )?here)$/,
   /^how (does (it|this) work|do i (use|start|begin)( (it|this|here))?)$/,
   /^who (made|built|created|wrote) (this|it|you)$/,
   /^tell me about (yourself|this (site|page|app|demo|tool))$/,
+];
+/**
+ * As the first line these mean the page. Below an answer, "this" and "it" are that answer, and "Where do we start?" is about the strike.
+ * "What should I try?" alone isn't here: it may come from somebody whom nothing helps.
+ */
+const AT_FIRST = [
+  /^what is this (all )?about$/,
+  /^(what|who) is this for$/,
+  /^is (this|it) (real|fake|live|free)$/,
+  /^i don'?t (get|understand) (it|this)$/,
+  /^((can|could) (you|somebody|someone) |please )?explain this( to me)?$/,
+  /^what('?s| is) the (point|purpose|idea) (of|behind) (this|it)$/,
+  /^where (should|could|can|do|would) (i|we) (start|begin|click)( here| first)?$/,
+  /^what (should|could|can|do|would) (i|we) (try|start with|click|look at)( here| first)$/,
 ];
 
 /**
@@ -103,6 +122,6 @@ const ABOUT_THE_PAGE = [
 export const isSmallTalk = (question, first = false) => {
   // a greeting may bring a second question: "hello there, who are you and what is this?"
   const rest = question.replace(GREETING, "").replace(WHO_ASKS, "").toLowerCase().replace(/^\W+|\W+$/g, "");
-  if (first && /^(what is this (all )?about|(what|who) is this for)$/.test(rest)) return true;
-  return rest.split(/ and (?=what|who|how)/).every((part) => ABOUT_THE_PAGE.some((about) => about.test(part)));
+  const known = first ? [...ABOUT_THE_PAGE, ...AT_FIRST] : ABOUT_THE_PAGE;
+  return rest.split(/ and (?=what|who|how|where)/).every((part) => known.some((about) => about.test(part)));
 };

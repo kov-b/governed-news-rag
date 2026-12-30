@@ -180,6 +180,7 @@ _EXTREME = (
     r"(?:highest|lowest|strictest|loosest|largest|smallest|biggest|longest|shortest|tightest"
     r"|greatest|fewest|most|least|top|maximum|minimum)"
 )
+_A_LIMIT = r"(?:limits?|ceilings?|thresholds?|reserves?|quotas?|caps?)"
 _MORE_OR_LESS = (
     r"(?:above|over|below|under|exceed\w*|(?:more|less|fewer|higher|lower) than|at least)"
 )
@@ -203,6 +204,13 @@ _WANTS_THE_EXTREME = _any_of(
     rf"\bour (?:[\w-]+ )?{_EXTREME}(?: [\w-]+){{0,2}} {_THING}\b",
     rf"\b{_EXTREME}(?: [\w-]+){{0,2}} {_THING}(?: of (?:all|any|our)\b| (?:that )?we\b|\W*$)",
     rf"\b{_EXTREME}\b.*\banywhere\b",
+    # "What is the highest ceiling at Antwerp?" "Highest limit in Busan?"
+    rf"(?:\bwhat(?:'s| is| are) (?:the|our) "
+    rf"|^\W*(?:(?:tell|give|show) me )?(?:(?:the|our) )?){_EXTREME}"
+    rf"(?: [\w-]+){{0,2}} {_A_LIMIT}\b",
+    # "The average of our limits", and not the average age of our suppliers
+    r"\b(?:average|mean) (?:of )?(?:(?:all|the|our|these|those) )*(?:(?:reserve|storage|stock) )?"
+    rf"{_A_LIMIT}\b",
     # "Rank our terminals by reserve"
     r"^\W*(?:please )?(?:rank|sort|order|compare)\b.*\b(?:all|our|every|each)\b.*"
     rf"\b{_THING}\b",

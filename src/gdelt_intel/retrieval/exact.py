@@ -88,6 +88,24 @@ _EXACT_SQL = {
 }
 
 
+#: The two companies' own letters count in any form. Of others only what can't be a year:
+#: "mid-2026", "end-2026" and "okt-2026" are no records.
+_LOOSELY_WRITTEN = re.compile(
+    r"\b(?:(acm|btb)[\s_#\u2010-\u2015\u2212-]{0,3}(\d{4})"
+    r"|([a-z]{3})[\u2010-\u2015\u2212-]((?!19|20)\d{4}))\b",
+    re.IGNORECASE,
+)
+
+
+def written_out(question: str) -> str:
+    """ "acm-2066" and "ACM 2066" are ACM-2066. The search and every check know only that form."""
+
+    def in_full(m: re.Match[str]) -> str:
+        return f"{(m[1] or m[3]).upper()}-{m[2] or m[4]}"
+
+    return _LOOSELY_WRITTEN.sub(in_full, question)
+
+
 def all_identifiers(text: str) -> list[str]:
     """The record numbers and cluster IDs of a text, in order, without repeats."""
     return list(dict.fromkeys(_IDENTIFIER_RE.findall(text)))

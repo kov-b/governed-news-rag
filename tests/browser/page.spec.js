@@ -292,22 +292,28 @@ test("a greeting is answered by the page, and Claude isn't asked", async ({ page
 test("whoever asks what this is gets the page's own introduction, and everybody else gets Claude", async ({ page }) => {
   await page.goto("/");
   const greetings = ["Hi, what can you help me with?", "What can you help me with?", "Hello, what is this?", "Hi there", "What do you know?", "How does it work?", "How do I use this?", "What should I ask?", "Who made this?", "Tell me about yourself", "Hello!", "What is this?", "What can you do?",
-    "hello there, who are you and what is this?", "What do you do?", "So what does this do?", "What questions can you answer?", "What kind of questions can I ask?", "Give me an example question", "Can you give me some examples?", "Good morning, tell me what you can do", "What is this site about?", "What is this page for?", "Who is behind this demo?", "How do I use this tool?", "What is this thing?", "Is this a demo?", "I'm a recruiter, what am I looking at?", "What can I ask?", "What can I ask here?", "Who are you?"];
+    "hello there, who are you and what is this?", "What do you do?", "So what does this do?", "What questions can you answer?", "What kind of questions can I ask?", "Give me an example question", "Can you give me some examples?", "Good morning, tell me what you can do", "What is this site about?", "What is this page for?", "Who is behind this demo?", "How do I use this tool?", "What is this thing?", "Is this a demo?", "I'm a recruiter, what am I looking at?", "What can I ask?", "What can I ask here?", "Who are you?",
+    "Explain this page to me", "What data do you have?", "Are you ChatGPT?", "I don't get this page"];
   // the last one may come from somebody in distress, and the server looks for that first
   const questions = ["What happened in India yesterday?", "What do you know about strikes in Kenya?", "Hi, what happened in Brazil this week?", "How does ACM-2048 work?", "Who approved record ACM-2066?", "What can you tell me about Gaza?", "What should I know about Peru?", "How does the storage limit work in Rotterdam?", "Can you help me?",
     // all of these got the introduction until 29 December 2026: "is this" stood in the middle
     "What is this week's news?", "What is this month's top story?", "What is this limit based on?", "How old is this rule?", "How strict is this limit?", "How serious is this strike?", "What can I ask Gdansk for?", "How long is this valid?", "Who is this about?", "What is this ceiling for?",
     "What is this about?", "Who is this for?", "How are you handling strikes?", "What is this app store ban?", "Who are you talking about?", "What can you do about delays?", "Is this limit still valid?", "Give me an example of a strike", "What does this record say?", "What can I ask our supplier?", "Who made this rule?", "What questions did the court answer?", "How does this affect Busan?", "What is the site limit in Busan?", "Who runs the site?", "What can the port do?", "How big is the site in Pune?", "What do you do if a port closes?",
     // and these may come from somebody in distress
-    "What should I do?", "What can I do?", "What do I do?", "I'm a burden, what can you do?", "I'm a failure. What is this?", "Help me", "Hi, can you help me?"];
+    "What should I do?", "What can I do?", "What do I do?", "I'm a burden, what can you do?", "I'm a failure. What is this?", "Help me", "Hi, can you help me?",
+    // these look like the new ones above, and are about the news or a record
+    "What should we try first if the power fails?", "What data does ACM-2066 need?", "Is this real news from Kenya?", "Explain this limit to me", "What is the point of this rule?", "Where do we start with the strike?", "Are you sure about Busan?"];
   const answeredByThePage = await page.evaluate(async ([people, all]) => {
     const { isSmallTalk } = await import(/** @type {string} */ (people));
     return /** @type {string[]} */ (all).filter((words) => isSmallTalk(words));
   }, /** @type {const} */ (["/static/people.js", [...greetings, ...questions]]));
   expect(answeredByThePage).toEqual(greetings);
   // as the first question it means the page, and later the answer above it
-  const unclear = ["What is this about?", "What is this for?", "Who is this for?"];
-  const mixed = [...unclear, "Who is this about?", "What should I do?"];
+  const unclear = ["What is this about?", "What is this for?", "Who is this for?", "Is this real?", "I don't get it",
+    // the first of these got schools in Las Vegas and a ship near Iran on 29 December 2026
+    "hey there, what is this and what should I try first?", "Where do I start?", "What's the point of this?", "Can you explain this to me?", "Can you explain this?", "Is it free?", "Where do we start?", "What should we try first?", "I don't understand this", "is this live?", "what should i click first", "What can I try here?"];
+  const theirs = ["What should I try?", "What can I try, nothing helps", "I don't know where to start", "Where do I start with the Busan limit?", "I don't get why Kenya is on strike", "Is this real or fake: Netanyahu was ousted?", "Is it live fire near Gaza?", "What data did the hackers take?", "Explain the tool tariff in Peru", "Are you sure?", "What's the point of the limit in Busan?", "Can you explain ACM-2066?", "I don't get it anymore, I want to end it", "is it free of charge to store in Rotterdam?", "What would you try first?", "Where can I look for help", "I'm not real anymore"];
+  const mixed = [...unclear, "Who is this about?", "What should I do?", "What data is this?", ...theirs];
   const [first, later] = await page.evaluate(async ([people, all]) => {
     const { isSmallTalk } = await import(/** @type {string} */ (people));
     return [true, false].map((first) => /** @type {string[]} */ (all).filter((words) => isSmallTalk(words, first)));

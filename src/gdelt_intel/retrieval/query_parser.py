@@ -358,6 +358,56 @@ _WINDOW = re.compile(
 )
 
 
+#: "Before 18 November" has no start. News here goes back a month, and a plan takes 31 days.
+_BEFORE = 30
+_MANY = (
+    rf"\d{{1,2}}|a|one|{'|'.join(k for k in _HOW_MANY if k not in {'couple', 'few', 'several'})}"
+)
+#: "Three days ago", "since a week ago". Not "a few days ago": nobody can say which day that is.
+_AGO = re.compile(rf"\b(since )?({_MANY}) (day|week)s? ago\b")
+#: "Before 18 November", "before December", "the day before 18 November", "in the week before"
+_BEFORE_A_DATE = re.compile(
+    rf"\b(?:(?:({_MANY}|the) )?(day|week)s? )?(?:before|prior to|earlier than) (?:the )?"
+    rf"(?:({_ONE_DAY})|"
+    rf"({'|'.join(_MONTHS)})(?: (20\d{{2}}))?)\b"
+)
+
+
+def _number(word: str) -> int:
+    return int(word) if word.isdigit() else _HOW_MANY.get(word, 1)
+
+
+def _ago(low: str, today: dt.date) -> tuple[dt.date, dt.date] | None:
+    if "day before yesterday" in low:
+        day = today - dt.timedelta(days=2)
+        return day, today if re.search(r"\bsince (?:the )?day before yesterday\b", low) else day
+    if not (m := _AGO.search(low)):
+        return None
+    day = today - dt.timedelta(days=_number(m[2]) * (7 if m[3] == "week" else 1))
+    return day, today if m[1] else day
+
+
+def _before(low: str, today: dt.date) -> tuple[dt.date, dt.date] | None:
+    """Everything up to the day before, or as many days as are named. A start may stand beside it:
+    "after 20 November and before 1 December"."""
+    if not (m := _BEFORE_A_DATE.search(low)):
+        return None
+    many, unit, date, month, year = m.groups()
+    if date:
+        that_day, _ = _parse_dates(date, reference_date=today)
+    else:
+        that_day = dt.date(int(year or today.year), _MONTHS[month], 1)
+    if that_day is None:
+        return None
+    last = that_day - dt.timedelta(days=1)
+    if many:
+        n = _number(many) * (7 if unit == "week" else 1)
+        return that_day - dt.timedelta(days=n), last
+    start = re.search(rf"\b(?:since|after|from) ({_ONE_DAY})\b", low[: m.start()])
+    first = _parse_dates(start[1], reference_date=today)[0] if start else None
+    return first if first and first <= last else that_day - dt.timedelta(days=_BEFORE), last
+
+
 def _parse_dates(query: str, *, reference_date: dt.date) -> tuple[dt.date | None, dt.date | None]:
     low = _plain_dates(query)
 
@@ -379,11 +429,16 @@ def _parse_dates(query: str, *, reference_date: dt.date) -> tuple[dt.date | None
         days = math.ceil(n * {"hour": 1 / 24, "day": 1, "week": 7, "month": 30}[unit])
         return reference_date - dt.timedelta(days=max(1, days)), reference_date
 
+    if ago := _ago(low, reference_date):
+        return ago
     if re.search(r"\byesterday\b", low):
         y = reference_date - dt.timedelta(days=1)
         return y, y
     if re.search(r"\btoday\b", low):
         return reference_date, reference_date
+
+    if before := _before(low, reference_date):
+        return before
 
     # 3. "since <date>" / "after <date>" (ISO or month-day)
     month_pat = "|".join(_MONTHS)

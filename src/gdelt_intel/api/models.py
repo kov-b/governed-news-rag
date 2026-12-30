@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from gdelt_intel.auth.context import Role
 from gdelt_intel.own_document import OwnDocument
+from gdelt_intel.retrieval.exact import written_out
 
 
 class HealthResponse(BaseModel):
@@ -51,15 +52,15 @@ class QueryRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    question: str = Field(min_length=1, max_length=1000)
+    question: Annotated[str, AfterValidator(written_out)] = Field(min_length=1, max_length=1000)
     conversation_id: str = Field(default="default", min_length=1, max_length=128)
     thread_id: str | None = Field(default=None, max_length=256)
     session_tag: str | None = Field(default=None, max_length=64)
     #: What the same person asked just before, oldest first. For a server that keeps nothing, such
     #: as the public demo: there the page has to remember. Questions only, never answers (S5).
-    earlier_questions: list[Annotated[str, Field(min_length=1, max_length=1000)]] = Field(
-        default_factory=list, max_length=3
-    )
+    earlier_questions: list[
+        Annotated[str, Field(min_length=1, max_length=1000), AfterValidator(written_out)]
+    ] = Field(default_factory=list, max_length=3)
     #: One short document of the visitor's, for this question only. It says whose it is and who may
     #: read it, never who is asking: that is in the token (S1). Needs `OWN_DOCUMENT_ENABLED`.
     own_document: OwnDocument | None = None
