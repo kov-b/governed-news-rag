@@ -7,7 +7,7 @@ from typing import Any
 
 from langchain_core.runnables import RunnableConfig
 
-from gdelt_intel.agent import replies
+from gdelt_intel.agent import limits, replies
 from gdelt_intel.agent.injection import detect_out_of_scope
 from gdelt_intel.agent.state import AgentState, InFull, extract_deps
 from gdelt_intel.agent.steps.common import (
@@ -37,6 +37,10 @@ async def ask_in_full_node(state: AgentState, config: RunnableConfig) -> dict[st
     await emit(deps, "STEP_STARTED", stepName="ask_in_full")
     earlier = [str(q) for q in state.get("earlier_questions") or []]
     question = str(state.get("question", ""))
+    if known := limits.with_the_other_end(question, earlier):
+        flags = {**dict(state.get("flags") or {}), "stands_alone": True, "asked_in_full": known}
+        await emit(deps, "STEP_FINISHED", stepName="ask_in_full")
+        return {"question": known, "flags": flags}
     asked = "\n".join(f"<earlier_question>{q}</earlier_question>" for q in earlier)
     updates: dict[str, Any] = {}
     try:
