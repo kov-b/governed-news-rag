@@ -318,3 +318,33 @@ def test_a_month_and_a_number_of_people() -> None:
 )
 def test_a_day_that_no_calendar_has(asked: str, day: str) -> None:
     assert no_such_day(asked, reference_date=dt.date(2026, 12, 13)) == day
+
+
+@pytest.mark.parametrize(
+    ("place", "countries"),
+    [
+        # A name with a country in it, that isn't that country
+        ("New Mexico", []),
+        ("the Gulf of Mexico", []),
+        ("the Indian Ocean", []),
+        ("the South China Sea", []),
+        ("the East China Sea", []),
+        ("the Sea of Japan", []),
+        # Or that is in another one
+        ("Northern Ireland", ["GB"]),
+        ("Inner Mongolia", ["CN"]),
+        # The countries themselves are read as before, also beside such a name
+        ("Mexico", ["MX"]),
+        ("Mexico City", ["MX"]),
+        ("Ireland", ["IE"]),
+        ("Mongolia", ["MN"]),
+        ("Mexico and New Mexico", ["MX"]),
+        ("Northern Ireland and Ireland", ["GB", "IE"]),
+        ("Vietnam and the South China Sea", ["VN"]),
+        ("South Sudan", ["SS"]),
+        ("Papua New Guinea", ["PG"]),
+    ],
+)
+def test_a_name_with_a_country_in_it_isnt_that_country(place: str, countries: list[str]) -> None:
+    """Whoever asked about New Mexico got the news of Mexico."""
+    assert parse_query_filters(f"How many events in {place} last week?").countries == countries
