@@ -1,0 +1,295 @@
+{
+ "kind": "page_versions",
+ "at": "2026-12-30T17:30:00Z",
+ "about": "Pictures of six views of the page in eight versions, on a laptop and a phone, rated 1 to 10 for clear, easy and beautiful by one fresh Claude session. Shuffled and numbered; it didn't know which one was in use. Not a person.",
+ "versions": 8,
+ "views": 6,
+ "average_of_30": {
+  "smaller_headings": 24.7,
+  "n1_n2_n3_together": 24.3,
+  "three_things_to_check": 21.3,
+  "as_it_was": 21.3,
+  "proof_early": 21.2,
+  "ready_questions_first": 20.8,
+  "grey_boxes": 19.8,
+  "dark": 18.5
+ },
+ "pages": {
+  "first": {
+   "best": "smaller_headings",
+   "why": "The slightly smaller headline keeps clear of the demo panel instead of almost touching it, the one black button stands out, and the next heading shows above the fold and continues the story.",
+   "scores": {
+    "ready_questions_first": [
+     8,
+     7,
+     7
+    ],
+    "dark": [
+     7,
+     6,
+     6
+    ],
+    "three_things_to_check": [
+     8,
+     7,
+     7
+    ],
+    "n1_n2_n3_together": [
+     9,
+     8,
+     8
+    ],
+    "grey_boxes": [
+     8,
+     7,
+     7
+    ],
+    "as_it_was": [
+     8,
+     7,
+     7
+    ],
+    "proof_early": [
+     8,
+     7,
+     7
+    ],
+    "smaller_headings": [
+     9,
+     8,
+     9
+    ]
+   }
+  },
+  "both": {
+   "best": "n1_n2_n3_together",
+   "why": "The smaller headline leaves air beside the panel, and the conclusion 'Claude didn't keep the secret. It never had it.' with its 'See why' link is fully visible without scrolling; version 4 looks the same.",
+   "scores": {
+    "three_things_to_check": [
+     8,
+     6,
+     7
+    ],
+    "n1_n2_n3_together": [
+     9,
+     8,
+     8
+    ],
+    "dark": [
+     7,
+     6,
+     6
+    ],
+    "smaller_headings": [
+     9,
+     8,
+     8
+    ],
+    "ready_questions_first": [
+     8,
+     6,
+     7
+    ],
+    "grey_boxes": [
+     8,
+     6,
+     7
+    ],
+    "proof_early": [
+     8,
+     6,
+     7
+    ],
+    "as_it_was": [
+     8,
+     6,
+     7
+    ]
+   }
+  },
+  "who": {
+   "best": "n1_n2_n3_together",
+   "why": "The one-line heading saves enough height that the switches, all the dots, their labels and the start of the plain-language result fit on one laptop screen; version 8 looks the same.",
+   "scores": {
+    "grey_boxes": [
+     7,
+     7,
+     6
+    ],
+    "as_it_was": [
+     7,
+     7,
+     8
+    ],
+    "dark": [
+     7,
+     6,
+     6
+    ],
+    "proof_early": [
+     7,
+     7,
+     8
+    ],
+    "n1_n2_n3_together": [
+     9,
+     8,
+     8
+    ],
+    "three_things_to_check": [
+     7,
+     7,
+     8
+    ],
+    "ready_questions_first": [
+     7,
+     7,
+     8
+    ],
+    "smaller_headings": [
+     9,
+     8,
+     8
+    ]
+   }
+  },
+  "ask": {
+   "best": "n1_n2_n3_together",
+   "why": "Ready-made questions come before the empty-page problem, Ask sits directly under the question, the optional document comes after it, and the compact heading keeps all of this on one laptop screen.",
+   "scores": {
+    "dark": [
+     6,
+     6,
+     6
+    ],
+    "as_it_was": [
+     7,
+     7,
+     7
+    ],
+    "grey_boxes": [
+     6,
+     6,
+     5
+    ],
+    "proof_early": [
+     7,
+     7,
+     7
+    ],
+    "n1_n2_n3_together": [
+     9,
+     8,
+     8
+    ],
+    "ready_questions_first": [
+     8,
+     7,
+     7
+    ],
+    "smaller_headings": [
+     8,
+     8,
+     8
+    ],
+    "three_things_to_check": [
+     7,
+     7,
+     7
+    ]
+   }
+  },
+  "answer": {
+   "best": "smaller_headings",
+   "why": "Question, Ask button and the whole answer with its source stand side by side on one laptop screen, and on the phone the Ask button is still in view.",
+   "scores": {
+    "smaller_headings": [
+     8,
+     8,
+     8
+    ],
+    "as_it_was": [
+     7,
+     7,
+     7
+    ],
+    "ready_questions_first": [
+     6,
+     5,
+     6
+    ],
+    "dark": [
+     6,
+     6,
+     6
+    ],
+    "three_things_to_check": [
+     7,
+     7,
+     7
+    ],
+    "proof_early": [
+     7,
+     7,
+     7
+    ],
+    "grey_boxes": [
+     6,
+     7,
+     5
+    ],
+    "n1_n2_n3_together": [
+     8,
+     7,
+     7
+    ]
+   }
+  },
+  "proof": {
+   "best": "n1_n2_n3_together",
+   "why": "The compact headings let the three large numbers and the complete next step, including its 'Make the command' button, fit on one laptop screen; version 4 looks the same.",
+   "scores": {
+    "n1_n2_n3_together": [
+     8,
+     8,
+     8
+    ],
+    "proof_early": [
+     6,
+     7,
+     7
+    ],
+    "three_things_to_check": [
+     7,
+     7,
+     7
+    ],
+    "smaller_headings": [
+     8,
+     8,
+     8
+    ],
+    "ready_questions_first": [
+     7,
+     7,
+     7
+    ],
+    "dark": [
+     6,
+     6,
+     6
+    ],
+    "grey_boxes": [
+     7,
+     7,
+     7
+    ],
+    "as_it_was": [
+     7,
+     7,
+     7
+    ]
+   }
+  }
+ }
+}

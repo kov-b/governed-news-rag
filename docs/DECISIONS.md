@@ -96,3 +96,13 @@ the code ("second", "between", "median"), it says so and tells every limit of th
 **The price:** It knows the one sentence in which this demo's files set a limit. Whoever has other files needs another pattern, or better a table that
 is filled when a file is loaded. It reads the files without a tool, so it writes its own line into the audit log, and without that line it gives no answer.
 And many questions that it could answer still go to the search, because somebody put them in other words.
+
+## 10. The page says what to do to check it
+
+Somebody who comes from a link has perhaps a minute. The page showed one button and then explained. Now three things to do stand below it, each with what should happen: ask as both companies, become
+the other one, pretend to be the boss. The ready questions stand before the empty field, and Ask right below it. The About page says what the idea is, where the proof is and what the app can't do.
+
+**What else was there:** the proof right after the first view, grey boxes, a dark page, only smaller headings. A fresh Claude session got six views in 8<!--[src:evals/results/page_versions__2026-12-30T17-30-00Z.json#versions]--> versions, shuffled, and didn't know
+which one was in use. Out of 30 points this one got 24.3<!--[src:evals/results/page_versions__2026-12-30T17-30-00Z.json#average_of_30.n1_n2_n3_together]--> on average, smaller headings alone 24.7<!--[src:evals/results/page_versions__2026-12-30T17-30-00Z.json#average_of_30.smaller_headings]--> and the page as it was 21.3<!--[src:evals/results/page_versions__2026-12-30T17-30-00Z.json#average_of_30.as_it_was]-->.
+
+**The price:** one more section before the dots. We took it although smaller headings alone got a little more, because only this one tells a visitor what to do. The judge was Claude, and no person has compared them.
