@@ -148,6 +148,8 @@ def _folded(text: str) -> str:
     return " ".join("".join(c for c in plain if not unicodedata.combining(c)).split())
 
 
+#: "And the lowest limit at Busan?" asks for the same as without the "and"
+_GOES_ON = re.compile(r"^(?:(?:and|so|ok|okay|then|also|now)\s+)+")
 #: "What does the Busan limit apply to?" "Do we have to set a limit?" Known words, another question
 _SOMETHING_ELSE = re.compile(r"\b(?:have|has) to\b|\b(?:to|for|with|on|at|of|about|in|apply)$")
 _ASKS_FOR_THEM = re.compile(
@@ -169,7 +171,7 @@ def read(question: str, limits: Sequence[Limit]) -> Asked | None:
     """What is asked of the limits, or None where one word of it isn't understood."""
     low = _folded(question).replace("\u2019", "'").replace("%", " percent")
     low = re.sub(r"'s\b|[?!;:'\"()]|[.,](?=\s|$)", " ", low)
-    low = " ".join(low.split())
+    low = _GOES_ON.sub("", " ".join(low.split()))
     line, up = _OVER.search(low) or _UNDER.search(low), bool(_OVER.search(low))
     rest = low.replace(line.group(0), " ", 1) if line else low
     records = tuple(all_identifiers(question))
