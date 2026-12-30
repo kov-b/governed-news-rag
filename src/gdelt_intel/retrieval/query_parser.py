@@ -181,6 +181,18 @@ _COUNTRY_ALIASES: dict[str, str] = {
 
 # Names skipped from automatic ISO2 table lookup because of geographic/US-state ambiguity
 _AMBIGUOUS_SKIP = frozenset({"georgia", "congo", "jersey", "chad", "jordan"})
+#: Names with a country in them that isn't meant. New Mexico got the news of Mexico, because what
+#: the words say goes before what Claude reads. With the country they lie in, or none.
+_NOT_THAT_COUNTRY: dict[str, str | None] = {
+    "new mexico": None,
+    "gulf of mexico": None,
+    "indian ocean": None,
+    "south china sea": None,
+    "east china sea": None,
+    "sea of japan": None,
+    "northern ireland": "GB",
+    "inner mongolia": "CN",
+}
 
 # Uppercase non-country abbreviations never to coerce from standalone context phrases
 _ISO2_STOPWORDS = frozenset(
@@ -235,6 +247,8 @@ def _country_name_lookup() -> tuple[dict[str, str], frozenset[str], re.Pattern[s
             continue
         mapping[clean] = iso2.upper()
     mapping.update(_COUNTRY_ALIASES)
+    # The longest name wins, so these are found before the country inside them.
+    mapping.update({name: inside or "" for name, inside in _NOT_THAT_COUNTRY.items()})
 
     keys = sorted(mapping.keys(), key=len, reverse=True)
     pattern = re.compile(
