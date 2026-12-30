@@ -20,6 +20,7 @@ from gdelt_intel.agent.state import (
     TimelineEntry,
 )
 from gdelt_intel.agent.steps.answer import generate_cited_answer_node
+from gdelt_intel.agent.steps.grade import reformulate_node
 from gdelt_intel.agent.steps.intent import parse_intent_node
 from gdelt_intel.agent.steps.plan import plan_tools_node
 from gdelt_intel.agent.steps.prompts import SYSTEM_CONNECTING_ANSWER, SYSTEM_MULTIHOP_ANSWER
@@ -865,3 +866,65 @@ def test_the_period_that_was_asked_about_may_be_repeated(
         texts={chunk: f"On {source['event_date']} China denounced it. 1 sources."},
     )  # fmt: skip
     assert out.abstained is not kept
+
+
+class _OnePartAtATime:
+    """Stands in for Claude: a tighter search for exactly what it is asked about."""
+
+    model_name = "fake"
+
+    def __init__(self) -> None:
+        self.asked: list[str] = []
+
+    async def generate_structured(self, *, prompt: str, schema: type, **_: object) -> tuple:
+        self.asked.append(prompt)
+        about = "port strike" if "strike" in prompt else "berth rule"
+        return schema(query=f"tighter {about}"), LLMUsage(
+            model="fake", input_tokens=10, output_tokens=5
+        )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("with_claude", [True, False])
+async def test_a_second_search_keeps_the_parts_of_the_question(with_claude: bool) -> None:
+    """Every part got the same new words and lost its name. So the parts found the same documents,
+    and the answer could not tell which belongs to which."""
+    claude = _OnePartAtATime() if with_claude else None
+    deps = AgentDeps(
+        auth_ctx=RequestAuthContext(user_id="u1", tenant_id="acme_shipping", role="analyst"),
+        mcp_client=object(),
+        settings=Settings(_env_file=None),
+        llm_client=claude,
+    )
+    days = {"date_from": "2026-11-01", "date_to": "2026-11-07"}
+    first = [
+        {
+            "name": "hybrid_search",
+            "arguments": {"query": sq} | rest,
+            "hop_id": f"hop_{n}",
+            "sub_query": sq,
+        }
+        for n, (sq, rest) in enumerate(
+            (
+                ("the port strike in Hamburg", {"countries": ["DE"]} | days),
+                ("our berth rule", {"source_types": ["tenant_doc"]}),
+            ),
+            1,
+        )
+    ]
+    asked = "What about the port strike in Hamburg and our berth rule?"
+    out = await reformulate_node(
+        {"question": asked, "plan": first, "rounds": 1},
+        {"configurable": {"deps": deps}},
+    )
+    again = out["plan"]
+    assert [(c["name"], c["hop_id"], c["sub_query"]) for c in again] == [
+        (c["name"], c["hop_id"], c["sub_query"]) for c in first
+    ]
+    strike, rule = (c["arguments"]["query"] for c in again)
+    assert "strike" in strike and "berth" not in strike
+    assert "berth" in rule and "strike" not in rule
+    # and each part keeps its own place and time
+    assert [c["arguments"] | {"query": ""} for c in again] == [
+        c["arguments"] | {"query": ""} for c in first
+    ]

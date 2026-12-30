@@ -100,7 +100,8 @@ class ResilientLLMClient:
                     continue
                 # Claude was there and said no to this one question. That is no outage. Counted as
                 # one, three such calls closed the door for every other visitor.
-                if not isinstance(exc, LLMRefusalError):
+                # Nor is an answer that was cut off or has the wrong form: Claude was there, too.
+                if not isinstance(exc, LLMRefusalError | ValidationError):
                     self._record_failure()
                 # 401 is a wrong key, 402 no credit, 0 no answer at all. The alerts read this line.
                 _logger.warning(

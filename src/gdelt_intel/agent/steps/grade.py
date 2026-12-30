@@ -133,13 +133,14 @@ async def reformulate_node(state: AgentState, config: RunnableConfig) -> dict[st
     budgets = dict(state.get("budgets") or {})
     round_num = int(state.get("rounds", 0))
 
-    new_query = f"{question[:460]} news update {round_num + 1}".strip()[:512]
-    new_df: str | None = None
-    new_dt: str | None = None
-
-    if deps.llm_client is not None and check_budget(state, deps) is None:
+    async def tighter(asked: str) -> tuple[str, str | None, str | None]:
+        """Other words for ``asked``, and days for it if Claude names some."""
+        nonlocal budgets
+        query = f"{asked[:460]} news update {round_num + 1}".strip()[:512]
+        if deps.llm_client is None or check_budget({**state, "budgets": budgets}, deps) is not None:
+            return query, None, None
         prompt = (
-            f"Original question: {question}\n"
+            f"Original question: {asked}\n"
             f"Previous query attempts returned weak results (round {round_num}). "
             "Produce a tighter factual search query and optional bounded date_from/date_to."
         )
@@ -153,28 +154,35 @@ async def reformulate_node(state: AgentState, config: RunnableConfig) -> dict[st
                 max_output_tokens=150,
             )
             budgets = update_budget_tokens(budgets, usage)
-            if reform.query.strip():
-                new_query = reform.query.strip()[:512]
-            new_df, new_dt = clamp_date_window(
+            query = reform.query.strip()[:512] or query
+            days = clamp_date_window(
                 reform.date_from,
                 reform.date_to,
                 max_days=deps.settings.mcp_max_window_days,
             )
         except Exception as exc:
             logger.warning("reformulate_llm_fallback", error=str(exc))
+            return query, None, None
+        return query, *days
 
     # Critical S5/plan-before-read guard: reformulate may ONLY update query/dates on existing
     # planned search calls, never introduce a new tool name.
     updated_plan: list[dict[str, Any]] = []
+    whole: tuple[str, str | None, str | None] | None = None
     for spec in old_plan:
-        name = str(spec["name"])
         args = dict(spec.get("arguments") or {})
-        if name == "hybrid_search":
-            args["query"] = new_query
-            if new_df and new_dt:
-                args["date_from"] = new_df
-                args["date_to"] = new_dt
-        updated_plan.append({"name": name, "arguments": args})
+        if spec["name"] == "hybrid_search":
+            if part := str(spec.get("sub_query") or ""):
+                # A part of the question is asked for by itself, and keeps its name, place and time.
+                # With one query for all, the parts found the same documents.
+                args["query"], *_ = await tighter(part)
+            else:
+                whole = whole or await tighter(question)
+                args["query"], new_df, new_dt = whole
+                if new_df and new_dt:
+                    args["date_from"] = new_df
+                    args["date_to"] = new_dt
+        updated_plan.append({**spec, "arguments": args})
 
     budgets["latency_ms"] = elapsed_ms(deps)
     await emit(deps, "STEP_FINISHED", stepName="reformulate")
