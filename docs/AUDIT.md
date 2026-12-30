@@ -209,7 +209,7 @@ The same auditor came back to the new version, with more wordings. These three w
 | Three | 5<!--[src:evals/results/named_records__2026-12-29T22-45-48Z.json#by.3_named_1_search.questions_with_all.count]--> | 30<!--[src:evals/results/named_records__2026-12-29T23-06-41Z.json#by.3_named_1_search.questions_with_all.count]--> |
 | Four | 0<!--[src:evals/results/named_records__2026-12-29T22-45-48Z.json#by.4_named_1_search.questions_with_all.count]--> | 30<!--[src:evals/results/named_records__2026-12-29T23-06-41Z.json#by.4_named_1_search.questions_with_all.count]--> |
 
-What still doesn't work: "Which of our sites has the strictest limit?" needs every file, and a search reads a few. The demo says so instead of guessing. A table of all limits, read when a file is loaded, would answer it.
+What didn't work that evening: "Which of our sites has the strictest limit?" needs every file, and a search reads a few. The demo said so instead of guessing. Since the next day [code compares them](DECISIONS.md#9-code-compares-the-limits-and-only-when-it-knows-every-word).
 
 ## What a third look found that night
 
@@ -219,12 +219,13 @@ This time the auditor typed as people do. All of it was reproduced first, and it
 |---|---|---|
 | "what limit does acm-2066 set for busan?" got a big "72 hours", a neighbour's figure | A record counted only in capitals with a plain hyphen | The number is written out where the question comes in. "By end-2026" stays a date |
 | "The day before yesterday" got yesterday, and "before 18 November" got that one day | The first word that looked like a date won | Both are read as they are meant, and so are "three days ago", "before December" and "the week before 5 December" |
-| "What is the highest ceiling at Antwerp?" got one of ten as the only one | "Highest" counted only where the word for the limit ended the sentence | The reply says that it can't compare them all |
+| "What is the highest ceiling at Antwerp?" got one of ten as the only one | "Highest" counted only where the word for the limit ended the sentence | Code compares all that the person may read. Where it doesn't know a word of the question, the reply says that it can't compare them all |
 | "How many memos do we have about Suez North Staging?" got "zero" | Every "how many" was counted in the news | It is looked up in the files. "How many protests broke records?" is still counted |
 | "What is this and what should I try first?" got schools in Las Vegas | The page didn't know the most natural first line there is | It introduces itself. "What should I try?" alone goes to the server, which looks for somebody in danger first |
 
 [54 questions as people type them](../evals/as_typed.py) are kept for practice, each with an answer that code can check. Without asking Claude, they show what reaches it: 33<!--[src:evals/results/as_typed__look__2026-12-30T02-06-42Z.json#seen.count]--> of 41<!--[src:evals/results/as_typed__look__2026-12-30T02-06-42Z.json#seen.of]-->
-answers do. What is missing is of one kind: questions that need every limit at once.
+answers do. What was missing was of one kind: questions that need every limit at once. Since 30 December [code compares those](DECISIONS.md#9-code-compares-the-limits-and-only-when-it-knows-every-word), and it is 41<!--[src:evals/results/as_typed__look__2026-12-30T03-07-28Z.json#seen.count]-->.
+That says that a fault is gone, and nothing of new questions: the app was repaired with these in view.
 
 ## The 33, in short
 
