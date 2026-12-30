@@ -275,6 +275,8 @@ the judge thought. It is the first check by a person in this project, and the pe
 - **The judge is kinder than the person.** The two agree on 32<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#agree.count]--> of 42<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#agree.of]--> replies. Of the ten others the judge calls 9<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#only_the_judge_says_yes]--> helpful that didn't help the person, and in 8<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#replies_that_found_nothing.only_the_judge_says_yes]--> of these the reply had found nothing. Both had the same rule before them: a reply that says plainly what is missing
   counts as help. The judge was content with less than the person. **So the shares in the table above may be too high for both,** and nobody should quote them as "so many visitors were helped".
 - 6<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#not_sure]--> replies got a "not sure" and count for nobody. The person saw both replies together, and the judge one at a time.
+- **At least one verdict was a mistake.** On 30 December the owner said so of their "no" to "is there a strike comming at any of the ports", one of the replies that the judge calls helpful. Nothing was changed in the saved verdicts, because by then
+  the owner knew what the judge had said. So take the person's shares as rough.
 
 **What is still wrong,** from the second group's conversations:
 
