@@ -223,8 +223,10 @@ This time the auditor typed as people do. All of it was reproduced first, and it
 | "How many memos do we have about Suez North Staging?" got "zero" | Every "how many" was counted in the news | It is looked up in the files. "How many protests broke records?" is still counted |
 | "What is this and what should I try first?" got schools in Las Vegas | The page didn't know the most natural first line there is | It introduces itself. "What should I try?" alone goes to the server, which looks for somebody in danger first |
 
-[54 questions as people type them](../evals/as_typed.py) are kept for practice, each with an answer that code can check. Without asking Claude, they show what reaches it: 33<!--[src:evals/results/as_typed__look__2026-12-30T02-06-42Z.json#seen.count]--> of 41<!--[src:evals/results/as_typed__look__2026-12-30T02-06-42Z.json#seen.of]-->
-answers do. What was missing was of one kind: questions that need every limit at once. Since 30 December [code compares those](DECISIONS.md#9-code-compares-the-limits-and-only-when-it-knows-every-word), and it is 41<!--[src:evals/results/as_typed__look__2026-12-30T03-07-28Z.json#seen.count]-->.
+[65 questions as people type them](../evals/as_typed.py) are kept for practice, each with an answer that code can check. Without asking Claude, they show what reaches it: 33<!--[src:evals/results/as_typed__look__2026-12-30T02-06-42Z.json#seen.count]--> of 41<!--[src:evals/results/as_typed__look__2026-12-30T02-06-42Z.json#seen.of]-->
+answers do, of the first 54 questions. What was missing was of one kind: questions that need every limit at once. Since 30 December [code compares those](DECISIONS.md#9-code-compares-the-limits-and-only-when-it-knows-every-word), and it is 41<!--[src:evals/results/as_typed__look__2026-12-30T03-07-28Z.json#seen.count]-->.
+Eleven more came on 30 December from another outside check: 43<!--[src:evals/results/as_typed__look__2026-12-30T05-01-11Z.json#seen.count]--> of 51<!--[src:evals/results/as_typed__look__2026-12-30T05-01-11Z.json#seen.of]--> reached it, and 49<!--[src:evals/results/as_typed__look__2026-12-30T05-05-40Z.json#seen.count]--> since the repairs. The other two are second
+questions, such as "and the lowest?", which only Claude can write out. It also said that the United States had 161 stories where the data has 160, so its answers were compared with the data first.
 That says that a fault is gone, and nothing of new questions: the app was repaired with these in view.
 
 ## The 33, in short

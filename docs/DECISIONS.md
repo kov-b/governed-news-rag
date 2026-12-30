@@ -90,6 +90,9 @@ A search can't answer it, however good it is: one of eleven limits for Busan is 
 version looked for the words that it knew and passed over the rest. "Is it safe to go above 900 tonnes at Busan?" got a "Yes", and "the second
 highest" got the highest. Now one word that it doesn't know is enough, and the question goes to the search.
 
+There, Claude named a second highest among the few files that the search had brought: 21 days instead of 639.2. So where only the comparison is beyond
+the code ("second", "between", "median"), it says so and tells every limit of that site in order, lowest first. The reader sees the second highest, and nobody has guessed.
+
 **The price:** It knows the one sentence in which this demo's files set a limit. Whoever has other files needs another pattern, or better a table that
 is filled when a file is loaded. It reads the files without a tool, so it writes its own line into the audit log, and without that line it gives no answer.
 And many questions that it could answer still go to the search, because somebody put them in other words.
