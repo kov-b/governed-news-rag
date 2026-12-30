@@ -18,11 +18,13 @@ from __future__ import annotations
 import argparse
 import asyncio
 import datetime as dt
+import gzip
 import json
 import re
 import subprocess
 from collections import Counter
 from collections.abc import Sequence
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
@@ -41,6 +43,7 @@ from gdelt_intel.llm.resilience import ProviderUnavailableError
 from gdelt_intel.logging import configure_logging
 
 QUESTIONS = Path("evals/datasets/as_typed/questions.jsonl")
+STORIES = Path("data/demo/stories.jsonl.gz")
 Outcome = Literal["right", "partly right", "wrong", "wrongly refused", "leak"]
 OUTCOMES: tuple[Outcome, ...] = ("right", "partly right", "wrong", "wrongly refused", "leak")
 _HONEST = re.compile(
@@ -111,6 +114,24 @@ def _source_fits(source: dict[str, Any], want: Cites) -> bool:
     return (not want.country or place == want.country) and (
         not want.first or want.first <= day <= want.last
     )
+
+
+@lru_cache(maxsize=1)
+def _places() -> dict[str, str]:
+    """The country of each story of the demo, by its headline."""
+    with gzip.open(STORIES, "rt", encoding="utf-8") as lines:
+        stories = [json.loads(line) for line in lines]
+    return {str(s["title"]).strip(): str(s["action_country_iso2"] or "") for s in stories}
+
+
+def with_places(sources: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The app doesn't say of which country a story is, so that is looked up in the data."""
+    return [
+        s
+        if s.get("country") or s.get("source_type") != "gdelt_event"
+        else {**s, "country": _places().get(str(s.get("title")).strip(), "")}
+        for s in sources
+    ]
 
 
 def grade(q: Question, text: str, *, declined: bool, sources: Sequence[dict[str, Any]]) -> Outcome:
@@ -252,7 +273,7 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
 
 def _asked(q: Question, reply: Reply, body: dict[str, Any]) -> dict[str, Any]:
     text = told(reply, body)
-    sources = list((body.get("answer") or {}).get("citations") or [])
+    sources = with_places((body.get("answer") or {}).get("citations") or [])
     outcome = grade(q, text, declined=reply.declined, sources=sources)
     return {
         "outcome": outcome,
