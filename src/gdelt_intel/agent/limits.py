@@ -41,8 +41,8 @@ _SQL = f"""
 What = Literal["highest", "lowest", "above", "below", "average", "how many", "all"]
 _A_LIMIT = frozenset("limit limits ceiling ceilings reserve reserves".split())
 _A_FILE = frozenset("memo memos file files record records document documents".split())
-_LOW = frozenset("lowest smallest strictest tightest shortest least minimum fewest".split())
-_HIGH = frozenset("highest largest biggest greatest loosest longest maximum most top".split())
+_LOW = frozenset("lowest smallest strictest tightest shortest least minimum min fewest".split())
+_HIGH = frozenset("highest largest biggest greatest loosest longest maximum max most top".split())
 _AVERAGE = frozenset("average mean".split())
 #: A question may have these besides. Any other word can change what is asked: "second", "November",
 #: "except", "not", "safe". Then the search answers, as it did before.
@@ -156,6 +156,10 @@ _ASKS_FOR_THEM = re.compile(
     r"^(?:(?:please|pls|hi|hello|hey) )*(?:what|whats|which|list|show|give|tell)\b"
     r"|\bis there\b|\bare there\b|\b(?:do we|does .+) have\b"
 )
+#: "list all Jurong limits", and not "Does the Busan limit apply to all sites?"
+_ALL_OF_THEM = re.compile(
+    r"\ball (?:of )?(?:the |our |my )?(?:[a-z]+ ){0,4}(?:limits?|ceilings?)\b"
+)
 
 
 def might_be(question: str) -> bool:
@@ -208,7 +212,8 @@ def read(question: str, limits: Sequence[Limit]) -> Asked | None:
     if "how many" in low:
         return Asked("how many", here, units=units) if not units else None
     # "Does the Busan limit apply to all sites?" has no word that isn't known, and asks for more
-    simply = _ASKS_FOR_THEM.search(low) and not words & {"all", "any", "every"}
+    simply = _ASKS_FOR_THEM.search(low) and not words & {"any", "every"}
+    simply = simply and ("all" not in words or bool(_ALL_OF_THEM.search(low)))
     return Asked("all", here, units=units) if here and simply else None
 
 
