@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from evals.as_typed import Question, grade, load, moved, says
+from evals.as_typed import Question, grade, load, moved, says, with_places
 
 pytestmark = pytest.mark.unit
 
@@ -89,3 +89,20 @@ def test_the_questions_are_all_right() -> None:
     assert len({q.id for q in questions}) == len(questions)
     for q in questions:
         assert q.right != "answer" or q.needs or q.cites or q.cites_title, q.id
+
+
+def test_a_source_of_the_real_app_has_no_country_and_gets_it_from_the_data() -> None:
+    """All seven right news answers of 30 December were called wrong for that."""
+    title = "Bus-truck collision kills at least 6, injures over 20 in southern Peru-Xinhua"
+    bare = {
+        "title": title,
+        "source_type": "gdelt_event",
+        "country": None,
+        "event_date": "2026-12-08",
+    }
+    asked = _q(cites={"country": "PE", "from": "2026-12-08", "to": "2026-12-08"})
+    assert grade(asked, "News.", declined=False, sources=with_places([bare])) == "right"
+    chile = _q(cites={"country": "CL"})
+    assert grade(chile, "News.", declined=False, sources=with_places([bare])) == "wrong"
+    unknown = with_places([bare | {"title": "Nobody has this story"}])
+    assert grade(asked, "News.", declined=False, sources=unknown) == "wrong"
