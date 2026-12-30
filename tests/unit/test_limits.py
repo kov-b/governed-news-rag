@@ -146,3 +146,31 @@ def test_a_second_question_may_begin_with_and(question: str, says: str) -> None:
 )
 def test_what_a_second_question_leaves_out_is_not_guessed(question: str) -> None:
     assert _said(question) == ""
+
+
+@pytest.mark.parametrize(
+    ("question", "says"),
+    [
+        ("list all Busan limits", "3 records"),
+        ("What are all the limits for Antwerp?", "2 records"),
+        ("Show me all of our reserve limits at Busan please", "3 records"),
+        ("What is the max limit at Busan?", "970 tonnes, in ACM-2066"),
+        ("min limit busan", "265 tonnes, in ACM-2026"),
+    ],
+)
+def test_all_limits_of_a_site_are_all_of_them(question: str, says: str) -> None:
+    """The search brought one file for "list all jurong limits", and there are 7."""
+    assert says in _said(question)
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Does the Busan limit apply to all sites?",
+        "Which limits of all the files on Busan apply?",
+        "What do all Busan limits have to do with the strike?",
+        "Show me all the files about Busan",
+    ],
+)
+def test_all_of_something_else_goes_to_the_search(question: str) -> None:
+    assert _said(question) == ""
