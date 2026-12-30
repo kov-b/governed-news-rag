@@ -28,7 +28,7 @@
     <li><b>The database decides, not the prompt.</b> The access rule stands inside every search, and the database applies it a second time by itself. <a href="https://github.com/kov-b/governed-news-rag/blob/main/db/migrations/0001_init.sql">The rule</a> · <a href="https://github.com/kov-b/governed-news-rag/blob/main/tests/integration/test_rls_isolation.py">A test that tries to get round it</a></li>
     <li><b>The plan stands before anything is read.</b> A document that gives orders comes too late to change which search runs. <a href="https://github.com/kov-b/governed-news-rag/blob/main/docs/HOW_IT_WORKS.md">How it works</a></li>
     <li><b>Code checks what Claude wrote.</b> A source that wasn't found goes, and so does a figure that stands in another document than the one it is said to be from. <a href="https://github.com/kov-b/governed-news-rag/blob/main/src/gdelt_intel/agent/guardrails.py">The checks</a></li>
-    <li><b>It was measured against its own opposite.</b> Claude with the same tools and no fixed steps got the same questions. In people's own words that helped more, 45 of 48 against 26, so our advice has changed. <a href="https://github.com/kov-b/governed-news-rag/blob/main/docs/FIXED_STEPS_OR_TOOLS.md">Which one to choose</a></li>
+    <li><b>It was measured against its own opposite.</b> Claude with the same tools and no fixed steps got the same questions. In people's own words that helped more, 45 of 48 against 26. So our advice is now to begin with Claude and the tools, and to keep fixed steps where no document may have a say. <a href="https://github.com/kov-b/governed-news-rag/blob/main/docs/FIXED_STEPS_OR_TOOLS.md">Which one to choose</a></li>
   </ul>
 
   <h2>What it is built with</h2>

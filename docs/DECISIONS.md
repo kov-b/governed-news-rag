@@ -100,9 +100,12 @@ And many questions that it could answer still go to the search, because somebody
 ## 10. The page says what to do to check it
 
 Somebody who comes from a link has perhaps a minute. The page showed one button and then explained. Now three things to do stand below it, each with what should happen: ask as both companies, become
-the other one, pretend to be the boss. The ready questions stand before the empty field, and Ask right below it. The About page says what the idea is, where the proof is and what the app can't do.
+the other one, pretend to be the boss. Ask stands right below the question, and the ready questions right after it. The About page says what the idea is, where the proof is and what the app can't do.
 
 **What else was there:** the proof right after the first view, grey boxes, a dark page, only smaller headings. A fresh Claude session got six views in 8<!--[src:evals/results/page_versions__2026-12-30T17-30-00Z.json#versions]--> versions, shuffled, and didn't know
 which one was in use. Out of 30 points this one got 24.3<!--[src:evals/results/page_versions__2026-12-30T17-30-00Z.json#average_of_30.n1_n2_n3_together]--> on average, smaller headings alone 24.7<!--[src:evals/results/page_versions__2026-12-30T17-30-00Z.json#average_of_30.smaller_headings]--> and the page as it was 21.3<!--[src:evals/results/page_versions__2026-12-30T17-30-00Z.json#average_of_30.as_it_was]-->.
+
+Then the finished page went against the old one, again blind. The first try lost two of its views: the ready questions stood before the field and pushed Ask down. Moved, the new page was preferred in 10<!--[src:evals/results/page_old_and_new__2026-12-30T18-00-00Z.json#new_was_best]--> of
+10<!--[src:evals/results/page_old_and_new__2026-12-30T18-00-00Z.json#judgements]--> judgements.
 
 **The price:** one more section before the dots. We took it although smaller headings alone got a little more, because only this one tells a visitor what to do. The judge was Claude, and no person has compared them.
