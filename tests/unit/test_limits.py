@@ -174,3 +174,8 @@ def test_all_limits_of_a_site_are_all_of_them(question: str, says: str) -> None:
 )
 def test_all_of_something_else_goes_to_the_search(question: str) -> None:
     assert _said(question) == ""
+
+
+def test_one_record_sets_a_limit() -> None:
+    said = _said("How many memos do we have about Hamburg?")
+    assert said.startswith("1 of the records that you may read sets a limit for Hamburg")
