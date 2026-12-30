@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from langchain_core.runnables import RunnableConfig
@@ -84,8 +85,23 @@ def _names(question: str) -> bool:
     return bool(found.countries or found.date_from)
 
 
+#: "what about 2060?" A number of four digits that stands by itself, and not "December 2026"
+_BARE = re.compile(r"(?<![\w.,-])\d{4}(?![\w-]|[.,]\d)")
+_MONTH_AND_YEAR = re.compile(
+    r"\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? (?:\d{1,2},? )?\d{4}\b", re.I
+)
+
+
 def _says_the_same(in_full: str, question: str, earlier: list[str]) -> bool:
-    """No record or event may get lost, and none may appear that the person never named."""
+    """No record or event may get lost, and none may appear that the person never named.
+
+    After ACM-2050, "what about 2060?" does name ACM-2060: the letters were typed before, the number
+    now. Whether it is a record or a year, Claude says. Any other number is still turned down.
+    """
     named = set(extract_identifiers(in_full))
     typed = set(extract_identifiers(question))
-    return typed <= named <= typed.union(*(extract_identifiers(q) for q in earlier))
+    before = {record for q in earlier for record in extract_identifiers(q)}
+    letters = {record[:4] for record in before if re.fullmatch(r"[A-Z]{3}-\d{4}", record)}
+    numbers = _BARE.findall(_MONTH_AND_YEAR.sub(" ", question))
+    short = {f"{those}{number}" for those in letters for number in numbers}
+    return typed <= named <= typed | before | short

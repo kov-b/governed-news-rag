@@ -150,6 +150,14 @@ async def test_the_extra_call_is_paid_for() -> None:
         ("Who decided that?", "Who decided the limit of record BTB-2001?", False),  # invented
         ("And for ACM-2048?", "What limit does record ACM-2066 set?", False),  # lost
         ("And for ACM-2048?", "What limit does record ACM-2048 set?", True),
+        ("what about 2060?", "What limit does record ACM-2060 set?", True),  # typed without letters
+        ("and 2060, and 2070?", "What limits do records ACM-2060 and ACM-2070 set?", True),
+        ("what about 2060?", "What limit does record ACM-2061 set?", False),
+        ("what about 2060?", "What limit does record BTB-2060 set?", False),  # nobody typed BTB
+        ("and above 12060 tonnes?", "What limit does record ACM-2060 set?", False),
+        ("what about 2,060?", "What limit does record ACM-2060 set?", False),
+        ("and at 2060.5 tonnes?", "What limit does record ACM-2060 set?", False),
+        ("and in December 2026?", "What limit does record ACM-2026 set?", False),  # a year, surely
     ],
 )
 async def test_claude_may_neither_lose_a_record_nor_make_one_up(
