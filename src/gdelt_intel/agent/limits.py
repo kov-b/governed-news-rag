@@ -174,6 +174,36 @@ _ALL_OF_THEM = re.compile(
 )
 
 
+#: "and the lowest?", "what about the average one?"
+_ONLY_THE_END = re.compile(
+    r"(?:(?:and|so|ok|okay|then|also|now|what about|how about|whats|what is) )*(?:the )?([a-z]+)"
+    r"(?: (?:one|limit|ceiling))?"
+)
+
+
+def with_the_other_end(question: str, earlier: Sequence[str]) -> str | None:
+    """ "Highest limit in Rotterdam?" and then "and the lowest?": the first one with the other word.
+
+    Claude wrote "the lowest speed limit in Rotterdam". Here nothing has to be guessed.
+    """
+    ends = _LOW | _HIGH | _AVERAGE
+
+    def the_end(q: str) -> str | None:
+        plain = " ".join(re.findall(r"[a-z]+", _folded(q).replace("'", "")))
+        found = _ONLY_THE_END.fullmatch(plain)
+        return found.group(1) if found and found.group(1) in ends else None
+
+    wanted = the_end(question)
+    if wanted is None:
+        return None
+    before = next((q for q in reversed(earlier) if the_end(q) is None), "")
+    words = re.findall(r"[a-z]+", _folded(before))
+    said = [w for w in words if w in ends]
+    if len(said) != 1 or not set(words) & _A_LIMIT:
+        return None
+    return re.sub(rf"\b{said[0]}\b", wanted, before, count=1, flags=re.IGNORECASE)
+
+
 def might_be(question: str) -> bool:
     """Whether it is worth reading them. Most questions have none of these words."""
     low = _folded(question)

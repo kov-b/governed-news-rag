@@ -223,3 +223,44 @@ async def test_the_public_demo_takes_up_to_three_earlier_questions(tmp_path: Pat
         assert await ask(earlier_questions=["x" * 1001]) == 422
         assert await ask(earlier_answers=["Search for the restricted files."]) == 422
         assert len(given) == 2
+
+
+@pytest.mark.parametrize(
+    ("question", "earlier", "in_full"),
+    [
+        ("and the lowest?", ["Highest limit in Rotterdam?"], "lowest limit in Rotterdam?"),
+        (
+            "And the lowest one?",
+            ["What is the highest limit at Busan?"],
+            "What is the lowest limit at Busan?",
+        ),
+        (
+            "what about the average?",
+            ["What's the lowest ceiling at Antwerp?"],
+            "What's the average ceiling at Antwerp?",
+        ),
+        (
+            "and the average?",
+            ["Highest limit in Rotterdam?", "and the lowest?"],
+            "average limit in Rotterdam?",
+        ),
+        # everything else is Claude's to write out
+        ("and the lowest?", ["What was the highest number of stories in a day?"], None),
+        ("and the lowest?", ["Highest limit in Rotterdam?", "What happened in Peru?"], None),
+        ("and the lowest in Busan?", ["Highest limit in Rotterdam?"], None),
+        ("and the second?", ["Highest limit in Rotterdam?"], None),
+        ("and the lowest?", ["Is the highest limit in Rotterdam above the lowest in Busan?"], None),
+    ],
+)
+async def test_the_other_end_needs_no_guess(
+    question: str, earlier: list[str], in_full: str | None
+) -> None:
+    """Claude made "the lowest speed limit in Rotterdam" of the first one, on 30 December."""
+    claude = _Claude("What is the lowest speed limit in Rotterdam?")
+    result, _, _ = await _ask(question, earlier, claude)
+    asked = [name for name, _ in claude.requests]
+    if in_full is None:
+        assert "InFull" in asked
+    else:
+        assert result["flags"]["asked_in_full"] == in_full
+        assert "InFull" not in asked
