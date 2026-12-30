@@ -1,0 +1,299 @@
+{
+ "kind": "page_old_and_new",
+ "at": "2026-12-30T18:00:00Z",
+ "about": "The page as it was against the new one, on a laptop and a phone, rated 1 to 10 for clear, easy and beautiful by fresh Claude sessions that didn't know which was which. Not people.",
+ "pages": {
+  "first": [
+   {
+    "judge": "m1",
+    "best": "new",
+    "why": "The slightly smaller headline keeps a clean gutter to the demo panel and the next section peeks in to invite scrolling, while in version 1 the headline almost touches the panel; the phone views look the same.",
+    "scores": {
+     "old": [
+      8,
+      8,
+      7
+     ],
+     "new": [
+      8,
+      8,
+      8
+     ]
+    }
+   },
+   {
+    "judge": "m2",
+    "best": "new",
+    "why": "The slightly smaller headline leaves a proper gutter before the demo panel, and the next section peeking in shows there is more below, while in version 1 'Two companies.' nearly touches the panel.",
+    "scores": {
+     "old": [
+      8,
+      8,
+      7
+     ],
+     "new": [
+      8,
+      8,
+      9
+     ]
+    }
+   }
+  ],
+  "both": [
+   {
+    "judge": "m1",
+    "best": "new",
+    "why": "The headline has room beside the result panel and the conclusion 'Claude didn't keep the secret. It never had it.' is fully visible on the laptop, while version 2 crowds the panel and pushes that line to the bottom edge.",
+    "scores": {
+     "new": [
+      8,
+      7,
+      8
+     ],
+     "old": [
+      8,
+      7,
+      6
+     ]
+    }
+   },
+   {
+    "judge": "m2",
+    "best": "new",
+    "why": "The headline keeps clear of the result panel and the punchline 'Claude didn't keep the secret. It never had it.' fits fully on the laptop screen, while in version 2 the headline almost hits the panel and the punchline sits at the very edge.",
+    "scores": {
+     "new": [
+      8,
+      7,
+      8
+     ],
+     "old": [
+      7,
+      7,
+      6
+     ]
+    }
+   }
+  ],
+  "ask": [
+   {
+    "judge": "m1",
+    "best": "new",
+    "why": "Ask sits directly under the question and the ready-made examples are visible without scrolling, while version 1 puts the optional document upload between the question and its button and pushes the examples to the fold.",
+    "scores": {
+     "old": [
+      7,
+      6,
+      7
+     ],
+     "new": [
+      8,
+      8,
+      7
+     ]
+    }
+   },
+   {
+    "judge": "m2",
+    "best": "new",
+    "why": "The Ask button stands directly under the question and the ready-made examples are visible without scrolling, so a newcomer can start at once, while version 1 puts an optional upload between question and button and pushes the examples off the screen.",
+    "scores": {
+     "old": [
+      7,
+      6,
+      7
+     ],
+     "new": [
+      8,
+      8,
+      8
+     ]
+    }
+   }
+  ],
+  "answer": [
+   {
+    "judge": "m1",
+    "best": "new",
+    "why": "Question, follow-up hint and Ask button stand together with example questions next, and the whole answer with its source fits higher on the laptop screen, while version 2 separates the question from Ask with an upload box.",
+    "scores": {
+     "new": [
+      8,
+      8,
+      7
+     ],
+     "old": [
+      7,
+      7,
+      7
+     ]
+    }
+   },
+   {
+    "judge": "m2",
+    "best": "new",
+    "why": "Question, follow-up hint and Ask button stand close together with example questions right after them, and the whole answer card sits higher on the screen, while version 2 separates question and button with the optional upload box.",
+    "scores": {
+     "new": [
+      8,
+      8,
+      8
+     ],
+     "old": [
+      7,
+      7,
+      7
+     ]
+    }
+   }
+  ],
+  "proof": [
+   {
+    "judge": "m1",
+    "best": "new",
+    "why": "Tighter spacing and smaller headings let the big numbers lead and bring the whole next section with its 'Make the command' button onto the laptop screen, while version 2 cuts that section off.",
+    "scores": {
+     "new": [
+      7,
+      7,
+      7
+     ],
+     "old": [
+      6,
+      7,
+      7
+     ]
+    }
+   },
+   {
+    "judge": "m2",
+    "best": "new",
+    "why": "The smaller headings let the big figures lead, and the tighter spacing brings the whole next section with its 'Make the command' button onto the laptop screen, while version 2 cuts that section off.",
+    "scores": {
+     "new": [
+      7,
+      7,
+      8
+     ],
+     "old": [
+      6,
+      7,
+      7
+     ]
+    }
+   }
+  ]
+ },
+ "new_was_best": 10,
+ "judgements": 10,
+ "average_of_30": {
+  "old": 20.9,
+  "new": 23.2
+ },
+ "an_earlier_try": {
+  "about": "In the first comparison the ready questions stood before the empty field, which pushed Ask down, and the picture of the answer was from an earlier state. The page was changed after it.",
+  "pages": {
+   "first": [
+    {
+     "judge": "n",
+     "best": "new",
+     "why": "The slightly smaller headline keeps a clear gutter to the demo panel and the next section peeks in at the fold, while in version 1 the second headline line almost touches the panel; the phone views look the same.",
+     "scores": {
+      "old": [
+       8,
+       8,
+       7
+      ],
+      "new": [
+       9,
+       8,
+       9
+      ]
+     }
+    }
+   ],
+   "both": [
+    {
+     "judge": "n",
+     "best": "new",
+     "why": "The conclusion 'Claude didn't keep the secret. It never had it.' with its 'See why' link fits fully above the fold and the headline keeps its distance from the panel, while version 1 cuts that line at the screen edge; the phone views look the same.",
+     "scores": {
+      "old": [
+       7,
+       7,
+       6
+      ],
+      "new": [
+       8,
+       7,
+       8
+      ]
+     }
+    }
+   ],
+   "ask": [
+    {
+     "judge": "n",
+     "best": "old",
+     "why": "Who, what they may read, question and Ask follow in one short line with the optional examples after them, so there are fewer choices before the main button and it sits higher on both screens.",
+     "scores": {
+      "new": [
+       6,
+       6,
+       6
+      ],
+      "old": [
+       8,
+       8,
+       8
+      ]
+     }
+    }
+   ],
+   "answer": [
+    {
+     "judge": "n",
+     "best": "old",
+     "why": "Everything fits the phone width and question, follow-up hint, document and Ask stand in a logical order beside the answer, while version 1 runs off the phone screen.",
+     "scores": {
+      "new": [
+       5,
+       3,
+       3
+      ],
+      "old": [
+       8,
+       8,
+       8
+      ]
+     }
+    }
+   ],
+   "proof": [
+    {
+     "judge": "n",
+     "best": "new",
+     "why": "On a laptop the three numbers and the whole next section with its 'Make the command' button fit on one screen, while version 2 spends that room on larger gaps and cuts the next section; the phone views differ only in heading size and top space.",
+     "scores": {
+      "new": [
+       7,
+       7,
+       7
+      ],
+      "old": [
+       7,
+       7,
+       7
+      ]
+     }
+    }
+   ]
+  },
+  "new_was_best": 3,
+  "judgements": 5,
+  "average_of_30": {
+   "old": 22.4,
+   "new": 19.8
+  }
+ }
+}

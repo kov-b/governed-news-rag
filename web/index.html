@@ -130,7 +130,6 @@
     <div class="desk">
       <form id="form">
         <div class="chooser" data-chooser></div>
-        <fieldset class="ideas"><legend>Start from one of these, or write your own</legend><div id="ideas"></div></fieldset>
         <label for="question">Your question</label>
         <textarea id="question" maxlength="1000" rows="3" required></textarea>
         <p class="note" id="context" hidden>You can ask a follow-up, such as “And the day before?” Claude also gets your last questions. <button class="textual" id="anew" type="button">Start afresh</button></p>
@@ -138,6 +137,7 @@
           <button class="ink-button" id="askButton" type="submit">Ask</button>
           <button class="quiet" id="askBoth" type="button">As both companies</button>
         </div>
+        <fieldset class="ideas"><legend>Or start from one of these</legend><div id="ideas"></div></fieldset>
         <div class="brought" id="mine" role="group" aria-label="Your document" hidden></div>
         <button class="bring" id="bring" type="button" aria-haspopup="dialog">Add a document of your own</button>
         <p class="note">The demo knows about 3,000 news stories from 14 November to 13 December 2026, and takes 13 December as today.</p>

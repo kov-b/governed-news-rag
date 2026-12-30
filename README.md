@@ -4,7 +4,7 @@ An agent on Claude, and the evaluation that shows where it works and where it do
 the evidence isn't there. Nobody sees another company's documents, however they ask.
 
 **[Try the live demo](https://governed-news-rag-rhlixkdzga-uw.a.run.app)**: press "Ask as both companies". Acme Corp gets its answer, Beta Bank gets
-"not enough evidence". Then add a short document of your own and see who can read it.
+"not enough evidence". Then add a short document of your own and see who can read it. Or do [the three checks](https://governed-news-rag-rhlixkdzga-uw.a.run.app/#check).
 
 ![The demo: the same question asked by two companies. Acme Corp gets 970 tonnes, Beta Bank gets "Not enough evidence".](web/static/preview.png)
 
