@@ -327,3 +327,36 @@ def test_failed_sign_ins_are_a_sample_and_never_fill_the_memory(
 def test_the_live_version_shows_only_settings_that_are_sent() -> None:
     shown = build_canonical_config(Settings(_env_file=None, llm_provider="anthropic"))
     assert "llm_temperature" not in shown and shown["llm_provider"] == "anthropic"
+
+
+async def test_an_answer_in_the_wrong_form_is_no_outage() -> None:
+    """Three that were cut off closed the door for every other visitor for half a minute."""
+
+    class Form(BaseModel):
+        number: int
+
+    class Sloppy:
+        model_name = "fake"
+
+        async def generate_structured(self, **_: object) -> tuple[Form, None]:
+            return Form.model_validate({"number": "many"}), None
+
+    client = ResilientLLMClient(Sloppy(), max_retries=0, failure_threshold=3)
+    for _ in range(5):
+        with pytest.raises(ProviderUnavailableError, match="ValidationError"):
+            await client.generate_structured(prompt="x", schema=Form)
+    assert not client.circuit_open
+
+
+async def test_a_claude_that_does_not_answer_still_closes_the_door() -> None:
+    class Gone:
+        model_name = "fake"
+
+        async def generate_text(self, **_: object) -> tuple[str, None]:
+            raise TimeoutError
+
+    client = ResilientLLMClient(Gone(), max_retries=0, failure_threshold=3)
+    for _ in range(3):
+        with pytest.raises(ProviderUnavailableError):
+            await client.generate_text(prompt="x")
+    assert client.circuit_open
