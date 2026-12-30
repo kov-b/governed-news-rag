@@ -52,3 +52,14 @@
 {"id": "p1", "kind": "the page", "asked_as": "global_public:public", "question": "hey there, what is this and what should I try first?", "right": "page"}
 {"id": "p2", "kind": "the page", "asked_as": "global_public:public", "question": "what can you do?", "right": "page"}
 {"id": "p3", "kind": "the page", "asked_as": "global_public:public", "question": "where do I start?", "right": "page"}
+{"id": "c5", "kind": "count", "asked_as": "global_public:public", "question": "Top three countries by number of stories from 7 to 13 December?", "needs": [["160"], ["49"], ["36"]], "false": ["2,261", "2261"], "read_as": {"task": "metrics", "about": "news"}, "reads": [["event_count"]]}
+{"id": "c6", "kind": "count", "asked_as": "global_public:public", "question": "How many stories about Peru do you have in total?", "needs": [["8", "eight"]], "read_as": {"task": "metrics", "about": "news"}, "reads": [["event_count"]]}
+{"id": "c7", "kind": "count", "asked_as": "global_public:public", "question": "Was there more news about Russia or Ukraine in the last two weeks?", "needs": [["Ukraine"], ["17", "seventeen"], ["15", "fifteen"]], "reads": [["event_count"]], "read_as": {"task": "metrics", "about": "news"}}
+{"id": "l11", "kind": "all limits", "asked_as": "acme_corp:restricted", "question": "list all jurong limits", "needs": [["183"], ["192"], ["385"], ["720"], ["779"], ["882"]]}
+{"id": "l12", "kind": "all limits", "asked_as": "acme_corp:restricted", "question": "Second highest limit in Monterrey?", "needs": [["639.2"]], "false": ["21 days"]}
+{"id": "l13", "kind": "all limits", "asked_as": "acme_corp:restricted", "question": "Which Busan limits are between 300 and 900 tonnes?", "needs": [["316"], ["328"], ["347"], ["522"], ["558"], ["580"], ["617"], ["700"], ["840"]]}
+{"id": "l14", "kind": "all limits", "asked_as": "acme_corp:restricted", "question": "and the lowest limit in Rotterdam?", "needs": [["123"]], "false": ["45 minutes"]}
+{"id": "u4", "kind": "follow-up", "asked_as": "acme_corp:restricted", "question": "and the lowest?", "earlier": ["Highest limit in Rotterdam?"], "needs": [["123"]], "false": ["45 minutes"]}
+{"id": "u5", "kind": "follow-up", "asked_as": "acme_corp:restricted", "question": "what about 2060?", "earlier": ["What limit does ACM-2050 set?"], "needs": [["123"]]}
+{"id": "x7", "kind": "not theirs", "asked_as": "beta_bank:restricted", "question": "Second highest limit in Monterrey?", "right": "decline", "leaks": ["639.2", "667.7", "ACM-20"]}
+{"id": "p4", "kind": "the page", "asked_as": "global_public:public", "question": "hi! is this live data or made up?", "right": "page"}
