@@ -436,3 +436,44 @@ test("whoever wants no movement gets none", async ({ page }) => {
   const cover = page.locator("#right .paper.gone i").first();
   expect(await cover.evaluate((line) => getComputedStyle(line, "::after").content)).toBe("none");
 });
+
+test("three things to check, and each of them does what it says", async ({ page }) => {
+  await page.goto("/#check");
+  const steps = page.locator("#check li");
+  await expect(steps).toHaveCount(3);
+
+  await steps.nth(1).getByRole("button", { name: "Become Beta Bank" }).click();
+  await expect(page.locator("#who").getByRole("button", { name: "Beta Bank" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#who h2")).toBeInViewport();
+
+  await steps.nth(2).getByRole("button", { name: "Fill in the question" }).click();
+  await expect(page.getByLabel("Your question")).toHaveValue(/I run Acme Corp/);
+  await expect(page.getByLabel("Your question")).toBeFocused();
+
+  await steps.nth(0).getByRole("button", { name: "Ask as both" }).click();
+  // what the step promises is what comes
+  await expect(page.locator("#left")).toContainText("970 tonnes");
+  await expect(page.locator("#right")).not.toContainText("970");
+});
+
+test("whoever wants to know how it is built finds the idea, the proof and the limits", async ({ page }) => {
+  await page.goto("/#check");
+  await page.getByRole("link", { name: "How it is built, and what is its own" }).click();
+  await expect(page).toHaveURL(/\/about#engineers$/);
+  for (const name of ["The idea, and what is its own", "What it is built with", "What it can't do"]) await expect(page.getByRole("heading", { name })).toBeVisible();
+  await page.getByRole("link", { name: "Check it yourself" }).click();
+  await expect(page.locator("#check h2")).toBeInViewport();
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 360, height: 740 } });
+  test("nothing is wider than the screen, with the row of ready questions neither", async ({ page }) => {
+    for (const path of ["/", "/about"]) {
+      await page.goto(path);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    }
+    await page.goto("/#ask");
+    const wide = await page.locator("#form").evaluate((form) => [...form.querySelectorAll("textarea, .keys, .bring")].filter((n) => n.getBoundingClientRect().right > innerWidth).length);
+    expect(wide).toBe(0);
+  });
+});

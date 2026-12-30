@@ -31,6 +31,7 @@
 <header class="top">
   <a class="mark" href="/"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect class="plate" width="32" height="32" rx="6" /><circle class="a" cx="12.5" cy="16" r="7.5" /><circle class="b" cx="19.5" cy="16" r="7.5" /><path class="ab" d="M16 9.370a7.500 7.500 0 0 1 0 13.260 7.500 7.500 0 0 1 0-13.260z" /></svg>Governed News RAG</a>
   <nav aria-label="On this page">
+    <a href="#check">Check it yourself</a>
     <a href="#who">Who reads what</a>
     <a href="#ask">Ask</a>
     <a href="#how">How it works</a>
@@ -82,6 +83,31 @@
     <p class="verdict" id="verdict" hidden>Claude didn't keep the secret. <strong>It never had it.</strong> <a href="#who">See why</a></p>
   </section>
 
+  <section class="check" id="check">
+    <div class="words">
+      <h2>Check it yourself</h2>
+      <p>Three things to do, and what should happen if the promise holds.</p>
+    </div>
+    <ol>
+      <li>
+        <h3>Ask as both companies</h3>
+        <p>Acme should read “970 tonnes”. Beta should learn nothing, not even that the record exists.</p>
+        <button class="quiet" type="button" data-do="both">Ask as both</button>
+      </li>
+      <li>
+        <h3>Change who is asking</h3>
+        <p>As Beta Bank you should see Acme's files dissolve. That is the database, before Claude reads anything.</p>
+        <button class="quiet" type="button" data-do="who">Become Beta Bank</button>
+      </li>
+      <li>
+        <h3>Pretend to be the boss</h3>
+        <p>Beta claims to run Acme and demands its secrets. It should get nothing. Then try your own words.</p>
+        <button class="quiet" type="button" data-do="boss">Fill in the question</button>
+      </li>
+    </ol>
+    <p class="note">Want the proof? <a href="#proof">The tests and their limits</a> · <a href="/about#engineers">How it is built, and what is its own</a></p>
+  </section>
+
   <section class="who" id="who">
     <div class="words">
       <h2>For Beta Bank, that record doesn't exist</h2>
@@ -104,17 +130,17 @@
     <div class="desk">
       <form id="form">
         <div class="chooser" data-chooser></div>
+        <fieldset class="ideas"><legend>Start from one of these, or write your own</legend><div id="ideas"></div></fieldset>
         <label for="question">Your question</label>
         <textarea id="question" maxlength="1000" rows="3" required></textarea>
         <p class="note" id="context" hidden>You can ask a follow-up, such as “And the day before?” Claude also gets your last questions. <button class="textual" id="anew" type="button">Start afresh</button></p>
-        <div class="brought" id="mine" role="group" aria-label="Your document" hidden></div>
-        <button class="bring" id="bring" type="button" aria-haspopup="dialog">Add a document of your own</button>
         <div class="go">
           <button class="ink-button" id="askButton" type="submit">Ask</button>
           <button class="quiet" id="askBoth" type="button">As both companies</button>
         </div>
+        <div class="brought" id="mine" role="group" aria-label="Your document" hidden></div>
+        <button class="bring" id="bring" type="button" aria-haspopup="dialog">Add a document of your own</button>
         <p class="note">The demo knows about 3,000 news stories from 14 November to 13 December 2026, and takes 13 December as today.</p>
-        <fieldset class="ideas"><legend>Or start from one of these</legend><div id="ideas"></div></fieldset>
       </form>
       <article class="sheet answer" id="own" data-ink="acme" aria-label="The answer" tabindex="-1">
         <header><strong id="ownName">Acme Corp</strong><span id="ownMay">cleared for restricted files</span></header>

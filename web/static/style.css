@@ -30,7 +30,7 @@ h1, h2, h3, p, ol, fieldset, figure { margin: 0; padding: 0; border: 0; }
 h1, h2, h3 { font-family: var(--display); font-weight: 400; text-wrap: balance; }
 h1 { font-size: clamp(3rem, 1.2rem + 7.4vw, 5.6rem); line-height: 0.96; letter-spacing: -0.012em; }
 h1 > span { display: block; }
-h2 { font-size: clamp(2rem, 1.2rem + 3vw, 3.35rem); line-height: 1.05; letter-spacing: -0.008em; }
+h2 { font-size: clamp(1.85rem, 1.3rem + 1.9vw, 2.6rem); line-height: 1.08; letter-spacing: -0.008em; }
 h3 { font-size: 1.55rem; line-height: 1.15; }
 a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
@@ -45,7 +45,7 @@ em { font-style: normal; }
 .note { font-size: 0.92rem; line-height: 1.5; }
 
 header.top, main > section, footer { width: min(1240px, 100% - 2.5rem); margin-inline: auto; }
-main > section { padding-block: clamp(2.8rem, 5.6vw, 4.8rem); scroll-margin-top: 0.5rem; }
+main > section { padding-block: clamp(1.9rem, 3.4vw, 3rem); scroll-margin-top: 0.5rem; }
 .words { max-width: 46rem; display: grid; gap: 1rem; }
 /* no word alone on the last line */
 .words > p, .answer .before p, .boxes p, .facts p, .said, .why, .offer, .plain li, tbody th { text-wrap: pretty; }
@@ -161,6 +161,16 @@ blockquote { margin: 0; padding-left: 0.95rem; border-left: 2px solid var(--ink)
 .verdict strong { font-weight: 400; }
 .verdict a { font: 1rem "Public Sans", sans-serif; white-space: nowrap; margin-left: 0.3rem; }
 
+/* ---------- three things to check ---------- */
+.check { border-top: 1px solid var(--line); display: grid; gap: 1.6rem; }
+.check ol { list-style: none; counter-reset: check; display: grid; gap: 1rem; }
+.check li { counter-increment: check; background: var(--sheet); border-radius: 3px; box-shadow: var(--lift); padding: 1.2rem 1.3rem 1.3rem; display: grid; gap: 0.6rem; align-content: start; justify-items: start; }
+.check li::before { content: counter(check); font: 400 1.9rem/1 var(--display); color: var(--acme); }
+.check li:nth-child(2)::before { color: var(--beta); }
+.check li:nth-child(3)::before { color: var(--toner); }
+.check li p { color: var(--soft); font-size: 1rem; line-height: 1.5; }
+.check li button { margin-top: auto; }
+
 /* ---------- who reads what ---------- */
 .who { display: grid; gap: 2.2rem; }
 .chooser { display: grid; gap: 1.1rem 2rem; }
@@ -209,6 +219,7 @@ dialog .field { display: grid; }
 dialog .field .note { margin-top: 0.35rem; }
 dialog .pair { display: grid; gap: 1.05rem 1.4rem; }
 .note.over { color: var(--beta); font-weight: 620; }
+.ideas { min-width: 0; }
 .ideas > div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .ideas button { border: 1px solid var(--line); background: var(--sheet); border-radius: 3px; padding: 0.5rem 0.8rem; font-size: 0.93rem; text-align: left; }
 .ideas button:hover:not([aria-disabled="true"]) { border-color: var(--toner); }
@@ -265,6 +276,8 @@ footer { border-top: 1px solid var(--line); padding-block: 1.8rem 3rem; display:
 .plain { max-width: 44rem; margin-inline: auto; padding: 1.5rem 1.25rem 4rem; }
 .plain h1 { font-size: clamp(2.4rem, 1.6rem + 4vw, 3.8rem); margin-block: 1.6rem 1rem; }
 .plain h2 { font-size: 1.75rem; margin-block: 2.6rem 0.7rem; }
+.plain > p + p, .plain > p + ul { margin-top: 0.9rem; }
+.plain .ink-button { display: inline-block; text-decoration: none; margin-top: 0.4rem; }
 .plain ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.6rem; }
 
 /* ---------- room ---------- */
@@ -298,6 +311,14 @@ footer { border-top: 1px solid var(--line); padding-block: 1.8rem 3rem; display:
   /* and here before there is a command */
   .own:has(#copy[hidden]) pre { display: none; }
   .keys button { font-size: 0.92rem; padding: 0.7rem 0.35rem; }
+  .check li { grid-template-columns: 2rem 1fr; gap: 0.35rem 0; align-items: baseline; }
+  .check li > :not(h3) { grid-column: 2; }
+  .check li::before { grid-column: 1; font-size: 1.55rem; }
+  .check li button { margin-top: 0.5rem; }
+  .check > .note { line-height: 2; }
+  /* one row to push along, so that the question and its button stay on the screen */
+  .ideas > div { flex-wrap: nowrap; overflow-x: auto; margin-inline: -0.25rem; padding: 0.25rem; scrollbar-width: none; }
+  .ideas button { flex: none; }
 }
 /* no room for it: then the button matters more */
 @media (max-width: 719px) and (max-height: 655px) { .glance { display: none; } }
@@ -307,6 +328,8 @@ footer { border-top: 1px solid var(--line); padding-block: 1.8rem 3rem; display:
   .sheets .sheet:last-child { rotate: 0.45deg; translate: 0 0.5rem; }
   .sheets .said.short { font-size: 1.45rem; line-height: 1.28; }
   .chooser { grid-template-columns: 1fr 1fr; }
+  .check ol { grid-template-columns: repeat(3, 1fr); gap: 1.4rem; }
+  .check li { grid-template-rows: auto auto 1fr auto; }
   dialog .pair { grid-template-columns: 2fr 3fr; }
   dialog.sheet { padding: 1.5rem 1.7rem 1.7rem; }
   .boxes { grid-template-columns: 1fr 1fr; }
@@ -321,7 +344,7 @@ footer { border-top: 1px solid var(--line); padding-block: 1.8rem 3rem; display:
 }
 @media (min-width: 1020px) {
   .hero { grid-template-columns: minmax(0, 5.2fr) minmax(0, 6.8fr); align-items: start; }
-  .hero h1 { font-size: clamp(3.9rem, 0.4rem + 5.5vw, 5.15rem); white-space: nowrap; }
+  .hero h1 { font-size: clamp(3.4rem, 0.6rem + 4.4vw, 4.5rem); white-space: nowrap; }
   /* the point of it all stands beside the answers, not below them */
   .hero { grid-template-rows: auto 1fr; }
   .stage { grid-area: 1 / 2 / 3 / 3; }
