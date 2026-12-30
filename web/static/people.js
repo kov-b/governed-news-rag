@@ -105,7 +105,7 @@ const ABOUT_THE_PAGE = [
 const AT_FIRST = [
   /^what is this (all )?about$/,
   /^(what|who) is this for$/,
-  /^is (this|it) (real|fake|live|free)$/,
+  /^is (this|it) (free|(real|fake|live|made up)( data| news)?( or (is it )?(real|fake|live|made up|invented|a demo|not))?)$/,
   /^i don'?t (get|understand) (it|this)$/,
   /^((can|could) (you|somebody|someone) |please )?explain this( to me)?$/,
   /^what('?s| is) the (point|purpose|idea) (of|behind) (this|it)$/,

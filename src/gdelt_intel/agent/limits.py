@@ -245,7 +245,8 @@ def answer(asked: Asked, limits: Sequence[Limit]) -> tuple[str, list[Limit]] | N
     if asked.units and not asked.sites:
         where += f" in {_unit(mine[0].unit)}"
     if asked.what == "how many":
-        return f"{n} of the records that you may read set a limit for {where}.", mine[:_SHOWN]
+        sets = "sets" if n == 1 else "set"
+        return f"{n} of the records that you may read {sets} a limit for {where}.", mine[:_SHOWN]
     if n == 1:
         return f"One record that you may read sets a limit for {where}: {_each(mine)}.", mine
     if len({x.unit for x in mine}) > 1:
