@@ -644,3 +644,43 @@ async def test_a_slow_answer_says_which_step_was_slow(monkeypatch: pytest.Monkey
     assert what == "slow_answer" and how["took_ms"] >= 16_000
     assert "generate_cited_answer" in how["steps_ms"] and how["claude_ms"]
     assert question not in str(how) and "acme" not in str(how)
+
+
+async def _counted_from(question: str, first_day_of_news: dt.date) -> dict[str, Any]:
+    """What the count tool is asked for."""
+    tools = _Tools(events=8)
+    deps = AgentDeps(
+        auth_ctx=RequestAuthContext(tenant_id="global_public", role="public", user_id="u"),
+        mcp_client=tools,
+        settings=Settings(_env_file=None),
+        llm_client=_Claude(Intent(task="metrics", about="news")),
+        reference_date=TODAY,
+        news_from_to=(first_day_of_news, TODAY),
+    )
+    await build_agent_graph().ainvoke(
+        {"question": question}, config={"configurable": {"deps": deps}}
+    )
+    return next(args for name, args in tools.calls if name == "query_event_metrics")
+
+
+@pytest.mark.parametrize(
+    ("question", "first"),
+    [
+        ("How many stories about Peru do you have in total?", "2026-11-14"),
+        ("How many stories do you have about Peru?", "2026-11-14"),
+        ("How many stories about Peru so far?", "2026-11-14"),
+        ("Count all the stories about Peru overall.", "2026-11-14"),
+        ("How many stories were there about Peru?", "2026-12-07"),  # as before: a week
+        ("How many stories about Peru do you have since 10 December?", "2026-12-10"),
+    ],
+)
+async def test_in_total_is_more_than_a_week(question: str, first: str) -> None:
+    """8 stories of 30 days, and "in total" counted the 1 of the last week."""
+    assert (await _counted_from(question, dt.date(2026, 11, 14)))["date_from"] == first
+
+
+async def test_and_never_more_days_than_the_tool_counts() -> None:
+    """It refuses a longer time, and then nothing at all would be counted."""
+    asked = await _counted_from("How many stories do you have in total?", dt.date(2026, 1, 1))
+    days = dt.date.fromisoformat(asked["date_to"]) - dt.date.fromisoformat(asked["date_from"])
+    assert days.days == 31
