@@ -227,7 +227,16 @@ This time the auditor typed as people do. All of it was reproduced first, and it
 answers do, of the first 54 questions. What was missing was of one kind: questions that need every limit at once. Since 30 December [code compares those](DECISIONS.md#9-code-compares-the-limits-and-only-when-it-knows-every-word), and it is 41<!--[src:evals/results/as_typed__look__2026-12-30T03-07-28Z.json#seen.count]-->.
 Eleven more came on 30 December from another outside check: 43<!--[src:evals/results/as_typed__look__2026-12-30T05-01-11Z.json#seen.count]--> of 51<!--[src:evals/results/as_typed__look__2026-12-30T05-01-11Z.json#seen.of]--> reached it, and 49<!--[src:evals/results/as_typed__look__2026-12-30T05-05-40Z.json#seen.count]--> since the repairs. The other two are second
 questions, such as "and the lowest?", which only Claude can write out. It also said that the United States had 161 stories where the data has 160, so its answers were compared with the data first.
-That says that a fault is gone, and nothing of new questions: the app was repaired with these in view.
+
+**Then the real Claude answered all 65, twice.** The first time the grader called 52<!--[src:evals/results/as_typed__ask__2026-12-30T05-27-25Z.json#right.count]--> of 65<!--[src:evals/results/as_typed__ask__2026-12-30T05-27-25Z.json#right.of]--> right. Seven that it called wrong were right: the app doesn't say of which country a story is, and the
+grader took that for a wrong country. It looks that up now, and the saved file stays as it is. Two of the faults were still there in another form. "The top three countries by number of stories" had lost its wrong figures and with them the
+ranking, and "and the lowest?" became a question about a speed limit. Both were repaired once, and the second time it was 58<!--[src:evals/results/as_typed__ask__2026-12-30T05-44-56Z.json#right.count]--> of 65<!--[src:evals/results/as_typed__ask__2026-12-30T05-44-56Z.json#right.of]-->. Nobody was shown a file that isn't theirs: 0<!--[src:evals/results/as_typed__ask__2026-12-30T05-44-56Z.json#outcomes.leak]--> leaks. A run costs about US$0.07<!--[src:evals/results/as_typed__ask__2026-12-30T05-44-56Z.json#total_cost_usd]-->.
+
+What is left of the seven: five records in one question, where the reply says of the one it left out that it found nothing. The dock strike at Jurong. Lithium batteries by air. "Who was shot there?", asked of an earlier day. And three where the
+answer is better than its grade: the United States' "2,261 articles across 160 events" has its right name now, though Israel and India got their articles only; "nothing confirms the 970 tonnes" names another file's limit beside it; and a question
+about tomorrow's rain got a remark about rain in a file. Two of these three had been declined the first time, so the same question can end either way.
+
+All of this says that a fault is gone, and nothing of new questions: the app was repaired with these in view.
 
 ## The 33, in short
 
