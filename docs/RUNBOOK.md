@@ -56,8 +56,8 @@ bash deploy/rollback.sh
 ```
 
 Visitors get the version before, in about a minute. It says what it did and how to undo it, and checks the result. **Then take the bad change
-back on main** (`git revert`). The next change goes online by itself, and would bring the fault along. To pause the releases instead:
-`gh workflow disable deploy.yml`, and later `enable`.
+back on main** (`git revert`) before the next release, which brings main as it is then, by hand or by the workflow. Where the workflow is set
+up ([it isn't yet](HOSTING.md#how-it-is-run)), this pauses it: `gh workflow disable deploy.yml`, and later `enable`.
 
 ## Look at the log
 
