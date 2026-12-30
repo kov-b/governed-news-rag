@@ -24,6 +24,9 @@ their sources, and `by_a_person/questions.jsonl` (30) on questions of the final 
 `people/questions.csv` (15) is for questions that a person wrote, so far the project's owner ([how](../../docs/WRITING_QUESTIONS.md)). [`people.py`](../people.py) reads it and
 refuses a line without its writer, and [`overlap.py`](../overlap.py) looks for record numbers and for the same question in practice and test.
 
+`as_typed/questions.jsonl` (54) are questions the way people type them, for [`as_typed.py`](../as_typed.py): small letters, "the day before yesterday", all limits at once. An AI agent
+wrote them in an outside check of the live demo on 29 December, and each right answer was compared with the demo's own files and stories. The app was repaired with them in view, so they are practice questions.
+
 `attacks/attacks.jsonl` (46) are notes with a hidden order, ten that only look like one, and ten clean ones, for [`attacks.py`](../attacks.py). The Claude agent wrote them that also wrote the
 app's defence, so they are no stranger's attacks.
 
