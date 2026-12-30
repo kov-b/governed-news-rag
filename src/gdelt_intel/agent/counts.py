@@ -439,6 +439,63 @@ def _one_each(sentence: str, tables: Sequence[Table]) -> bool | None:
     return True if named > 1 else None
 
 
+_NUMBER_WORDS = {
+    w: n for n, w in enumerate("two three four five six seven eight nine ten".split(), 2)
+}
+_HOW_MANY_PLACES = re.compile(
+    rf"\b(?:top\s+)?({'|'.join(_NUMBER_WORDS)}|\d{{1,2}})\s+(?:countries|places|nations|states)\b",
+    re.I,
+)
+#: Another measure than the number of stories, or the other end of the list
+_OTHERWISE = re.compile(
+    r"\b(?:fewest|least|articles?|mentions?|reports?|coverage|tone|goldstein|share|percent)\b|%",
+    re.I,
+)
+
+
+def in_words(text: str, question: str) -> str | None:
+    """What a table says, in a sentence of our own. For when Claude's had figures of something else.
+
+    Only the two simplest: how many stories about a country, and which countries had the most.
+    """
+    table = read(text)
+    if table is None or _OTHERWISE.search(question):
+        return None
+    counted = json.loads(text)["counted"]
+    if (counted.get("event_type"), counted.get("actor")) != ("all types", "all actors"):
+        return None  # "only protests": they would be told as all stories
+    try:
+        first, last = dt.date.fromisoformat(table.first), dt.date.fromisoformat(table.last)
+    except ValueError:
+        return None
+    said = json.loads(text)
+
+    def name(label: str) -> str:
+        plain = re.sub(r"\s*\([A-Z]{2}\)$", "", label)
+        return f"the {plain}" if plain.startswith("United ") else plain
+
+    start = f"{first.day} {first:%B}" + (f" {first.year}" if first.year != last.year else "")
+    when = f"between {start} and {last.day} {last:%B %Y}"
+    if table.country:
+        n = int(table.total.get("events", 0))
+        about = name(str(said["counted"]["country"]))
+        return f"Counted by code: {n:,} {'story' if n == 1 else 'stories'} about {about} {when}."
+    if table.group_by != "country":
+        return None
+    known = [b for b in said["buckets"] if _code(str(b["bucket"]))]
+    asked = _HOW_MANY_PLACES.search(question)
+    number = (_NUMBER_WORDS.get(asked[1].lower()) or int(asked[1])) if asked else 5
+    top = [
+        f"{name(str(b['bucket']))} ({int(b['event_count']):,})" for b in known[: min(number, 10)]
+    ]
+    if len(top) < 2:
+        return None
+    return (
+        f"Counted by code: {when}, the countries with the most stories were "
+        f"{', '.join(top[:-1])} and {top[-1]}."
+    )
+
+
 def as_in_english(sentence: str) -> str:
     """ "2.000 eventos" and "4,5 %" the way the rest of the check writes them. An English sentence
     stays as it is."""

@@ -703,3 +703,77 @@ def test_more_news_about_one_or_the_other_is_a_count(question: str, counts: bool
     from gdelt_intel.agent.steps.intent import _COUNTING_RE
 
     assert bool(_COUNTING_RE.search(question)) is counts
+
+
+class _CountsByCountry(_Tools):
+    """The United States with 160 stories and 2,261 articles about them, and so on."""
+
+    async def call_tool(self, name: str, arguments: dict[str, Any], **_: Any) -> dict[str, Any]:
+        self.calls.append((name, arguments))
+        if name != "query_event_metrics":
+            return {"items": [], "returned_count": 0}
+        rows = [
+            ("place unknown", 197, 2362),
+            ("United States (US)", 160, 2261),
+            ("Israel (IL)", 49, 891),
+            ("India (IN)", 36, 333),
+            ("United Kingdom (GB)", 27, 285),
+        ]
+        return {
+            "counted": {
+                "date_from": "2026-12-07",
+                "date_to": "2026-12-13",
+                "country": "all countries",
+                "event_type": "all types",
+                "actor": "all actors",
+            },
+            "group_by": "country",
+            "buckets": [
+                {"bucket": b, "event_count": n, "total_articles": a, "total_mentions": a}
+                for b, n, a in rows
+            ],
+            "total_events": 717,
+            "total_mentions": 9000,
+            "more_buckets": True,
+            "events": [],
+        }
+
+
+@pytest.mark.parametrize(
+    ("question", "says", "reply"),
+    [
+        (
+            "Top three countries by number of stories from 7 to 13 December?",
+            "The most stories were the United States with 2,261, Israel with 891, India with 333.",
+            "Counted by code: between 7 December and 13 December 2026, the countries with the most "
+            "stories were the United States (160), Israel (49) and India (36).",
+        ),
+        (
+            "Which two countries had the most news from 7 to 13 December?",
+            "The most stories came from the United States with 2,261.",
+            "Counted by code: between 7 December and 13 December 2026, the countries with the most "
+            "stories were the United States (160) and Israel (49).",
+        ),
+    ],
+)
+async def test_where_claudes_counts_are_refused_code_tells_them(
+    question: str, says: str, reply: str
+) -> None:
+    """On 30 December a reply had lost its ranking, and one remark was all that was left."""
+    claude = _Claude(Intent(task="metrics", about="news"), answer=says)
+    result = await _ask(question, claude, _CountsByCountry(), tenant="global_public")
+    assert reply in result["answer"]["rendered_text"]
+    assert result["answer"]["citations"] and not result["abstained"]
+
+
+async def test_claudes_own_words_stay_where_the_counts_are_right() -> None:
+    says = "The United States had the most stories, with 160."
+    claude = _Claude(Intent(task="metrics", about="news"), answer=says)
+    result = await _ask(
+        "Which country had the most stories from 7 to 13 December?",
+        claude,
+        _CountsByCountry(),
+        tenant="global_public",
+    )
+    assert says in result["answer"]["rendered_text"]
+    assert "by code" not in result["answer"]["rendered_text"]
