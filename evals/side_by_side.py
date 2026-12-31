@@ -276,6 +276,33 @@ def where_nothing_broke(run: str) -> dict[str, Any]:
     }
 
 
+def from_records(name: str, group: str, commit: str) -> dict[str, Any]:
+    """A run that broke off after its last answer, counted from what it had written down."""
+    lines = (RESULTS / "records" / name).read_text(encoding="utf-8").splitlines()
+    said = [Said.model_validate_json(line) for line in lines]
+    said.sort(key=lambda s: (s.person, s.turn, s.setup))
+    setups = list(dict.fromkeys(s.setup for s in said))
+    return {
+        "answered_by_commit": commit,
+        "put_together_from_records": True,
+        "people": len({s.person for s in said}),
+        "group": group,
+        **counted(said, setups),
+        "records": name,
+        "said": [s.model_dump() for s in said],
+    }
+
+
+def counted(said: Sequence[Said], setups: Sequence[str]) -> dict[str, Any]:
+    return {
+        "setups": {name: summary([s for s in said if s.setup == name]) for name in setups},
+        "compared": {
+            f"{after}_after_{before}": compare(said, before, after)
+            for before, after in itertools.permutations(setups, 2)
+        },
+    }
+
+
 async def run(
     max_usd: float, limit: int | None, group: str = "fourth", setups: Sequence[str] = SETUPS
 ) -> dict[str, Any]:
@@ -316,11 +343,7 @@ async def run(
         "models": {"answers": str(settings.llm_model), "judge": str(settings.judge_model)},
         "people": len(people),
         "group": group,
-        "setups": {name: summary([s for s in said if s.setup == name]) for name in setups},
-        "compared": {
-            f"{after}_after_{before}": compare(said, before, after)
-            for before, after in itertools.permutations(setups, 2)
-        },
+        **counted(said, setups),
         "total_cost_usd": round(budget.spent_usd, 4),
         "records": notes.name,
         "said": [s.model_dump() for s in said],
@@ -335,7 +358,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--setups", default=",".join(SETUPS), help="who answers, by name")
     parser.add_argument("--invent", action="store_true", help="new people first (paid)")
     parser.add_argument("--again", default="", help="a saved run, without its outages. Free")
+    parser.add_argument(
+        "--records", default="", help="a run that wasn't saved, by its .jsonl. Free"
+    )
+    parser.add_argument("--of-commit", default="", help="with --records: the code that answered")
     args = parser.parse_args(argv)
+    if args.records:
+        save_result("side_by_side", from_records(args.records, args.group, args.of_commit))
+        return 0
     if args.again:
         save_result("side_by_side__where_nothing_broke", where_nothing_broke(args.again))
         return 0
@@ -344,7 +374,9 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"Commit first: {', '.join(changed[:5])}")
     if args.invent:
         invent(PEOPLE / f"{args.group}.json")
-    save_result("side_by_side", asyncio.run(run(args.max_usd, args.limit, args.group, setups)))
+    result = asyncio.run(run(args.max_usd, args.limit, args.group, setups))
+    made = f"evals/datasets/visitors/{args.group}.json" if args.invent else ""
+    save_result("side_by_side", result, made_by_it=made)
     return 0
 
 

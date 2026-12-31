@@ -35,8 +35,13 @@ def uncommitted(root: Path = ROOT) -> list[str]:
     return [p for p in paths if p.startswith(_COUNTS) and not p.startswith("evals/results/")]
 
 
-def save_result(name: str, result: dict[str, Any], *, folder: Path = RESULTS) -> Path:
-    """Write a new results file and show it. Refuses while there are uncommitted changes."""
+def save_result(
+    name: str, result: dict[str, Any], *, folder: Path = RESULTS, made_by_it: str = ""
+) -> Path:
+    """Write a new results file and show it. Refuses while there are uncommitted changes.
+
+    `made_by_it`: a file that this very run has written, such as the people it invented. Without it
+    a finished test of 192 answers wasn't saved, and had to be put together from its records."""
     now = dt.datetime.now(dt.UTC)
     whole = {
         "schema_version": "1.0",
@@ -47,7 +52,7 @@ def save_result(name: str, result: dict[str, Any], *, folder: Path = RESULTS) ->
     }
     text = json.dumps(whole, indent=2, ensure_ascii=False)
     print(text)
-    if changed := uncommitted():
+    if changed := [path for path in uncommitted() if path != made_by_it]:
         sys.exit(
             f"Not saved. These aren't committed: {', '.join(changed[:5])}. "
             "A result has to name the code it was made with, so commit first and run it again."

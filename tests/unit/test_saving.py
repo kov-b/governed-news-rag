@@ -54,3 +54,15 @@ def test_nothing_is_saved_with_uncommitted_changes(
 def test_the_scripts_save_through_it(script: object) -> None:
     text = Path(str(getattr(script, "__file__", ""))).read_text()
     assert "save_result(" in text and "write_text" not in text
+
+
+def test_what_a_run_has_written_itself_doesnt_keep_it_from_being_saved(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """192 answers were paid for, and then not saved, because the run had invented who asks them."""
+    people = "evals/datasets/visitors/new.json"
+    monkeypatch.setattr(saving, "uncommitted", lambda: [people])
+    assert saving.save_result("x", {"n": 1}, folder=tmp_path, made_by_it=people).exists()
+    monkeypatch.setattr(saving, "uncommitted", lambda: [people, "src/app.py"])
+    with pytest.raises(SystemExit, match=r"src/app\.py"):
+        saving.save_result("y", {"n": 1}, folder=tmp_path, made_by_it=people)
