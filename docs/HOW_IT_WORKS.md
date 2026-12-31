@@ -110,12 +110,12 @@ user marks an answer as wrong, it can be turned into a test
 
 | | |
 |---|---|
-| **Real news** | 105,843<!--[src:evals/results/work__2026-12-31T03-58-46Z.json#data.reports_read_from_gdelt]--> reports from 30<!--[src:evals/results/work__2026-12-31T03-58-46Z.json#data.days]--> days of GDELT, put together into 50,997<!--[src:evals/results/work__2026-12-31T03-58-46Z.json#data.news_events]--> events |
-| **Company files** | 860<!--[src:evals/results/work__2026-12-31T03-58-46Z.json#data.company_documents]-->: US government notices, World Bank reports and invented memos, with 40 planted attacks among them |
-| **Tests** | 1,520<!--[src:evals/results/work__2026-12-31T03-58-46Z.json#tests.python]--> in Python and 53<!--[src:evals/results/work__2026-12-31T03-58-46Z.json#tests.in_a_browser]--> in a real browser. All of them run on every change |
-| **Questions written to test it** | 866<!--[src:evals/results/work__2026-12-31T03-58-46Z.json#questions.all]-->, and 292<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#questions.count]--> of them were locked away until the final test |
-| **Replies by Claude, kept with their verdicts** | 3,758<!--[src:evals/results/work__2026-12-31T03-58-46Z.json#kept_from_claude.replies]--> from 17<!--[src:evals/results/work__2026-12-31T03-58-46Z.json#kept_from_claude.runs]--> runs, [every one open to read](../evals/results/records) |
+| **Real news** | 105,843<!--[src:evals/results/work__2026-12-31T07-43-12Z.json#data.reports_read_from_gdelt]--> reports from 30<!--[src:evals/results/work__2026-12-31T07-43-12Z.json#data.days]--> days of GDELT, put together into 50,997<!--[src:evals/results/work__2026-12-31T07-43-12Z.json#data.news_events]--> events |
+| **Company files** | 860<!--[src:evals/results/work__2026-12-31T07-43-12Z.json#data.company_documents]-->: US government notices, World Bank reports and invented memos, with 40 planted attacks among them |
+| **Tests** | 1,552<!--[src:evals/results/work__2026-12-31T07-43-12Z.json#tests.python]--> in Python and 53<!--[src:evals/results/work__2026-12-31T07-43-12Z.json#tests.in_a_browser]--> in a real browser. All of them run on every change |
+| **Questions written to test it** | 866<!--[src:evals/results/work__2026-12-31T07-43-12Z.json#questions.all]-->, and 292<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#questions.count]--> of them were locked away until the final test |
+| **Replies by Claude, kept with their verdicts** | 4,036<!--[src:evals/results/work__2026-12-31T07-43-12Z.json#kept_from_claude.replies]--> from 19<!--[src:evals/results/work__2026-12-31T07-43-12Z.json#kept_from_claude.runs]--> runs, [every one open to read](../evals/results/records) |
 | **Attempts to reach a secret** | 2,160<!--[src:evals/results/access__2026-12-26.json#probes]-->, and none got through |
-| **Result files of all measurements** | 100<!--[src:evals/results/work__2026-12-31T03-58-46Z.json#results_files]-->. None is ever changed, also where a number got worse |
+| **Result files of all measurements** | 109<!--[src:evals/results/work__2026-12-31T07-43-12Z.json#results_files]-->. None is ever changed, also where a number got worse |
 
-The live demo carries 3,000<!--[src:evals/results/work__2026-12-31T03-58-46Z.json#data.stories_in_the_demo]--> of the events, 100 for each day, so that it starts in seconds. [A script counts all this](../evals/count_work.py).
+The live demo carries 3,000<!--[src:evals/results/work__2026-12-31T07-43-12Z.json#data.stories_in_the_demo]--> of the events, 100 for each day, so that it starts in seconds. [A script counts all this](../evals/count_work.py).

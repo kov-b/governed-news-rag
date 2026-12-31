@@ -78,7 +78,7 @@ may have a say.
 
 Your question and the passages that answer it go to Anthropic, so please use no real secrets. [The whole list](SECURITY.md#why-it-is-safe-to-try)
 
-**The work behind it:** 1,520<!--[src:evals/results/work__2026-12-31T03-58-46Z.json#tests.python]--> automatic tests, 866<!--[src:evals/results/work__2026-12-31T03-58-46Z.json#questions.all]--> questions and 3,758<!--[src:evals/results/work__2026-12-31T03-58-46Z.json#kept_from_claude.replies]--> saved replies by Claude, each with its verdict. [All of it, counted by a script](docs/HOW_IT_WORKS.md#the-work-behind-it)
+**The work behind it:** 1,552<!--[src:evals/results/work__2026-12-31T07-43-12Z.json#tests.python]--> automatic tests, 866<!--[src:evals/results/work__2026-12-31T07-43-12Z.json#questions.all]--> questions and 4,036<!--[src:evals/results/work__2026-12-31T07-43-12Z.json#kept_from_claude.replies]--> saved replies by Claude, each with its verdict. [All of it, counted by a script](docs/HOW_IT_WORKS.md#the-work-behind-it)
 
 ## Run it, or copy the idea
 
