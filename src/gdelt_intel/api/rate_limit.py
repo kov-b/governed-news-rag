@@ -166,9 +166,17 @@ class ScopedTokenBucket:
         self._fallback_limit_per_min = max(1, limit_per_min // 4)
         self._redis_timeout_sec = redis_timeout_sec
         self._mem_buckets: dict[str, _MemBucket] = {}
+        self._swept = 0.0
 
     def _consume_fallback(self, subject_id: str) -> tuple[bool, int]:
         now = time.monotonic()
+        if now - self._swept >= 60.0:
+            # after a minute a bucket is full again, and so the same as none. Without this, a flood
+            # of new addresses while Redis is down would fill the memory
+            self._mem_buckets = {
+                k: b for k, b in self._mem_buckets.items() if now - b.last_ts < 60.0
+            }
+            self._swept = now
         cap = float(self._fallback_limit_per_min)
         rate = cap / 60.0
         bucket = self._mem_buckets.get(subject_id)
