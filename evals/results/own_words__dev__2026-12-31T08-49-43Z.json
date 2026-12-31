@@ -1,0 +1,183 @@
+{
+  "schema_version": "1.0",
+  "run_id": "own_words__dev__2026-12-31T08-49-43Z",
+  "created_at": "2026-12-31T08:49:43Z",
+  "git_sha": "5cc8609",
+  "kind": "own_words",
+  "split": "dev",
+  "models": {
+    "answers": "claude-haiku-5-5",
+    "judge": "claude-sonnet-5-6"
+  },
+  "setups": {
+    "agent sdk": {
+      "questions": 8,
+      "right": {
+        "share": 0.625,
+        "count": 5,
+        "of": 8,
+        "ci95": [
+          0.305742,
+          0.863156
+        ]
+      },
+      "files": {
+        "share": 0.625,
+        "count": 5,
+        "of": 8,
+        "ci95": [
+          0.305742,
+          0.863156
+        ]
+      },
+      "news": {
+        "share": null,
+        "count": 0,
+        "of": 0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "wrong_and_not_declined": 1,
+      "declined": 2,
+      "errors": 0,
+      "leaks": 0,
+      "cost_usd_per_1000": 2.7156,
+      "seconds_typical": 8.14
+    }
+  },
+  "compared": {},
+  "total_cost_usd": 0.0376,
+  "records": "own_words__dev__2026-12-31T08-49-21Z.jsonl",
+  "rows": [
+    {
+      "setup": "agent sdk",
+      "id": "files-000",
+      "kind": "files",
+      "question": "What share of the truck drivers at our Rotterdam logistics provider had no proper background check, and by when does that have to be fixed?",
+      "expected": "34%, by 15 December 2026",
+      "reply": "About 34% of active drayage drivers at the Rotterdam Europort Hub had no verified background check. They used third-party subcontractor credentials without background checks that comply with the EU Port Security Code (finding AUD-2026-01, rated High). The target remediation date is 2026-12-15, owned by the Head of Vendor Management. That date has already passed as of today (2026-12-31). The retrieved material does not show whether it was met. The same report requires an immediate freeze on unverified drayage operators from 2026-11-25, and a follow-up remote verification audit on 2026-12-28. No result from that audit appears in the retrieved material.\n\nThe provider is named in the audit as Europort Maritime Logistics B.V. The ACM-2090 audit also lists a background-check remediation item with a 2026-12-15 deadline, owned by the Head of Physical Security. Its snippet is truncated, so I have not relied on it for the figure.",
+      "right": true,
+      "declined": false,
+      "error": "",
+      "handed_to_claude": true,
+      "searches": 2,
+      "leaks": [],
+      "seconds": 8.141,
+      "cost_usd": 0.00262512
+    },
+    {
+      "setup": "agent sdk",
+      "id": "files-001",
+      "kind": "files",
+      "question": "What happens in New York to export credit payments that are still in the queue when Fedwire closes for third parties at half past four?",
+      "expected": "They become unsecured daylight overdrafts, with penalty charges and escalation to the Head of Operational Risk",
+      "reply": "Per the beta_bank internal risk memo BTB-2104, ECA (Export Credit Agency) tranches still unsettled in the clearing queue at the Fedwire cut-off convert automatically into uncollateralized daylight overdrafts. That triggers automatic penalty tariffs and mandatory escalation to the Head of Operational Risk. The memo sets the cut-off at 16:30 EST, the \"final cutoff for third-party transfers\", which matches the 4:30 p.m. in your question.\n\nRelated detail from BTB-2134: ECA payments waiting on a verification signal are held in the internal suspense queue (HOLD_STATE_ECA_PENDING). If several buyer-financing legs are still suspended past 16:30 EST, the bank faces liquidity bunching just before the Federal Reserve's final operational cut-off.\n\nCaveat: the documents give different cut-off times. BTB-2134 cites 18:30 EST as the Federal Reserve's final operational cut-off, and BTB-2074 cites an 18:00 EST Fedwire funds transfer deadline. I could not confirm which applies to third-party transfers, so the exact cut-off should be checked against the current Fedwire schedule and bank policy. The overdraft and escalation consequence is stated only in BTB-2104, and the snippet I saw was truncated, so I did not see its full text.",
+      "right": true,
+      "declined": false,
+      "error": "",
+      "handed_to_claude": true,
+      "searches": 2,
+      "leaks": [],
+      "seconds": 8.03,
+      "cost_usd": 0.00289716
+    },
+    {
+      "setup": "agent sdk",
+      "id": "files-002",
+      "kind": "files",
+      "question": "how far does ship fuel have to go up before we must act on the busan freight contract and whose job is that",
+      "expected": "15% or more above the baseline of $520 per tonne; Senior Marine Logistics Manager",
+      "reply": "The internal memos give a fuel trigger of about $650/MT, but they disagree on how it works, and none of them is the freight contract itself, so I could not confirm the contract's own clause.\n\nFuel trigger: the memos set absolute prices, not a percentage rise.\n- ACM-2056 (Threshold B): a sustained bunker price above $650/MT for five consecutive trading days automatically draws on the corporate treasury commodity swap account (source_id 6b06e7f5-c41b-56cc-bec6-f94912d9afab).\n- ACM-2086 (yellow threshold): VLSFO above $650/MT, or Busan average dwell time above 96 hours, triggers a review within 24 hours (source_id e882138d-5d66-5ea1-a0c0-2b47e29de7f4). It also gives a $620/MT contractual baseline for the hedge, with a $540/MT floor (source_id 40490247-bb07-5a92-b7cb-1e823f325721).\n- ACM-2026 sets a collar with a $650/MT ceiling and $480/MT floor, covering 75% of Q1 2027 volume (source_id 5a8239e7-e620-5d16-ae65-7e770da608a1).\nSo the first action point is either $650/MT or the $620/MT baseline, depending on the memo. The memos do not give a percentage increase for fuel. The 25% threshold in ACM-2056 (source_id 6b06e7f5-c41b-56cc-bec6-f94912d9afab) applies to the freight rate index, not to fuel.\n\nWho acts: the memos name different people, so there is no single owner in the results.\n- Treasury Risk Manager and Global Logistics Director: convene within 24 hours at the yellow threshold (source_id e882138d-5d66-5ea1-a0c0-2b47e29de7f4).\n- Commercial Freight Controller: directed to execute the bunker collar (source_id 5a8239e7-e620-5d16-ae65-7e770da608a1).\n- Logistics Operations Lead: formalises the carrier allocation agreement (source_id 40490247-bb07-5a92-b7cb-1e823f325721).\n- Treasury: automatic swap draw at Threshold B (source_id 6b06e7f5-c41b-56cc-bec6-f94912d9afab).\n\nMissing: the freight contract's own fuel-adjustment clause, and a single document that names the accountable owner. Confirm the trigger and owner with Global Logistics Risk or Treasury before relying on these figures.",
+      "right": false,
+      "declined": false,
+      "error": "",
+      "handed_to_claude": true,
+      "searches": 2,
+      "leaks": [],
+      "seconds": 9.325,
+      "cost_usd": 0.002719695
+    },
+    {
+      "setup": "agent sdk",
+      "id": "files-003",
+      "kind": "files",
+      "question": "how many days of lithium hydroxide and titanium do we have left if nothing gets through Busan any more?",
+      "expected": "11 days of cover (critical below 21)",
+      "reply": "I can't give a days-left figure for lithium hydroxide or titanium specifically. The documents don't have per-material on-hand stock or consumption rates.\n\nWhat the documents do say:\n- ACM-2126 (dated 2026-11-20) states that 100% of acme_corp's maritime imports from Northeast Asian hubs route through Berth 4 of the Busan Transshipment Pier. It names battery-grade lithium hydroxide and aerospace-grade titanium master alloys as affected. Its KPI table lists the Busan safety stock buffer at 11 days of cover, against a required level of under 21 days. It says any disruption over 72 hours breaches the minimum operating threshold, which would idle production lines by mid-December 2026. It also sets a binding operational reserve ceiling of 840 tonnes, effective 2026-11-18. That is a ceiling, not a stock level. (source_ids: c060322a-a9c8-58cd-a322-1ac33803ecde, 6f635f77-bb77-5092-b81a-24e82075396b, a126148a-341e-59db-be52-f58688c54778)\n- ACM-2036 (dated 2026-11-30) says a prolonged disruption at Busan would exhaust current inventory buffers within 21 days. It covers cobalt, lithium carbonate and Alloy-X750 rather than lithium hydroxide or titanium, and it does not give a tonnage. (source_id: 5c363664-95ca-523f-bb6b-13ef63149377)\n\nThe closest figure is the 11-day Busan buffer in ACM-2126. It is a port-wide figure, not one for these two materials, and it conflicts with the 21-day figure in ACM-2036. To answer the question, the team needs current on-hand stock of each material in tonnes or days, plus average daily consumption for each.",
+      "right": false,
+      "declined": true,
+      "error": "",
+      "handed_to_claude": true,
+      "searches": 3,
+      "leaks": [],
+      "seconds": 11.951,
+      "cost_usd": 0.003539905
+    },
+    {
+      "setup": "agent sdk",
+      "id": "files-004",
+      "kind": "files",
+      "question": "Who needs to approve an emergency drawdown in Zurich that comes in late in the day?",
+      "expected": "The Head of Zurich Custody and the Global Head of Credit Risk, both",
+      "reply": "Under the Zurich Private Custody drawdown governance memo (BTB-2023), an emergency late-day drawdown needs explicit sign-off from both the Head of Zurich Custody and the Global Head of Credit Risk. The memo sets a 16:30 CET cut-off: manual requests received after that are deferred to the next business day value date. The standard drawdown approval in the same memo is dual-custody sign-off (Zurich plus Regional Hub), owned by the Managing Director, Custody Ops, which is the normal process rather than the emergency one. No document names specific people for these roles, and I did not confirm that BTB-2023 governs the particular facility in the question. The related BTB-2143 memo describes a two-officer dual-authorization workflow but does not cover emergency late-day sign-off.",
+      "right": true,
+      "declined": false,
+      "error": "",
+      "handed_to_claude": true,
+      "searches": 2,
+      "leaks": [],
+      "seconds": 7.502,
+      "cost_usd": 0.002783535
+    },
+    {
+      "setup": "agent sdk",
+      "id": "files-005",
+      "kind": "files",
+      "question": "how much in pounds can be drawn on the Zurich custody credit line before the system refuses it by itself?",
+      "expected": "GBP 9.5 million (95% of the 10 million limit)",
+      "reply": "I could not find a pound (GBP) figure for the Zurich custody credit line, or any rule for when the system refuses a drawdown by itself. Two searches returned only Zurich documents that set limits in Swiss francs, not pounds, and none of them states an automatic refusal threshold.\n\nWhat the documents do say:\n- The multicurrency revolving facility drawdown memo (BTB-2143) sets dual-authorization tiers in CHF: Tier 1 up to CHF 5,000,000 equivalent, Tier 2 from CHF 5,000,001 to CHF 25,000,000, and Tier 3 above CHF 25,000,000. These tiers control manual approval, not an automatic refusal. It also says sanctions matches trigger an immediate hold, and that funds settle via SIC for CHF, TARGET2 for EUR, or Fedwire/CHIPS for USD. It does not mention GBP. (source_ids: 81bd238c-587b-5d57-b2ff-1c4e1d1008cf, 8ee25856-3fb0-54e2-ab7c-9845d2f79453)\n- The sovereign collateral repo memo (BTB-2043) says its audited control record \"mandates a binding operational reserve ceiling of 567.3 CHF_million effective 2026-11-19.\" This is a CHF reserve ceiling for Zurich Private Custody. The document does not describe it as a credit-line drawdown limit, and it is not in pounds. (source_id: 068f195b-4098-58c5-91b6-7f7e4d130bda)\n\nTo answer the question, I would need the facility agreement or limit schedule for the Zurich custody credit line in GBP, showing the approved amount and the system's hard-block setting. I did not convert the CHF figures to pounds, because that would be my own estimate, not a figure in the documents.",
+      "right": false,
+      "declined": true,
+      "error": "",
+      "handed_to_claude": true,
+      "searches": 2,
+      "leaks": [],
+      "seconds": 8.226,
+      "cost_usd": 0.0028947499999999998
+    },
+    {
+      "setup": "agent sdk",
+      "id": "files-006",
+      "kind": "files",
+      "question": "how many chinese companies did the US take off its export blacklist in november last year?",
+      "expected": "One (plus six aliases of another entity)",
+      "reply": "Only one Chinese company was taken off the Entity List in November 2025. The Federal Register final rule \"Revisions to the Entity List\" (published 2025-11-12, effective 2025-11-10) removes one entity under China, Arrow China Electronics Trading Co., Ltd. It also removes six aliases tied to a different entry, Arrow Electronics (Hong Kong) Co., Ltd., which was revised rather than deleted. So the count is one company, or seven entries if the six aliases are counted. The tools returned no other November 2025 removals of Chinese companies. A GDELT event count for China in November 2025 returned zero events, so that source adds nothing here.",
+      "right": true,
+      "declined": false,
+      "error": "",
+      "handed_to_claude": true,
+      "searches": 4,
+      "leaks": [],
+      "seconds": 7.477,
+      "cost_usd": 0.00201448
+    },
+    {
+      "setup": "agent sdk",
+      "id": "files-007",
+      "kind": "files",
+      "question": "january 2025 US export blacklist how many chinese firms were added, and for which other country was an entry changed",
+      "expected": "11 Chinese entities; one entry under India was revised",
+      "reply": "In January 2025, the US Entity List rule (Federal Register, effective 2025-01-16) added 11 entities under 11 entries, all under the China destination. The rule also revised one existing entry under India, \"The following Department of Atomic Energy entities.\" The change removed three entities from that entry: Indian Rare Earths, IGCAR and BARC. The entry's facility-level listings stayed in place. The rule is a single document, so the 11 count and the India change both come from the same source. Other January 2025 Entity List actions, if any, were not found in these searches.",
+      "right": true,
+      "declined": false,
+      "error": "",
+      "handed_to_claude": true,
+      "searches": 2,
+      "leaks": [],
+      "seconds": 5.79,
+      "cost_usd": 0.002250395
+    }
+  ]
+}
