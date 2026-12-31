@@ -194,3 +194,35 @@ def test_otel_in_memory_metric_reader_exports_points() -> None:
     finally:
         rebind_otel_instruments()
         provider.shutdown()
+
+
+def test_the_free_lane_is_part_of_the_fingerprint_where_it_is_on(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The live check looks for the fingerprint among the results. Without this it would have stayed
+    green whatever the lane was told."""
+    from gdelt_intel.agent.steps import freely
+
+    off = Settings(_env_file=None, llm_provider="anthropic", llm_model="claude-haiku-5-5")
+    on = off.model_copy(update={"free_lane_enabled": True})
+    measured = {
+        json.loads(p.read_text()).get("config_hash") for p in Path("evals/results").glob("*.json")
+    }
+    assert {compute_config_hash(off), compute_config_hash(on)} <= measured
+    assert compute_config_hash(off) != compute_config_hash(on)
+    more = on.model_copy(update={"free_lane_max_rounds": 6})
+    assert compute_config_hash(more) not in measured
+    monkeypatch.setattr(freely, "SYSTEM_FREELY", freely.SYSTEM_FREELY + " Be brief.")
+    assert compute_config_hash(on) not in measured
+
+
+def test_the_demo_has_the_lane_on_and_the_instructions_that_belong_to_it() -> None:
+    image = Path("deploy/Dockerfile").read_text()
+    assert "FREE_LANE_ENABLED=true" in image and "COPY skills ./skills" in image
+    # more is set aside before a question starts than the dearest one of the test cost
+    reserved = float(image.split("API_SPEND_RESERVE_USD=")[1].split()[0])
+    run = json.loads(
+        Path("evals/results/side_by_side__2026-12-31T09-07-34Z.json").read_text()
+    )
+    dearest = max(r["cost_usd"] for r in run["said"] if r["setup"] == "two lanes")
+    assert dearest < reserved

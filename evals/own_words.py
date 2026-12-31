@@ -25,12 +25,13 @@ from evals.compare import then_and_now
 from evals.invent import alike
 from evals.judges import judge_correct
 from evals.natural import QUESTIONS, TODAY
-from evals.run import RESULTS, Budget, open_systems, share
+from evals.run import RESULTS, TWO_LANES, Budget, open_systems, share
 from evals.saving import save_result, uncommitted
 from evals.schemas import GoldenItem, ItemAuth
 from evals.side_by_side import without_marks
 from evals.visitors import as_on_the_page
 from gdelt_intel.config import Settings
+from gdelt_intel.config_hash import compute_config_hash
 from gdelt_intel.llm import PricingCatalog, build_llm_client
 
 SEVERAL = (
@@ -113,6 +114,9 @@ async def run(split: str, setups: Sequence[str], max_usd: float, limit: int | No
     return {
         "kind": "own_words",
         "split": split,
+        "config_hash": compute_config_hash(
+            settings.model_copy(update={"free_lane_enabled": TWO_LANES in setups})
+        ),
         "models": {"answers": str(settings.llm_model), "judge": str(settings.judge_model)},
         "setups": {s: summary([r for r in rows if r["setup"] == s]) for s in setups},
         "compared": {
