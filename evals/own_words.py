@@ -163,9 +163,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.invent:
         alike(QUESTIONS / f"{args.split}.jsonl")
     setups = [name.strip() for name in args.setups.split(",")]
-    save_result(
-        f"own_words__{args.split}", asyncio.run(run(args.split, setups, args.max_usd, args.limit))
-    )
+    result = asyncio.run(run(args.split, setups, args.max_usd, args.limit))
+    made = f"evals/datasets/natural/{args.split}.jsonl" if args.invent else ""
+    save_result(f"own_words__{args.split}", result, made_by_it=made)
     return 0
 
 

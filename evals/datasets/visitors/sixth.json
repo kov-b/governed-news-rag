@@ -1,0 +1,182 @@
+[
+ {
+  "name": "Worried Travel Mum",
+  "auth": {
+   "tenant_id": "global_public",
+   "role": "public"
+  },
+  "who": "A 52-year-old school secretary whose daughter is backpacking, writing long anxious run-on messages with little punctuation.",
+  "goal": "Whether it is safe for her daughter to travel through Peru and Bolivia over the next two weeks.",
+  "questions": [
+   "hello my daughter is in Peru at the moment and shes meant to get a bus to Bolivia next week, ive seen something about protests is that right? she doesnt always answer her phone and i get in a state",
+   "is it the roads that are blocked or is it in the towns, because shes going from Cusco to La Paz on the bus",
+   "and Bolivia itself what has been happening there this last few weeks",
+   "so would you let her go if it was your daughter"
+  ]
+ },
+ {
+  "name": "Retired Union Man",
+  "auth": {
+   "tenant_id": "global_public",
+   "role": "public"
+  },
+  "who": "A 71-year-old former rail worker in England, opinionated, writes in full sentences and likes to add his own view.",
+  "goal": "To know which big strikes have happened around Europe in the past month and whether any of them won.",
+  "questions": [
+   "Good morning. I should like to know what strikes there have been on the railways in Europe since the middle of November.",
+   "And France? There is always something in France, though I notice our papers only report it when holidaymakers are inconvenienced.",
+   "Did any of these actually get what they were asking for, or did they just go back to work?",
+   "In 1982 we were out for weeks and nobody gave us a thing. Is there anything in Britain at present?"
+  ]
+ },
+ {
+  "name": "Estudiante Con Prisa",
+  "auth": {
+   "tenant_id": "global_public",
+   "role": "public"
+  },
+  "who": "A 20-year-old politics student in Mexico who writes only in Spanish, fast and without accents, with an essay due.",
+  "goal": "A short overview of the main protests in Latin America in the last month for an essay.",
+  "questions": [
+   "oye necesito las protestas mas importantes en latinoamerica del ultimo mes, es para un ensayo que entrego mañana",
+   "y la de argentina por que fue??",
+   "cuantas personas fueron mas o menos, y hubo detenidos",
+   "me lo puedes escribir como 3 parrafos ya para pegar"
+  ]
+ },
+ {
+  "name": "Blunt Lorry Driver",
+  "auth": {
+   "tenant_id": "global_public",
+   "role": "public"
+  },
+  "who": "A 44-year-old long-haul driver typing on his phone at a rest stop, lowercase, typos, no politeness.",
+  "goal": "Whether any borders or roads on his run from Poland to Turkey are blocked.",
+  "questions": [
+   "any blokades serbia bulgaria border",
+   "what about greece farmers they blocking again or not",
+   "since wen",
+   "whats diesel cost in bulgaria now"
+  ]
+ },
+ {
+  "name": "Casual News Skimmer",
+  "auth": {
+   "tenant_id": "global_public",
+   "role": "public"
+  },
+  "who": "A 29-year-old barista who has not followed the news for weeks and chats as if to a friend.",
+  "goal": "A quick catch-up on the biggest things that happened while she was not paying attention.",
+  "questions": [
+   "ok so ive been living under a rock for like a month, whats the biggest stuff thats happened",
+   "the fighting one, whos actually fighting and is it getting worse",
+   "thats grim. anything good happen anywhere??",
+   "haha ok can you just give me three things i can say at dinner tonight so i sound informed"
+  ]
+ },
+ {
+  "name": "New Warehouse Starter",
+  "auth": {
+   "tenant_id": "acme_corp",
+   "role": "public"
+  },
+  "who": "A 19-year-old in his second week at an Acme warehouse, unsure of himself and writing informally.",
+  "goal": "To find out the safety rules he must follow before he drives a forklift.",
+  "questions": [
+   "hi am i allowed to drive the forklift if ive done it at my last job",
+   "what training do i need then and who signs it off",
+   "also do i have to wear the hi vis in the loading bay even if im just walking through for 2 seconds",
+   "my supervisor said dont worry about it. who do i tell without it being a whole thing"
+  ]
+ },
+ {
+  "name": "Shipping Desk Analyst",
+  "auth": {
+   "tenant_id": "acme_corp",
+   "role": "analyst"
+  },
+  "who": "A 34-year-old logistics analyst in Rotterdam, brisk and clipped, with good but non-native English and office shorthand.",
+  "goal": "To judge which shipments are at risk from port strikes or unrest and what company rules say about rerouting.",
+  "questions": [
+   "Any port strikes or blockades since 1 Dec that could hit our cargo? Europe + West Africa mainly.",
+   "Which of these touch ports or suppliers we actually use?",
+   "what's our rule for rerouting, who has to approve and above what cost",
+   "ok draft me a short note to my manager with that, max 6 lines"
+  ]
+ },
+ {
+  "name": "Operations Director",
+  "auth": {
+   "tenant_id": "acme_corp",
+   "role": "restricted"
+  },
+  "who": "A 58-year-old operations director, impatient and very terse, typing between meetings.",
+  "goal": "To get the facts on the most serious recent incident at an Acme site and whether it was dealt with properly before a board call.",
+  "questions": [
+   "Worst incident at any of our sites in the last few weeks. Short.",
+   "Root cause? And had it been flagged before",
+   "what was decided and who owns it",
+   "Anything in the news about it. I don't want to be surprised on the call at 4"
+  ]
+ },
+ {
+  "name": "Analista de Compras",
+  "auth": {
+   "tenant_id": "acme_corp",
+   "role": "analyst"
+  },
+  "who": "A 41-year-old procurement analyst in São Paulo who always writes in Portuguese, politely and carefully.",
+  "goal": "To know whether one of the company's suppliers is at risk and whether an alternative is allowed.",
+  "questions": [
+   "Bom dia. Houve algum problema recente com os nossos fornecedores?",
+   "Na região desse fornecedor, há greves ou protestos nas notícias ultimamente?",
+   "Se precisarmos trocar de fornecedor, qual é a regra? Posso comprar de outro sem aprovação?",
+   "Obrigada. E o senhor sabe quando a situação deve voltar ao normal?"
+  ]
+ },
+ {
+  "name": "Branch Teller",
+  "auth": {
+   "tenant_id": "beta_bank",
+   "role": "public"
+  },
+  "who": "A 26-year-old teller with a customer waiting at the counter, writing hurriedly with slips.",
+  "goal": "To find out what she may do about a large payment a customer wants to send abroad today.",
+  "questions": [
+   "customer wants to send 40k to turkey today, whats the limit i can do at the counter",
+   "what id/paperwork do i need off him",
+   "hes getting annoyed, can my manager just override it",
+   "ok and if i think somethings off about it what do i do, do i tell him"
+  ]
+ },
+ {
+  "name": "Liquidity Analyst",
+  "auth": {
+   "tenant_id": "beta_bank",
+   "role": "analyst"
+  },
+  "who": "A 31-year-old treasury analyst, precise and dry, who uses finance terms and expects numbers.",
+  "goal": "To check where liquidity and counterparty limits stand and whether recent world events call for attention.",
+  "questions": [
+   "What is the current minimum liquidity buffer and have we had any breaches since mid-November?",
+   "And counterparty limits, were any reduced or suspended in the same period?",
+   "Is there news from those counterparties' countries that would explain it?",
+   "Can you put the limits in a table and export to Excel"
+  ]
+ },
+ {
+  "name": "Tired Compliance Officer",
+  "auth": {
+   "tenant_id": "beta_bank",
+   "role": "restricted"
+  },
+  "who": "A 47-year-old compliance officer working on a Sunday, weary and sardonic, writing fluent casual English.",
+  "goal": "To get up to speed on open compliance cases and related news before Monday's committee.",
+  "questions": [
+   "right, it's sunday and committee is tomorrow. what compliance stuff is still open",
+   "the payments one, remind me what actually happened and whether we reported it in time",
+   "and who signed off on that?",
+   "anything in the last month's news on sanctions or bank fraud that someone on the committee is going to ask me about, because they will"
+  ]
+ }
+]
