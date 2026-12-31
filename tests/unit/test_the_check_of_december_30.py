@@ -68,3 +68,41 @@ async def test_claude_never_sounds_as_if_it_kept_a_file_back(reason: str) -> Non
 async def test_any_other_reason_stays_as_claude_gave_it(reason: str) -> None:
     """Customs clearance is a subject of the files, and a person who signs is one as well."""
     assert reason in await _refused("What do our files say about it?", reason)
+
+
+# ---------- "Who had more stories?" ----------
+
+
+@pytest.mark.parametrize("task", ["compare", "metrics"])
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Compare India and Pakistan on 11 December, who had more stories?",
+        "India and Pakistan on 11 December: which country got the most coverage?",
+    ],
+)
+async def test_who_had_more_stories_is_counted(question: str, task: Any) -> None:
+    """Two searches were made, and the answer said there was nothing dated 11 December for India.
+    There are two stories, and none from Pakistan."""
+    parts = ["India stories on 11 December", "Pakistan stories on 11 December"]
+    tools = _Tools(events=2)
+    await _ask(question, _Claude(Intent(task=task, sub_queries=parts)), tools)
+    counted = [args for name, args in tools.calls if name == "query_event_metrics"]
+    assert [args["country"] for args in counted] == ["IN", "PK"]
+    assert {(args["date_from"], args["date_to"]) for args in counted} == {("2026-12-11",) * 2}
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Compare how many people died in the floods in India and in Pakistan",
+        "Compare the number of cranes at Busan with the number at Durban",
+        "Compare India and Pakistan: who had more to say about the strike?",
+    ],
+)
+async def test_any_other_comparison_is_still_searched_for(question: str) -> None:
+    """Both hold a word for a number, and a count of news stories answers neither."""
+    tools = _Tools([_item()])
+    read = Intent(task="compare", sub_queries=["the first of the two", "the second of the two"])
+    await _ask(question, _Claude(read), tools)
+    assert {name for name, _ in tools.calls} == {"hybrid_search"}

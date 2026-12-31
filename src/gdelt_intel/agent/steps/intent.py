@@ -62,6 +62,13 @@ _COUNTS_FILES = re.compile(
     r"(?:memos?|files?|records?|documents?|polic(?:y|ies)|limits?|ceilings?)\b",
     re.IGNORECASE,
 )
+#: "Compare India and Pakistan on 11 December, who had more stories?" Claude reads a comparison, and
+#: two searches can't say it. Only of news: "who had more to say" isn't counted.
+_WHO_HAD_MORE = (
+    r"\b(?:which|who)(?: (?:country|place|one|of (?:them|the two)))? (?:had|has|got|gets|saw) "
+    r"(?:the )?(?:more|most|fewer|fewest|less|least) "
+    r"(?:news|stor(?:y|ies)|events?|articles?|reports?|coverage)\b"
+)
 #: Words that ask for a number. Claude alone would also count what stands in a document.
 _COUNTING_RE = re.compile(
     r"\b(?:how many|how often|number of|counts?|total|more or (?:fewer|less)|fewer|the most)\b"
@@ -69,7 +76,8 @@ _COUNTING_RE = re.compile(
     r"|\b(?:which|who|where)\b[^.?!]{0,30}\b(?:more|less)\b[^.?!]*\bor\b"
     # "Was there more news about Russia or Ukraine?", and not "Is there anything more on it?"
     r"|\b(?:was|were|is|are) there\b[^.?!]{0,20}\b(?:more|less) "
-    r"(?:news|stor(?:y|ies)|events?|articles?|reports?|coverage)\b[^.?!]*\bor\b",
+    r"(?:news|stor(?:y|ies)|events?|articles?|reports?|coverage)\b[^.?!]*\bor\b"
+    rf"|{_WHO_HAD_MORE}",
     re.IGNORECASE,
 )
 _LATEST_RE = re.compile(r"\b(?:latest|newest|most recent)\b", re.IGNORECASE)
@@ -293,8 +301,11 @@ async def parse_intent_node(state: AgentState, config: RunnableConfig) -> dict[s
             low_q = f" {question.lower()} "
             if _COUNTS_FILES.search(question):  # the count tool knows news events only
                 chosen_task: Any = "lookup"
-            elif det_intent.task == "metrics" or (
-                read.task == "metrics" and _COUNTING_RE.search(question)
+            elif (
+                det_intent.task == "metrics"
+                or (read.task == "metrics" and _COUNTING_RE.search(question))
+                # Of all words for a number only these: "Compare how many people died in ..."
+                or (read.task == "compare" and re.search(_WHO_HAD_MORE, question, re.IGNORECASE))
             ):
                 chosen_task = "metrics"
             elif any(kw in low_q for kw in _TIMELINE_KEYWORDS):
