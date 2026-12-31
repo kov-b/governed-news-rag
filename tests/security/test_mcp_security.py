@@ -1018,7 +1018,7 @@ async def test_sec_33_stateless_round_robin_across_two_instances(mcp_env: dict[s
             verify_lock=False,
         )
         assert d1["resultType"] == "complete"
-        assert len(m2["tools"]) == 2
+        assert len(m2["tools"]) == 3
         assert s1["returned_count"] >= 1
         assert q2["total_events"] >= 2
     await c1.aclose()

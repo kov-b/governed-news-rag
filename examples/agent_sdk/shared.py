@@ -9,7 +9,7 @@ import httpx2
 #: The public demo. For your own copy: `make demo`, then NEWS_URL=http://localhost:8000
 URL = os.environ.get("NEWS_URL", "https://governed-news-rag-rhlixkdzga-uw.a.run.app")
 #: Everything Claude may call. What the server adds later can't be called until it is added here.
-TOOLS = ("hybrid_search", "query_event_metrics")
+TOOLS = ("hybrid_search", "query_event_metrics", "list_limits")
 
 MODEL = "claude-haiku-5-5"
 MAX_ROUNDS = 8

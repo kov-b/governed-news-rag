@@ -1,11 +1,11 @@
 ---
 name: gdelt-event-research
-description: Answer questions about world news events and the user's own company documents with this server's two read-only tools, hybrid_search and query_event_metrics. Use it for "what happened", "what does record ACM-2048 say", "how many events" or "how did coverage change" questions. Cites the source IDs the tools return and says plainly when the evidence is missing.
+description: Answer questions about world news events and the user's own company documents with this server's three read-only tools, hybrid_search, query_event_metrics and list_limits. Use it for "what happened", "what does record ACM-2048 say", "how many events", "which places may hold more than 800 tonnes" or "how did coverage change" questions. Cites the source IDs the tools return and says plainly when the evidence is missing.
 ---
 
 # Researching events and company documents
 
-Two read-only tools search news events from GDELT and the company documents this user may read. The user's company and role
+Three read-only tools search news events from GDELT and the company documents this user may read. The user's company and role
 come from their token. There is no field for them, and asking differently doesn't change them.
 
 ## Pick the tool
@@ -15,6 +15,7 @@ come from their token. There is no field for them, and asking differently doesn'
 | what happened, who was involved, what a document or record says | `hybrid_search` |
 | how many events, how many media mentions, a trend over time | `query_event_metrics` |
 | for all events of a kind, one by one | `query_event_metrics`: up to 20 are listed in `events` |
+| which, all, how many or the highest of the **limits** in company files, or two places compared | `list_limits`: complete, where a search is not |
 | for one record **and** one event | `hybrid_search` once for each |
 
 A question like "how many mentions did cluster cls_... get" is about one event. Its card has the number, so use `hybrid_search`.
@@ -37,6 +38,13 @@ A question like "how many mentions did cluster cls_... get" is about one event. 
 - `counted` says what the numbers are about. Give those dates and filters along with the number.
 - For a list, name every entry in `events`, in the order given. If `events` is empty although `total_events` is not, there are
   more than 20: say how many, and offer a shorter period. `hybrid_search` never finds all of them.
+
+## Compare limits well
+
+- `hybrid_search` brings the files that fit best and never all of them. So nothing it returns is "the only one" or "the highest".
+  For that, call `list_limits`, with `place`, `above` or `below` if the question names one.
+- Name every limit that fits with its record and unit, or both ends and how many there are. Limits in different units can't be compared.
+- If nothing fits, `places` says where there are limits. Then say that you found none for the place that was asked about.
 
 ## Write the answer
 

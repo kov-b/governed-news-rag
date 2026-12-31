@@ -20,6 +20,7 @@ from gdelt_intel.observability.telemetry import get_tracer
 from gdelt_intel.retrieval.access import PUBLIC
 from gdelt_intel.retrieval.excerpt import best_excerpt
 from gdelt_intel.retrieval.hybrid import hybrid_retrieve
+from gdelt_intel.retrieval.limits import folded, limits_open_to
 from gdelt_intel.retrieval.query_parser import QueryFilters
 
 MCP_PROTOCOL_VERSION = default_mcp_protocol_version()
@@ -150,6 +151,66 @@ class QueryEventMetricsInput(BaseModel):
             return None
         cleaned = value.strip()
         return cleaned or None
+
+
+class ListLimitsInput(BaseModel):
+    """Input schema for `list_limits` (zero identity fields allowed; extra forbidden)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    place: str | None = Field(
+        default=None,
+        min_length=2,
+        max_length=80,
+        description="Optional: a site or desk, or part of its name, such as 'Antwerp'.",
+    )
+    above: float | None = Field(
+        default=None, ge=0, description="Optional: only limits higher than this figure."
+    )
+    below: float | None = Field(
+        default=None, ge=0, description="Optional: only limits lower than this figure."
+    )
+
+    @field_validator("place")
+    @classmethod
+    def _strip_place(cls, value: str | None) -> str | None:
+        return (value or "").strip() or None
+
+
+class ListedLimit(BaseModel):
+    """One limit, with the `source_id` of the page of the file that sets it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    source_id: str
+    doc_id: str
+    tenant_id: str
+    access_role: str
+    title: str
+    event_date: str | None = None
+    country: str | None = None
+    record: str
+    place: str
+    limit: float
+    unit: str = Field(description="Limits in different units can't be compared.")
+
+
+class ListLimitsOutput(BaseModel):
+    """Structured output returned by `list_limits`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[ListedLimit] = Field(
+        description="Every limit that fits, lowest figure first. Complete, unless `more_items`."
+    )
+    returned_count: int
+    more_items: bool = Field(
+        default=False, description="True if the list was shortened to fit. A link has the rest."
+    )
+    places: list[str] = Field(
+        default_factory=list,
+        description="When nothing fits: the places that do have limits which the caller may read.",
+    )
 
 
 class EventMetricBucket(BaseModel):
@@ -522,6 +583,49 @@ async def execute_query_event_metrics(
     return out.model_dump(mode="json")
 
 
+async def execute_list_limits(
+    conn: psycopg.AsyncConnection[Any],
+    *,
+    params: ListLimitsInput,
+    auth_ctx: RequestAuthContext,
+) -> dict[str, Any]:
+    """Every limit that the caller may read and that fits. Nothing says that there are others."""
+    with get_tracer("gdelt_intel.retrieval").start_as_current_span("retrieval limits") as span:
+        span.set_attribute("gen_ai.operation.name", "retrieval")
+        span.set_attribute("gen_ai.data_source.id", "tenant_limits")
+        open_to_them = await limits_open_to(conn, auth_ctx)
+        wanted = folded(params.place or "")
+        fitting = [
+            x
+            for x in open_to_them
+            if wanted in folded(x.site)
+            and (params.above is None or x.value > params.above)
+            and (params.below is None or x.value < params.below)
+        ]
+        span.set_attribute("gdelt.returned_count", len(fitting))
+    out = ListLimitsOutput(
+        items=[
+            ListedLimit(
+                source_id=str(x.row["chunk_id"]),
+                doc_id=str(x.row["doc_id"]),
+                tenant_id=str(x.row["tenant_id"]),
+                access_role=str(x.row["access_role"]),
+                title=str(x.row["title"])[:200],
+                event_date=str(x.row["event_date"]) if x.row["event_date"] else None,
+                country=str(x.row["country_iso2"] or "").strip() or None,
+                record=x.record,
+                place=x.site,
+                limit=x.value,
+                unit=x.unit,
+            )
+            for x in fitting
+        ],
+        returned_count=len(fitting),
+        places=[] if fitting else sorted({x.site for x in open_to_them}),
+    )
+    return out.model_dump(mode="json")
+
+
 def _months(first: dt.date, last: dt.date) -> list[str]:
     count = (last.year - first.year) * 12 + last.month - first.month
     return [
@@ -572,6 +676,21 @@ def _tool_definitions(allowed_tools: Sequence[str] | None = None) -> list[dict[s
             ),
             "inputSchema": QueryEventMetricsInput.model_json_schema(),
             "outputSchema": QueryEventMetricsOutput.model_json_schema(),
+        },
+        {
+            "name": "list_limits",
+            "title": "List every limit",
+            "annotations": {"readOnlyHint": True, "openWorldHint": False},
+            "description": (
+                "List every limit (ceiling, reserve, stock, waiting time) that the company "
+                "documents set and the caller may read, each with its record, place, figure, unit "
+                "and a source_id to cite. Unlike a search it is complete. Use it for which, all, "
+                "how many, the highest or the lowest, more or less than a figure, to compare "
+                "places, and before you call one the only one. Not for what a document says "
+                "besides its limit; use hybrid_search for that."
+            ),
+            "inputSchema": ListLimitsInput.model_json_schema(),
+            "outputSchema": ListLimitsOutput.model_json_schema(),
         },
     ]
     if allowed_tools is None:

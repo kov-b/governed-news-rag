@@ -564,11 +564,192 @@
         "title": "QueryEventMetricsOutput",
         "type": "object"
       }
+    },
+    {
+      "name": "list_limits",
+      "title": "List every limit",
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false
+      },
+      "description": "List every limit (ceiling, reserve, stock, waiting time) that the company documents set and the caller may read, each with its record, place, figure, unit and a source_id to cite. Unlike a search it is complete. Use it for which, all, how many, the highest or the lowest, more or less than a figure, to compare places, and before you call one the only one. Not for what a document says besides its limit; use hybrid_search for that.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "description": "Input schema for `list_limits` (zero identity fields allowed; extra forbidden).",
+        "properties": {
+          "place": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional: a site or desk, or part of its name, such as 'Antwerp'.",
+            "title": "Place"
+          },
+          "above": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional: only limits higher than this figure.",
+            "title": "Above"
+          },
+          "below": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional: only limits lower than this figure.",
+            "title": "Below"
+          }
+        },
+        "title": "ListLimitsInput",
+        "type": "object"
+      },
+      "outputSchema": {
+        "$defs": {
+          "ListedLimit": {
+            "additionalProperties": false,
+            "description": "One limit, with the `source_id` of the page of the file that sets it.",
+            "properties": {
+              "source_id": {
+                "title": "Source Id",
+                "type": "string"
+              },
+              "doc_id": {
+                "title": "Doc Id",
+                "type": "string"
+              },
+              "tenant_id": {
+                "title": "Tenant Id",
+                "type": "string"
+              },
+              "access_role": {
+                "title": "Access Role",
+                "type": "string"
+              },
+              "title": {
+                "title": "Title",
+                "type": "string"
+              },
+              "event_date": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Event Date"
+              },
+              "country": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Country"
+              },
+              "record": {
+                "title": "Record",
+                "type": "string"
+              },
+              "place": {
+                "title": "Place",
+                "type": "string"
+              },
+              "limit": {
+                "title": "Limit",
+                "type": "number"
+              },
+              "unit": {
+                "description": "Limits in different units can't be compared.",
+                "title": "Unit",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source_id",
+              "doc_id",
+              "tenant_id",
+              "access_role",
+              "title",
+              "record",
+              "place",
+              "limit",
+              "unit"
+            ],
+            "title": "ListedLimit",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Structured output returned by `list_limits`.",
+        "properties": {
+          "items": {
+            "description": "Every limit that fits, lowest figure first. Complete, unless `more_items`.",
+            "items": {
+              "$ref": "#/$defs/ListedLimit"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "returned_count": {
+            "title": "Returned Count",
+            "type": "integer"
+          },
+          "more_items": {
+            "default": false,
+            "description": "True if the list was shortened to fit. A link has the rest.",
+            "title": "More Items",
+            "type": "boolean"
+          },
+          "places": {
+            "description": "When nothing fits: the places that do have limits which the caller may read.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Places",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "returned_count"
+        ],
+        "title": "ListLimitsOutput",
+        "type": "object"
+      }
     }
   ],
   "tool_hashes": {
     "hybrid_search": "065faff8cdd0686e0005fad6f6dc3060fc6ccca5105596305e5e42ed72ad927d",
-    "query_event_metrics": "7e24e1b2b4f6c106a9a9d56e66e3104be5bd02e5dcbc41eedfc42298a756aafc"
+    "query_event_metrics": "7e24e1b2b4f6c106a9a9d56e66e3104be5bd02e5dcbc41eedfc42298a756aafc",
+    "list_limits": "61c0eded812fd37800c2e9ba9b8565b7e006e462b6d87e53d74e6ea339f3d097"
   },
-  "manifest_sha256": "4e3f673fbe4d99ed177710123eed71840677714bed72ddd204f91e0d9e960bcf"
+  "manifest_sha256": "54b7431af3939b8ca14b94a3eebf64ce13fb2577dc45327ae577cb42b8a6355d"
 }

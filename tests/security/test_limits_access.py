@@ -21,6 +21,7 @@ from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.config import Settings
 from gdelt_intel.ingestion.chunker import TextChunk
 from gdelt_intel.ingestion.loaders import DocumentRecord, upsert_documents_and_chunks
+from gdelt_intel.mcp_server.tools import ListLimitsInput, execute_list_limits
 
 pytestmark = pytest.mark.security
 SITE = "Quillhaven Test Quay"
@@ -85,6 +86,15 @@ async def test_everybody_gets_an_answer_from_their_own_files_only(
             cfg.database_url.get_secret_value()
         ) as conn:
             open_to_them = await limits.limits_open_to(conn, who)
+            # the tool that Claude calls: for the site, for all of it, and where nothing fits
+            here, everywhere, nothing = [
+                await execute_list_limits(conn, params=ListLimitsInput(**asked), auth_ctx=who)
+                for asked in ({"place": "quillhaven"}, {}, {"place": SITE, "above": 5000})
+            ]
+        assert here["returned_count"] == len(here["items"]) == how_many
+        assert {x["tenant_id"] for x in everywhere["items"]} <= {company, "global_public"}
+        # a place where they may read no limit isn't named to them either
+        assert (SITE in nothing["places"]) is bool(how_many) and not nothing["items"]
         assert len([x for x in open_to_them if x.site == SITE]) == how_many
         assert {str(x.row["tenant_id"]) for x in open_to_them} <= {company, "global_public"}
         question = "What is the highest limit at Quillhaven?"

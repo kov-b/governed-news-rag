@@ -36,7 +36,7 @@ ONE, TWO = (f"00000000-0000-0000-0000-00000000000{n}" for n in (1, 2))
 SEARCH = "hybrid_search"
 TOOLS = [
     {"name": n, "description": n, "inputSchema": {"type": "object"}}
-    for n in (SEARCH, "query_event_metrics", "delete_everything")
+    for n in (SEARCH, "query_event_metrics", "list_limits", "delete_everything")
 ]
 
 
@@ -385,7 +385,8 @@ async def test_a_tool_that_isnt_allowed_is_neither_offered_nor_run() -> None:
     tools = Tools()
     claude = Claude([search("all", "delete_everything")], reply("I found nothing."))
     await ask("what happened?", claude, tools)
-    assert [t["name"] for t in claude.given[0]["tools"]] == [SEARCH, "query_event_metrics"]
+    offered = [t["name"] for t in claude.given[0]["tools"]]
+    assert offered == [SEARCH, "query_event_metrics", "list_limits"]
     assert not tools.calls
 
 
@@ -436,6 +437,107 @@ def test_the_app_uses_the_skill_that_customers_get() -> None:
     assert skill_text(Path("nowhere")) == ""
 
 
+# --- what a search can't know: every limit, and the count of each country ---
+
+THREE = "00000000-0000-0000-0000-000000000003"
+
+
+def limit_row(cid: str, record: str, place: str, limit: float) -> dict[str, Any]:
+    return {
+        "source_id": cid,
+        "doc_id": cid,
+        "tenant_id": "acme_corp",
+        "access_role": "public",
+        "title": f"Port rules ({record})",
+        "event_date": "2026-11-20",
+        "country": "NL",
+        "record": record,
+        "place": place,
+        "limit": limit,
+        "unit": "tonnes",
+    }
+
+
+ROWS = [
+    limit_row(ONE, "ACM-2000", "Rotterdam Europort Hub", 904.0),
+    limit_row(TWO, "ACM-2050", "Rotterdam Europort Hub", 960.0),
+    limit_row(THREE, "ACM-2066", "Busan Transshipment Pier", 970.0),
+]
+
+
+class Lists(Tools):
+    """The tool that returns all limits, or none and the places that have some."""
+
+    def __init__(self, rows: list[dict[str, Any]], answers: dict[str, Any] | None = None) -> None:
+        super().__init__(answers)
+        self.rows = rows
+
+    async def call_tool(self, name: str, arguments: dict[str, Any], **rest: Any) -> dict[str, Any]:
+        if name != "list_limits":
+            return await super().call_tool(name, arguments, **rest)
+        self.calls.append((name, arguments))
+        places = [] if self.rows else ["Busan Transshipment Pier"]
+        return {"items": self.rows, "returned_count": len(self.rows), "places": places}
+
+
+def all_limits(**arguments: Any) -> ToolCall:
+    return ToolCall(id="call_limits", name="list_limits", arguments=arguments)
+
+
+async def test_every_place_over_a_limit_is_named_and_each_row_proves_its_figure() -> None:
+    """Found on the live page on 31 December: "The only place I found is Rotterdam, with 904", and
+    there were six. A search brings the files that fit best, and never all of them."""
+    whole = FreeReply(
+        sentences=[
+            Sentence(
+                text="Three limits are higher: Busan with 970 tonnes (ACM-2066), and Rotterdam "
+                "with 960 (ACM-2050) and 904 (ACM-2000).",
+                proofs=[Proof(source_id=cid) for cid in (THREE, TWO, ONE)],
+            )
+        ]
+    )
+    tools = Lists(ROWS)
+    claude = Claude([all_limits(above=800)], whole)
+    result = await ask("which places may hold more than 800 tonnes?", claude, tools)
+    assert said(result).endswith("(ACM-2000). [1][2][3]")
+    assert tools.calls == [("list_limits", {"above": 800})]
+    assert result["flags"]["dropped_sentences"] == 0
+    assert '"complete": true' in claude.read(1)
+    assert "Port rules" not in claude.read(1)  # the rows, and not the pages they stand on
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        ("Rotterdam may hold 970 tonnes under ACM-2050.", TWO, ""),  # Busan's
+        ("Rotterdam may hold 999 tonnes under ACM-2050.", TWO, ""),  # nobody's
+        ("Rotterdam has a strike.", TWO, ""),  # the row says nothing of the kind
+    ],
+)
+async def test_a_row_proves_its_own_figure_and_nothing_else(sentence: tuple[str, str, str]) -> None:
+    claude = Claude([all_limits()], reply(sentence), reply(sentence))
+    result = await ask("what may Rotterdam hold?", claude, Lists(ROWS))
+    assert result["abstained"] and sentence[0] not in said(result)
+
+
+async def test_a_place_without_a_limit_is_told_which_places_have_one() -> None:
+    claude = Claude([all_limits(place="Atlantis")], reply("I found no limit for Atlantis."))
+    result = await ask("what may Atlantis hold?", claude, Lists([]))
+    assert "I found no limit for Atlantis." in said(result)
+    assert "Busan Transshipment Pier" in claude.read(1)
+
+
+async def test_a_limit_keeps_its_proof_when_a_search_finds_its_page_as_well() -> None:
+    page = passage(TWO, "ACM-2050 sets a ceiling of 960.0 tonnes effective now.", title="ACM-2050")
+    claude = Claude(
+        [all_limits()],
+        [search("rotterdam")],
+        reply(("Rotterdam may hold 960 tonnes (ACM-2050).", TWO, "")),
+    )
+    result = await ask("what may it hold?", claude, Lists(ROWS, {"rotterdam": [page]}))
+    assert said(result) == "Rotterdam may hold 960 tonnes (ACM-2050). [1]"
+
+
 class Counts(Tools):
     async def call_tool(self, name: str, arguments: dict[str, Any], **_: Any) -> dict[str, Any]:
         self.calls.append((name, arguments))
@@ -466,3 +568,11 @@ async def test_the_count_of_one_country_can_be_proven_and_a_wrong_one_cant(
         "which country had most news after the US?", Claude([count], answer, answer), Counts()
     )
     assert (said(result) == f"{text} [1]") is stays
+
+
+def test_how_a_figure_may_be_written() -> None:
+    assert all(
+        freely._gives(f"It is {n} tonnes.", 1050.0) for n in ("1,050", "1050", "1.050", "1050.0")
+    )
+    assert freely._gives("895,1 percent", 895.1) and freely._gives("895.1%", 895.1)
+    assert not freely._gives("ACM-1050 says 10,500 and 1,050.5", 1050.0)

@@ -58,7 +58,7 @@ async def over_http(app: Any) -> AsyncIterator[str]:
 
 
 class ClaudeAgentSdk:
-    """Claude Code as a library, with our two tools and none of its own."""
+    """Claude Code as a library, with our tools and none of its own."""
 
     name = "agent sdk"
 

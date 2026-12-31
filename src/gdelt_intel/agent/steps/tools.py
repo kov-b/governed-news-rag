@@ -24,6 +24,9 @@ from gdelt_intel.own_document import DOC_ID, OWN_DOCUMENT, TITLE, OwnPiece
 _WANTS_ALL_RE = re.compile(r"\b(?:all|every|each|complete|list)\b", re.IGNORECASE)
 
 
+_OF_A_LIMIT = ("doc_id", "tenant_id", "access_role", "title", "event_date", "country")
+
+
 def _call_signature(name: str, arguments: dict[str, Any]) -> str:
     canonical = json.dumps(
         {"name": name, "arguments": arguments},
@@ -162,6 +165,26 @@ def _ingest_tool_results(
                     or sub_query
                     or None,
                     "hop_ids": hop_ids,
+                    **({"limit": existing["limit"]} if existing and "limit" in existing else {}),
+                }
+        elif name == "list_limits":
+            for item in payload.get("items", []):
+                cid, known = str(item["source_id"]), retrieved_by_id.get(str(item["source_id"]))
+                line = f"{item['title']}\n{item['record']}: {item['limit']:,.10g} {item['unit']}"
+                deps.snippet_cache.setdefault(cid, line)
+                retrieved_by_id[cid] = {
+                    "score": 1.0,
+                    "rerank_score": None,
+                    "rerank_prob": 1.0,
+                    "exact_match": True,
+                    "source_uri": "",
+                    "snippet_hash": _snippet_sha256(line),
+                    **(known or {}),
+                    "chunk_id": cid,
+                    "source_type": "tenant_doc",
+                    # what the check needs: the row itself proves this one figure
+                    "limit": item["limit"],
+                    **{k: item[k] for k in _OF_A_LIMIT},
                 }
         elif name == "query_event_metrics":
             metrics_results.append(payload)

@@ -2,7 +2,7 @@
 
 - `plain`: vector search, then one model call. The baseline everything else has to beat.
 - `agent`: this project's app, called over its HTTP API exactly as a user would.
-- `tools`: no fixed steps. Claude gets the MCP server's two tools and decides for itself.
+- `tools`: no fixed steps. Claude gets the MCP server's tools and decides for itself.
 - `tools+skill`: the same, plus the server's Agent Skill in the system prompt.
 - `planner`: two Claudes (`evals/planner.py`). One searches as often as it likes and never sees a
   word of what was found, the other reads and has no tools. An experiment, asked for by name.

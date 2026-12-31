@@ -32,12 +32,13 @@ flowchart LR
    sentence says the same as its source is beyond code. That is [measured](EVALUATION.md#do-the-answers-stick-to-their-sources) instead.
    ([`agent/guardrails.py`](../src/gdelt_intel/agent/guardrails.py))
 
-## The two tools
+## The three tools
 
 | Tool | For | Example |
 |---|---|---|
 | `hybrid_search` | what happened, what a document says | "What does ACM-2048 say?" |
 | `query_event_metrics` | how many, how much, trends, and all events of a kind | "How many protests were there in France last week?" |
+| `list_limits` | every limit that a company file sets, complete, for one place or above a figure | "Which places may hold more than 800 tonnes?" |
 
 They live in an [MCP server](../src/gdelt_intel/mcp_server) that keeps no session. The list of tools is pinned by a hash, so a
 changed description is noticed before it is used. The server also hands out a
@@ -50,7 +51,7 @@ but it can't try a second idea. Asked "What does ACM-2048 say, and what happened
 the date stands in the document and a document may not decide what is searched for. It says so, and the person can ask again with the date. The evaluation therefore also runs Claude with the same tools and no fixed steps, to see what that
 safety costs. ([results](EVALUATION.md))
 
-**And a second lane, where it is free.** With `FREE_LANE_ENABLED=true` only records, counts, complete lists and a visitor's own document take the fixed steps. Any other question goes to Claude with the same two tools, and Claude may search again after it has read. It gives each sentence with
+**And a second lane, where it is free.** With `FREE_LANE_ENABLED=true` only records, counts, complete lists and a visitor's own document take the fixed steps. Any other question goes to Claude with the tools, and Claude may search again after it has read. It gives each sentence with
 the words of the source that prove it, and code looks for these words there. A sentence that doesn't hold goes back once, and then it is taken out. ([`agent/steps/freely.py`](../src/gdelt_intel/agent/steps/freely.py), [what it is worth](EVALUATION.md#two-lanes))
 
 **Follow-ups without a memory.** The public demo keeps no conversations. So the page sends the visitor's last three questions along,

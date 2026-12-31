@@ -10,33 +10,14 @@ limits goes on to the search.
 from __future__ import annotations
 
 import re
-import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
-from itertools import groupby
-from typing import Any, Literal
+from typing import Literal
 
-import psycopg
-
-from gdelt_intel.auth.context import RequestAuthContext
-from gdelt_intel.db.rls import tenant_tx
-from gdelt_intel.retrieval.access import MAY_READ, may_read
 from gdelt_intel.retrieval.exact import all_identifiers
-
-#: As the last page of each memo has it.
-_SENTENCE = re.compile(
-    r"control record ([A-Z]{3}-\d{4}) for (.{3,80}?) \([A-Z]{2}\)[^.]*? ceiling of "
-    r"(\d[\d,]*(?:\.\d+)?) ([^\s.]+) effective"
-)
-_SQL = f"""
-    SELECT c.chunk_id, c.doc_id, c.chunk_index, c.title, c.text, c.event_date, c.country_iso2,
-           c.access_role, c.tenant_id, d.source_uri
-    FROM chunks c JOIN documents d ON d.doc_id = c.doc_id AND d.deleted_at IS NULL
-    WHERE c.deleted_at IS NULL AND c.source_type = 'tenant_doc'
-      AND c.text ~ '(control record|ceiling of)'
-      AND {MAY_READ}
-    ORDER BY c.doc_id, c.chunk_index
-"""  # noqa: S608 - fixed text, the values are parameters
+from gdelt_intel.retrieval.limits import Limit as Limit
+from gdelt_intel.retrieval.limits import folded
+from gdelt_intel.retrieval.limits import limits_open_to as limits_open_to
 
 What = Literal[
     "highest", "lowest", "above", "below", "average", "how many", "all", "in order", "can't compare"
@@ -101,15 +82,6 @@ _HALF_A_NAME = frozenset("new sao san santa los las el port cape saint st".split
 
 
 @dataclass(frozen=True)
-class Limit:
-    record: str
-    site: str
-    value: float
-    unit: str
-    row: dict[str, Any]
-
-
-@dataclass(frozen=True)
 class Asked:
     what: What
     sites: tuple[str, ...] = ()
@@ -160,50 +132,15 @@ def is_it_within(question: str, limits: Sequence[Limit]) -> tuple[str, list[Limi
     return f"{'No' if within == too else 'Yes'}, {said} the limit of {_each(mine)}.", mine
 
 
-async def limits_open_to(
-    conn: psycopg.AsyncConnection[Any], auth_ctx: RequestAuthContext
-) -> list[Limit]:
-    """Every limit that this person may read. The rule is in the SQL and in the row security."""
-    async with tenant_tx(conn, auth_ctx), conn.cursor() as cur:
-        await cur.execute("SET LOCAL statement_timeout = 2000")
-        await cur.execute(_SQL, may_read(auth_ctx))
-        names = [str(c.name) for c in cur.description or []]
-        rows = [dict(zip(names, r, strict=True)) for r in await cur.fetchall()]
-    found: dict[str, Limit] = {}
-    for _, pages in groupby(rows, key=lambda row: row["doc_id"]):
-        text, last = "", {}
-        for row in pages:
-            text, last = _joined(text, " ".join(str(row["text"]).split())), row
-            # a file sets the limit of its own record, and of no other
-            if (m := _SENTENCE.search(text)) and m.group(1) in str(row["title"]):
-                value = float(m.group(3).replace(",", ""))
-                found.setdefault(m.group(1), Limit(m.group(1), m.group(2), value, m.group(4), last))
-    return sorted(found.values(), key=lambda x: (x.value, x.record))
-
-
-def _joined(one: str, other: str) -> str:
-    """Pages overlap by a line or so, and the sentence with the limit may stand across two."""
-    for n in range(min(len(one), len(other), 400), 11, -1):
-        if one.endswith(other[:n]):
-            return one + other[n:]
-    return f"{one} | {other}"
-
-
 def _town(site: str) -> str:
     """How people name it: "Busan" for the Busan Transshipment Pier. "New" alone says nothing."""
-    words = _folded(site).split()
+    words = folded(site).split()
     return " ".join(words[: 2 if words[0] in _HALF_A_NAME else 1])
-
-
-def _folded(text: str) -> str:
-    """São Paulo is Sao Paulo."""
-    plain = unicodedata.normalize("NFKD", text.lower())
-    return " ".join("".join(c for c in plain if not unicodedata.combining(c)).split())
 
 
 def _plain(question: str) -> str:
     """The words of a question, without marks and without the "and" that it may begin with."""
-    low = _folded(question).replace("\u2019", "'").replace("%", " percent")
+    low = folded(question).replace("\u2019", "'").replace("%", " percent")
     low = re.sub(r"'s\b|[?!;:'\"()]|[.,](?=\s|$)", " ", low)
     return _GOES_ON.sub("", " ".join(low.split()))
 
@@ -237,7 +174,7 @@ def with_the_other_end(question: str, earlier: Sequence[str]) -> str | None:
     ends = _LOW | _HIGH | _AVERAGE
 
     def the_end(q: str) -> str | None:
-        plain = " ".join(re.findall(r"[a-z]+", _folded(q).replace("'", "")))
+        plain = " ".join(re.findall(r"[a-z]+", folded(q).replace("'", "")))
         found = _ONLY_THE_END.fullmatch(plain)
         return found.group(1) if found and found.group(1) in ends else None
 
@@ -245,7 +182,7 @@ def with_the_other_end(question: str, earlier: Sequence[str]) -> str | None:
     if wanted is None:
         return None
     before = next((q for q in reversed(earlier) if the_end(q) is None), "")
-    words = re.findall(r"[a-z]+", _folded(before))
+    words = re.findall(r"[a-z]+", folded(before))
     said = [w for w in words if w in ends]
     if len(said) != 1 or not set(words) & _A_LIMIT:
         return None
@@ -254,7 +191,7 @@ def with_the_other_end(question: str, earlier: Sequence[str]) -> str | None:
 
 def might_be(question: str) -> bool:
     """Whether it is worth reading them. Most questions have none of these words."""
-    low = _folded(question)
+    low = folded(question)
     words = set(re.findall(r"[a-z]+", low))
     return (
         bool(words & _A_LIMIT or (words & _A_FILE and "how many" in low))
@@ -272,7 +209,7 @@ def read(question: str, limits: Sequence[Limit]) -> Asked | None:
     rest = re.sub(r"\b[a-z]{3}-\d{4}\b", " ", rest)
     town = {x.site: _town(x.site) for x in limits}
     here = tuple(s for s, name in town.items() if re.search(rf"\b{re.escape(name)}\b", low))
-    of_sites = {word for site in here for word in _folded(site).split()}
+    of_sites = {word for site in here for word in folded(site).split()}
 
     words = set(rest.split())
     units = frozenset(words & _ALL_UNIT_WORDS)

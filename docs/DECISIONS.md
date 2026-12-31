@@ -108,6 +108,10 @@ articles, and all of them stood on a single site. Claude sees a few headlines an
 is filled when a file is loaded. It reads the files without a tool, so it writes its own line into the audit log, and without that line it gives no answer.
 And many questions that it could answer still go to the search, because somebody put them in other words.
 
+**So Claude has a tool for those.** Asked in other words which places may hold more than 800 tonnes, it called Rotterdam "the only place", and there are six limits. It had done nothing wrong: a
+search brings the files that fit best, and no tool could return all of them. More words in the list above would have caught that one question. `list_limits` returns every limit that the person may read, by the same rule in the
+same query, and Claude decides when it needs it. In the answer each row proves its own figure and nothing else. **The price:** a third tool in the manifest, and up to 75 rows for Claude to read when nobody names a place.
+
 ## 10. The page says what to do to check it
 
 Somebody who comes from a link has perhaps a minute. The page showed one button and then explained. Now three things to do stand below it, each with what should happen: ask as both companies, become

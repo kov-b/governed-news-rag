@@ -36,6 +36,7 @@ def test_the_agent_may_use_our_tools_and_has_none_of_its_own() -> None:
     assert options.allowed_tools == [
         "mcp__news__hybrid_search",
         "mcp__news__query_event_metrics",
+        "mcp__news__list_limits",
     ]
     assert options.permission_mode == "dontAsk"
     assert isinstance(options.mcp_servers, dict) and set(options.mcp_servers) == {"news"}
@@ -135,6 +136,11 @@ def tool_server(ran: list[str]) -> MCPServer:
     def query_event_metrics(country: str) -> str:
         ran.append(f"query_event_metrics {country}")
         return "2 events"
+
+    @server.tool()
+    def list_limits(place: str) -> str:
+        ran.append(f"list_limits {place}")
+        return "3 limits"
 
     @server.tool()
     def delete_everything() -> str:

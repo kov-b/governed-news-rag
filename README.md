@@ -14,7 +14,7 @@ An agent on Claude that answers from world news and a company's own files. It na
 flowchart LR
     Q[Question] --> W{A record, a count,<br/>a complete list?}
     W -->|yes| P[Fixed steps, planned<br/>before anything is read]
-    W -->|no| F[Claude with two tools.<br/>It may search again]
+    W -->|no| F[Claude with three tools.<br/>It may search again]
     P --> S[(PostgreSQL:<br/>access rule in every query)]
     F <--> S
     P --> K[Code checks<br/>every source]

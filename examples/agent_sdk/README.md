@@ -1,7 +1,7 @@
 # Claude decides what to search for
 
 In the app the searches are planned before a document is read. Here Claude is free: it searches, reads, and decides what to do next. The same
-agent is written twice, on the same tools: this project's [MCP server](../../src/gdelt_intel/mcp_server), with its two read-only tools.
+agent is written twice, on the same tools: this project's [MCP server](../../src/gdelt_intel/mcp_server), with its three read-only tools.
 
 | | What it is |
 |---|---|
@@ -56,7 +56,7 @@ And one that stays: the SDK also tells Claude the working directory, the operati
 
 ## What a free agent gives up
 
-A document can influence the next search. What it can't do: the company and the role are in the signed token, both tools only read, and
+A document can influence the next search. What it can't do: the company and the role are in the signed token, the tools only read, and
 there is no tool that sends anything out. So the worst that a planted text can do is a useless search or a wrong answer. Unlike in `ask.py`,
 no code checks the sources that Claude names. [How the two compare in numbers](../../docs/PATTERNS.md#fixed-plan-or-free-agent)
 

@@ -80,7 +80,8 @@ def build_canonical_config(settings: Settings) -> dict[str, Any]:
         "harness_compact_thread_tokens": settings.harness_compact_thread_tokens,
         "harness_max_tool_rounds": settings.harness_max_tool_rounds,
         "mcp_protocol_version": settings.mcp_protocol_version,
-        "mcp_allowed_tools": list(settings.allowed_mcp_tools),
+        # the fixed steps never call the others, so these stand with the lane that does
+        "mcp_allowed_tools": [t for t in settings.allowed_mcp_tools if t in _OF_THE_FIXED_STEPS],
         "mcp_max_top_k": settings.mcp_max_top_k,
         "mcp_max_window_days": settings.mcp_max_window_days,
         "freshness_slo_minutes": settings.freshness_slo_minutes,
@@ -89,6 +90,10 @@ def build_canonical_config(settings: Settings) -> dict[str, Any]:
         "prompt_hashes": build_prompt_hashes(),
         **({"free_lane": _free_lane(settings)} if settings.free_lane_enabled else {}),
     }
+
+
+#: What `agent/steps/plan.py` can plan.
+_OF_THE_FIXED_STEPS = frozenset({"hybrid_search", "query_event_metrics"})
 
 
 def _free_lane(settings: Settings) -> dict[str, Any]:
@@ -107,6 +112,7 @@ def _free_lane(settings: Settings) -> dict[str, Any]:
         "max_rounds": settings.free_lane_max_rounds,
         "max_usd": settings.free_lane_max_usd,
         "answer_tokens": settings.free_lane_answer_tokens,
+        "tools": list(settings.allowed_mcp_tools),
         "prompts": [_sha256_text(text) for text in said],
     }
 

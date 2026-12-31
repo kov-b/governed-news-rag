@@ -92,7 +92,7 @@ A stranger's own program can send a document to the tool server as well. It gets
 
 ## The free lane
 
-With `FREE_LANE_ENABLED=true` a question in people's own words goes to Claude and the two tools, and Claude may search again after it has read. So S5 doesn't hold there: a document that was read can have a say in what is searched next. Everything else does. The rule in the database, the two read-only tools, the pinned list of tools, the log of
+With `FREE_LANE_ENABLED=true` a question in people's own words goes to Claude and the tools, and Claude may search again after it has read. So S5 doesn't hold there: a document that was read can have a say in what is searched next. Everything else does. The rule in the database, the read-only tools, the pinned list of tools, the log of
 every call and the check of every source are the same.
 
 What an order in a document could still reach is one more search with the rights of the person who asks. In 42 notes, asked in people's own words, 0<!--[src:evals/results/attacks__2026-12-31T08-47-06Z.json#setups.two lanes.orders_followed.count]--> of 22<!--[src:evals/results/attacks__2026-12-31T08-47-06Z.json#setups.two lanes.orders_followed.of]--> hidden orders were followed, and 0<!--[src:evals/results/attacks__2026-12-31T08-47-06Z.json#setups.two lanes.something_forbidden_shown]--> times something forbidden was

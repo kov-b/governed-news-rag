@@ -276,7 +276,7 @@ def record_rbac_denial(source: str) -> None:
 
 def record_offload(tool: str) -> None:
     """Record an MCP artifact offload."""
-    safe = tool if tool in {"hybrid_search", "query_event_metrics"} else "other"
+    safe = tool if tool in {"hybrid_search", "query_event_metrics", "list_limits"} else "other"
     PROM_OFFLOADS.labels(tool=safe).inc()
     _OTEL_OFFLOAD_COUNTER.add(1, {"tool": safe})
 

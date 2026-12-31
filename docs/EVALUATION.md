@@ -23,7 +23,7 @@ kinds:
 |---|---|
 | `plain` | Searches by meaning, then asks Claude once. The simplest thing that could work. |
 | `agent` | This project's app, called the way a user would. |
-| `tools` | Claude gets the two tools and decides everything itself. |
+| `tools` | Claude gets the tools and decides everything itself. |
 | `tools+skill` | The same, plus the [Skill](../skills/gdelt-event-research/SKILL.md). |
 
 The last two answer questions a customer would ask: does a fixed process beat simply giving Claude the tools, and is the Skill

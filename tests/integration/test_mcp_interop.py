@@ -25,6 +25,7 @@ from gdelt_intel.auth.tokens import ensure_keypair, mint_token
 from gdelt_intel.config import Settings
 from gdelt_intel.ingestion.loaders import upsert_documents_and_chunks
 from gdelt_intel.mcp_server.app import create_mcp_app
+from gdelt_intel.mcp_server.policy import TOOL_REQUIRED_SCOPES
 
 pytestmark = pytest.mark.integration
 URL = "http://mcp.test/mcp"
@@ -64,7 +65,7 @@ async def connect(tmp_path: Path) -> AsyncIterator[Any]:
             private_key_path=cfg.auth_private_key_path,
             jwks_path=cfg.auth_jwks_path,
             ttl_sec=cfg.mcp_token_ttl_sec,
-            scopes=["tools:hybrid_search", "tools:query_event_metrics", "resources:read"],
+            scopes=[*TOOL_REQUIRED_SCOPES.values(), "resources:read"],
         )
         http = httpx2.AsyncClient(
             transport=httpx2.ASGITransport(app=app), headers={"Authorization": f"Bearer {token}"}
@@ -88,7 +89,7 @@ async def test_it_connects_and_reads_what_the_server_offers(connect: Any) -> Non
         assert client.protocol_version == "2026-07-28"
         assert "cite source_id" in client.instructions
         tools = {t.name: t for t in (await client.list_tools()).tools}
-        assert set(tools) == {"hybrid_search", "query_event_metrics"}
+        assert set(tools) == {"hybrid_search", "query_event_metrics", "list_limits"}
         assert all(t.annotations.read_only_hint for t in tools.values())
         files = (await client.list_resources()).resources
         assert [str(f.uri) for f in files] == ["skill://gdelt-event-research/SKILL.md"]
@@ -107,6 +108,10 @@ async def test_results_match_the_schema_the_server_published(connect: Any) -> No
             "query_event_metrics", {"date_from": "2031-01-01", "date_to": "2031-01-02"}
         )
         assert counted.structured_content["total_events"] == 0
+        # these thirty test records set no limit in the words of a company file
+        limits = await client.call_tool("list_limits", {"place": "Quillhaven", "above": 800})
+        assert not limits.is_error
+        assert limits.structured_content["returned_count"] == 0
 
 
 async def test_a_large_result_is_shortened_and_linked_for_its_owner_only(connect: Any) -> None:
@@ -131,6 +136,7 @@ async def test_a_program_of_the_older_version_finds_the_same(connect: Any) -> No
         assert {t.name for t in (await client.list_tools()).tools} == {
             "hybrid_search",
             "query_event_metrics",
+            "list_limits",
         }
         found = await client.call_tool("hybrid_search", {"query": "record TST-8007", "top_k": 1})
         assert found.structured_content["items"][0]["title"] == "Reserve ceiling (TST-8007)"

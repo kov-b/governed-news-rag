@@ -31,8 +31,10 @@ from gdelt_intel.mcp_server.server import ToolServer
 from gdelt_intel.mcp_server.tools import (
     QUERY_PREFIX,
     HybridSearchInput,
+    ListLimitsInput,
     QueryEventMetricsInput,
     execute_hybrid_search,
+    execute_list_limits,
     execute_query_event_metrics,
 )
 from gdelt_intel.own_document import OwnDocument, OwnPiece
@@ -41,7 +43,14 @@ from gdelt_intel.retrieval.own import search_own_document
 _ACTION = "tools_call"
 _KILL_SWITCH = -32053
 _logger = get_logger("gdelt_intel.mcp_server")
-Arguments = HybridSearchInput | QueryEventMetricsInput
+Arguments = HybridSearchInput | QueryEventMetricsInput | ListLimitsInput
+_FORMS: dict[
+    str, type[HybridSearchInput] | type[QueryEventMetricsInput] | type[ListLimitsInput]
+] = {
+    "hybrid_search": HybridSearchInput,
+    "query_event_metrics": QueryEventMetricsInput,
+    "list_limits": ListLimitsInput,
+}
 
 
 async def run_tool(
@@ -117,8 +126,7 @@ def _check(
         enforce_tool_policy(tool_name=name, claims=claims, settings=server.settings)
         if not isinstance(arguments, dict):
             return invalid("invalid_params", "arguments must be an object")
-        form = HybridSearchInput if name == "hybrid_search" else QueryEventMetricsInput
-        parsed: Arguments = form.model_validate(arguments)
+        parsed: Arguments = _FORMS[name].model_validate(arguments)
         enforce_argument_bounds(tool_name=name, parsed_args=parsed, settings=server.settings)
     except ValidationError as exc:
         first = exc.errors()[0]
@@ -196,6 +204,8 @@ async def _execute(
                 embed_column=server.embed_column,
                 exact_lookup=server.settings.exact_lookup_enabled,
             )
+        if isinstance(arguments, ListLimitsInput):
+            return await execute_list_limits(conn, params=arguments, auth_ctx=claims.auth_ctx)
         return await execute_query_event_metrics(conn, params=arguments, auth_ctx=claims.auth_ctx)
 
 

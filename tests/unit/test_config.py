@@ -15,7 +15,11 @@ def test_settings_loads_defaults_and_parses_tools(monkeypatch: pytest.MonkeyPatc
     settings = Settings(_env_file=None)
     assert settings.app_env == "local"
     assert settings.db_pool_min <= settings.db_pool_max
-    assert settings.allowed_mcp_tools == ("hybrid_search", "query_event_metrics")
+    assert settings.allowed_mcp_tools == (
+        "hybrid_search",
+        "query_event_metrics",
+        "list_limits",
+    )
     assert settings.otel_capture_content is False
 
 

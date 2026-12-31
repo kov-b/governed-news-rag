@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from gdelt_intel.agent.limits import Limit, _joined, answer, is_it_within, might_be, read
+from gdelt_intel.agent.limits import Limit, answer, is_it_within, might_be, read
+from gdelt_intel.retrieval.limits import _joined
 
 pytestmark = pytest.mark.unit
 

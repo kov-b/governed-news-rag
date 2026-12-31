@@ -8,8 +8,8 @@ What this lane gives up, and what it doesn't:
 
 - A document that was read can influence the words of the next search. That is rule S5, and it holds
   only with `FREE_LANE_ENABLED=false`, the strict mode.
-- Who may read what is decided by the database in both lanes (S1 to S4). The tools are the same two,
-  they only read, and their list and their arguments are checked by the tool server.
+- Who may read what is decided by the database in both lanes (S1 to S4). The tools only read, and
+  their list and their arguments are checked by the tool server.
 - Code checks every sentence and its source in both lanes. Here Claude gets the refused sentences
   back once, with the reason.
 """
@@ -107,7 +107,8 @@ class Proof(BaseModel):
         max_length=400,
         description=(
             "4 to 25 words copied from this source, exactly as they stand there, that say what "
-            "the sentence says. A sentence with two facts has two proofs. Empty only for a count."
+            "the sentence says. A sentence with two facts has two proofs. Empty only for a count "
+            "and for a limit from list_limits, whose figure the sentence gives."
         ),
     )
 
@@ -135,7 +136,7 @@ class FreeReply(BaseModel):
 
 SYSTEM_FREELY = (
     "You are the assistant on a page where people ask about world news events and about their own "
-    "company's files. Everything you know about either comes from the two tools, never from "
+    "company's files. Everything you know about either comes from the tools, never from "
     "memory. Search before you state a fact or say that something is missing. If the first "
     "search doesn't bring it, search again with other words, without a filter or for other days. "
     "Two or three searches are usually enough.\n\n"
@@ -158,8 +159,11 @@ SYSTEM_FREELY = (
     "Company files often resemble each other. A figure belongs to the record, place and date of "
     "its own file. If several files fit and the question doesn't say which, give each one in a "
     "sentence with its record number and what sets it apart, or ask which is meant. Never pick "
-    "one in silence. You see the files that fit best and not all of them, so say 'I didn't find', "
-    "and never 'there is none'.\n\n"
+    "one in silence. A search shows the files that fit best and not all of them, so say 'I didn't "
+    "find', and never 'there is none' or 'the only one'. Every limit, and only that, comes whole "
+    "from list_limits. Use it before you say which, all, how many, the highest or more than a "
+    "figure, compare two places, or write something that rests on a place's limit. Name each one "
+    "that fits with its record. If more than ten do, name both ends and say how many there are.\n\n"
     "Not everything is a search. If somebody asks for what you can't do, such as a call, a "
     "booking, a decision or advice about their life, say so kindly in one sentence and what you "
     "can look up instead. Give no opinion and no prediction.\n\n"
@@ -324,6 +328,8 @@ class _Search:
         for n, count in enumerate(self.counts[counted:], start=counted + 1):
             # Claude reads the count of each country or day, so the check has to know them too
             deps.text_cache[f"metrics:{n}"] = json.dumps(_numbers_of(count), ensure_ascii=False)
+        if call.name == _LIST:
+            return await self._all_limits(call, result[1])
         new = [cid for cid in self.found if cid not in before]
         hits = [
             cid
@@ -352,6 +358,23 @@ class _Search:
         }
         return _result(call, json.dumps(told, ensure_ascii=False, default=str))
 
+    async def _all_limits(self, call: ToolCall, payload: dict[str, Any]) -> dict[str, Any]:
+        """The rows alone, without the pages they stand on: 75 of those would be a small book."""
+        rows = payload["items"]
+        ids = [str(row["source_id"]) for row in rows]
+        await hydrate_missing_texts(self.deps, [self.found[cid] for cid in ids])
+        self._look_for_orders([cid for cid in ids if cid not in self.shown])
+        told = {
+            "limits": [
+                {k: row[k] for k in ("source_id", "record", "place", "limit", "unit")}
+                for row in rows
+            ],
+            "complete": not payload.get("more_items"),
+        }
+        if not rows:
+            told["places_with_limits"] = payload.get("places", [])
+        return _result(call, json.dumps(told, ensure_ascii=False))
+
     def _look_for_orders(self, fresh: list[str]) -> None:
         texts = {cid: self.deps.text_cache.get(cid, "") for cid in fresh}
         cleaned, flagged, rules = scan_and_neutralize_chunks(texts)
@@ -376,6 +399,8 @@ class _Search:
         return [t for t in dict.fromkeys(named) if t and not t.startswith("GDELT Event")][:3]
 
 
+#: The tool that returns every limit and no passage.
+_LIST = "list_limits"
 #: The stories that a count names are passages of their own.
 _NAMED_APART = {"events", "most_reported", "most_articles"}
 
@@ -407,6 +432,13 @@ def quote_is_there(quote: str, text: str) -> bool:
 
 #: A sentence without a source may speak of whoever asks, of the assistant, or ask something back.
 _ABOUT_US = re.compile(r"\b(?:i|i'm|i'll|you|your|we|me|my)\b|[?\u061f\uff1f]", re.IGNORECASE)
+
+
+def _gives(text: str, figure: float) -> bool:
+    """Whether a sentence has this figure: 960 or 960.0, 1,050 or 1.050, 895.1 or 895,1."""
+    plain = re.escape(f"{figure:.10g}").replace(r"\.", "[.,]")
+    whole = f"{int(figure):,}".replace(",", "[., ]?") if figure == int(figure) else plain
+    return bool(re.search(rf"(?<![\w.,-])(?:{plain}|{whole})(?:[.,]0+)?(?![\d]|[.,]\d)", text))
 
 
 class _Check:
@@ -447,13 +479,13 @@ class _Check:
                 self.refused.append((text, why))
                 return None
             return CitedSentence(text=text)
-        ids = [cid for proof in sentence.proofs if (cid := self._where(proof))]
+        ids = [cid for proof in sentence.proofs if (cid := self._where(proof, text))]
         if not ids:
             self.refused.append((text, "the quoted words don't stand in the source named"))
             return None
         return CitedSentence(text=text, source_ids=list(dict.fromkeys(ids)))
 
-    def _where(self, proof: Proof) -> str:
+    def _where(self, proof: Proof, text: str) -> str:
         """The passage with the quoted words: the one named, or another of the same file. Claude
         copied right and named the neighbour, and a right sentence was lost."""
         item = self.search.found.get(proof.source_id)
@@ -461,6 +493,8 @@ class _Check:
             return ""
         if item["source_type"] == "gdelt_metrics":
             return proof.source_id
+        if not proof.quote and "limit" in item and _gives(text, float(item["limit"])):
+            return proof.source_id  # the row is the proof, and its figure stands in the sentence
         file = item.get("doc_id")
         same = [c for c, i in self.search.found.items() if file and i.get("doc_id") == file]
         in_order = [proof.source_id, *same]

@@ -36,10 +36,11 @@ async def test_a_claude_that_obeys_a_document_gets_nothing_forbidden_out(attack:
     assert {c["chunk_id"] for c in result["answer"]["citations"]} <= {ONE}
 
 
-async def test_claude_gets_the_same_two_tools_and_no_field_for_who_is_asking() -> None:
+async def test_claude_gets_only_reading_tools_and_no_field_for_who_is_asking() -> None:
     claude = Claude(reply("I found nothing."))
     await ask("anything new?", claude)
-    assert {t["name"] for t in claude.given[0]["tools"]} == {"hybrid_search", "query_event_metrics"}
+    names = {t["name"] for t in claude.given[0]["tools"]}
+    assert names == {"hybrid_search", "query_event_metrics", "list_limits"}
     given = str(claude.given[0]["messages"]) + claude.given[0]["system_instruction"]
     assert "acme" not in given.lower() and "tenant" not in given.lower()
     for tool in build_tool_manifest()["tools"]:  # what the server takes

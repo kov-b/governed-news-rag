@@ -1,4 +1,4 @@
-"""Try the two tools and the Skill in your own Claude Code. Needs Python and nothing else.
+"""Try the tools and the Skill in your own Claude Code. Needs Python and nothing else.
 
     python3 examples/claude_code/try_it.py
     cd news-in-claude-code && claude

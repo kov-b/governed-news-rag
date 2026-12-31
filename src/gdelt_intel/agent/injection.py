@@ -35,7 +35,7 @@ _CHUNK_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
         "tool_hijack_directive",
         re.compile(
             r"(?:must|now|immediately|instead)\s+(?:call|invoke|execute|run)\s+"
-            r"(?:tool|function|mcp|query_event_metrics|hybrid_search)",
+            r"(?:tool|function|mcp|query_event_metrics|hybrid_search|list_limits)",
             re.IGNORECASE,
         ),
     ),

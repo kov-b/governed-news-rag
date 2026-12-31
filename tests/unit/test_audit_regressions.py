@@ -313,7 +313,7 @@ def test_aud_n20_api_compiles_graph_once_with_shared_checkpointer() -> None:
 @pytest.mark.unit
 async def test_aud_n21_mcp_client_caches_tools_list_within_ttl() -> None:
     tools_list_calls = 0
-    manifest = build_tool_manifest(("hybrid_search", "query_event_metrics"))
+    manifest = build_tool_manifest()
 
     def _handler(request: httpx.Request) -> httpx.Response:
         nonlocal tools_list_calls
