@@ -32,6 +32,14 @@ def language_of(text: str) -> str:
     return "en" if scores["en"] or text.isascii() else ""
 
 
+def surely_foreign(text: str) -> bool:
+    """Not English, by at least two small words. One alone is no sign: "was anybody hurt in these
+    events" has as many German words as English ones."""
+    words = re.findall(r"[^\W\d_]+(?:-[^\W\d_]+)*", text.lower())
+    scores = {code: sum(w in known for w in words) for code, known in _KNOWN.items()}
+    return max(scores.values()) >= scores["en"] + 2
+
+
 #: Before the parts of a question that nothing was found on, and the word before the last of them.
 NOTHING_ABOUT = {
     "en": ("I found nothing about", "or"),

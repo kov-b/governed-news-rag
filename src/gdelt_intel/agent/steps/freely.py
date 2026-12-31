@@ -32,6 +32,7 @@ from pydantic import BaseModel, Field
 from gdelt_intel.agent import biggest, limits, replies
 from gdelt_intel.agent.guardrails import denies, facts_held, facts_in, verify_citations
 from gdelt_intel.agent.injection import scan_and_neutralize_chunks
+from gdelt_intel.agent.language import language_of, surely_foreign
 from gdelt_intel.agent.sanitize import sanitize_output
 from gdelt_intel.agent.state import (
     AgentDeps,
@@ -469,6 +470,19 @@ def _once_more(refused: list[tuple[str, str]]) -> str:
     )
 
 
+IN_THEIR_LANGUAGE = (
+    "They wrote: <asked>{question}</asked> Give the whole answer again in the language of that "
+    "message, with the same facts and proofs. Don't mention this request."
+)
+
+
+def _in_another_language(reply: FreeReply, question: str) -> bool:
+    """An English answer to a Spanish question: two of the five replies that helped nobody in the
+    test of 31 December. The other way round, code can't tell well enough."""
+    said = " ".join(s.text for s in reply.sentences)
+    return surely_foreign(question) and language_of(said) == "en"
+
+
 def free_answer(state: AgentState, deps: AgentDeps) -> dict[str, Any]:
     """The last look before anybody reads it, in the same place as in the other lane: only sources
     that this person may read, and the figures again. Sentences keep Claude's order, so that "I
@@ -610,10 +624,13 @@ async def _search_and_answer(state: AgentState, deps: AgentDeps) -> dict[str, An
         if reply is None:
             return ended("generation_error")
         check.read(reply)
-        if check.refused and not corrected and may_search:
+        foreign = _in_another_language(reply, question)
+        if (check.refused or foreign) and not corrected and may_search:
             corrected = True
             flags["sent_back"] = len(check.refused)
-            messages.append({"role": "user", "content": _once_more(check.refused)})
+            again = [_once_more(check.refused)] if check.refused else []
+            again += [IN_THEIR_LANGUAGE.format(question=_unmarked(question))] if foreign else []
+            messages.append({"role": "user", "content": "\n\n".join(again)})
             continue
         break
     else:
