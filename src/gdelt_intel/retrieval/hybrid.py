@@ -147,10 +147,20 @@ async def hybrid_retrieve(
     t_rrf_0 = time.perf_counter()
     fused = rrf_fuse([dense_hits, fts_hits], k=rrf_k, top_k=top_k)
 
+    # News belongs to a country, a company's own file only mentions some. "Where did the container
+    # stop on its way from Singapore?" must not lose the memo that is filed under Germany.
+    own_files_next = (
+        active_filters is not None
+        and bool(active_filters.countries)
+        and not active_filters.date_from
+        and (source_types is None or "tenant_doc" in source_types)
+    )
+
     # Relax recent 2026 date bounds if country+date yielded < 3 hits; keep < 2025 dates strict
     # Guard against loosening explicit historical ranges before the active calendar year.
     if (
         len(fused) < 3
+        and not own_files_next  # those take the place of what a wider search would find
         and active_filters is not None
         and active_filters.countries
         and (
@@ -165,13 +175,10 @@ async def hybrid_retrieve(
         fts_ms = round(fts_ms + f2_ms, 2)
         fused = rrf_fuse([dense_hits, fts_hits, d2, f2], k=rrf_k, top_k=top_k)
 
-    # News belongs to a country, a company's own file only mentions some. "Where did the container
-    # stop on its way from Singapore?" must not lose the memo that is filed under Germany.
-    if active_filters and active_filters.countries and not active_filters.date_from:
-        if source_types is None or "tenant_doc" in source_types:
-            d3, f3, d3_ms, f3_ms = await _run_both(None, ["tenant_doc"])
-            dense_ms, fts_ms = round(dense_ms + d3_ms, 2), round(fts_ms + f3_ms, 2)
-            fused = rrf_fuse([dense_hits, fts_hits, d3, f3], k=rrf_k, top_k=top_k)
+    if own_files_next:
+        d3, f3, d3_ms, f3_ms = await _run_both(None, ["tenant_doc"])
+        dense_ms, fts_ms = round(dense_ms + d3_ms, 2), round(fts_ms + f3_ms, 2)
+        fused = rrf_fuse([dense_hits, fts_hits, d3, f3], k=rrf_k, top_k=top_k)
 
     rrf_ms = round((time.perf_counter() - t_rrf_0) * 1000.0, 2)
 
