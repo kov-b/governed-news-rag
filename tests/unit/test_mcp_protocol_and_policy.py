@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 import json
 from pathlib import Path
@@ -162,6 +163,37 @@ def test_tool_manifest_matches_committed_lock_and_forbids_identity_fields() -> N
     hs_tool = next(t for t in pinned.get("tools", []) if t.get("name") == "hybrid_search")
     item_props = hs_tool["outputSchema"]["$defs"]["HybridSearchItem"]["properties"]
     assert {"tenant_id", "access_role", "source_uri"}.issubset(set(item_props))
+
+
+@pytest.mark.unit
+async def test_a_redis_that_never_answers_does_not_hold_up_a_search() -> None:
+    """Found by a drill (evals/drills.py): dead was handled, frozen was not."""
+
+    class _FrozenPipeline:
+        async def __aenter__(self) -> _FrozenPipeline:
+            return self
+
+        async def __aexit__(self, *args: Any) -> None:
+            return None
+
+        def incr(self, key: str) -> None:
+            del key
+
+        def expire(self, key: str, ttl: int) -> None:
+            del key, ttl
+
+        async def execute(self) -> list[int]:
+            await asyncio.sleep(60)
+            return [1]
+
+    class _FrozenRedis:
+        def pipeline(self, transaction: bool = True) -> _FrozenPipeline:
+            del transaction
+            return _FrozenPipeline()
+
+    limiter = TenantRateLimiter(redis_client=_FrozenRedis(), limit_per_min=12)  # type: ignore[arg-type]
+    async with asyncio.timeout(2):
+        assert await limiter.check_and_consume("acme_corp") == (True, True)
 
 
 @pytest.mark.unit

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 import time
 from collections import deque
@@ -100,8 +101,10 @@ class TenantRateLimiter:
         redis_client: aioredis.Redis | None,
         limit_per_min: int,
         window_sec: int = 60,
+        redis_timeout_sec: float = 0.5,
     ) -> None:
         self._redis = redis_client
+        self._redis_timeout_sec = redis_timeout_sec
         self._limit = max(1, limit_per_min)
         self._window_sec = max(1, window_sec)
         # Degrade to a stricter local per-instance quota when Redis fails (never unlimited).
@@ -131,13 +134,17 @@ class TenantRateLimiter:
         bucket_id = int(time.time() // self._window_sec)
         key = f"mcp:rl:{tenant_id}:{bucket_id}"
         try:
-            async with self._redis.pipeline(transaction=True) as pipe:
+            # A search may take five seconds. A Redis that hangs must not use them up.
+            async with (
+                asyncio.timeout(self._redis_timeout_sec),
+                self._redis.pipeline(transaction=True) as pipe,
+            ):
                 pipe.incr(key)
                 pipe.expire(key, self._window_sec + 5)
                 res = await pipe.execute()
             count = int(res[0])
             return count <= self._limit, False
-        except (RedisError, OSError):
+        except (RedisError, OSError, TimeoutError):
             return self._check_local_fallback(tenant_id)
 
 
