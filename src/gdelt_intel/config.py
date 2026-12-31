@@ -190,6 +190,13 @@ class Settings(BaseSettings):
     harness_max_context_tokens: int = Field(default=2500, ge=128)
     harness_compact_thread_tokens: int = Field(default=1500, ge=128)
     harness_max_tool_rounds: int = Field(default=4, ge=1, le=20)
+    #: Questions in people's own words go to Claude with the tools, which may search again after it
+    #: has read (`agent/steps/freely.py`). Off is the strict mode: every search is fixed before a
+    #: document is read, whatever the question (rule S5).
+    free_lane_enabled: bool = False
+    free_lane_max_rounds: int = Field(default=5, ge=1, le=10)
+    free_lane_max_usd: float = Field(default=0.02, gt=0.0, le=1.0)
+    free_lane_answer_tokens: int = Field(default=2000, ge=256, le=8000)
     harness_run_timeout_sec: int = Field(default=60, ge=1, le=300)
     #: An answer that took longer leaves a line in the log with the time of every step.
     slow_answer_sec: float = Field(default=15.0, gt=0)

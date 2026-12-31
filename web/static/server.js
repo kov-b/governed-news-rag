@@ -71,12 +71,13 @@ export async function signIn(who, waiting) {
  * @param {string} who
  * @param {string} question
  * @param {string[]} earlier what the same person asked before
+ * @param {string[]} replies what this person was told each time, for "and what got stolen?"
  * @param {OwnDocument | null} mine a document of the visitor's own
  * @param {() => void} waiting
  */
-export async function* askAs(who, question, earlier, mine, waiting) {
+export async function* askAs(who, question, earlier, replies, mine, waiting) {
   const token = await signIn(who, waiting);
-  const reply = await post("/stream", token, { question, ...(earlier.length && { earlier_questions: earlier }), ...(mine && { own_document: mine }) }, waiting);
+  const reply = await post("/stream", token, { question, ...(earlier.length && { earlier_questions: earlier }), ...(replies.length && { earlier_replies: replies.map((text) => text.slice(0, 4000)) }), ...(mine && { own_document: mine }) }, waiting);
   if (reply.body) yield* events(reply.body);
 }
 

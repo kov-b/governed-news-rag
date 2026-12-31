@@ -61,6 +61,12 @@ class QueryRequest(BaseModel):
     earlier_questions: list[
         Annotated[str, Field(min_length=1, max_length=1000), AfterValidator(written_out)]
     ] = Field(default_factory=list, max_length=3)
+    #: What this person was told in reply to each of them, for the lane in which Claude searches
+    #: itself ("what got stolen?"). The fixed steps never see it. It comes from the page, so a
+    #: visitor could write anything here, and would mislead nobody but themselves.
+    earlier_replies: list[Annotated[str, Field(max_length=4000)]] = Field(
+        default_factory=list, max_length=3
+    )
     #: One short document of the visitor's, for this question only. It says whose it is and who may
     #: read it, never who is asking: that is in the token (S1). Needs `OWN_DOCUMENT_ENABLED`.
     own_document: OwnDocument | None = None

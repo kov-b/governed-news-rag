@@ -13,15 +13,16 @@ import { showTimes, startLog } from "./steps.js";
  * @param {string} question
  * @param {string[]} [earlier]
  * @param {OwnDocument | null} [mine]
+ * @param {string[]} [replies] only ever this person's own: another company's would tell what it may read
  */
-export async function ask(sheet, who, question, earlier = [], mine = null) {
+export async function ask(sheet, who, question, earlier = [], mine = null, replies = []) {
   sheet.style.minHeight = `${sheet.offsetHeight}px`; // the page mustn't jump while an answer is on its way
   sheet.ariaBusy = "true";
   empty(sheet);
   document.fonts.load('1em "Redaction 70"').catch(() => {}); // the first letters of an answer, needed only now
   const log = startLog(sheet);
   try {
-    const run = await listen(log, who, question, earlier, mine);
+    const run = await listen(log, who, question, earlier, mine, replies);
     showTimes(log.over);
     const { flags } = run.summary;
     const inFull = flags.asked_in_full || question;
@@ -53,13 +54,14 @@ export const empty = (sheet, ...instead) => sheet.replaceChildren(...sheet.query
  * @param {string} question
  * @param {string[]} earlier
  * @param {OwnDocument | null} mine
+ * @param {string[]} replies
  * @returns {Promise<Run>}
  */
-async function listen(log, who, question, earlier, mine) {
+async function listen(log, who, question, earlier, mine, replies) {
   /** @type {Run} */
   const run = { who, question, mine, run_id: "", thread_id: "", answer: "", citations: [], summary: { abstained: false, abstain_reason: "", flags: {} } };
   log.doing("Signing in");
-  for await (const event of askAs(who, question, earlier, mine, () => log.doing("Many people are asking right now. Waiting for a place"))) {
+  for await (const event of askAs(who, question, earlier, replies, mine, () => log.doing("Many people are asking right now. Waiting for a place"))) {
     if (event.type === "RUN_STARTED") {
       run.run_id = event.runId;
       run.thread_id = event.threadId;

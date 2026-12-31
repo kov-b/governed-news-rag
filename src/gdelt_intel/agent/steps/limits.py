@@ -16,6 +16,7 @@ from langchain_core.runnables import RunnableConfig
 from gdelt_intel.agent import limits
 from gdelt_intel.agent.state import AgentState, extract_deps
 from gdelt_intel.agent.steps.common import emit
+from gdelt_intel.agent.steps.freely import FREE
 from gdelt_intel.logging import trace_id_now
 from gdelt_intel.mcp_server.audit import hash_canonical_args, hash_user_id, write_audit_entry
 
@@ -108,6 +109,10 @@ async def compare_limits_node(state: AgentState, config: RunnableConfig) -> dict
     }
 
 
-def route_after_limits(state: AgentState) -> Literal["sanitize_output", "plan_tools"]:
-    by_code = (state.get("flags") or {}).get("answered_by") == "code"
-    return "sanitize_output" if by_code else "plan_tools"
+def route_after_limits(
+    state: AgentState,
+) -> Literal["sanitize_output", "plan_tools", "search_freely"]:
+    flags = state.get("flags") or {}
+    if flags.get("answered_by") == "code":
+        return "sanitize_output"
+    return "search_freely" if flags.get("lane") == FREE else "plan_tools"

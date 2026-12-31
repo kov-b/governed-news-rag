@@ -13,10 +13,11 @@ let busy = false;
 let drawLibrary = () => {};
 
 // The server keeps no conversations. So the page remembers what each person asked last, until it is closed, and sends it
-// along: "And the day before?" needs it. Only questions. An answer repeats what stands in documents, and nothing from a
-// document may decide what is searched for.
+// along: "And the day before?" needs it.
 /** @type {Map<string, string[]>} */
 const asked = new Map();
+/** And what each was told in reply. Kept by person, so that one company's answer never goes along with another's question. @type {Map<string, string[]>} */
+const heard = new Map();
 
 /** A document of the visitor's own, which goes along with each question. Only the page has it. @type {OwnDocument | null} */
 let mine = null;
@@ -149,14 +150,17 @@ async function askOwn(anew = false) {
   if (own.contains(document.activeElement)) own.focus({ preventScroll: true });
   const aboutThePage = isSmallTalk(words, anew || !asked.get(who)?.length);
   if (aboutThePage) introduce(own);
-  const asking = aboutThePage ? null : ask(own, who, words, anew ? [] : asked.get(who), mine);
+  const asking = aboutThePage ? null : ask(own, who, words, anew ? [] : asked.get(who), mine, anew ? [] : heard.get(who));
   bring(innerWidth < 1020 ? own : $("ask"));
   if (!asking) return;
   setBusy(true);
   tell(`Asking as ${$("toolsName").textContent}. It takes about ten seconds.`);
   const { run, declined, outside, inFull, spoken } = await asking;
   tell(spoken);
-  if (run) asked.set(who, [...(anew ? [] : asked.get(who) ?? []), inFull].slice(-3));
+  if (run) {
+    asked.set(who, [...(anew ? [] : asked.get(who) ?? []), inFull].slice(-3));
+    heard.set(who, [...(anew ? [] : heard.get(who) ?? []), run.answer.replaceAll(/ ?\[\d+\]/g, "")].slice(-3));
+  }
   // Outside the scope the reply stands alone. It may be numbers to call, and nothing should stand beside them.
   if (run && !outside) {
     const more = declined && who === identity() ? [offer(words, choose)] : [];
@@ -213,6 +217,7 @@ for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (document.quer
 }
 $("anew").addEventListener("click", () => {
   asked.delete(identity());
+  heard.delete(identity());
   showPerson();
   question.value = "";
   question.focus();

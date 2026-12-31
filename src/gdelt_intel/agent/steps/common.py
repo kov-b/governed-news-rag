@@ -7,6 +7,7 @@ import datetime as dt
 import math
 import re
 import time
+from collections.abc import Awaitable, Callable
 from functools import lru_cache
 from typing import Any
 
@@ -24,15 +25,11 @@ from gdelt_intel.observability.telemetry import get_tracer
 logger = get_logger("gdelt_intel.agent")
 
 
-async def llm_structured_traced[T: BaseModel](
-    deps: AgentDeps,
-    *,
-    prompt: str,
-    schema: type[T],
-    system_instruction: str,
-    temperature: float,
-    max_output_tokens: int,
-) -> tuple[T, LLMUsage]:
+async def ask_claude_traced[R](
+    deps: AgentDeps, ask: Callable[[], Awaitable[tuple[R, LLMUsage]]]
+) -> tuple[R, LLMUsage]:
+    """Any request to the model: with a trace, its time and its tokens, and within the question's
+    time."""
     llm = deps.llm_client
     if llm is None:
         raise RuntimeError("Missing llm_client in AgentDeps")
@@ -48,13 +45,7 @@ async def llm_structured_traced[T: BaseModel](
         left = deps.settings.harness_run_timeout_sec - (time.perf_counter() - deps.start_monotonic)
         try:
             async with asyncio.timeout(max(0.0, left)):
-                result, usage = await llm.generate_structured(
-                    prompt=prompt,
-                    schema=schema,
-                    system_instruction=system_instruction,
-                    temperature=temperature,
-                    max_output_tokens=max_output_tokens,
-                )
+                result, usage = await ask()
         except TimeoutError as exc:
             raise ProviderUnavailableError("Claude took longer than a question may take") from exc
         finally:
@@ -73,6 +64,30 @@ async def llm_structured_traced[T: BaseModel](
             duration_sec=time.perf_counter() - t0,
         )
         return result, usage
+
+
+async def llm_structured_traced[T: BaseModel](
+    deps: AgentDeps,
+    *,
+    prompt: str,
+    schema: type[T],
+    system_instruction: str,
+    temperature: float,
+    max_output_tokens: int,
+) -> tuple[T, LLMUsage]:
+    llm: Any = deps.llm_client
+
+    async def ask() -> tuple[T, LLMUsage]:
+        found: tuple[T, LLMUsage] = await llm.generate_structured(
+            prompt=prompt,
+            schema=schema,
+            system_instruction=system_instruction,
+            temperature=temperature,
+            max_output_tokens=max_output_tokens,
+        )
+        return found
+
+    return await ask_claude_traced(deps, ask)
 
 
 DEFAULT_TOKEN_BUDGET = 12_000

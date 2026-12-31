@@ -168,6 +168,8 @@ async def _refusal(
 ) -> tuple[str, LLMUsage | None]:
     """Why there is no answer, what there is instead, and all of it in the language of the
     question. A refusal was a dead end, and a Spanish grandmother got hers in English."""
+    if already_said and (state.get("flags") or {}).get("lane") == "free":
+        return already_said, None  # Claude's own words, in their language, and about their question
     kind = classify_abstain_reason(reason)
     typed = str((state.get("flags") or {}).get("asked_in_their_language") or "")
     question = str(state.get("question", ""))
@@ -266,7 +268,11 @@ async def finalize_node(state: AgentState, config: RunnableConfig) -> dict[str, 
             said.replace(DECLINE, f"{DECLINE} {care.BESIDE_THE_ANSWER}\n\n", 1)
             if abstained and said.startswith(DECLINE)
             else f"{care.BESIDE_THE_ANSWER}\n\n{said}"
-            if abstained and (state.get("flags") or {}).get("asked_in_their_language")
+            if abstained
+            and (
+                (state.get("flags") or {}).get("asked_in_their_language")
+                or (state.get("flags") or {}).get("lane") == "free"
+            )
             else f"{said}\n\n{care.BESIDE_THE_ANSWER}"
         )
 
@@ -376,6 +382,7 @@ async def finalize_node(state: AgentState, config: RunnableConfig) -> dict[str, 
         and not flags.get("canary_redacted")
         # searched for in English and answered in another language: right for nobody else
         and not flags.get("asked_in_their_language")
+        and flags.get("lane") != "free"  # it may rest on what was said before
         and danger == "no"
     ):
         store_intent = dict(
