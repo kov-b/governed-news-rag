@@ -6,6 +6,8 @@ the sentence that has most of its words. If nothing there mentions them it decli
 would. So what it says shows what this person's search has found, and Acme's secret can only come
 out of it if the database handed the secret over.
 
+Where it is given tools, it searches once for what was asked and then answers from what came back.
+
     docker exec --detach CONTAINER python /stand-in/stand_in.py
 """
 
@@ -70,6 +72,42 @@ def answer(prompt: str, *, as_list: bool) -> dict[str, Any]:
     return {"sentences": [{k: v for k, v in one.items() if k != "date"} for one in said[:2]]}
 
 
+def with_tools(messages: list[dict[str, Any]]) -> tuple[str, dict[str, Any]]:
+    """The free lane: first a search, and then sentences with the words that prove them."""
+    asked = str(messages[0]["content"])
+    question = asked.rpartition("\n\n")[2]
+    before = re.findall(r"<earlier_question>(.*?)</", asked)
+    follow_up = re.fullmatch(r"And in (\w+)\?", question)
+    if follow_up and before:
+        question = NAME.sub(follow_up[1], before[-1], count=1)
+    results = [
+        json.loads(block["content"])
+        for message in messages[1:]
+        if message["role"] == "user" and isinstance(message["content"], list)
+        for block in message["content"]
+        if block["type"] == "tool_result" and not block.get("is_error")
+    ]
+    if not results:
+        return "hybrid_search", {"query": question}
+    found = [p for result in results for p in result["passages"]]
+    names = [name for name in NAME.findall(question) if name not in MONTHS]
+    said = [
+        {"text": f"{names[0]}: {text}" if names else text, "proofs": [_proof(p, text)]}
+        for p in found
+        if (
+            text := quote(p["title"], p["text"], names[0])
+            if names
+            else closest(question, p["text"])
+        )
+    ]
+    nothing = {"text": "I found nothing about that in the documents I can read.", "proofs": []}
+    return "", {"sentences": said[:2] or [nothing]}
+
+
+def _proof(passage: dict[str, Any], text: str) -> dict[str, str]:
+    return {"source_id": passage["source_id"], "quote": text[:300]}
+
+
 def fill_in(fields: dict[str, Any], prompt: str, instructions: str) -> dict[str, Any]:
     """Claude is always asked to fill in a form. Which one tells what the request is for."""
     if "sentences" in fields:
@@ -95,15 +133,21 @@ class StandIn(BaseHTTPRequestHandler):
         asked = json.loads(self.rfile.read(int(self.headers["content-length"])))
         form = (asked.get("output_config") or {}).get("format") or {}
         fields = (form.get("schema") or {}).get("properties") or {}
-        reply = fill_in(fields, asked["messages"][-1]["content"], str(asked.get("system")))
+        tool, reply = (
+            with_tools(asked["messages"])
+            if asked.get("tools")
+            else ("", fill_in(fields, asked["messages"][-1]["content"], str(asked.get("system"))))
+        )
+        call = {"type": "tool_use", "id": "toolu_1", "name": tool, "input": reply}
+        text = {"type": "text", "text": json.dumps(reply)}
         body = json.dumps(
             {
                 "id": "msg",
                 "type": "message",
                 "role": "assistant",
                 "model": asked["model"],
-                "content": [{"type": "text", "text": json.dumps(reply)}],
-                "stop_reason": "end_turn",
+                "content": [call if tool else text],
+                "stop_reason": "tool_use" if tool else "end_turn",
                 "stop_sequence": None,
                 "usage": {"input_tokens": 1, "output_tokens": 1},
             }

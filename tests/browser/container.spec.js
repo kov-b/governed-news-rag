@@ -22,7 +22,9 @@ test("news comes with its sources, and a follow-up is understood", async ({ page
   await ask(page, "news");
   await expect(page.locator("#own .sources a").first()).toHaveAttribute("href", /^https?:\/\//);
   await ask(page, "follow-up");
-  await expect(page.locator("#own")).toContainText("Understood as: What happened in Iceland this week?");
+  // in the free lane Claude reads the earlier question itself, and nobody rewrites the new one
+  await expect(page.locator("#own .said")).toContainText("Iceland:");
+  await expect(page.locator("#own .sources a").first()).toHaveAttribute("href", /^https?:\/\//);
 });
 
 for (const company of ["Acme Corp", "Beta Bank", "No company"]) {
