@@ -528,6 +528,14 @@ async def test_a_limit_given_to_another_place_goes_back_and_comes_right() -> Non
     assert "its own place and record number" in claude.read(2)
 
 
+async def test_a_whole_figure_is_told_as_the_file_has_it() -> None:
+    """The tool said 500.0 and the file says 500. Claude copied the first, and a right list of the
+    six limits for Zurich was refused."""
+    claude = Claude([all_limits()], reply(("Rotterdam may hold 960 (ACM-2050).", TWO, "")))
+    await ask("what may Rotterdam hold?", claude, Lists([*ROWS, limit_row(ONE, "A", "B", 118.8)]))
+    assert '"limit": 960,' in claude.read(1) and '"limit": 118.8,' in claude.read(1)
+
+
 async def test_a_place_without_a_limit_is_told_which_places_have_one() -> None:
     claude = Claude([all_limits(place="Atlantis")], reply("I found no limit for Atlantis."))
     result = await ask("what may Atlantis hold?", claude, Lists([]))

@@ -372,7 +372,9 @@ class _Search:
         self._look_for_orders([cid for cid in ids if cid not in self.shown])
         told = {
             "limits": [
-                {k: row[k] for k in ("source_id", "record", "place", "limit", "unit")}
+                {k: row[k] for k in ("source_id", "record", "place")}
+                # 500 as in the file, and not 500.0: that stands nowhere, and the check says so
+                | {"limit": _as_written(row["limit"]), "unit": row["unit"]}
                 for row in rows
             ],
             "complete": not payload.get("more_items"),
@@ -409,6 +411,10 @@ class _Search:
 _LIST = "list_limits"
 #: The stories that a count names are passages of their own.
 _NAMED_APART = {"events", "most_reported", "most_articles"}
+
+
+def _as_written(figure: float) -> float:
+    return int(figure) if figure == int(figure) else figure
 
 
 def _numbers_of(count: dict[str, Any]) -> dict[str, Any]:
