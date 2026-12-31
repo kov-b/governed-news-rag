@@ -1,6 +1,6 @@
 # Decisions
 
-Nine choices that somebody else might have made differently, each with its price. Newer ones are at the bottom.
+Ten choices that somebody else might have made differently, each with its price. Newer ones are at the bottom.
 
 ## 1. A fixed plan instead of a free agent
 

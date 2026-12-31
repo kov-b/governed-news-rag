@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "run_id": "work__2026-12-31T01-58-55Z",
+  "created_at": "2026-12-31T01:58:55Z",
+  "git_sha": "5d1a99d",
+  "kind": "count_of_the_work",
+  "data": {
+    "reports_read_from_gdelt": 105843,
+    "days": 30,
+    "news_events": 50997,
+    "company_documents": 860,
+    "passages_to_search": 56825,
+    "stories_in_the_demo": 3000
+  },
+  "tests": {
+    "python": 1428,
+    "in_a_browser": 53
+  },
+  "questions": {
+    "to practise with": 150,
+    "of the final test": 292,
+    "that need two facts": 120,
+    "for a detail that a record lacks": 84,
+    "in people's own words, to practise with": 46,
+    "in people's own words, to test with": 83,
+    "as people type them": 65,
+    "that a person wrote": 15,
+    "all": 855
+  },
+  "notes_with_and_without_a_hidden_order": 46,
+  "results_files": 98,
+  "kept_from_claude": {
+    "runs": 17,
+    "replies": 3758
+  },
+  "decisions": 10,
+  "security_rules_with_a_test": 19
+}
