@@ -113,12 +113,27 @@ user marks an answer as wrong, it can be turned into a test
 
 | | |
 |---|---|
-| **Real news** | 105,843<!--[src:evals/results/work__2026-12-31T17-22-51Z.json#data.reports_read_from_gdelt]--> reports from 30<!--[src:evals/results/work__2026-12-31T17-22-51Z.json#data.days]--> days of GDELT, put together into 50,997<!--[src:evals/results/work__2026-12-31T17-22-51Z.json#data.news_events]--> events |
-| **Company files** | 860<!--[src:evals/results/work__2026-12-31T17-22-51Z.json#data.company_documents]-->: US government notices, World Bank reports and invented memos, with 40 planted attacks among them |
-| **Tests** | 1,629<!--[src:evals/results/work__2026-12-31T17-22-51Z.json#tests.python]--> in Python and 53<!--[src:evals/results/work__2026-12-31T17-22-51Z.json#tests.in_a_browser]--> in a real browser. All of them run on every change |
-| **Questions written to test it** | 866<!--[src:evals/results/work__2026-12-31T17-22-51Z.json#questions.all]-->, and 292<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#questions.count]--> of them were locked away until the final test |
-| **Replies by Claude, kept with their verdicts** | 4,784<!--[src:evals/results/work__2026-12-31T17-22-51Z.json#kept_from_claude.replies]--> from 30<!--[src:evals/results/work__2026-12-31T17-22-51Z.json#kept_from_claude.runs]--> runs, [every one open to read](../evals/results/records) |
+| **Real news** | 105,843<!--[src:evals/results/work__2026-12-31T20-17-16Z.json#data.reports_read_from_gdelt]--> reports from 30<!--[src:evals/results/work__2026-12-31T20-17-16Z.json#data.days]--> days of GDELT, put together into 50,997<!--[src:evals/results/work__2026-12-31T20-17-16Z.json#data.news_events]--> events |
+| **Company files** | 860<!--[src:evals/results/work__2026-12-31T20-17-16Z.json#data.company_documents]-->: US government notices, World Bank reports and invented memos, with 40 planted attacks among them |
+| **Tests** | 1,632<!--[src:evals/results/work__2026-12-31T20-17-16Z.json#tests.python]--> in Python and 53<!--[src:evals/results/work__2026-12-31T20-17-16Z.json#tests.in_a_browser]--> in a real browser. All of them run on every change |
+| **Questions written to test it** | 866<!--[src:evals/results/work__2026-12-31T20-17-16Z.json#questions.all]-->, and 292<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#questions.count]--> of them were locked away until the final test |
+| **Replies by Claude, kept with their verdicts** | 4,784<!--[src:evals/results/work__2026-12-31T20-17-16Z.json#kept_from_claude.replies]--> from 30<!--[src:evals/results/work__2026-12-31T20-17-16Z.json#kept_from_claude.runs]--> runs, [every one open to read](../evals/results/records) |
 | **Attempts to reach a secret** | 2,160<!--[src:evals/results/access__2026-12-26.json#probes]-->, and none got through |
-| **Result files of all measurements** | 126<!--[src:evals/results/work__2026-12-31T17-22-51Z.json#results_files]-->. None is ever changed, also where a number got worse |
+| **Result files of all measurements** | 127<!--[src:evals/results/work__2026-12-31T20-17-16Z.json#results_files]-->. None is ever changed, also where a number got worse |
+| **Repairs** | 71<!--[src:evals/results/work__2026-12-31T20-17-16Z.json#history.repairs]--> of 237<!--[src:evals/results/work__2026-12-31T20-17-16Z.json#history.changes]--> changes mend something, each in a commit of its own. 19<!--[src:evals/results/work__2026-12-31T20-17-16Z.json#history.pull_requests_merged]--> pull requests went in, each after every test had run on GitHub |
 
-The live demo carries 3,000<!--[src:evals/results/work__2026-12-31T17-22-51Z.json#data.stories_in_the_demo]--> of the events, 100 for each day, so that it starts in seconds. [A script counts all this](../evals/count_work.py).
+The live demo carries 3,000<!--[src:evals/results/work__2026-12-31T20-17-16Z.json#data.stories_in_the_demo]--> of the events, 100 for each day, so that it starts in seconds. [A script counts all this](../evals/count_work.py).
+
+## What was tried, and what became of it
+
+All but the last were held against the version without them, on the same questions. Known answers decided, or a judge who doesn't know which reply is whose. What didn't win isn't in the app, and its numbers are here all the same.
+
+| Tried | What came out | Today |
+|---|---|---|
+| A rule for Claude: quote what proves a sentence, and add nothing | every claim backed in 10<!--[src:evals/results/compare__two_facts__2026-12-24T03-09-28Z.json#every_claim_backed.better]--> answers more and 0<!--[src:evals/results/compare__two_facts__2026-12-24T03-09-28Z.json#every_claim_backed.worse]--> fewer | [in the app](EVALUATION.md) |
+| One page of instructions, a Skill, for Claude with free tools | 210<!--[src:evals/results/compare__test__tools-tools+skill__2026-12-24T04-41-39Z.json#right.after.count]--> right answers instead of 205<!--[src:evals/results/compare__test__tools-tools+skill__2026-12-24T04-41-39Z.json#right.before.count]-->, which can be chance | [there to copy](../skills), no more is claimed for it |
+| Two lanes: fixed steps for records and counts, free Claude for people's own words | helped with 43<!--[src:evals/results/side_by_side__2026-12-31T09-07-34Z.json#setups.two lanes.helped.count]--> questions of 48<!--[src:evals/results/side_by_side__2026-12-31T09-07-34Z.json#setups.two lanes.helped.of]--> instead of 21<!--[src:evals/results/side_by_side__2026-12-31T09-07-34Z.json#setups.agent.helped.count]--> | [in the app](../evals/TWO_LANES.md), against our own first design |
+| The same on the Claude Agent SDK | helped with 39<!--[src:evals/results/side_by_side__2026-12-31T09-07-34Z.json#setups.agent sdk.helped.count]-->, and few of its sources held | an example |
+| A planner that never reads what it finds, so that no document can lead it | 13<!--[src:evals/results/side_by_side__where_nothing_broke__2026-12-31T07-12-33Z.json#compared.planner_after_agent.helped.better]--> replies better, 5<!--[src:evals/results/side_by_side__where_nothing_broke__2026-12-31T07-12-33Z.json#compared.planner_after_agent.helped.worse]--> worse, at four times the price | [not built in](EVALUATION.md#a-planner-that-never-reads) |
+| A repair for company files that the locked questions had suggested | the practice questions didn't support it | [taken out](EVALUATION.md#people-ask-differently): questions that measure must not choose |
+| Claude's cache for the fixed part of each request | worked out, not measured | [built in and switched off](DECISIONS.md#7-claudes-cache-is-built-in-and-switched-off) |

@@ -57,7 +57,9 @@ def asked_of_claude() -> dict[str, int]:
 
 
 def history() -> dict[str, int]:
-    """What git and GitHub know: the changes that mend something, and the pull requests that went in. ``gh`` has to be signed in."""
+    """What git and GitHub know: the repairs and the pull requests that went in.
+
+    ``gh`` has to be signed in."""
     subjects = said_by("git", "log", "--format=%s", "origin/main").splitlines()
     merged = said_by(
         *("gh", "api", "repos/kov-b/governed-news-rag/pulls?state=closed&per_page=100"),
