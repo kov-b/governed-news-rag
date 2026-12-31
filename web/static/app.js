@@ -176,7 +176,7 @@ function choose(words) {
 /** @param {HTMLElement} sheet */
 function introduce(sheet) {
   const hello = "Hello. This is a demo of an assistant that has to respect who may read what.";
-  const about = "It knows about 3,000 news stories from November and December 2026, and the files of two invented companies. Choose who you are, then ask about a country, an event or a record such as ACM-2048.";
+  const about = "It knows 3,000 real news stories from November and December 2026, and the files of two invented companies. Choose who you are, then ask about a country, an event or a record such as ACM-2048.";
   const who = "This is the page speaking. Claude wasn't asked.";
   const code = make("a", { href: "https://github.com/kov-b/governed-news-rag", rel: "noopener", textContent: "See the code" });
   const maker = make("p", { className: "why" }, "Built by kov with AI coding agents. ", code, ".");
