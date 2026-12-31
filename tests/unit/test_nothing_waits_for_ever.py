@@ -1,6 +1,6 @@
 """A part that hangs is worse than one that is gone: nobody hears that it is broken.
 
-Both were found by freezing PostgreSQL in the real container (`evals/drills.py`).
+All three were found by freezing or cutting off parts of the real container (`evals/drills.py`).
 """
 
 from __future__ import annotations
@@ -17,6 +17,8 @@ from gdelt_intel.api.runs import Run
 from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.config import Settings
 from gdelt_intel.db.pool import DatabasePools
+from gdelt_intel.llm import resilience
+from gdelt_intel.llm.resilience import ProviderUnavailableError, ResilientLLMClient
 
 pytestmark = pytest.mark.unit
 
@@ -52,3 +54,31 @@ async def test_a_question_ends_even_when_a_step_never_does(
         with pytest.raises(HTTPException) as refused:
             await run.ask()
     assert refused.value.status_code == 503
+
+
+async def test_ten_seconds_after_claude_is_back_people_get_answers_again(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """One question asks Claude three times, so a single unlucky visitor closes the door for all."""
+
+    class Claude:
+        away = True
+
+        async def generate_text(self, **_: Any) -> tuple[str, None]:
+            if self.away:
+                raise RuntimeError("no connection")
+            return "here", None
+
+    now = 1000.0
+    monkeypatch.setattr(resilience, "time", SimpleNamespace(monotonic=lambda: now))
+    claude = Claude()
+    client = ResilientLLMClient(claude, max_retries=0)
+    for _ in range(3):
+        with pytest.raises(ProviderUnavailableError):
+            await client.generate_text(prompt="?")
+    claude.away = False
+    now += 5
+    with pytest.raises(ProviderUnavailableError):  # not at once: an overloaded Claude needs a rest
+        await client.generate_text(prompt="?")
+    now += 5
+    assert (await client.generate_text(prompt="?"))[0] == "here"
