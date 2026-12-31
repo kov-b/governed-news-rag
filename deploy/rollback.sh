@@ -33,7 +33,7 @@ gcloud run services update-traffic "$name" --region="$region" "${quiet[@]}" --to
 cat <<END
 Done. Visitors get $back.
   To undo this:  bash deploy/rollback.sh $now
-  The next change on main goes online by itself, and what was wrong goes with it. So take the bad
+  The next release brings main as it is then, and what was wrong goes with it. So take the bad
   change back there now (git revert), or pause the releases: gh workflow disable deploy.yml
 END
 

@@ -106,8 +106,9 @@ Paste these lines where you are signed in to GitHub (gh auth login). None of the
 $(tf output -raw github_variables)
 
 Or type them in by hand: https://github.com/$repository/settings/variables/actions
-From then on every change on main goes online by itself once its tests have passed.
-To try it now: gh workflow run deploy.yml --repo $repository
+From then on this puts the newest version online: gh workflow run deploy.yml --repo $repository
+To have it done after each change on main, add the four lines that stand at the top of
+.github/workflows/deploy.yml
 
 The page with the charts: $(tf output -raw dashboard)
 What each e-mail means, and how to try one: docs/RUNBOOK.md

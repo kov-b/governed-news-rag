@@ -1,15 +1,16 @@
 name: Deploy
 
-# Puts the newest version online when the tests on main have passed. deploy/release.sh does it, and
-# says how. It costs one question to Claude, a tenth of a cent.
+# Puts the newest version of main online. deploy/release.sh does it, and says how. It costs one
+# question to Claude, a tenth of a cent.
 #
-# It is skipped until deploy/setup.sh has run and its four variables are in the repository's
-# settings. So it does nothing in a copy of this repository.
+# It is started by hand: gh workflow run deploy.yml. It does nothing until deploy/setup.sh has run
+# and its four variables are in the repository's settings, and so also in a copy of this repository.
+# Once it has worked, these lines let it run after each change on main whose tests have passed:
+#   workflow_run:
+#     workflows: [CI]
+#     types: [completed]
+#     branches: [main]
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
 
 permissions:
