@@ -72,7 +72,7 @@ Your question and the passages that answer it go to Anthropic, so please use no 
 
 This is the second version. The first got an agent, tools and a better search, found more (40.8%<!--[src:evals/results/history/v0.1_naive_dense__2026-12-09T21-32-11Z.json#metrics.recall_at_5]--> to 45.4%<!--[src:evals/results/history/v0.3_harness_mcp__2026-12-10T05-48-55Z.json#metrics.recall_at_5]-->) and answered less well (33.1%<!--[src:evals/results/history/v0.1_naive_dense__2026-12-09T21-32-11Z.json#metrics.answer_correctness]--> to 26.2%<!--[src:evals/results/history/v0.3_harness_mcp__2026-12-10T05-48-55Z.json#metrics.answer_correctness]-->), until somebody read the wrong answers one by one. [What it taught](docs/FIRST_VERSION.md)
 
-Behind it are 1,428<!--[src:evals/results/work__2026-12-31T01-58-55Z.json#tests.python]--> automatic tests, 855<!--[src:evals/results/work__2026-12-31T01-58-55Z.json#questions.all]--> questions and 3,758<!--[src:evals/results/work__2026-12-31T01-58-55Z.json#kept_from_claude.replies]--> saved replies by Claude, each with its verdict. [All of it, counted by a script](docs/HOW_IT_WORKS.md#the-work-behind-it)
+Behind it are 1,520<!--[src:evals/results/work__2026-12-31T03-58-46Z.json#tests.python]--> automatic tests, 866<!--[src:evals/results/work__2026-12-31T03-58-46Z.json#questions.all]--> questions and 3,758<!--[src:evals/results/work__2026-12-31T03-58-46Z.json#kept_from_claude.replies]--> saved replies by Claude, each with its verdict. [All of it, counted by a script](docs/HOW_IT_WORKS.md#the-work-behind-it)
 
 ## Run it, or copy the idea
 

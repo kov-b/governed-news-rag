@@ -12,7 +12,7 @@ not change what the system does. This page lists the rules that prevent both, an
 - **It says so when something breaks.** [Five parts were frozen or cut off](docs/FIRST_VERSION.md#and-todays-version). A visitor gets the right answer or an honest "it's on our side", and never a made-up one.
 - **It can only read.** No tool here writes, sends or opens anything, so an order hidden in a document has nothing to call.
 - **It can't run up a bill.** There are at most three copies of the demo. Each stops for the day at US$1 or 1,000 questions, and [one visitor gets 100](docs/HOSTING.md).
-- **Each of the 19<!--[src:evals/results/work__2026-12-31T01-58-55Z.json#security_rules_with_a_test]--> rules has a test** that fails when somebody breaks it: the list is right below.
+- **Each of the 19<!--[src:evals/results/work__2026-12-31T03-58-46Z.json#security_rules_with_a_test]--> rules has a test** that fails when somebody breaks it: the list is right below.
 
 What does leave the demo: your question, and the passages that answer it, go to Anthropic, whose AI writes the answer. It [normally deletes them within 30 days](https://governed-news-rag-rhlixkdzga-uw.a.run.app/about).
 Google, which runs the demo, keeps a record of visits for 30 days. So please use no real secrets.
