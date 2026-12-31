@@ -151,3 +151,31 @@ async def test_status_endpoints_report_notices_and_kill_switch_state(
         capped = await client.get("/status")
         assert capped.status_code == 503
         assert capped.json()["status"] == "spend_capped"
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_the_fallback_forgets_visitors_who_have_all_their_tokens_again(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """While Redis was down, every new address stayed in memory for good (31 December 2026)."""
+    now = 1000.0
+    monkeypatch.setattr("gdelt_intel.api.rate_limit.time.monotonic", lambda: now)
+    bucket = ScopedTokenBucket(
+        redis_client=_DummyRedis(fail=True),  # type: ignore[arg-type]
+        scope="api_ip",
+        key_prefix="tb_ip:v1",
+        detail="IP limit exceeded.",
+        limit_per_min=8,
+    )
+    for n in range(500):
+        await bucket.consume(f"visitor {n}")
+    now += 30
+    await bucket.consume("somebody")
+    await bucket.consume("somebody")
+    assert len(bucket._mem_buckets) == 501
+    now += 31  # the first 500 are full again, which is what a new one is
+    with pytest.raises(HTTPException):  # and whoever used theirs up is not forgotten with them
+        for _ in range(3):
+            await bucket.consume("somebody")
+    assert set(bucket._mem_buckets) == {"somebody"}
