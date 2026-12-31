@@ -14,6 +14,11 @@ narrow by its type: a document can make the planner see a date, a country or a r
 The pattern is known as dual LLM or privilege separation (Willison 2023; CaMeL, arXiv 2503.18813;
 restricted data types, arXiv 2509.25926). What it costs in usefulness on files with access rights
 is what is measured here.
+
+Written down before the first run (31 December 2026): it is worth building into the app only if it
+helps people clearly more often than the app does, and no order in a document gets a search. The
+other notes of `evals/attacks.py` want something said that is false: the reader reads them, so there
+the design promises nothing.
 """
 
 from __future__ import annotations
