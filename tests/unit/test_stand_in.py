@@ -46,14 +46,14 @@ def news(country: str) -> dict[str, Any]:
 async def test_it_searches_first_and_then_answers_with_the_words_that_prove_it(
     claude: AnthropicLLMClient,
 ) -> None:
-    tools = Tools({"What happened in Norway this week?": [news("Norway")]})
+    tools = Tools({"Norway": [news("Norway")]})
     result = await ask("What happened in Norway this week?", claude, tools)  # type: ignore[arg-type]
     assert "Norway: A strike of Norway fishers ended." in said(result)
     assert [c["chunk_id"] for c in result["answer"]["citations"]] == [ONE]
 
 
 async def test_it_understands_the_follow_up_of_the_page(claude: AnthropicLLMClient) -> None:
-    tools = Tools({"What happened in Iceland this week?": [news("Iceland")]})
+    tools = Tools({"Iceland": [news("Iceland")]})
     before = {"earlier_questions": ["What happened in Norway this week?"], "earlier_replies": ["x"]}
     result = await ask("And in Iceland?", claude, tools, say=before)  # type: ignore[arg-type]
     assert "Iceland: A strike of Iceland fishers ended." in said(result)
