@@ -26,9 +26,9 @@
   <p>Most assistants are told in the prompt what they may not say. A prompt can be talked round. Here Claude is never given what the person asking may not read, so it has nothing to give away.</p>
   <ul class="proofs">
     <li><b>The database decides, not the prompt.</b> The access rule stands inside every search, and the database applies it a second time by itself. <a href="https://github.com/kov-b/governed-news-rag/blob/main/db/migrations/0001_init.sql">The rule</a> · <a href="https://github.com/kov-b/governed-news-rag/blob/main/tests/integration/test_rls_isolation.py">A test that tries to get round it</a></li>
-    <li><b>The plan stands before anything is read.</b> A document that gives orders comes too late to change which search runs. <a href="https://github.com/kov-b/governed-news-rag/blob/main/docs/HOW_IT_WORKS.md">How it works</a></li>
+    <li><b>Two ways, and code chooses.</b> A record, a count or a complete list takes fixed steps, planned before anything is read, so that no document can change them. Any other question goes to Claude and two tools that only read, and it may search again. <a href="https://github.com/kov-b/governed-news-rag/blob/main/docs/HOW_IT_WORKS.md">How it works</a></li>
     <li><b>Code checks what Claude wrote.</b> A source that wasn't found goes, and so does a figure that stands in another document than the one it is said to be from. <a href="https://github.com/kov-b/governed-news-rag/blob/main/src/gdelt_intel/agent/guardrails.py">The checks</a></li>
-    <li><b>It was measured against its own opposite.</b> Claude with the same tools and no fixed steps got the same questions. In people's own words that helped more, 45 of 48 against 26. So our advice is now to begin with Claude and the tools, and to keep fixed steps where no document may have a say. <a href="https://github.com/kov-b/governed-news-rag/blob/main/docs/FIXED_STEPS_OR_TOOLS.md">Which one to choose</a></li>
+    <li><b>It was measured against its own opposite.</b> Claude with the same tools and no fixed steps got the same questions. In people's own words that helped more, 45 of 48 against 26. So since 31 December this app does both. Twelve new people were helped with 43 of 48 questions, and with the fixed steps alone it would have been 21. <a href="https://github.com/kov-b/governed-news-rag/blob/main/docs/FIXED_STEPS_OR_TOOLS.md">Which one to choose</a></li>
   </ul>
 
   <h2>What it is built with</h2>
@@ -59,7 +59,7 @@
     <li>It is sent to Anthropic in the United States, whose AI model Claude writes the answer. Anthropic normally deletes it <a href="https://privacy.anthropic.com/en/articles/7996866-how-long-do-you-store-personal-data">within 30 days</a>, and its <a href="https://www.anthropic.com/legal/commercial-terms">terms</a> say it may not train its models on it.</li>
     <li>This demo doesn't save it, and doesn't save the answer.</li>
     <li>If you say whether an answer was helpful, that yes or no is counted, with the company you had chosen and without the question, the answer or who said it.</li>
-    <li>So that you can ask a follow-up, the page itself sends up to three of your last questions along. It forgets them when you close it.</li>
+    <li>So that you can ask a follow-up, the page itself sends up to three of your last questions and the replies along. It forgets them when you close it.</li>
     <li>Your internet address is counted in memory for up to a day, so that everybody gets a turn.</li>
     <li>Google Cloud in the United States runs the demo and keeps a record of visits for 30 days: time, internet address, browser and page.</li>
     <li>There are no cookies, no accounts and no trackers. Please don't enter personal data or secrets all the same.</li>
@@ -78,7 +78,7 @@
   <ul>
     <li>Answers are written by an AI model, not by a person, and can be wrong. Check the source before you rely on one.</li>
     <li>In its final test, on 50,997 news events, it got 209 of 212 questions right and declined the other three. None of its 292 answers showed anyone something they may not see.</li>
-    <li>Code made those questions, and most name an exact record or event. In people's own words free Claude helps more: with 45 of 48 questions of twelve invented people, and this app with 26. An AI judged that. The person who made this app read half of them and found the same order, but fewer that helped.</li>
+    <li>Code made those questions, and most name an exact record or event. In people's own words this app now helped with 43 of 48 questions of twelve invented people. An AI judged that. In an earlier comparison the person who made this app read half of the replies and found the same order, but fewer that helped.</li>
     <li>The demo is free, comes without any guarantee, and can be switched off at any time. Each visitor gets 100 questions a day.</li>
   </ul>
 

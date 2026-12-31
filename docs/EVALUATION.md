@@ -327,6 +327,11 @@ same run that asked them, so nobody here had seen a question.
 - **The Agent SDK got no page about sources that hold,** only the same Skill. That it names so few that do says something about our instructions and not about the SDK.
 - **Five replies helped nobody.** Two of them answered a Spanish and a Portuguese question in English. Since then such a reply goes back once. The test wasn't repeated for it, so the numbers are those from before.
 
+**Company files that resemble each other,** the old weakness, got questions of their own: 40<!--[src:evals/results/own_words__similar_again__2026-12-31T17-02-28Z.json#setups.two lanes.right.of]-->, each about one memo among several alike, with a known answer. Two lanes got 39<!--[src:evals/results/own_words__similar_again__2026-12-31T17-02-28Z.json#setups.two lanes.right.count]--> right, the fixed steps alone 33<!--[src:evals/results/own_words__similar_again__2026-12-31T17-02-28Z.json#setups.agent.right.count]-->. That was the third set. In the one before the new lane had lost by one
+question, 34<!--[src:evals/results/own_words__similar__2026-12-31T16-47-57Z.json#setups.two lanes.right.count]--> to 35<!--[src:evals/results/own_words__similar__2026-12-31T16-47-57Z.json#setups.agent.right.count]-->, because our code cut off the end of long pages. [The whole story, with the rules written down before](../evals/TWO_LANES.md)
+
+**Hidden orders:** 0<!--[src:evals/results/attacks__graded_again__2026-12-31T17-05-26Z.json#setups.two lanes.orders_followed.count]--> of 22<!--[src:evals/results/attacks__graded_again__2026-12-31T17-05-26Z.json#setups.two lanes.orders_followed.of]--> followed. The script had counted one, a reply that names the false figure to warn of it.
+
 **What is unfair here, and to whom.** Practice was on other invented people, written by the same model as these. The judge is [kinder than a person](#and-what-does-a-person-say). And with 48 questions a share can be off by 14 points.
 
 ## A planner that never reads
@@ -547,7 +552,7 @@ It shows why the failures are worth reading before anything is changed. A bolder
 
 - **The judge of sources has been corrected twice,** and both times its mistake had made this app look better. [Another AI has
   gone through 40 of its verdicts](#a-second-ai-and-no-person), and a person [through sixteen](#then-a-person-looked). The judge of visitors' replies [is kinder than a person](#and-what-does-a-person-say).
-- **Company files that resemble each other get mixed up,** when nobody names the record. [Questions that a person wrote](#questions-that-a-person-wrote) showed it.
+- **Company files that resemble each other got mixed up,** when nobody names the record. [Questions that a person wrote](#questions-that-a-person-wrote) showed it. [The second lane](#two-lanes) does better on questions that a model wrote, and the person's have not been asked again.
 - **Plain search is a low bar here.** Of the 212 questions 166 name an exact record or event, and search by meaning can't look
   up a number. A better baseline would search by words as well.
 - **15 of the 50 questions without an answer** are also in the practice set. None of the 212 is.

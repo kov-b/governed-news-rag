@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -221,8 +222,6 @@ def test_the_demo_has_the_lane_on_and_the_instructions_that_belong_to_it() -> No
     assert "FREE_LANE_ENABLED=true" in image and "COPY skills ./skills" in image
     # more is set aside before a question starts than the dearest one of the test cost
     reserved = float(image.split("API_SPEND_RESERVE_USD=")[1].split()[0])
-    run = json.loads(
-        Path("evals/results/side_by_side__2026-12-31T09-07-34Z.json").read_text()
-    )
+    run = json.loads(Path("evals/results/side_by_side__2026-12-31T09-07-34Z.json").read_text())
     dearest = max(r["cost_usd"] for r in run["said"] if r["setup"] == "two lanes")
     assert dearest < reserved

@@ -380,8 +380,8 @@ test("an answer about one figure shows it large, and others don't", async ({ pag
 test("the three figures come first, and the fine print is one press away", async ({ page }) => {
   await page.goto("/");
   const proof = page.locator("#proof");
-  await expect(proof.locator(".facts.first b")).toHaveText(["2,160", "209 of 212", "26 or 45"]);
-  await expect(proof).toContainText("no document can change what is searched");
+  await expect(proof.locator(".facts.first b")).toHaveText(["2,160", "209 of 212", "43 of 48"]);
+  await expect(proof).toContainText("a document that Claude has read can now have a say in what it searches next, though never in who may read what");
   await expect(proof.locator("table")).toBeHidden();
   await proof.getByText("Read the fine print").click();
   await expect(proof.locator("table")).toBeVisible();

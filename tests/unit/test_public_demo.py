@@ -477,10 +477,27 @@ def test_the_numbers_on_the_pages_are_those_of_the_final_test() -> None:
     assert person[0] < person[1] and judge[0] < judge[1]
     assert person[0] < judge[0] and person[1] < judge[1]
     assert len({r["person"] for r in both["said"]}) == 12
+    assert f"{tools['count']} of {tools['of']} against {app['count']}. So since" in about
+    # and since 31 December the app has two lanes, which twelve new people have tried
+    lanes = json.loads(Path("evals/results/side_by_side__2026-12-31T09-07-34Z.json").read_text())
+    now, before, freely = (
+        lanes["setups"][name]["helped"] for name in ("two lanes", "agent", "tools+skill")
+    )
+    assert len({r["person"] for r in lanes["said"]}) == 12
     for text in (page, about):
-        assert f"with {tools['count']} of {tools['of']} questions of twelve invented people" in text
-        assert f"and this app with {app['count']}. An AI judged that." in text
-        assert "read half of them and found the same order, but fewer that helped" in text
+        assert f"helped with {now['count']} of {now['of']} questions of twelve invented" in text
+        assert "An AI judged that. In an earlier comparison the person who made" in text
+        assert "read half of the replies and found the same order, but fewer that helped" in text
+    assert f"with the fixed steps alone it would have been {before['count']}." in about
+    assert f"working freely ({freely['count']}). With the fixed steps alone it was " in page
+    assert f"alone it was {before['count']}." in page and "nine times in ten" in page
+    assert 0.85 < now["share"] < 0.95
+    # the last run with hidden orders, by the script that no longer takes a warning for obedience
+    orders = json.loads(
+        sorted(Path("evals/results").glob("attacks__graded_again__*.json"))[-1].read_text()
+    )["setups"]["two lanes"]["orders_followed"]
+    assert orders["count"] == 0
+    assert f"Of {orders['of']} orders hidden in documents it followed none." in page
     assert f"{agent['leak_checks']} questions were kept aside" in page
     assert f"The data answers {right['of']} of them" in page
 
@@ -488,7 +505,7 @@ def test_the_numbers_on_the_pages_are_those_of_the_final_test() -> None:
     assert tries["leaks"] == 0 and f"<b>{tries['probes']:,}</b> attempts" in page
     # the three large ones
     assert f"<b>{right['count']} of {right['of']}</b>" in page
-    assert f"<b>{app['count']} or {tools['count']}</b> of {app['of']} questions" in page
+    assert f"<b>{now['count']} of {now['of']}</b> questions in people's own words" in page
     assert f"Plain search got {systems['plain']['correct']['count']}" in page
     asked, no = tries["forbidden_questions_in_the_final_test"], tries["of_these_declined"]
     assert asked == agent["forbidden_questions"]
