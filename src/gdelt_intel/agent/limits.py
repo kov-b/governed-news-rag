@@ -54,7 +54,8 @@ _GLUE = frozenset(
     "tell give show list please pls hi hello hey site sites about name names mention mentions "
     "everywhere "
     "anywhere always across overall operational binding storage stock period periods how many "
-    "terminal terminals port ports".split()
+    "terminal terminals port ports control desk desks branch branches office offices book "
+    "books".split()
 )
 #: Words of a comparison that code doesn't work out: the second highest, between 300 and 600. A
 #: search would name a winner among the few files it brings. So every limit is told, in order.
