@@ -21,7 +21,7 @@ from claude_agent_sdk import (
 from examples.agent_sdk.shared import MAX_ROUNDS, MODEL, QUESTION, RULES, TOOLS, URL, get_token
 
 
-def agent_options(token: str) -> ClaudeAgentOptions:
+def agent_options(token: str, url: str = URL) -> ClaudeAgentOptions:
     """The SDK starts as Claude Code, which can edit files and run commands. This takes it away."""
     return ClaudeAgentOptions(
         model=MODEL,
@@ -30,7 +30,7 @@ def agent_options(token: str) -> ClaudeAgentOptions:
         mcp_servers={
             "news": {
                 "type": "http",
-                "url": f"{URL}/mcp",
+                "url": f"{url}/mcp",
                 # Filled in from `env`. Written here, it would show in the computer's process list.
                 "headers": {"Authorization": "Bearer ${NEWS_TOKEN}"},
             }

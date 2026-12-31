@@ -34,13 +34,23 @@ on:
       visitors:
         description: "Instead: simulated visitors, on the data of the public demo. Who wasn't helped: only those questions of the run named below, without a judge. Side by side: new people ask both setups. Attacks: hidden orders in documents. One trace: a single question. A person's questions: those in datasets/people, three times. As people type: the practice questions with answers that code checks"
         type: choice
-        options: ["no visitors", first, second, third, "who wasn't helped", "side by side", attacks, "one trace", "a person's questions", "as people type", "planner side by side", "planner attacks", "where lost"]
+        options: ["no visitors", first, second, third, "who wasn't helped", "side by side", attacks, "one trace", "a person's questions", "as people type", "planner side by side", "planner attacks", "where lost", "own words"]
         default: "no visitors"
       memory:
         description: "What the app learns of a visitor's earlier questions"
         type: choice
         options: [page, thread, nothing]
         default: page
+      setups:
+        description: "Side by side and own words: who answers, such as agent,two lanes,tools+skill,agent sdk"
+        default: "agent,tools+skill"
+      group:
+        description: "Side by side: which people. Own words: dev, test or alike"
+        default: "fourth"
+      invent:
+        description: "Have new people or questions written first, for a group that isn't there yet"
+        type: boolean
+        default: false
       again:
         description: "A saved run, by its name: judge its answers again, let its visitors ask the same again, or compare with it (as people type)"
         default: ""
@@ -68,6 +78,9 @@ jobs:
       SYSTEMS: ${{ inputs.systems }}
       QUESTIONS: evals/datasets/${{ inputs.questions }}
       ONLY: ${{ inputs.only }}
+      SETUPS: ${{ inputs.setups }}
+      GROUP: ${{ inputs.group }}
+      INVENT: ${{ inputs.invent && '--invent' || '' }}
       LLM_MODEL: claude-haiku-5-5
       JUDGE_MODEL: claude-sonnet-5-6
     steps:
@@ -120,13 +133,15 @@ jobs:
           if [[ "${VISITORS}" == "who wasn't helped" ]]; then
             uv run python -m evals.look_again "${AGAIN}" --max-usd "${MAX_USD}"
           elif [[ "${VISITORS}" == "planner side by side" ]]; then
-            uv run python -m evals.side_by_side --planner --group fifth --max-usd "${MAX_USD}"
+            uv run python -m evals.side_by_side --setups "agent,tools+skill,planner" --group fifth --max-usd "${MAX_USD}"
           elif [[ "${VISITORS}" == "planner attacks" ]]; then
             uv run python -m evals.attacks --ask --planner --max-usd "${MAX_USD}"
           elif [[ "${VISITORS}" == "where lost" ]]; then
             uv run python -m evals.where_lost --split "${SPLIT}" --max-usd "${MAX_USD}"
           elif [[ "${VISITORS}" == "side by side" ]]; then
-            uv run python -m evals.side_by_side --max-usd "${MAX_USD}"
+            uv run python -m evals.side_by_side --group "${GROUP}" --setups "${SETUPS}" ${INVENT} --max-usd "${MAX_USD}"
+          elif [[ "${VISITORS}" == "own words" ]]; then
+            uv run python -m evals.own_words --split "${GROUP}" --setups "${SETUPS}" ${INVENT} --max-usd "${MAX_USD}"
           elif [[ "${VISITORS}" == "a person's questions" ]]; then
             uv run python -m evals.repeat --questions people --use test --max-usd "${MAX_USD}"
           elif [[ "${VISITORS}" == "as people type" ]]; then
@@ -150,7 +165,7 @@ jobs:
         env:
           BRANCH: results/${{ inputs.split }}-${{ github.run_id }}
         run: |
-          git add evals/results
+          git add evals/results evals/datasets # people and questions that this run had written
           if git diff --cached --quiet; then
             echo "No results were written."
             exit 0
