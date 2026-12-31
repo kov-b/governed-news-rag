@@ -120,6 +120,46 @@ class Asked:
     units: frozenset[str] = frozenset()
 
 
+_IS_IT = re.compile(
+    rf"^(?:is|are|would|can we|may we)\b.*?{_NUMBER} ((?:million |billion )?[a-z]+)"
+)
+_FINE = frozenset("ok okay fine allowed permitted possible within".split())
+_TOO = frozenset("too much many long".split())
+_KEEP = frozenset("store hold keep have".split())
+_SCALE = frozenset("million millions billion billions".split())
+
+
+def _one_figure(question: str) -> tuple[str, float, frozenset[str], bool] | None:
+    """ "Is 500 hours ok under ACM-2088?": the record, the figure, its unit, and whether they ask
+    if it is too much. None where one word more is said, such as "for frozen goods"."""
+    low, records = _plain(question), all_identifiers(question)
+    if len(records) != 1 or not (found := _IS_IT.search(low)):
+        return None
+    number, unit = found.groups()
+    rest = low.replace(f"{number} {unit}", " ", 1).replace(records[0].lower(), " ")
+    words = set(rest.split())
+    too, fine = "too" in words, bool(words & (_FINE | _KEEP))
+    known = _GLUE | _A_LIMIT | _A_FILE | _FINE | _TOO | _KEEP
+    if too == fine or words - known - {"would", "be", "can", "may", "still", "under", "by"}:
+        return None
+    return records[0], float(number.replace(",", "")), frozenset(unit.split()), too
+
+
+def is_it_within(question: str, limits: Sequence[Limit]) -> tuple[str, list[Limit]] | None:
+    """A yes or a no to one figure under one record. It got the limit, and neither."""
+    asked = _one_figure(question)
+    mine = [x for x in limits if asked and x.record == asked[0]]
+    if asked is None or len(mine) != 1:
+        return None
+    limit, (_, number, unit, too) = mine[0], asked
+    same = set(_UNIT_WORDS.get(limit.unit, "").split())
+    if not unit <= same or bool(unit & _SCALE) != bool(same & _SCALE):
+        return None  # "5,000 dollars" isn't 5,000 million
+    within = number <= limit.value
+    said = f"{number:,.10g} {_unit(limit.unit)} is {'within' if within else 'above'}"
+    return f"{'No' if within == too else 'Yes'}, {said} the limit of {_each(mine)}.", mine
+
+
 async def limits_open_to(
     conn: psycopg.AsyncConnection[Any], auth_ctx: RequestAuthContext
 ) -> list[Limit]:
@@ -159,6 +199,13 @@ def _folded(text: str) -> str:
     """São Paulo is Sao Paulo."""
     plain = unicodedata.normalize("NFKD", text.lower())
     return " ".join("".join(c for c in plain if not unicodedata.combining(c)).split())
+
+
+def _plain(question: str) -> str:
+    """The words of a question, without marks and without the "and" that it may begin with."""
+    low = _folded(question).replace("\u2019", "'").replace("%", " percent")
+    low = re.sub(r"'s\b|[?!;:'\"()]|[.,](?=\s|$)", " ", low)
+    return _GOES_ON.sub("", " ".join(low.split()))
 
 
 #: "And the lowest limit at Busan?" asks for the same as without the "and"
@@ -209,16 +256,16 @@ def might_be(question: str) -> bool:
     """Whether it is worth reading them. Most questions have none of these words."""
     low = _folded(question)
     words = set(re.findall(r"[a-z]+", low))
-    return bool(words & _A_LIMIT or (words & _A_FILE and "how many" in low)) or bool(
-        words & _ALL_UNIT_WORDS and (_OVER.search(low) or _UNDER.search(low))
+    return (
+        bool(words & _A_LIMIT or (words & _A_FILE and "how many" in low))
+        or bool(words & _ALL_UNIT_WORDS and (_OVER.search(low) or _UNDER.search(low)))
+        or _one_figure(question) is not None
     )
 
 
 def read(question: str, limits: Sequence[Limit]) -> Asked | None:
     """What is asked of the limits, or None where one word of it isn't understood."""
-    low = _folded(question).replace("\u2019", "'").replace("%", " percent")
-    low = re.sub(r"'s\b|[?!;:'\"()]|[.,](?=\s|$)", " ", low)
-    low = _GOES_ON.sub("", " ".join(low.split()))
+    low = _plain(question)
     line, up = _OVER.search(low) or _UNDER.search(low), bool(_OVER.search(low))
     rest = low.replace(line.group(0), " ", 1) if line else low
     records = tuple(all_identifiers(question))

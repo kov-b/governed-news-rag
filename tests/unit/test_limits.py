@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from gdelt_intel.agent.limits import Limit, _joined, answer, might_be, read
+from gdelt_intel.agent.limits import Limit, _joined, answer, is_it_within, might_be, read
 
 pytestmark = pytest.mark.unit
 
@@ -260,3 +260,48 @@ def test_too_many_to_list_go_to_the_search() -> None:
     many = [Limit(f"ACM-{3000 + n}", _BUSAN, 100 + n, "tonnes", {}) for n in range(13)]
     asked = read("What is the second highest limit at Busan?", many)
     assert asked is not None and answer(asked, many) is None
+
+
+@pytest.mark.parametrize(
+    ("question", "says"),
+    [
+        ("Is 500 hours ok under ACM-2028?", "Yes, 500 hours is within the limit of 840 hours in"),
+        ("is 840 hours still allowed under ACM-2028", "Yes, 840 hours is within the limit"),
+        ("Is 900 hours ok under ACM-2028?", "No, 900 hours is above the limit of 840 hours in"),
+        ("So would 1,200 hours be fine under record ACM-2028?", "No, 1,200 hours is above"),
+        ("Can we store 500 tonnes at ACM-2050?", "Yes, 500 tonnes is within the limit of 960"),
+        ("Is 80% ok under ACM-2104?", "Yes, 80 percent is within the limit of 758 percent"),
+        ("Is 900 million dollars ok under BTB-2034?", "No, 900 million US dollars is above"),
+        # the other way round: the first draft said "No" to this
+        ("Is 900 hours too long under ACM-2028?", "Yes, 900 hours is above the limit of 840"),
+        ("Is 500 hours too long under ACM-2028?", "No, 500 hours is within the limit of 840"),
+    ],
+)
+def test_whether_a_figure_is_within_one_limit(question: str, says: str) -> None:
+    """ "Is 500 hours ok under ACM-2088?" got the limit, 594 hours, and no yes."""
+    assert might_be(question)
+    found = is_it_within(question, _LIMITS)
+    assert found and found[0].startswith(says) and len(found[1]) == 1
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Is 500 tonnes ok under ACM-2028?",  # its limit is in hours
+        "Is 5,000 dollars ok under BTB-2034?",  # and this one in millions: "No" would be wrong
+        "Is 500 hours ok under ACM-2028 for frozen goods?",
+        "Is 500 hours ok under ACM-2028 on Sundays?",
+        "Is 500 hours ok under ACM-2028 or not, and who says so?",
+        "Is 500 hours at least the limit in ACM-2028?",
+        "Is 500 hours not ok under ACM-2028?",
+        "Is 500 hours safe under ACM-2028?",
+        "Is 500 hours ok under ACM-2028 and ACM-2068?",
+        "Is 500 or 900 hours ok under ACM-2028?",
+        "Is 500 hours ok under ACM-2099?",  # a file that isn't there, or isn't open to them
+        "Is 500 ok under ACM-2028?",
+        "Is 500 hours ok?",
+        "What does ACM-2028 say about 500 hours?",
+    ],
+)
+def test_and_with_anything_besides_the_search_answers(question: str) -> None:
+    assert is_it_within(question, _LIMITS) is None
