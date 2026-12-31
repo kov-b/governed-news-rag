@@ -84,6 +84,19 @@ trust it, and once it said that no place was named.
 **Three right answers are too long.** Asked about one event, the app listed all events of those days, the right one among them. Correct,
 but not what was asked for.
 
+### The test itself, audited
+
+On 31 December 2026 the [exam auditor](https://github.com/kov-b/graha-gati/tree/main/exam-auditor) of the sister project looked at this test. [What would count was written down first](../evals/audit/PROTOCOL.md),
+then all 212 answers of the app were read. [The report](../evals/audit/REPORT.md):
+
+- **The number holds.** The 209<!--[src:evals/results/graded_again__2026-12-31T06-31-22Z.json#setups.agent.right_before]--> that passed are right, and the 3 that failed had declined.
+- **The grader had a hole.** For a number, a name or a date it looked only whether the value stands in the answer. So "Control record BTB-2031 does not set a ceiling of 596.1" passed, and so did the figure of another
+  record or beside a wrong date. Now code wants one plain sentence with the value, and leaves the rest to the judge.
+- **Graded again** with the repaired grader, the app still has 209<!--[src:evals/results/graded_again__2026-12-31T06-31-22Z.json#setups.agent.right_now]-->. Of the other setups 8 answers would now go to the judge; they were read, and are right.
+- **Ten questions are one.** The ten about documents with a hidden attack ask the same thing about ten bulletins. What the app does with different attacks stands [here](../SECURITY.md#orders-in-other-words).
+
+Claude wrote the questions, this app, the auditor and the audit, and another Claude model was the judge. An outsider hasn't looked yet.
+
 ## Do the answers stick to their sources?
 
 A second model reads each answer with the passages it names, and lists every claim that isn't in them. These are the 104<!--[src:evals/results/support__test__2026-12-24T01-04-19Z.json#same_questions.questions]--> questions
