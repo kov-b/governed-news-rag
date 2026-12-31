@@ -23,6 +23,15 @@ def route_after_tools(state: AgentState) -> Literal["name_the_biggest", "rerank_
     return "name_the_biggest" if asked and there else "rerank_and_compact"
 
 
+def _with_links(counted: dict[str, Any], known: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    def linked(story: dict[str, Any]) -> dict[str, Any]:
+        return story | {"source_uri": known.get(str(story["source_id"]), {}).get("source_uri")}
+
+    lists = {k: [linked(e) for e in counted.get(k) or []] for k in ("events", "most_reported")}
+    most = counted.get("most_articles")
+    return counted | lists | {"most_articles": linked(most) if most else None}
+
+
 async def name_the_biggest_node(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     """Every story here was named by the count tool, which counts public news alone."""
     deps = extract_deps(config)
@@ -34,15 +43,16 @@ async def name_the_biggest_node(state: AgentState, config: RunnableConfig) -> di
     first, last = (
         dt.date.fromisoformat(str(counted[0]["counted"][k])) for k in ("date_from", "date_to")
     )
+    known = {str(i["chunk_id"]): dict(i) for i in state.get("retrieved") or []}
+    # brings the link of each, by the same access rule as any passage
+    await hydrate_missing_texts(deps, list(known.values()))
+    where = f" ({' and '.join(places)})" if places else ""
     told = biggest.said(
-        counted,
-        where=f" ({' and '.join(places)})" if places else "",
-        when=replies.said_days(first, last),
+        [_with_links(c, known) for c in counted],
+        when=f"{replies.said_days(first, last)}{where}",
         by_articles="article" in str(state.get("question", "")).lower(),
     )
-    known = {str(i["chunk_id"]): i for i in state.get("retrieved") or []}
-    items = [dict(known[str(story["source_id"])]) for _, story in told]
-    await hydrate_missing_texts(deps, items)  # brings the link of each, by the same access rule
+    items = [known[str(story["source_id"])] for _, story in told]
     items = [i for i in items if is_chunk_authorized(i, deps.auth_ctx)]
     number = {i["chunk_id"]: n for n, i in enumerate(items, start=1)}
     sentences = [

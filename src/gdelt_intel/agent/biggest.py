@@ -13,6 +13,7 @@ import datetime as dt
 import re
 from collections.abc import Sequence
 from typing import Any
+from urllib.parse import urlparse
 
 from gdelt_intel.retrieval.query_parser import country_names, parse_query_filters
 
@@ -63,8 +64,16 @@ def _same_story(one: dict[str, Any], other: dict[str, Any]) -> bool:
     return one["event_date"] == other["event_date"] and len(words[0] & words[1]) > 1
 
 
+_LAST_PART = re.compile(r"\s[-\u2013\u2014|]\s+([^-\u2013\u2014|]{3,60})$")
+
+
 def _headline(story: dict[str, Any]) -> str:
     title = " ".join(str(story["title"]).split()).strip(" -\u2013\u2014|")
+    host = urlparse(str(story.get("source_uri") or "")).netloc.lower()
+    if (end := _LAST_PART.search(title)) and host:
+        # "... for parliament approval - Pottsville Republican Herald", on republicanherald.com
+        paper = "".join(re.findall(r"[a-z]+", end.group(1).lower())[-2:])
+        title = title[: end.start()] if paper and paper in host else title
     return "\u201c" + title.replace("\u201c", "'").replace("\u201d", "'") + "\u201d"
 
 
@@ -72,8 +81,8 @@ def _numbers(story: dict[str, Any]) -> str:
     sites, articles = int(story["num_sources"]), int(story["num_articles"])
     many = f"{articles:,} article{'' if articles == 1 else 's'}"
     if sites == 1:
-        return f"{many}, all on one news site" if articles > 1 else f"{many} on one news site"
-    return f"{sites:,} news sites, {many}"
+        return f"{many}, all on one site" if articles > 1 else f"{many} on one site"
+    return f"{sites:,} sites, {many}"
 
 
 _A_RANK = re.compile(rf"\b(?:the |its |their )?{_BIG} ({_STORY})\b", re.IGNORECASE)
@@ -107,7 +116,7 @@ def without_a_rank(sentence: str, sources: str) -> str:
 
 
 def said(
-    counted: Sequence[dict[str, Any]], *, when: str, where: str, by_articles: bool
+    counted: Sequence[dict[str, Any]], *, when: str, by_articles: bool
 ) -> list[tuple[str, dict[str, Any]]]:
     """The answer, a sentence for each story with the story itself. Nothing if there is none."""
     every = [e for c in counted for e in (c.get("most_reported") or c.get("events") or [])]
@@ -118,19 +127,18 @@ def said(
     first = by_sites[0]
     # the story with the most articles may stand on a single site, and says something else
     loudest = max([*most, *every], key=lambda e: (e["num_articles"], e["num_sources"]))
-    of_these = f"Of the news here {when}{where},"
-    carried = f"{_headline(first)} was carried by the most news sites: {_numbers(first)}."
+    carried = f"{_headline(first)} was carried by the most news sites"
     if loudest["source_id"] == first["source_id"]:
-        told = [(f"{of_these} {carried} It has the most articles as well.", first)]
+        told = [(f"{carried} {when}: {_numbers(first)}. No story has more articles.", first)]
     elif by_articles:
-        most_of = f"{_headline(loudest)} has the most articles: {_numbers(loudest)}."
-        told = [(f"{of_these} {most_of}", loudest), (carried, first)]
+        most_of = f"{_headline(loudest)} has the most articles {when}: {_numbers(loudest)}."
+        told = [(most_of, loudest), (f"{carried}: {_numbers(first)}.", first)]
     else:
         alone = f"By articles alone it is {_headline(loudest)}: {_numbers(loudest)}."
-        told = [(f"{of_these} {carried}", first), (alone, loudest)]
+        told = [(f"{carried} {when}: {_numbers(first)}.", first), (alone, loudest)]
     named = [first, loudest]
     for story in by_sites:
-        if len(named) == 5:
+        if len(named) == 4:
             break
         if not any(_same_story(story, known) or story is known for known in named):
             named.append(story)

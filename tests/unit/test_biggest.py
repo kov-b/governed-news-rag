@@ -93,11 +93,10 @@ async def test_code_names_it_with_both_numbers_and_claude_is_not_asked() -> None
     claude, tools = _Claude(Intent(task="timeline")), _Counts()
     result = await _ask("What's the biggest story this week?", claude, tools)
     assert result["answer"]["rendered_text"] == (
-        "Of the news here from 6 to 13 December, \u201cEisenkot says he has formed a new "
-        "government\u201d was carried by the most news sites: 13 news sites, 80 articles. [1] "
-        "By articles alone it is \u201cArkansas Suspends 82 Attorneys\u201d: 270 articles, all on "
-        "one news site. [2] Then \u201cTeenager kills one at a mosque in Milwaukee\u201d: 13 news "
-        "sites, 61 articles. [3]"
+        "\u201cEisenkot says he has formed a new government\u201d was carried by the most news "
+        "sites from 6 to 13 December: 13 sites, 80 articles. [1] By articles alone it is "
+        "\u201cArkansas Suspends 82 Attorneys\u201d: 270 articles, all on one site. [2] Then "
+        "\u201cTeenager kills one at a mosque in Milwaukee\u201d: 13 sites, 61 articles. [3]"
     )
     assert result["flags"]["answered_by"] == "code"
     assert [c["title"] for c in result["answer"]["citations"]] == [
@@ -112,11 +111,8 @@ async def test_who_asks_by_articles_hears_that_one_first() -> None:
     question = "what's the biggest story in the whole demo, by articles?"
     result = await _ask(question, _Claude(Intent()), _Counts())
     first, second, *_ = result["answer"]["sentences"]
-    assert (
-        "82 Attorneys\u201d has the most articles: 270 articles, all on one news site."
-        in first["text"]
-    )
-    assert "Eisenkot" in second["text"] and "13 news sites, 80 articles" in second["text"]
+    assert "82 Attorneys\u201d has the most articles from" in first["text"]
+    assert "Eisenkot" in second["text"] and "13 sites, 80 articles" in second["text"]
 
 
 async def test_a_day_with_few_stories_and_a_place_without_any() -> None:
@@ -130,7 +126,7 @@ async def test_a_day_with_few_stories_and_a_place_without_any() -> None:
         "Top story in the United States on 9 December?", _Claude(Intent()), _Few(events=2)
     )
     said = few["answer"]["rendered_text"]
-    assert said.startswith("Of the news here on 9 December (United States), \u201cTeen")
+    assert "sites on 9 December (United States): 13 sites, 61 articles." in said
     assert "By articles alone it is \u201cArkansas" in said
     none = await _ask("Top story in Peru on 9 December?", _Claude(Intent()), _Few(events=0))
     assert none["abstained"]
@@ -171,3 +167,22 @@ async def test_an_answer_that_is_nothing_but_a_rank_is_none() -> None:
     asked = await _ask(question, _Claude(Intent(), "It has the most articles of any."), news)
     assert asked["abstained"]
     assert asked["answer"]["rendered_text"].startswith(f"{DECLINE} {biggest.CANT_RANK}")
+
+
+@pytest.mark.parametrize(
+    ("title", "link", "headline"),
+    [
+        (
+            "Eisenkot forms a government \u2013 Pottsville Republican Herald",
+            "https://www.republicanherald.com/2026/x",
+            "Eisenkot forms a government",
+        ),
+        ("Talks begin - and end", "https://news.example.org/x", "Talks begin - and end"),
+        ("Port \u2013 Rubio", "", "Port \u2013 Rubio"),
+        ("A \u201cwalkout\u201d in Lima", "", "A 'walkout' in Lima"),
+    ],
+)
+def test_the_name_of_the_paper_is_no_part_of_the_headline(
+    title: str, link: str, headline: str
+) -> None:
+    assert biggest._headline({"title": title, "source_uri": link}) == f"\u201c{headline}\u201d"
