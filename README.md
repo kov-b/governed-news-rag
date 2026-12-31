@@ -65,7 +65,7 @@ choose](docs/FIXED_STEPS_OR_TOOLS.md)
 
 **It is safe to try.** The demo saves [no question, no answer and no document](SECURITY.md#why-it-is-safe-to-try) of yours, and no tool here can write, send or open anything. Your question and the passages that answer it go to Anthropic, so please use no real secrets.
 
-**The work behind it:** 1,632<!--[src:evals/results/work__2026-12-31T20-17-16Z.json#tests.python]--> automatic tests, 866<!--[src:evals/results/work__2026-12-31T20-17-16Z.json#questions.all]--> questions and 4,784<!--[src:evals/results/work__2026-12-31T20-17-16Z.json#kept_from_claude.replies]--> saved replies by Claude, each with its verdict, and 71<!--[src:evals/results/work__2026-12-31T20-17-16Z.json#history.repairs]--> repairs, each in a commit of its own. [All of it, counted by a script](docs/HOW_IT_WORKS.md#the-work-behind-it), and [what was tried and didn't make it](docs/HOW_IT_WORKS.md#what-was-tried-and-what-became-of-it)
+**The work behind it:** 1,636<!--[src:evals/results/work__2026-12-31T23-03-02Z.json#tests.python]--> automatic tests, 866<!--[src:evals/results/work__2026-12-31T23-03-02Z.json#questions.all]--> questions and 4,868<!--[src:evals/results/work__2026-12-31T23-03-02Z.json#kept_from_claude.replies]--> saved replies by Claude, each with its verdict, and 71<!--[src:evals/results/work__2026-12-31T23-03-02Z.json#history.repairs]--> repairs, each in a commit of its own. [All of it, counted by a script](docs/HOW_IT_WORKS.md#the-work-behind-it), and [what was tried and didn't make it](docs/HOW_IT_WORKS.md#what-was-tried-and-what-became-of-it)
 
 ## Run it, or copy the idea
 
