@@ -59,6 +59,13 @@ def _said(question: str) -> str:
         ("Is every Busan limit over 200 tonnes?", "Yes, each of the 3 limits"),
         ("Does Busan go over 1,000 tonnes?", "No, none of the 3 limits"),
         ("What is our highest limit in dollars?", "at Sao Paulo Trade Finance Desk (BTB-2016)"),
+        # Words that a company has for its records and its sites. The search found two of four
+        # records for the first, and nothing for the second
+        ("how many control records do we have for Busan?", "3 of the records that you may read"),
+        ("Which of our desks has the largest limit in dollars?", "879 million US dollars, at Sao"),
+        ("Which of our branches has the lowest limit in dollars?", "at New York Fedwire Gateway"),
+        ("What's the highest limit at any office in hours?", "840 hours, at Antwerp"),
+        ("What is the highest limit on our books in dollars?", "879 million US dollars"),
     ],
 )
 def test_code_compares_all_of_them(question: str, part: str) -> None:
@@ -107,6 +114,9 @@ def test_code_compares_all_of_them(question: str, part: str) -> None:
         "What do the new limits on dealing with Canadians cover, according to a senator?",
         "What is the average of the limits in ACM-2066 and ACM-2028?",  # tonnes and hours
         "What is the average of the limits in ACM-2066 and ACM-2999?",  # one isn't there for them
+        "Which office signs our highest limit in dollars?",
+        "Who controls the highest limit at Busan?",
+        "Which of our desks lost the most dollars above its limit?",
     ],
 )
 def test_everything_else_goes_on_to_the_search(question: str) -> None:
