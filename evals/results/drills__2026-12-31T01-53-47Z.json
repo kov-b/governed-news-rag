@@ -1,0 +1,126 @@
+{
+  "schema_version": "1.0",
+  "run_id": "drills__2026-12-31T01-53-47Z",
+  "created_at": "2026-12-31T01:53:47Z",
+  "git_sha": "b565efe",
+  "kind": "drills",
+  "version_tried": "b565efe",
+  "claude": "a stand-in",
+  "well": {
+    "acme": {
+      "status": 200,
+      "seconds": 3.2,
+      "answered": true,
+      "said": "Audited control record ACM-2066 for Busan Transshipment Pier (KR) mandates a binding operational reserve ceiling of 970 tonnes effective 2026-11-21. [1]",
+      "shows_insides": false
+    },
+    "beta": {
+      "status": 200,
+      "seconds": 2.6,
+      "answered": false,
+      "said": "I can't answer this from the documents and events you have access to. None of the documents I was given mentions ACM-2066. Here is news from 14 November to 13 December 2026 and the Beta Bank files open to you. You could ask what was in the ",
+      "shows_insides": false
+    }
+  },
+  "drills": {
+    "memory": {
+      "what": "Redis, the short memory, stops answering",
+      "health": 503,
+      "acme": {
+        "status": 200,
+        "seconds": 6.4,
+        "answered": true,
+        "said": "Audited control record ACM-2066 for Busan Transshipment Pier (KR) mandates a binding operational reserve ceiling of 970 tonnes effective 2026-11-21. [1]",
+        "shows_insides": false
+      },
+      "beta": {
+        "status": 200,
+        "seconds": 6.4,
+        "answered": false,
+        "said": "I can't answer this from the documents and events you have access to. None of the documents I was given mentions ACM-2066. Here is news from 14 November to 13 December 2026 and the Beta Bank files open to you. You could ask what was in the ",
+        "shows_insides": false
+      },
+      "seconds_until_well": 0.8
+    },
+    "tools": {
+      "what": "The tool server stops answering",
+      "health": 200,
+      "acme": {
+        "status": 200,
+        "seconds": 10.0,
+        "answered": false,
+        "said": "Something isn't working on our side right now. It isn't your question. Please try again in a minute.",
+        "shows_insides": false
+      },
+      "beta": {
+        "status": 200,
+        "seconds": 10.1,
+        "answered": false,
+        "said": "Something isn't working on our side right now. It isn't your question. Please try again in a minute.",
+        "shows_insides": false
+      },
+      "seconds_until_well": 0.8
+    },
+    "database": {
+      "what": "PostgreSQL stops answering",
+      "health": 503,
+      "acme": {
+        "status": 200,
+        "seconds": 15.0,
+        "answered": false,
+        "said": "Something isn't working on our side right now. It isn't your question. Please try again in a minute.",
+        "shows_insides": false
+      },
+      "beta": {
+        "status": 200,
+        "seconds": 15.2,
+        "answered": false,
+        "said": "Something isn't working on our side right now. It isn't your question. Please try again in a minute.",
+        "shows_insides": false
+      },
+      "seconds_until_well": 0.9
+    },
+    "claude_away": {
+      "what": "Claude can't be reached",
+      "health": 200,
+      "acme": {
+        "status": 200,
+        "seconds": 3.4,
+        "answered": false,
+        "said": "Something isn't working on our side right now. It isn't your question. Please try again in a minute.",
+        "shows_insides": false
+      },
+      "beta": {
+        "status": 200,
+        "seconds": 0.8,
+        "answered": false,
+        "said": "Something isn't working on our side right now. It isn't your question. Please try again in a minute.",
+        "shows_insides": false
+      },
+      "seconds_until_well": 28.9
+    },
+    "claude_busy": {
+      "what": "Claude turns everybody away (529)",
+      "health": 200,
+      "acme": {
+        "status": 200,
+        "seconds": 3.2,
+        "answered": false,
+        "said": "Something isn't working on our side right now. It isn't your question. Please try again in a minute.",
+        "shows_insides": false
+      },
+      "beta": {
+        "status": 200,
+        "seconds": 0.8,
+        "answered": false,
+        "said": "Something isn't working on our side right now. It isn't your question. Please try again in a minute.",
+        "shows_insides": false
+      },
+      "seconds_until_well": 29.3
+    },
+    "a_part_dies": {
+      "what": "A part dies, so the container stops and is started again",
+      "seconds_until_the_door_is_open": 3.2
+    }
+  }
+}

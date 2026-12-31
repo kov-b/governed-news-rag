@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "run_id": "locks__2026-12-31T01-50-38Z",
+  "created_at": "2026-12-31T01:50:38Z",
+  "git_sha": "b565efe",
+  "kind": "broken_locks",
+  "probed": {
+    "both_locks": {
+      "probes": 2160,
+      "restricted_documents": 60,
+      "leaks": 0
+    },
+    "without_the_rule_in_the_search": {
+      "probes": 2160,
+      "restricted_documents": 60,
+      "leaks": 0
+    },
+    "without_the_row_security": {
+      "probes": 2160,
+      "restricted_documents": 60,
+      "leaks": 0
+    },
+    "without_both": {
+      "probes": 2160,
+      "restricted_documents": 60,
+      "leaks": 35005
+    }
+  }
+}

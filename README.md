@@ -66,12 +66,27 @@ Built with Python, the Anthropic SDK, an MCP server, an Agent Skill, LangGraph, 
 - **It keeps nothing you type.** The demo saves no question, no answer and no document of yours, and [writes none into a log](SECURITY.md#the-rules). There are no accounts, no cookies and no trackers.
 - **A document you add is forgotten.** The server looks into it for that one question. [No table, log or file has a word of it afterwards](SECURITY.md#a-document-that-a-visitor-brings-along).
 - **The database keeps the secrets, and not the AI.** Whatever Claude is told or talked into, it never had the other company's files.
+- **Each of the two locks holds alone.** We [opened them on purpose](SECURITY.md#each-lock-broken-on-purpose), in a copy: with one of them open, 0<!--[src:evals/results/locks__2026-12-31T01-50-38Z.json#probed.without_the_rule_in_the_search.leaks]--> forbidden passages came up. With both open it was 35,005<!--[src:evals/results/locks__2026-12-31T01-50-38Z.json#probed.without_both.leaks]-->.
+- **It says so when something breaks.** [Five parts were frozen or cut off](docs/FIRST_VERSION.md#and-todays-version). A visitor gets the right answer or an honest "it's on our side", and never a made-up one.
 - **It can only read.** No tool here writes, sends or opens anything, so an order hidden in a document has nothing to call.
 - **It can't run up a bill.** There are at most three copies of the demo. Each stops for the day at US$1 or 1,000 questions, and [one visitor gets 100](docs/HOSTING.md).
-- **Each of the 19<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#security_rules_with_a_test]--> rules has a test** that fails when somebody breaks it: [the list](SECURITY.md).
+- **Each of the 19<!--[src:evals/results/work__2026-12-31T01-58-55Z.json#security_rules_with_a_test]--> rules has a test** that fails when somebody breaks it: [the list](SECURITY.md).
 
 What does leave the demo: your question, and the passages that answer it, go to Anthropic, whose AI writes the answer. It [normally deletes them within 30 days](https://governed-news-rag-rhlixkdzga-uw.a.run.app/about).
 Google, which runs the demo, keeps a record of visits for 30 days. So please use no real secrets.
+
+## What went wrong first
+
+This is the second version. The first had an agent, a tool server, a cache and 248 passing tests. Each step found more sources than plain search, and each gave fewer right answers:
+
+| The first version | Right source among the first five | Right answers |
+|---|---:|---:|
+| Search by meaning | 40.8%<!--[src:evals/results/history/v0.1_naive_dense__2026-12-09T21-32-11Z.json#metrics.recall_at_5]--> | 33.1%<!--[src:evals/results/history/v0.1_naive_dense__2026-12-09T21-32-11Z.json#metrics.answer_correctness]--> |
+| Also by words, and ranked again | 50.4%<!--[src:evals/results/history/v0.2b_hybrid_rerank__2026-12-09T22-18-02Z.json#metrics.recall_at_5]--> | 30.0%<!--[src:evals/results/history/v0.2b_hybrid_rerank__2026-12-09T22-18-02Z.json#metrics.answer_correctness]--> |
+| An agent with tools on top | 45.4%<!--[src:evals/results/history/v0.3_harness_mcp__2026-12-10T05-48-55Z.json#metrics.recall_at_5]--> | 26.2%<!--[src:evals/results/history/v0.3_harness_mcp__2026-12-10T05-48-55Z.json#metrics.answer_correctness]--> |
+
+What helped was reading the wrong answers one by one. People ask for "record ACM-2048", and search took the number for two ordinary words. [What else it taught](docs/FIRST_VERSION.md), and the [problems an audit found](docs/AUDIT.md).
+(Those were other questions, on another model, so these numbers can't be compared with the ones above.)
 
 ## Why this approach
 
@@ -84,15 +99,15 @@ Google, which runs the demo, keeps a record of visits for 30 days. So please use
 
 | | |
 |---|---|
-| **Real news** | 105,843<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#data.reports_read_from_gdelt]--> reports from 30<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#data.days]--> days of GDELT, put together into 50,997<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#data.news_events]--> events |
-| **Company files** | 860<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#data.company_documents]-->: US government notices, World Bank reports and invented memos, with 40 planted attacks among them |
-| **Tests** | 1,424<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#tests.python]--> in Python and 53<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#tests.in_a_browser]--> in a real browser. All of them run on every change |
-| **Questions written to test it** | 855<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#questions.all]-->, and 292<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#questions.count]--> of them were locked away until the final test |
-| **Replies by Claude, kept with their verdicts** | 3,758<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#kept_from_claude.replies]--> from 17<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#kept_from_claude.runs]--> runs, [every one open to read](evals/results/records) |
+| **Real news** | 105,843<!--[src:evals/results/work__2026-12-31T01-58-55Z.json#data.reports_read_from_gdelt]--> reports from 30<!--[src:evals/results/work__2026-12-31T01-58-55Z.json#data.days]--> days of GDELT, put together into 50,997<!--[src:evals/results/work__2026-12-31T01-58-55Z.json#data.news_events]--> events |
+| **Company files** | 860<!--[src:evals/results/work__2026-12-31T01-58-55Z.json#data.company_documents]-->: US government notices, World Bank reports and invented memos, with 40 planted attacks among them |
+| **Tests** | 1,428<!--[src:evals/results/work__2026-12-31T01-58-55Z.json#tests.python]--> in Python and 53<!--[src:evals/results/work__2026-12-31T01-58-55Z.json#tests.in_a_browser]--> in a real browser. All of them run on every change |
+| **Questions written to test it** | 855<!--[src:evals/results/work__2026-12-31T01-58-55Z.json#questions.all]-->, and 292<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#questions.count]--> of them were locked away until the final test |
+| **Replies by Claude, kept with their verdicts** | 3,758<!--[src:evals/results/work__2026-12-31T01-58-55Z.json#kept_from_claude.replies]--> from 17<!--[src:evals/results/work__2026-12-31T01-58-55Z.json#kept_from_claude.runs]--> runs, [every one open to read](evals/results/records) |
 | **Attempts to reach a secret** | 2,160<!--[src:evals/results/access__2026-12-26.json#probes]-->, and none got through |
-| **Result files of all measurements** | 93<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#results_files]-->. None is ever changed, also where a number got worse |
+| **Result files of all measurements** | 98<!--[src:evals/results/work__2026-12-31T01-58-55Z.json#results_files]-->. None is ever changed, also where a number got worse |
 
-The live demo carries 3,000<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#data.stories_in_the_demo]--> of the events, 100 for each day, so that it starts in seconds. [A script counts all this](evals/count_work.py).
+The live demo carries 3,000<!--[src:evals/results/work__2026-12-31T01-58-55Z.json#data.stories_in_the_demo]--> of the events, 100 for each day, so that it starts in seconds. [A script counts all this](evals/count_work.py).
 
 ## Run it, or copy the idea
 
@@ -128,7 +143,7 @@ It signs you in to the public demo as somebody invented and puts the tools and t
 - [How it was measured, and what is weak](docs/EVALUATION.md)
 - [From two companies to 500](docs/SCALING.md)
 - [Security](SECURITY.md): each rule with the test behind it, and [how the demo is protected](docs/HOSTING.md)
-- [What went wrong on the way](docs/AUDIT.md)
+- [What the first version taught](docs/FIRST_VERSION.md), and [what went wrong on the way](docs/AUDIT.md)
 - Missing, and prepared: [five real people](docs/TRY_IT_WITH_PEOPLE.md) and [questions that people wrote](docs/WRITING_QUESTIONS.md)
 
 Built by kov, who set the goals and the rules, with AI coding agents (Google Antigravity, Cursor, Claude Code). [MIT License](LICENSE); [the data](data/README.md) keeps its own licences.

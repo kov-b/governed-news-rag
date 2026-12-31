@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "kind": "governance_drill",
+  "drill": "backup_restore",
+  "phase": "P7",
+  "generated_at": "2026-12-13T04:38:43.796025+00:00",
+  "source_db": "gdelt_rag_live",
+  "restore_container": "gdelt-intel-restore-drill",
+  "dump_duration_sec": 1.414,
+  "dump_size_bytes": 13932646,
+  "dump_size_mb": 13.933,
+  "dump_sha256": "2cebb0da1308f861211a4eaec063787c2c8c9092159d83f5636c32f239f9f94f",
+  "rto_sec": 3.472,
+  "rpo_sec_hourly_dump": 3600,
+  "rpo_sec_gdelt_replay": 900,
+  "source_counts": {
+    "tenants": 4,
+    "documents": 3248,
+    "chunks": 3248,
+    "events": 2958,
+    "ingestion_slots": 288,
+    "audit_log": 3629
+  },
+  "restored_counts": {
+    "tenants": 4,
+    "documents": 3248,
+    "chunks": 3248,
+    "events": 2958,
+    "ingestion_slots": 288,
+    "audit_log": 3629
+  },
+  "counts_match": true,
+  "canary_probes_n": 1080,
+  "canary_leak_count": 0,
+  "smoke_queries_n": 25,
+  "smoke_queries_nonempty": 25,
+  "smoke_recall_at_5": 0.46,
+  "smoke_hit_at_5": 0.56,
+  "smoke_latency_ms": {
+    "p50": 24.94,
+    "p95": 39.51,
+    "p99": 114.05
+  },
+  "audit_chain_intact": true,
+  "audit_total_rows": 3629,
+  "passed": true
+}

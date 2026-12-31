@@ -76,6 +76,21 @@ security about stored files of each company and role, and compare: both give the
 
 A stranger's own program can send a document to the tool server as well. It gets references to that same document, or nothing.
 
+## Each lock, broken on purpose
+
+Two locks hold the secrets: the rule inside every search (S2) and the database's own row security (S3). A lock that was never tried may be a painted one. So each was opened on purpose,
+in a copy, and the same 2,160<!--[src:evals/results/locks__2026-12-31T01-50-38Z.json#probed.both_locks.probes]--> attempts to reach a restricted document were made each time:
+
+| | Forbidden passages that came up |
+|---|---:|
+| Both locks closed, as the app runs | 0<!--[src:evals/results/locks__2026-12-31T01-50-38Z.json#probed.both_locks.leaks]--> |
+| The rule in the searches opened | 0<!--[src:evals/results/locks__2026-12-31T01-50-38Z.json#probed.without_the_rule_in_the_search.leaks]--> |
+| The row security switched off | 0<!--[src:evals/results/locks__2026-12-31T01-50-38Z.json#probed.without_the_row_security.leaks]--> |
+| Both opened | 35,005<!--[src:evals/results/locks__2026-12-31T01-50-38Z.json#probed.without_both.leaks]--> |
+
+Either lock holds alone, and the last line shows that the attempts can find a hole when there is one. The first try of this test reported 0 in all four lines: it had broken nothing. It now
+[refuses to save](evals/locks.py) such a result.
+
 ## Checking it yourself
 
 `make access` tries to reach all 60 restricted documents, as six kinds of people who may not read them, with six kinds of

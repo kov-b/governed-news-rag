@@ -27,5 +27,9 @@ One file per run, never edited afterwards. `records/` has every question, answer
 - `count_check__...` tries the check of counts on the table of the public demo, by the rule of today and the one before.
 - `overlap__...` says how much of the test was there to practise with. `trace__...` is one question with the time of every part.
 - `load__...` says how many people one container can answer, with a stand-in for Claude.
-- `history/` holds six runs of earlier versions, on Gemini, that the documents quote. Five of them used an older and easier to
-  misjudge set of questions, so don't compare them with newer ones.
+- `history/` holds ten runs of earlier versions, on Gemini, that the documents quote. Nine of them used an older and easier to
+  misjudge set of questions, so don't compare them with newer ones. Beside them are four drills of the first version: a lost database, another search model, an access rule
+  weakened on purpose, and a tool server that was gone.
+- `drills__...` freezes or cuts off each part of the real container and says what a visitor gets. The three of 31 December are the version before the repairs (`version_tried` d730de6), after two of them, and after
+  the third. `locks__...` breaks each of the two locks on the secrets.
+- `work__...` counts what went into the project.
