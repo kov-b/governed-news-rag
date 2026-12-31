@@ -32,7 +32,7 @@ on:
         description: "Other settings for this run, such as STRICT_LINKS_ENABLED=false"
         default: ""
       visitors:
-        description: "Instead: simulated visitors, on the data of the public demo. Who wasn't helped: only those questions of the run named below, without a judge. Side by side: new people ask both setups. Attacks: hidden orders in documents. One trace: a single question. A person's questions: those in datasets/people, three times. As people type: 54 practice questions with answers that code checks"
+        description: "Instead: simulated visitors, on the data of the public demo. Who wasn't helped: only those questions of the run named below, without a judge. Side by side: new people ask both setups. Attacks: hidden orders in documents. One trace: a single question. A person's questions: those in datasets/people, three times. As people type: the practice questions with answers that code checks"
         type: choice
         options: ["no visitors", first, second, third, "who wasn't helped", "side by side", attacks, "one trace", "a person's questions", "as people type"]
         default: "no visitors"
