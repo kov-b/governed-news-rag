@@ -60,8 +60,9 @@ async def compare_limits_node(state: AgentState, config: RunnableConfig) -> dict
     except Exception as exc:  # the search can still answer
         logger.warning("limits_skipped", error_type=type(exc).__name__)
         return {}
-    asked = limits.read(question, open_to_them)
-    said = limits.answer(asked, open_to_them) if asked else None
+    said = limits.is_it_within(question, open_to_them)
+    if not said and (asked := limits.read(question, open_to_them)):
+        said = limits.answer(asked, open_to_them)
     if not said:
         return {}
     await emit(deps, "STEP_STARTED", stepName="compare_limits")
