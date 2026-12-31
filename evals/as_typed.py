@@ -3,6 +3,9 @@
     uv run python -m evals.as_typed --look                    # free: what reaches Claude?
     uv run python -m evals.as_typed --ask --max-usd 0.50      # paid: what does the visitor read?
     uv run python -m evals.as_typed --ask --before <run_id>   # and what changed since that run
+    # the app as it is online, on what only a complete list can answer, and in other scripts
+    uv run python -m evals.as_typed --ask --setup "two lanes" --max-usd 0.20 \
+        --questions evals/datasets/as_typed/whole_lists.jsonl
 
 Most were asked on the live demo on 29 December 2026, in an audit that an AI made, not a person. The
 right answers come from the files and stories of the demo itself. The app has been repaired with
@@ -30,7 +33,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from evals.run import SNAPSHOT, Budget, open_systems, share
+from evals.run import SNAPSHOT, TWO_LANES, Budget, open_systems, share
 from evals.saving import RESULTS, save_result, uncommitted
 from evals.schemas import ItemAuth, Reply
 from evals.systems import Agent, as_user
@@ -243,7 +246,7 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
     rows: list[dict[str, Any]] = []
     instead: Any = None if args.ask else looks
     async with open_systems(
-        ["agent"], settings, today, search_only=not args.ask, instead=instead
+        [args.setup], settings, today, search_only=not args.ask, instead=instead
     ) as systems:
         app = next(s for s in systems if isinstance(s, Agent))
         for q in questions:
@@ -300,7 +303,12 @@ def _looked(q: Question, prompt: str, body: dict[str, Any]) -> dict[str, Any]:
 def _summary(
     rows: list[dict[str, Any]], args: argparse.Namespace, model: str, budget: Budget
 ) -> dict[str, Any]:
-    out: dict[str, Any] = {"mode": "ask" if args.ask else "look", "model": model}
+    out: dict[str, Any] = {
+        "mode": "ask" if args.ask else "look",
+        "model": model,
+        "setup": args.setup,
+        "asked_from": args.questions.name,
+    }
     kinds = list(dict.fromkeys(r["kind"] for r in rows))
     if args.ask:
         now = {r["id"]: r["outcome"] for r in rows}
@@ -336,8 +344,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--before", default="", help="a saved --ask run to compare with")
     parser.add_argument("--only", default="", help="kinds, such as record,news")
     parser.add_argument("--questions", type=Path, default=QUESTIONS)
+    parser.add_argument("--setup", choices=("agent", TWO_LANES), default="agent")
     parser.add_argument("--show", action="store_true", help="print, and save nothing")
     args = parser.parse_args(argv)
+    if args.look and args.setup == TWO_LANES:
+        raise SystemExit("Without Claude there is nothing to look at in its own lane.")
     if not args.show and (changed := uncommitted()):  # before any money is spent, not after
         raise SystemExit(f"Commit first: {', '.join(changed[:5])}")
     result = asyncio.run(run(args))

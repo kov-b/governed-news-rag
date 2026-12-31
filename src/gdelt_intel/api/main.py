@@ -73,7 +73,7 @@ def create_app(
     hosted = cfg.app_env == "demo"
     app = FastAPI(
         title="Governed News RAG",
-        version="2.0.0",
+        version="2.1.0",
         lifespan=lambda app: running(app, cfg, parts, queue_depth=max_queue_depth),
         # the public demo has a page for people and no use for a list of its addresses
         openapi_url=None if hosted else "/openapi.json",
