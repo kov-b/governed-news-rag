@@ -45,6 +45,11 @@ def grade_exactly(
     item: GoldenItem, answer: str, *, cited_passages: Sequence[str] = ()
 ) -> bool | None:
     """Return whether `answer` is right, or `None` if code can't decide."""
+    verdict = _compare(item, answer, cited_passages)
+    return None if verdict and _in_doubt(item, answer) else verdict
+
+
+def _compare(item: GoldenItem, answer: str, cited_passages: Sequence[str]) -> bool | None:
     gold = item.gold_answer
     if gold is None:
         return None
@@ -64,6 +69,62 @@ def grade_exactly(
             return False
         return None if None in verdicts else True
     return None
+
+
+_SENTENCE_RE = re.compile(r"(?<=[^\d])\.\s+|\.\s+(?=[\[A-Z])|\n")
+_DENIES_RE = re.compile(r"\b(?:not|no|never|cannot|neither|nor)\b|n't\b", re.IGNORECASE)
+
+
+def _in_doubt(item: GoldenItem, answer: str) -> bool:
+    """The value stands there, but does the answer say it of what was asked?
+
+    "Record X does not set 596.1" has the right figure in it, and so has "record Y sets 596.1". Code
+    can't read, so it only looks for one plain sentence with the value: nothing denied, no other
+    record alone, no date from elsewhere. Without one the judge decides (evals/audit/REPORT.md).
+    """
+    gold = item.gold_answer
+    if gold is None or gold.value_type == "cluster_id_list":
+        return False
+    asked = " ".join([item.question, *(t.question for t in item.prior_turns)])
+    records = _names(asked)
+    window = sorted(find_dates(asked))
+    told = [asked, str(gold.value), *item.expected_claims, *(g.text for g in item.gold_spans)]
+    known = find_dates(" ".join(told))
+
+    def plain(sentence: str) -> bool:
+        named = _names(sentence)
+        return (
+            not _DENIES_RE.search(sentence.replace("not specified below", ""))  # a CAMEO name
+            and (not named or bool(named & records))
+            and all(
+                not known  # the question has no date to hold it against
+                or d in known
+                or (len(window) > 1 and window[0] <= d <= window[-1])
+                for d in find_dates(sentence)
+            )
+        )
+
+    sentences = _SENTENCE_RE.split(answer)
+    parts = str(gold.value).split(";") if gold.value_type == "text" else [str(gold.value)]
+    return not all(any(plain(s) and _has(s, part, item) for s in sentences) for part in parts)
+
+
+def _names(text: str) -> set[str]:
+    return set(_RECORD_RE.findall(text)) | set(_CLUSTER_RE.findall(text))
+
+
+def _has(sentence: str, value: str, item: GoldenItem) -> bool:
+    if gold_dates := find_dates(value):
+        return gold_dates <= find_dates(sentence)
+    said = sentence.lower()
+    text = _SMALL_RE.sub(lambda m: str(_SMALL.index(m.group(1).lower())), said)
+    number = re.match(r"\s*(\d+(?:\.\d+)?)", value)
+    if number is None:
+        return " ".join(value.lower().split()) in " ".join(text.split())
+    if any(v.lower() in said for v in item.acceptable_variants if not v[:1].isdigit()):
+        return True
+    figures = _NUMBER_RE.findall(_THOUSANDS_RE.sub("", text).replace("_", " ").replace("%", " "))
+    return float(number[1]) in {float(f) for f in figures}
 
 
 def listed_clusters(answer: str, cited_passages: Sequence[str]) -> list[str]:
