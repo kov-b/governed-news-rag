@@ -3,6 +3,20 @@
 Two things must never happen here. One customer must not see another customer's documents, and text inside a document must
 not change what the system does. This page lists the rules that prevent both, and the test that proves each one.
 
+## Why it is safe to try
+
+- **It keeps nothing you type.** The demo saves no question, no answer and no document of yours, and [writes none into a log](#the-rules). There are no accounts, no cookies and no trackers.
+- **A document you add is forgotten.** The server looks into it for that one question. [No table, log or file has a word of it afterwards](#a-document-that-a-visitor-brings-along).
+- **The database keeps the secrets, and not the AI.** Whatever Claude is told or talked into, it never had the other company's files.
+- **Each of the two locks holds alone.** We [opened them on purpose](#each-lock-broken-on-purpose), in a copy: with one of them open, 0<!--[src:evals/results/locks__2026-12-31T01-50-38Z.json#probed.without_the_rule_in_the_search.leaks]--> forbidden passages came up. With both open it was 35,005<!--[src:evals/results/locks__2026-12-31T01-50-38Z.json#probed.without_both.leaks]-->.
+- **It says so when something breaks.** [Five parts were frozen or cut off](docs/FIRST_VERSION.md#and-todays-version). A visitor gets the right answer or an honest "it's on our side", and never a made-up one.
+- **It can only read.** No tool here writes, sends or opens anything, so an order hidden in a document has nothing to call.
+- **It can't run up a bill.** There are at most three copies of the demo. Each stops for the day at US$1 or 1,000 questions, and [one visitor gets 100](docs/HOSTING.md).
+- **Each of the 19<!--[src:evals/results/work__2026-12-31T01-58-55Z.json#security_rules_with_a_test]--> rules has a test** that fails when somebody breaks it: the list is right below.
+
+What does leave the demo: your question, and the passages that answer it, go to Anthropic, whose AI writes the answer. It [normally deletes them within 30 days](https://governed-news-rag-rhlixkdzga-uw.a.run.app/about).
+Google, which runs the demo, keeps a record of visits for 30 days. So please use no real secrets.
+
 ## The rules
 
 | | Rule | One test that proves it |
