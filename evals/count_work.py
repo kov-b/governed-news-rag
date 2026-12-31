@@ -56,6 +56,20 @@ def asked_of_claude() -> dict[str, int]:
     return {"runs": len(asked), "replies": sum(asked.values())}
 
 
+def history() -> dict[str, int]:
+    """What git and GitHub know: the changes that mend something, and the pull requests that went in. ``gh`` has to be signed in."""
+    subjects = said_by("git", "log", "--format=%s", "origin/main").splitlines()
+    merged = said_by(
+        *("gh", "api", "repos/kov-b/governed-news-rag/pulls?state=closed&per_page=100"),
+        *("--jq", "[.[]|select(.merged_at)]|length"),
+    )
+    return {
+        "changes": len(subjects),
+        "repairs": sum(1 for s in subjects if re.match(r"fix(\(.*\))?:", s)),
+        "pull_requests_merged": int(merged),
+    }
+
+
 def main() -> None:
     questions = {what: len(lines(DATASETS / file)) for what, file in QUESTIONS.items()}
     with (DATASETS / "people" / "questions.csv").open(encoding="utf-8") as file:
@@ -86,6 +100,7 @@ def main() -> None:
         "notes_with_and_without_a_hidden_order": len(lines(DATASETS / "attacks" / "attacks.jsonl")),
         "results_files": sum(1 for _ in RESULTS.glob("*.json")),
         "kept_from_claude": asked_of_claude(),
+        "history": history(),
         "decisions": len(re.findall(r"^## \d+\. ", (ROOT / "docs/DECISIONS.md").read_text(), re.M)),
         "security_rules_with_a_test": len(
             re.findall(r"^\| S\d+ \|", (ROOT / "SECURITY.md").read_text("utf-8"), re.M)
