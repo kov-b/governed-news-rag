@@ -102,10 +102,12 @@ class VerifiedCitationResult:
 
 
 #: What can be looked up word for word: record numbers, dates, and figures of three digits or more.
-#: A year alone says too little, and a small number stands in too many places.
+#: A year alone says too little, and a small number stands in too many places. Japanese and Chinese
+#: have no blanks, so with \b no figure was seen there: the letter before "960" belonged to it.
+_FROM, _TO = r"(?<![A-Za-z\d_])", r"(?![A-Za-z\d_])"
 _FACT = re.compile(
-    r"\b[A-Z]{3}-\d{4}\b|\b\d{4}-\d{2}-\d{2}\b|\b\d[\d,]*\.\d+\b"
-    r"|\b(?!(?:19|20)\d\d\b)\d[\d,]{2,}\b"
+    rf"{_FROM}(?:[A-Z]{{3}}-\d{{4}}|\d{{4}}-\d{{2}}-\d{{2}}|\d[\d,]*\.\d+"
+    rf"|(?!(?:19|20)\d\d{_TO})\d[\d,]+\d){_TO}"
 )
 
 
