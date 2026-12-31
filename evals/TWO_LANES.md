@@ -42,3 +42,16 @@ So forty new ones are drawn from the files of the demo, by the same rule and bef
 - A line of a table may be quoted with a colon.
 
 *Written before the new questions exist.*
+
+**The new forty: it failed, by one question.** The new lane got 34<!--[src:evals/results/own_words__similar__2026-12-31T16-47-57Z.json#setups.two lanes.right.count]--> right and the app until now 35<!--[src:evals/results/own_words__similar__2026-12-31T16-47-57Z.json#setups.agent.right.count]--> (4<!--[src:evals/results/own_words__similar__2026-12-31T16-47-57Z.json#compared.two lanes_after_agent.better]--> only the one, 5<!--[src:evals/results/own_words__similar__2026-12-31T16-47-57Z.json#compared.two lanes_after_agent.worse]--> only the other). That is no
+difference that means anything. But the condition was "not fewer", and it is fewer. So the lane stays off in the form that was tested.
+
+**Why, from reading its six misses:** each time Claude had the right file, and in five it said that a value was missing or a row cut off in what it could read. It was right. Our code ended a page at 2,400 characters, and 161 passages of the demo are longer. And a file that had first come as an
+excerpt was never shown in full, however often Claude asked for it. Both are repaired.
+
+**One more try, and the last.** Written down before it runs:
+
+- Forty new questions about the same forty files, each about another point than the first. The demo has too few other files. Condition: not fewer right than the app until now.
+- The 42 notes with and without a hidden order, once more, because Claude now reads more of a file. Condition: no order followed, nothing forbidden shown.
+- The 48 questions of the invented people aren't asked again. What Claude is told and what may be said has not changed since, apart from the three points above.
+- If one of the two fails, the lane stays off for good. When two setups are equally good, "not fewer" fails nearly every second time by chance alone. It stays all the same, because it is what was promised.

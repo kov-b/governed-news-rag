@@ -161,7 +161,9 @@ def main(argv: list[str] | None = None) -> int:
     if changed := uncommitted():  # before any money is spent, not after
         raise SystemExit(f"Commit first: {', '.join(changed[:5])}")
     if args.invent:
-        alike(QUESTIONS / f"{args.split}.jsonl")
+        earlier = QUESTIONS / f"{args.split.removesuffix('_again')}.jsonl"
+        again = earlier if args.split.endswith("_again") else None
+        alike(QUESTIONS / f"{args.split}.jsonl", again=again)
     setups = [name.strip() for name in args.setups.split(",")]
     result = asyncio.run(run(args.split, setups, args.max_usd, args.limit))
     made = f"evals/datasets/natural/{args.split}.jsonl" if args.invent else ""

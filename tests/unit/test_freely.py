@@ -3,6 +3,7 @@ stand-in plays Claude's side of the conversation, line by line."""
 
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 from pathlib import Path
 from typing import Any
@@ -11,6 +12,7 @@ import pytest
 from pydantic import BaseModel
 
 from gdelt_intel.agent import AgentDeps, build_agent_graph, care
+from gdelt_intel.agent.steps import freely
 from gdelt_intel.agent.steps.freely import (
     FreeReply,
     Proof,
@@ -260,6 +262,57 @@ async def test_a_figure_that_nothing_has_needs_a_source_whatever_the_sentence_is
 )
 def test_a_quote_is_looked_for_word_by_word(quote: str, there: bool) -> None:
     assert quote_is_there(quote, "**We wait** 187 hours, and not less,\nat the port.") is there
+
+
+class Pages:
+    """In place of the database: every page of the files that are asked for, in the order asked."""
+
+    def __init__(self, *rows: tuple[Any, ...]) -> None:
+        self.rows, self.asked = rows, []  # type: ignore[var-annotated]
+        self.reader = self
+
+    @contextlib.asynccontextmanager
+    async def _open(self, *_: Any, **__: Any) -> Any:
+        yield self
+
+    connection = cursor = transaction = _open
+
+    async def execute(self, sql: str, given: Any = ()) -> Any:
+        if "array_position" in sql:
+            self.asked.append(given)
+        return self
+
+    async def fetchall(self) -> list[tuple[Any, ...]]:
+        files = [str(f) for f in self.asked[-1][0]]
+        return [row for row in self.rows if row[1] in files]
+
+
+async def test_a_page_is_shown_to_its_end_and_an_excerpt_comes_again_in_full(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """In the test about similar files Claude had the right one five times and said that the row was
+    cut off. Pages ended at 2,400 characters, and what had been an excerpt stayed one."""
+    files = [f"00000000-0000-0000-0000-0000000000a{n}" for n in range(3)]
+    ids = [f"00000000-0000-0000-0000-0000000000b{n}" for n in range(3)]
+    texts = [f"File {n}. " + "word " * 570 + f"| the last row says {n}87 |" for n in range(3)]
+    hits = [passage(i, t, doc_id=f) for i, t, f in zip(ids, texts, files, strict=True)]
+    rows = [
+        (i, f, "acme_corp", "public", "Port rules", t, None, "BE", "", 0)
+        for i, t, f in zip(ids, texts, files, strict=True)
+    ]
+    claude = Claude([search("rules")], [search("rules again")], reply("I found nothing."))
+    deps = deps_for(claude, Tools({"rules": hits, "rules again": hits[::-1]}))
+    deps.pools = Pages(*rows)  # type: ignore[assignment]
+    deps.text_cache.update(zip(ids, texts, strict=True))
+    monkeypatch.setattr(freely, "tenant_tx", lambda conn, _: conn._open())
+    begin = {"question": "what do the rules say?"}
+    await build_agent_graph().ainvoke(begin, config={"configurable": {"deps": deps}})
+    first, second = claude.read(1), claude.read(2)
+    assert max(map(len, texts)) > 2400
+    assert "says 087" in first and "says 187" in first  # the two that fit best, to the end
+    assert "File 2." in first and "says 287" not in first  # the third is an excerpt
+    assert "says 287" in second  # and in full when it is found again
+    assert "says 087" not in second  # nothing twice
 
 
 async def test_a_table_may_be_quoted_with_a_colon() -> None:

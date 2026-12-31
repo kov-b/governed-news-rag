@@ -81,6 +81,10 @@ which matter they mean, such as the site, the partner or what happened. The answ
 the first memo, and it should be the point of the memo and no side remark. Then give that answer."""
 
 
+ANOTHER_POINT = """Somebody has already asked the question below about this memo. Ask about \
+another point of it, with another answer."""
+
+
 def _writer(settings: Settings) -> LLMClient:
     patient = settings.model_copy(update={"llm_timeout_sec": 280, "llm_effort": "medium"})
     return build_llm_client(patient, model_override=settings.judge_model)
@@ -154,13 +158,38 @@ def _text_of(record: Any) -> str:
     return f"{record.title} ({record.event_date}, {record.country_iso2})\n{body}"
 
 
-async def _ask_about(files: list[tuple[Any, list[Any]]], settings: Settings) -> list[Any]:
+def the_same_files_again(asked: Path, root: Path = DOCUMENTS) -> tuple[list[Any], dict[str, str]]:
+    """The files of an earlier set, with what was asked about each. The demo has too few others."""
+    before = [json.loads(line) for line in asked.read_text(encoding="utf-8").splitlines()]
+    there = {
+        str(r.doc_id): r
+        for r in load_tenant_document_records(root, TokenChunker(WhitespaceFallbackTokenizer()))
+        if str(r.doc_id) in IN_THE_DEMO.read_text(encoding="utf-8").split()
+    }
+    files = []
+    for row in before:
+        one = there[row["doc_id"]]
+        key = (one.tenant_id, one.access_role, one.country_iso2)
+        alike = [
+            r
+            for r in there.values()
+            if r is not one and (r.tenant_id, r.access_role, r.country_iso2) == key
+        ]
+        files.append((one, sorted(alike, key=lambda r: str(r.doc_id))[:3]))
+    return files, {row["doc_id"]: f"{row['question']} ({row['answer']})" for row in before}
+
+
+async def _ask_about(
+    files: list[tuple[Any, list[Any]]], settings: Settings, asked_before: dict[str, str]
+) -> list[Any]:
     writer = _writer(settings)
     rows = []
     for n, (one, others) in enumerate(files):
         resembling = "\n\n".join(f"<another>\n{_text_of(o)}\n</another>" for o in others)
+        earlier = asked_before.get(str(one.doc_id), "")
+        other = f"\n\n{ANOTHER_POINT}\n<asked>{earlier}</asked>" if earlier else ""
         asked, _ = await writer.generate_structured(
-            prompt=f"{ABOUT_A_FILE}\n\n<memo>\n{_text_of(one)}\n</memo>\n\n{resembling}",
+            prompt=f"{ABOUT_A_FILE}{other}\n\n<memo>\n{_text_of(one)}\n</memo>\n\n{resembling}",
             schema=Asked,
             max_output_tokens=600,
         )
@@ -178,10 +207,16 @@ async def _ask_about(files: list[tuple[Any, list[Any]]], settings: Settings) -> 
     return rows
 
 
-def alike(path: Path, count: int = 40, settings: Settings | None = None) -> None:
-    """Questions about company files of which there are several like it."""
+def alike(
+    path: Path, count: int = 40, settings: Settings | None = None, again: Path | None = None
+) -> None:
+    """Questions about company files of which there are several like it. ``again``: other questions
+    about the files of that earlier set."""
     if path.exists():
         raise SystemExit(f"{path} is there already. Take a new name for new questions.")
-    rows = asyncio.run(_ask_about(files_that_resemble_others(count), settings or Settings()))
+    files, before = (
+        the_same_files_again(again) if again else (files_that_resemble_others(count), {})
+    )
+    rows = asyncio.run(_ask_about(files, settings or Settings(), before))
     lines = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
     path.write_text(lines, encoding="utf-8")
