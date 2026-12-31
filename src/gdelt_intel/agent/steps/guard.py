@@ -15,6 +15,7 @@ from gdelt_intel.agent.steps.common import (
     elapsed_ms,
     emit,
 )
+from gdelt_intel.agent.steps.freely import FREE, asks_freely
 from gdelt_intel.agent.steps.watch import start_the_look
 from gdelt_intel.retrieval.query_parser import no_such_day
 
@@ -58,6 +59,9 @@ async def input_guard_node(state: AgentState, config: RunnableConfig) -> dict[st
         "cache_hit": False,
         "cache_outcome": "disabled",
     }
+    earlier = [str(q) for q in state.get("earlier_questions") or []]
+    if not out_of_scope and asks_freely(question, earlier, deps):
+        flags["lane"] = FREE
     updates: dict[str, Any] = {
         "question": question,
         "intent": {"task": "out_of_scope"} if out_of_scope else {},
@@ -80,8 +84,14 @@ async def input_guard_node(state: AgentState, config: RunnableConfig) -> dict[st
     return updates
 
 
-def route_after_guard(state: AgentState) -> Literal["ask_in_full", "cache_lookup"]:
-    """Only a follow-up needs Claude before the cache is asked. A first question costs nothing."""
+def route_after_guard(
+    state: AgentState,
+) -> Literal["ask_in_full", "cache_lookup", "compare_limits"]:
+    """Only a follow-up needs Claude before the cache is asked. A first question costs nothing.
+    What Claude searches for itself needs neither: it reads the conversation, and no cache may
+    give one conversation's answer to another."""
+    if (state.get("flags") or {}).get("lane") == FREE:
+        return "compare_limits"
     follow_up = bool(state.get("earlier_questions")) and not state.get("abstained")
     return "ask_in_full" if follow_up else "cache_lookup"
 

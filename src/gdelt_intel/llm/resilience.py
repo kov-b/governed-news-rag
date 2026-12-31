@@ -12,7 +12,7 @@ import httpx
 from google.genai import errors as genai_errors
 from pydantic import BaseModel, ValidationError
 
-from gdelt_intel.llm.base import LLMClient, LLMUsage
+from gdelt_intel.llm.base import LLMClient, LLMUsage, Turn
 from gdelt_intel.llm.claude import LLMRefusalError
 from gdelt_intel.logging import get_logger
 
@@ -113,6 +113,33 @@ class ResilientLLMClient:
                 # catches this writes it into the log, where no answer may be.
                 what = type(exc).__name__ if isinstance(exc, ValidationError) else exc
                 raise ProviderUnavailableError(f"LLM provider unavailable: {what}") from exc
+
+    @property
+    def can_use_tools(self) -> bool:
+        return bool(getattr(self._inner, "can_use_tools", False))
+
+    async def converse[S: BaseModel](
+        self,
+        *,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        schema: type[S],
+        system_instruction: str,
+        max_output_tokens: int,
+        may_use_tools: bool = True,
+    ) -> tuple[Turn[S], LLMUsage]:
+        inner: Any = self._inner
+        out: tuple[Turn[S], LLMUsage] = await self._run_with_resilience(
+            lambda: inner.converse(
+                messages=messages,
+                tools=tools,
+                schema=schema,
+                system_instruction=system_instruction,
+                max_output_tokens=max_output_tokens,
+                may_use_tools=may_use_tools,
+            )
+        )
+        return out
 
     async def generate_text(
         self,

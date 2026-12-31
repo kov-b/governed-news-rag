@@ -310,6 +310,9 @@ class Run:
         earlier = self.body.earlier_questions or [
             str(turn.get("content", "")) for turn in turns if turn.get("role") == "user"
         ]
+        replies = self.body.earlier_replies or [
+            str(turn.get("content", "")) for turn in turns if turn.get("role") == "assistant"
+        ]
         turns.append(
             {
                 "role": "user",
@@ -324,6 +327,7 @@ class Run:
             "run_id": self.run_id,
             "question": self.body.question,
             "earlier_questions": earlier[-3:],
+            "earlier_replies": replies[-3:] if self.state.settings.free_lane_enabled else [],
             "history_summary": summary,
             "recent_turns": turns,
         }

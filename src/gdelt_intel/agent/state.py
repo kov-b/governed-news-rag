@@ -37,6 +37,8 @@ class AgentState(TypedDict, total=False):
     question: str
     #: What the same person asked before, if the server keeps no conversations. Never an answer.
     earlier_questions: list[str]
+    #: What they were told, for the lane in which Claude searches itself. Never for the fixed steps.
+    earlier_replies: list[str]
     intent: dict[str, Any]
     plan: list[dict[str, Any]]
     retrieved: list[dict[str, Any]]

@@ -17,6 +17,7 @@ from gdelt_intel.agent.steps.biggest import name_the_biggest_node, route_after_t
 from gdelt_intel.agent.steps.cache import cache_lookup_node, route_after_cache
 from gdelt_intel.agent.steps.finish import finalize_node
 from gdelt_intel.agent.steps.follow_up import ask_in_full_node
+from gdelt_intel.agent.steps.freely import search_freely_node
 from gdelt_intel.agent.steps.grade import (
     grade_evidence_node,
     injection_sensor_node,
@@ -44,6 +45,7 @@ def build_agent_graph(
     builder.add_node("cache_lookup", cache_lookup_node)
     builder.add_node("refuse", refuse_node)
     builder.add_node("compare_limits", compare_limits_node)
+    builder.add_node("search_freely", search_freely_node)
     builder.add_node("plan_tools", plan_tools_node)
     builder.add_node("call_mcp_tools", call_mcp_tools_node)
     builder.add_node("name_the_biggest", name_the_biggest_node)
@@ -57,7 +59,9 @@ def build_agent_graph(
     builder.add_node("finalize", finalize_node)
 
     builder.add_edge(START, "input_guard")
-    builder.add_conditional_edges("input_guard", route_after_guard, ["ask_in_full", "cache_lookup"])
+    builder.add_conditional_edges(
+        "input_guard", route_after_guard, ["ask_in_full", "cache_lookup", "compare_limits"]
+    )
     builder.add_edge("ask_in_full", "cache_lookup")
     builder.add_conditional_edges(
         "cache_lookup",
@@ -70,8 +74,9 @@ def build_agent_graph(
         {"refuse": "refuse", "plan_tools": "compare_limits"},
     )
     builder.add_conditional_edges(
-        "compare_limits", route_after_limits, ["sanitize_output", "plan_tools"]
+        "compare_limits", route_after_limits, ["sanitize_output", "plan_tools", "search_freely"]
     )
+    builder.add_edge("search_freely", "verify_citations")
     builder.add_edge("refuse", "finalize")
     builder.add_edge("plan_tools", "call_mcp_tools")
     builder.add_conditional_edges(

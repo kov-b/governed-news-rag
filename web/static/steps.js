@@ -14,6 +14,7 @@ const steps = {
   rerank_and_compact: ["Sorting what it found", "Put the best ones first"],
   injection_sensor: ["Looking for orders hidden in the text", "Looked for orders hidden in the text"],
   generate_cited_answer: ["Claude is reading them", "Claude read them and replied"],
+  search_freely: ["Claude is searching and reading", "Claude searched, read and wrote"],
   verify_citations: ["Checking every source", "Compared every source with what was found"],
 };
 
@@ -81,7 +82,7 @@ export function startLog(sheet) {
  * The four boxes further down show what the last question really took.
  * @param {Record<string, number>} over
  */
-export function showTimes({ start, plan_tools, rerank_and_compact, injection_sensor = rerank_and_compact, generate_cited_answer, verify_citations }) {
+export function showTimes({ start, plan_tools, rerank_and_compact, injection_sensor = rerank_and_compact, search_freely, generate_cited_answer = search_freely, verify_citations }) {
   const parts = {
     plan: [start, plan_tools],
     search: [plan_tools, rerank_and_compact],

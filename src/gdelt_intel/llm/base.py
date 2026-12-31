@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Protocol, TypeVar
+from dataclasses import dataclass
+from typing import Any, Protocol, TypeVar
 
 from pydantic import BaseModel, Field
 
@@ -21,6 +22,25 @@ class LLMUsage(BaseModel):
     #: The whole answer came from our own disk (evaluations only), so nothing was sent.
     cached: bool = False
     latency_ms: float = Field(default=0.0, ge=0.0)
+
+
+@dataclass(frozen=True, slots=True)
+class ToolCall:
+    """A tool that the model wants to use, and with what."""
+
+    id: str
+    name: str
+    arguments: dict[str, Any]
+
+
+@dataclass(frozen=True, slots=True)
+class Turn[S: BaseModel]:
+    """One answer in a conversation with tools: calls to run, or what the model has to say."""
+
+    #: As it came, thinking included. It has to go back unchanged with the next request.
+    content: Any
+    calls: list[ToolCall]
+    said: S | None
 
 
 class LLMClient(Protocol):

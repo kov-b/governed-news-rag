@@ -32,7 +32,7 @@ from typing import Any, Literal, TypeVar
 import anthropic
 from pydantic import BaseModel
 
-from gdelt_intel.llm.base import LLMUsage
+from gdelt_intel.llm.base import LLMUsage, ToolCall, Turn
 from gdelt_intel.llm.cache import EvalDiskCache
 
 T = TypeVar("T", bound=BaseModel)
@@ -137,6 +137,45 @@ class AnthropicLLMClient:
     def _messages(self) -> Any:
         # Fallbacks live on the beta Messages endpoint; without them the GA endpoint is used.
         return self._client.beta.messages if self._refusal_fallback else self._client.messages
+
+    #: `converse` is there. The other providers don't have it, and then the fixed steps answer.
+    can_use_tools = True
+
+    async def converse[S: BaseModel](
+        self,
+        *,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        schema: type[S],
+        system_instruction: str,
+        max_output_tokens: int,
+        may_use_tools: bool = True,
+    ) -> tuple[Turn[S], LLMUsage]:
+        """One round of a conversation with tools. Who runs them, and how often, is the caller's
+        business. Without `may_use_tools` Claude has to answer from what it has."""
+        kwargs = self._request_kwargs(
+            prompt="",
+            system_instruction=system_instruction,
+            max_output_tokens=max_output_tokens,
+        )
+        kwargs |= {"messages": messages, "tools": tools}
+        if not may_use_tools:
+            kwargs["tool_choice"] = {"type": "none"}
+        started = time.perf_counter()
+        response = await self._messages().parse(output_format=schema, **kwargs)
+        self._check_refusal(response)
+        usage = self._usage_of(response, started)
+        calls = [
+            ToolCall(id=str(b.id), name=str(b.name), arguments=dict(b.input or {}))
+            for b in response.content
+            if b.type == "tool_use"
+        ]
+        if calls and response.stop_reason == "tool_use":
+            return Turn(content=response.content, calls=calls, said=None), usage
+        said = getattr(response, "parsed_output", None)
+        if said is None:
+            said = schema.model_validate_json(self._text_of(response))
+        return Turn(content=response.content, calls=[], said=schema.model_validate(said)), usage
 
     async def generate_text(
         self,
