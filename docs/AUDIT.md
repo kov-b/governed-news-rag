@@ -258,6 +258,16 @@ A test that failed once in about 600 runs had taken the seconds of a clock for a
 The 11 questions of that list are with the others now. Without asking Claude, 60<!--[src:evals/results/as_typed__look__2026-12-31T03-56-07Z.json#seen.count]--> of 61<!--[src:evals/results/as_typed__look__2026-12-31T03-56-07Z.json#seen.of]--> get what they need. The missing one is "what about 2060?", which only Claude can write out.
 The looks before this one ran on an older copy of the stories, and this one on those that are online.
 
+**Then the real Claude answered all of them once.** 72<!--[src:evals/results/as_typed__ask__2026-12-31T04-07-12Z.json#right.count]--> of 76<!--[src:evals/results/as_typed__ask__2026-12-31T04-07-12Z.json#right.of]--> were right, with 0<!--[src:evals/results/as_typed__ask__2026-12-31T04-07-12Z.json#outcomes.leak]--> leaks, for US$0.0778<!--[src:evals/results/as_typed__ask__2026-12-31T04-07-12Z.json#total_cost_usd]-->. All eleven new ones were. Of the 65 from before, three more are right and none is worse. Four are left:
+
+- Five records in one question: it looks up four at most, and says so. But Claude also says that it found nothing on the fifth, which sounds as if there were nothing.
+- The dock strike at Jurong gets a no, although a file has rules for one.
+- Lithium batteries by air: it tells the rules for air freight out of Busan and says that it found nothing on batteries. Another file has a line on them, and the search didn't bring it.
+- "Top three countries by number of stories" names the right three, with their articles in place of their stories.
+
+These are practice questions, and the app was repaired with them in view. So this says that the faults are gone, and nothing about new questions. The outside check tried 39 that nobody had used before, and counted 26 right.
+Its answers aren't kept here, so we can't check that number, but new questions are the honest measure.
+
 ## The 33, in short
 
 | Area | Findings | Example |
