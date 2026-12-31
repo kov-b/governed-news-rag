@@ -330,8 +330,9 @@ def test_a_day_that_no_calendar_has(asked: str, day: str) -> None:
         ("the South China Sea", []),
         ("the East China Sea", []),
         ("the Sea of Japan", []),
-        # Or that is in another one
-        ("Northern Ireland", ["GB"]),
+        # Or that is in another one. GDELT files some news of Northern Ireland under Donegal: with
+        # GB alone, as this line said before, the bomb alerts of December 2026 weren't found
+        ("Northern Ireland", ["GB", "IE"]),
         ("Inner Mongolia", ["CN"]),
         # The countries themselves are read as before, also beside such a name
         ("Mexico", ["MX"]),

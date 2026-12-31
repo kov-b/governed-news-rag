@@ -183,6 +183,8 @@ _COUNTRY_ALIASES: dict[str, str] = {
 _AMBIGUOUS_SKIP = frozenset({"georgia", "congo", "jersey", "chad", "jordan"})
 #: Names with a country in them that isn't meant. New Mexico got the news of Mexico, because what
 #: the words say goes before what Claude reads. With the country they lie in, or none.
+#: What counts is where GDELT files the news, not the map: 4 of the 7 stories about Northern Ireland
+#: in the demo are under GB, and the bomb alerts under Donegal, in Ireland.
 _NOT_THAT_COUNTRY: dict[str, str | None] = {
     "new mexico": None,
     "gulf of mexico": None,
@@ -190,7 +192,7 @@ _NOT_THAT_COUNTRY: dict[str, str | None] = {
     "south china sea": None,
     "east china sea": None,
     "sea of japan": None,
-    "northern ireland": "GB",
+    "northern ireland": "GB IE",
     "inner mongolia": "CN",
 }
 
@@ -712,7 +714,7 @@ def _parse_countries(query: str) -> tuple[list[str], list[str]]:
         key = m.group(1).lower()
         iso2 = mapping.get(key)
         if iso2:
-            found.add(iso2)
+            found.update(iso2.split())
 
     # 2. Uppercase contextual ISO2 codes ("in IN", "within MX", "Thailand (TH)", "from JP")
     for m in re.finditer(r"\(([A-Z]{2})\)", query):
