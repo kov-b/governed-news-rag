@@ -17,7 +17,10 @@ and where it must be certain by design that no document changes a search. [The n
 **And a price that keeps growing.** Fixed steps read a question with patterns that somebody wrote by hand, and people always find other words. Each audit added some, and a repair can break something else.
 On 30 December the app learned that "Northern Ireland" means the United Kingdom, which is right on the map. But GDELT files the bomb alerts there under Donegal, in Ireland. From then on the
 app said that there was no news of them. The test for it was green, because it held the same mistake. Claude with the tools would have looked once more. [Our own comparison](EVALUATION.md) says so too: with people's own words it helps more often.
-So after ["What's the biggest story?"](#9-code-compares-the-limits-and-only-when-it-knows-every-word) no more patterns are added. The next step is the other setup, as a switch on the live page.
+So after ["What's the biggest story?"](#9-code-compares-the-limits-and-only-when-it-knows-every-word) no more patterns were added.
+
+**Since 31 December there are two lanes.** The fixed steps keep what they do as well for less money: records, counts, complete lists, a visitor's own document. Everything else goes to Claude and the tools, and code looks for the quote behind each sentence. Asked by twelve new people it helped with 43<!--[src:evals/results/side_by_side__2026-12-31T09-07-34Z.json#setups.two lanes.helped.count]--> of
+48<!--[src:evals/results/side_by_side__2026-12-31T09-07-34Z.json#setups.two lanes.helped.of]-->, the fixed steps with 21<!--[src:evals/results/side_by_side__2026-12-31T09-07-34Z.json#setups.agent.helped.count]-->. Its price: in that lane a document has a say in what is searched next, so [one rule holds there only by the model's judgment](../SECURITY.md#the-free-lane). [What had to come out for it, and what did](../evals/TWO_LANES.md)
 
 ## 2. Access rules in the database, twice
 

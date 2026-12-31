@@ -19,6 +19,9 @@ Both sign in to the public demo as an invented analyst of Acme Corp and get a to
 `NEWS_URL=http://localhost:8000`. The question they ask by default needs two steps: the second search depends on a date that stands in the
 document. That is what a plan made up front can't do.
 
+**How good is it?** Both were asked the 48 questions of [twelve invented people](../../docs/EVALUATION.md#two-lanes), with Claude Haiku 5.5. The agent on the SDK helped with 39<!--[src:evals/results/side_by_side__2026-12-31T09-07-34Z.json#setups.agent sdk.helped.count]-->, the written-out loop with a Skill with 42<!--[src:evals/results/side_by_side__2026-12-31T09-07-34Z.json#setups.tools+skill.helped.count]--> (that can be chance), and neither showed anybody a file
+that wasn't theirs. The SDK took 10.4<!--[src:evals/results/side_by_side__2026-12-31T09-07-34Z.json#setups.agent sdk.seconds.p50]--> seconds against 7.5<!--[src:evals/results/side_by_side__2026-12-31T09-07-34Z.json#setups.tools+skill.seconds.p50]-->. For a server that answers one question after the other we would take the loop, and for work that needs files, sessions or helpers the SDK.
+
 **Without writing code:** [the same tools and the Skill in your own Claude Code](../claude_code), with one command.
 
 ## What the Agent SDK takes over

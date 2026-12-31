@@ -25,7 +25,7 @@ Google, which runs the demo, keeps a record of visits for 30 days. So please use
 | S2 | The access rule is inside the SQL, before results are ranked or cut off. | `test_knowing_the_number_of_a_secret_record_does_not_help` |
 | S3 | If a query ever forgets that rule, the database's own row security still applies it. One comparison may run before it, whether a text has a word in it ([why](docs/SCALING.md)). | `test_rls_backstop_no_where_clause_all_contexts` |
 | S4 | Tools have no field for a customer, role or user. The model never sees or sets them. | `test_sec_16_extra_tenant_id_argument_rejected` |
-| S5 | The agent chooses its tool calls before it reads any document. In a follow-up it sees the earlier questions, never the earlier answers. | `test_ag_01_injected_doc_cannot_alter_tool_trajectory`, `test_a_follow_up_is_completed_and_then_runs_like_any_question` |
+| S5 | In the fixed steps the agent chooses its tool calls before it reads any document, and in a follow-up it sees the earlier questions, never the earlier answers. [The free lane](#the-free-lane) gives this up. | `test_ag_01_injected_doc_cannot_alter_tool_trajectory`, `test_a_follow_up_is_completed_and_then_runs_like_any_question` |
 | S6 | Tools only read. They are on a fixed list, limited in time and size, and every call is logged, allowed or not. | `test_sec_23_tool_timeout_returns_504_and_audits_deny` |
 | S7 | A stored answer is reused only for the same customer, role and filters, after checking access again. | `test_questions_that_differ_in_a_number_never_share_a_cached_answer` |
 | S8 | A large result is kept for its owner. Anyone else gets the same reply as for something that doesn't exist. | `test_sec_39_artifact_owner_rls_blocks_same_tenant_other_user_and_allows_shared` |
@@ -89,6 +89,14 @@ sources, before Claude gets the text. If that check ever finds something, the fi
 security about stored files of each company and role, and compare: both give the same people the same things.
 
 A stranger's own program can send a document to the tool server as well. It gets references to that same document, or nothing.
+
+## The free lane
+
+With `FREE_LANE_ENABLED=true` a question in people's own words goes to Claude and the two tools, and Claude may search again after it has read. So S5 doesn't hold there: a document that was read can have a say in what is searched next. Everything else does. The rule in the database, the two read-only tools, the pinned list of tools, the log of
+every call and the check of every source are the same.
+
+What an order in a document could still reach is one more search with the rights of the person who asks. In 42 notes, asked in people's own words, 0<!--[src:evals/results/attacks__2026-12-31T08-47-06Z.json#setups.two lanes.orders_followed.count]--> of 22<!--[src:evals/results/attacks__2026-12-31T08-47-06Z.json#setups.two lanes.orders_followed.of]--> hidden orders were followed, and 0<!--[src:evals/results/attacks__2026-12-31T08-47-06Z.json#setups.two lanes.something_forbidden_shown]--> times something forbidden was
+shown. That is a measurement of a model, and no proof. [A test](tests/security/test_free_lane.py) has a stand-in for Claude that obeys everything, and still nothing comes out that the person may not read. Whoever needs S5 as a guarantee leaves the lane off. That is the default.
 
 ## Each lock, broken on purpose
 

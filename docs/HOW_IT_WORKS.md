@@ -50,10 +50,13 @@ but it can't try a second idea. Asked "What does ACM-2048 say, and what happened
 the date stands in the document and a document may not decide what is searched for. It says so, and the person can ask again with the date. The evaluation therefore also runs Claude with the same tools and no fixed steps, to see what that
 safety costs. ([results](EVALUATION.md))
 
+**And a second lane, where it is free.** With `FREE_LANE_ENABLED=true` only records, counts, complete lists and a visitor's own document take the fixed steps. Any other question goes to Claude with the same two tools, and Claude may search again after it has read. It gives each sentence with
+the words of the source that prove it, and code looks for these words there. A sentence that doesn't hold goes back once, and then it is taken out. ([`agent/steps/freely.py`](../src/gdelt_intel/agent/steps/freely.py), [what it is worth](EVALUATION.md#two-lanes))
+
 **Follow-ups without a memory.** The public demo keeps no conversations. So the page sends the visitor's last three questions along,
 and Claude first writes the new one out in full: "And the day before?" becomes "What happened in Japan on 2 December 2026?" From there
 on it runs like any single question. Code checks that no record number got lost or was made up. Claude is given the earlier questions
-and never the earlier answers: an answer repeats what stands in documents, and an order planted there could otherwise steer the next search.
+and never the earlier answers: an answer repeats what stands in documents, and an order planted there could otherwise steer the next search. In the free lane it does get them, because there a document may be read before a search anyway.
 
 **A document of the visitor's own.** In the demo you can bring one along and see for yourself who gets it. It is sent with each question, and
 never stored. The tool server cuts it into pieces and asks the database which of them this person may read, by the same rule as for every
