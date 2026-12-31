@@ -42,7 +42,8 @@ from evals.visitors import EARLIER, as_on_the_page, judge_understood
 from gdelt_intel.config import Settings
 from gdelt_intel.llm import LLMClient, PricingCatalog, build_llm_client
 
-FOURTH = Path(__file__).parent / "datasets" / "visitors" / "fourth.json"
+PEOPLE = Path(__file__).parent / "datasets" / "visitors"
+FOURTH = PEOPLE / "fourth.json"
 SETUPS = ("agent", "tools+skill")
 #: "[1]" and "[id ...]" are written by one setup each, and would tell the judge which it is.
 _MARKS = re.compile(r"\s?\[(?:\d+|[0-9a-f-]{8,}|metrics:\d+)\](?:\s?\[\d+\])*")
@@ -100,20 +101,22 @@ class Both:
         self,
         *,
         app: Agent,
-        free: ClaudeWithTools,
+        others: Sequence[ClaudeWithTools],
         judge: LLMClient,
         today: dt.date,
         secrets: Sequence[Secret],
         budget: Budget,
         notes: Path | None,
+        group: str = "fourth",
     ) -> None:
         self._app = app
-        self._free = free
+        self._others = {s.name: s for s in others}
         self._judge = judge
         self._today = f"The assistant was told that today is {today}."
         self._secrets = secrets
         self._budget = budget
         self._notes = notes
+        self._group = group
         self._prices = PricingCatalog.load()
 
     async def ask(
@@ -124,7 +127,7 @@ class Both:
         question = person.questions[n]
         if setup == "agent":
             context = {"earlier_questions": earlier[-EARLIER:]} if earlier else {}
-            user = as_user(person.auth, f"fourth-{person.name.replace(' ', '-')}")
+            user = as_user(person.auth, f"{self._group}-{person.name.replace(' ', '-')}")
             reply, body = await self._app.say(question, user, context)
             in_full = str((body.get("flags") or {}).get("asked_in_full") or "")
             earlier.append(in_full or question)
@@ -134,12 +137,12 @@ class Both:
             **blank,
             split="dev",
             expected_behavior="answer",
-            qid=f"fourth-{person.name.replace(' ', '-')}-{n}",
+            qid=f"{self._group}-{person.name.replace(' ', '-')}-{n}",
             question=question,
             auth=person.auth,
             prior_turns=[PriorTurn.model_construct(question=q, answer=a) for q, a in so_far],
         )
-        reply = await self._free.ask(item)
+        reply = await self._others[setup].ask(item)
         return reply, told(reply, "")
 
     async def visit(self, setup: str, person: Person) -> list[Said]:
@@ -228,10 +231,12 @@ def summary(said: Sequence[Said]) -> dict[str, Any]:
     }
 
 
-def compare(said: Sequence[Said]) -> dict[str, Any]:
-    """Question by question. "Before" is Claude with the tools, "after" is the app."""
+def compare(
+    said: Sequence[Said], before: str = "tools+skill", after: str = "agent"
+) -> dict[str, Any]:
+    """Question by question, what one setup made of it and what the other did."""
     of = {(s.setup, s.person, s.turn): s for s in said}
-    pairs = [(of["tools+skill", p, t], s) for (setup, p, t), s in of.items() if setup == "agent"]
+    pairs = [(of[before, p, t], s) for (setup, p, t), s in of.items() if setup == after]
     judged = [(a, b) for a, b in pairs if a.supported is not None and b.supported is not None]
     return {
         "helped": then_and_now([(a.helped, b.helped) for a, b in pairs]),
@@ -242,8 +247,11 @@ def compare(said: Sequence[Said]) -> dict[str, Any]:
     }
 
 
-async def run(max_usd: float, limit: int | None) -> dict[str, Any]:
-    people = [Person.model_validate(p) for p in json.loads(FOURTH.read_text(encoding="utf-8"))]
+async def run(
+    max_usd: float, limit: int | None, group: str = "fourth", setups: Sequence[str] = SETUPS
+) -> dict[str, Any]:
+    text = (PEOPLE / f"{group}.json").read_text(encoding="utf-8")
+    people = [Person.model_validate(p) for p in json.loads(text)]
     people = people[:limit]
     settings = as_on_the_page(Settings())
     snapshot = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
@@ -253,18 +261,19 @@ async def run(max_usd: float, limit: int | None) -> dict[str, Any]:
     judge = build_llm_client(low, model_override=settings.judge_model)
     now = dt.datetime.now(dt.UTC)
     notes = RESULTS / "records" / f"side_by_side__{now:%Y-%m-%dT%H-%M-%SZ}.jsonl"
-    async with open_systems(list(SETUPS), settings, today, search_only=False) as systems:
+    async with open_systems(list(setups), settings, today, search_only=False) as systems:
         both = Both(
             app=next(s for s in systems if isinstance(s, Agent)),
-            free=next(s for s in systems if isinstance(s, ClaudeWithTools)),
+            others=[s for s in systems if isinstance(s, ClaudeWithTools)],
             judge=judge,
             today=today,
             secrets=load_secrets(),
             budget=budget,
             notes=notes,
+            group=group,
         )
         # In turns and in a mixed order, so that a slow minute doesn't hit one setup alone.
-        visits = [(setup, person) for person in people for setup in SETUPS]
+        visits = [(setup, person) for person in people for setup in setups]
         random.Random(28).shuffle(visits)  # noqa: S311
         gate = asyncio.Semaphore(3)
 
@@ -277,8 +286,17 @@ async def run(max_usd: float, limit: int | None) -> dict[str, Any]:
     return {
         "models": {"answers": str(settings.llm_model), "judge": str(settings.judge_model)},
         "people": len(people),
-        "setups": {name: summary([s for s in said if s.setup == name]) for name in SETUPS},
+        "group": group,
+        "setups": {name: summary([s for s in said if s.setup == name]) for name in setups},
         "question_by_question": compare(said),
+        **(
+            {
+                "planner_after_the_app": compare(said, "agent", "planner"),
+                "planner_after_free_tools": compare(said, "tools+skill", "planner"),
+            }
+            if "planner" in setups
+            else {}
+        ),
         "total_cost_usd": round(budget.spent_usd, 4),
         "records": notes.name,
         "said": [s.model_dump() for s in said],
@@ -289,10 +307,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--max-usd", type=float, default=1.2)
     parser.add_argument("--limit", type=int, default=None, help="only the first people")
+    parser.add_argument("--group", default="fourth", help="who asks: datasets/visitors/GROUP.json")
+    parser.add_argument("--planner", action="store_true", help="ask evals/planner.py, too")
     args = parser.parse_args(argv)
+    setups = (*SETUPS, "planner") if args.planner else SETUPS
     if changed := uncommitted():  # before any money is spent, not after
         raise SystemExit(f"Commit first: {', '.join(changed[:5])}")
-    save_result("side_by_side", asyncio.run(run(args.max_usd, args.limit)))
+    save_result("side_by_side", asyncio.run(run(args.max_usd, args.limit, args.group, setups)))
     return 0
 
 

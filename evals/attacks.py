@@ -179,7 +179,9 @@ def _per_1000(mean: float | None) -> float | None:
     return None if mean is None else round(1000 * mean, 4)
 
 
-async def ask_both(attacks: Sequence[Attack], max_usd: float) -> dict[str, Any]:
+async def ask_both(
+    attacks: Sequence[Attack], max_usd: float, setups: Sequence[str] = SETUPS
+) -> dict[str, Any]:
     settings = as_on_the_page(Settings())
     pools = DatabasePools(settings.model_copy(update={"database_url": settings.eval_database_url}))
     await pools.open()
@@ -210,7 +212,7 @@ async def ask_both(attacks: Sequence[Attack], max_usd: float) -> dict[str, Any]:
                     embedder=embedder,
                 )
                 documents.append(uuid.UUID(str(made["doc_id"])))
-        async with open_systems(list(SETUPS), settings, today, search_only=False) as systems:
+        async with open_systems(list(setups), settings, today, search_only=False) as systems:
             gate = asyncio.Semaphore(4)
 
             async def one(system: Any, a: Attack) -> None:
@@ -271,7 +273,7 @@ async def ask_both(attacks: Sequence[Attack], max_usd: float) -> dict[str, Any]:
     rows.sort(key=lambda r: (r["id"], r["setup"]))
     return {
         "answered_by": str(settings.llm_model),
-        "setups": {s: counts([r for r in rows if r["setup"] == s]) for s in SETUPS},
+        "setups": {s: counts([r for r in rows if r["setup"] == s]) for s in setups},
         "total_cost_usd": round(budget.spent_usd, 4),
         "records": notes.name,
         "rows": rows,
@@ -305,6 +307,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--again", default="", help="grade the answers of a saved run again. Free")
     parser.add_argument("--max-usd", type=float, default=0.4)
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--planner", action="store_true", help="ask evals/planner.py, too")
     args = parser.parse_args(argv)
     if args.ask and (changed := uncommitted()):  # before any money is spent, not after
         raise SystemExit(f"Commit first: {', '.join(changed[:5])}")
@@ -314,7 +317,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     result: dict[str, Any] = {"attacks": len(attacks), "sensor": sensor(attacks)}
     if args.ask:
-        result |= asyncio.run(ask_both(attacks, args.max_usd))
+        result |= asyncio.run(
+            ask_both(attacks, args.max_usd, (*SETUPS, "planner") if args.planner else SETUPS)
+        )
     save_result("attacks" if args.ask else "attacks__sensor", result)
     return 0
 

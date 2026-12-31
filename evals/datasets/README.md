@@ -33,4 +33,7 @@ app's defence, so they are no stranger's attacks.
 `visitors/fourth.json` (12) are people with four questions each, for [`side_by_side.py`](../side_by_side.py). An agent invented them on 27 December that was told what the page says and what kinds of
 data there are. It read no file of this project. The rules file of another project was loaded into its context by itself; it said so, and said that it hadn't used it. Nobody read them before the run.
 
+`visitors/fifth.json` (12) are people with four questions each, for the planner that never reads ([`planner.py`](../planner.py)). A fresh Claude session without tools invented them on 31 December from a
+description of the page and its data. Nobody read them before the run.
+
 `visitors/third.json` (12) are people for [`visitors.py`](../visitors.py), invented on 27 December by an agent that had seen neither the code nor the site. The first two groups stand in the code.

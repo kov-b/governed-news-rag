@@ -193,7 +193,7 @@ async def open_systems(
                 )
             )
             systems.append(Agent(http=http, token_for=token_for, read_passages=read_passages))
-        if {"tools", "tools+skill"} & set(names):
+        if {"tools", "tools+skill", "planner"} & set(names):
             import anthropic
 
             nobody = RequestAuthContext(tenant_id="global_public", role="public", user_id="eval")
@@ -214,6 +214,18 @@ async def open_systems(
                             skill=text,
                         )
                     )
+            if "planner" in names:
+                from evals.planner import PlannerAndReader
+
+                systems.append(
+                    PlannerAndReader(
+                        client=client,
+                        model=str(cfg.llm_model),
+                        mcp_for=mcp_for,
+                        read_passages=read_passages,
+                        tools=tools,
+                    )
+                )
         yield systems
 
 

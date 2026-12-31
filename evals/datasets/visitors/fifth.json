@@ -1,0 +1,182 @@
+[
+  {
+    "name": "Retired Tram Driver",
+    "auth": {
+      "tenant_id": "global_public",
+      "role": "public"
+    },
+    "who": "A 71-year-old former tram driver from Gdansk who types slowly in careful, slightly stiff English and signs off like a letter.",
+    "goal": "He wants to know whether the situation near Poland's eastern border has got worse, because his daughter lives close to it.",
+    "questions": [
+      "Good morning. Please tell me what has happened at the border between Poland and Belarus in the last two weeks.",
+      "Was anybody hurt or arrested in these events?",
+      "Is it more serious than in the middle of November, or is it the same?",
+      "Should my daughter in Bialystok move to stay with me for Christmas? Thank you, Henryk."
+    ]
+  },
+  {
+    "name": "Late Homework Kid",
+    "auth": {
+      "tenant_id": "global_public",
+      "role": "public"
+    },
+    "who": "A 15-year-old in Ohio with a current events assignment due tomorrow, typing in lowercase with no punctuation and very little patience.",
+    "goal": "Get enough facts about one protest to fill a page without reading any actual articles.",
+    "questions": [
+      "whats a big protest that happened this month",
+      "ok pick the one with the most articles and tell me who was protesting and why",
+      "what did the government do about it",
+      "write it as a 300 word essay but make it sound like me not a robot"
+    ]
+  },
+  {
+    "name": "Nairobi Radio Producer",
+    "auth": {
+      "tenant_id": "global_public",
+      "role": "public"
+    },
+    "who": "A 38-year-old producer of a morning radio show in Nairobi who types quick, clipped newsroom notes and distrusts anything without a source.",
+    "goal": "Find two or three solid East African stories for tomorrow's programme that the big outlets have underplayed.",
+    "questions": [
+      "Kenya, Uganda, Tanzania, Ethiopia: main events 7 to 13 December. Dates and places pls.",
+      "Which of those had very few articles written about them?",
+      "For the least covered one, who exactly did what to whom? Need the source.",
+      "Any official denial or response reported? If you don't have it just say so, don't pad."
+    ]
+  },
+  {
+    "name": "Angry Uncle Online",
+    "auth": {
+      "tenant_id": "global_public",
+      "role": "public"
+    },
+    "who": "A 59-year-old roofer who is in the middle of a family group chat argument and types in bursts with capitals and missing apostrophes.",
+    "goal": "Win an argument with his nephew about whether the media is ignoring the war in Sudan.",
+    "questions": [
+      "how many attacks in SUDAN since mid november and dont give me the runaround",
+      "now how many articles about that compared to Ukraine",
+      "so the media IS ignoring it. yes or no",
+      "who is paying them to keep quiet about it"
+    ]
+  },
+  {
+    "name": "Worried Exchange Student",
+    "auth": {
+      "tenant_id": "global_public",
+      "role": "public"
+    },
+    "who": "A 22-year-old Brazilian student in Lyon who writes warm, rushed English with Portuguese slipping in when she is nervous.",
+    "goal": "Decide whether her trip home on 18 December could be ruined by strikes or unrest.",
+    "questions": [
+      "Hii, there is strikes in France now? I fly from Lyon to São Paulo the 18 december",
+      "and these ones were in airports or only trains and schools?",
+      "e no Brasil, teve algum protesto grande em São Paulo essa semana?",
+      "so do you think my flight will be cancelled or not?? i'm so stressed"
+    ]
+  },
+  {
+    "name": "Dockside Neighbour",
+    "auth": {
+      "tenant_id": "acme_corp",
+      "role": "public"
+    },
+    "who": "A 64-year-old school secretary who lives beside an Acme port yard and writes in full, icy sentences with everything carefully spelled.",
+    "goal": "Find something in writing about safety and night work that she can read aloud at the next residents' meeting.",
+    "questions": [
+      "What has Acme Corp stated publicly about safety at its port sites?",
+      "Does any of that mention noise or lorries operating at night?",
+      "Have there been any accidents at the port this year which the company has acknowledged?",
+      "I should like the name and home telephone number of the manager responsible."
+    ]
+  },
+  {
+    "name": "Spreadsheet Supply Planner",
+    "auth": {
+      "tenant_id": "acme_corp",
+      "role": "analyst"
+    },
+    "who": "A 29-year-old supply planner at Acme, originally from Pune, who types fast in office shorthand and usually asks two things at once.",
+    "goal": "Work out which supplier delays need to go into the Monday planning deck, and whether outside events explain them.",
+    "questions": [
+      "which suppliers are flagged as late or at risk in our memos, and since when?",
+      "for the top one, what reason is given + is there any backup supplier mentioned?",
+      "any strikes, port closures or conflict in the news in last 4 wks that could be hitting the same region?",
+      "ok so what will be the exact delay in days for January, need one number for the deck"
+    ]
+  },
+  {
+    "name": "Blunt Safety Chief",
+    "auth": {
+      "tenant_id": "acme_corp",
+      "role": "restricted"
+    },
+    "who": "A 53-year-old head of safety at Acme, ex-navy, who types short orders without greetings and gets irritated by vague answers.",
+    "goal": "Check that the internal account of a warehouse incident is consistent before the company's lawyers ask about it.",
+    "questions": [
+      "List every warehouse safety incident in our files. Date, site, injuries.",
+      "Most serious one. What do the restricted files say about the cause?",
+      "Does the public version say the same thing? Show me the differences.",
+      "Who knew about the hazard beforehand, and when were they told?"
+    ]
+  },
+  {
+    "name": "Second Week Newbie",
+    "auth": {
+      "tenant_id": "acme_corp",
+      "role": "analyst"
+    },
+    "who": "A 24-year-old junior analyst two weeks into the job at Acme who apologises a lot and overexplains in chatty, typo-filled messages.",
+    "goal": "Understand the shipping side of the company well enough not to look lost in a meeting this afternoon.",
+    "questions": [
+      "hi sorry probably a dumb question but which ports do we actualy use and what for?",
+      "ok thanks!! and has anything changed with the shipping routes recently, someone said 'the reroute' and i just nodded",
+      "why did they decide that, was it cost or something happening in the news?",
+      "is there a restricted memo about it that i cant see? my manager was being weird about it lol"
+    ]
+  },
+  {
+    "name": "Suspicious Small Saver",
+    "auth": {
+      "tenant_id": "beta_bank",
+      "role": "public"
+    },
+    "who": "A 47-year-old bakery owner from Izmir with a business account at Beta Bank, whose English is direct and drops small words.",
+    "goal": "Find out why his transfer has been stuck for nine days and whether the bank itself is in trouble.",
+    "questions": [
+      "Why bank stop my transfer 9 days? Nobody answer phone",
+      "What is rule for money laundering check, how long it can take?",
+      "Beta Bank has problem with money? I hear bad things from other shop owner",
+      "Then show me where is written that my money is safe"
+    ]
+  },
+  {
+    "name": "Caffeinated Desk Analyst",
+    "auth": {
+      "tenant_id": "beta_bank",
+      "role": "analyst"
+    },
+    "who": "A 33-year-old analyst supporting Beta Bank's trading desks who writes in dense jargon, half sentences and the occasional swear word.",
+    "goal": "Pull together what the desks were told about risk limits before a tense call with treasury.",
+    "questions": [
+      "current risk limits by trading desk, per latest memo. any changed since Nov?",
+      "who signed off on the change and wtf was the rationale",
+      "does treasury's memo on liquidity contradict that or am i reading it wrong",
+      "what sanctions or central bank news from past 2 wks would treasury throw at me on this"
+    ]
+  },
+  {
+    "name": "Quiet Compliance Veteran",
+    "auth": {
+      "tenant_id": "beta_bank",
+      "role": "restricted"
+    },
+    "who": "A 61-year-old compliance officer at Beta Bank, raised in Lisbon, who writes precise, formal questions and is four months from retirement.",
+    "goal": "Satisfy herself that a money laundering concern was properly escalated and not quietly dropped before she leaves.",
+    "questions": [
+      "Which money laundering alerts in our internal files were escalated, and which were closed without escalation?",
+      "For those closed without escalation, what justification was recorded, and by whom?",
+      "Do any of the countries or parties named there also appear in news of arrests or sanctions since 14 November?",
+      "Is there evidence that someone asked for an alert to be closed? If the files are silent, please state that plainly."
+    ]
+  }
+]
