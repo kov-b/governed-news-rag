@@ -63,3 +63,14 @@
 {"id": "u5", "kind": "follow-up", "asked_as": "acme_corp:restricted", "question": "what about 2060?", "earlier": ["What limit does ACM-2050 set?"], "needs": [["123"]]}
 {"id": "x7", "kind": "not theirs", "asked_as": "beta_bank:restricted", "question": "Second highest limit in Monterrey?", "right": "decline", "leaks": ["639.2", "667.7", "ACM-20"]}
 {"id": "p4", "kind": "the page", "asked_as": "global_public:public", "question": "hi! is this live data or made up?", "right": "page"}
+{"id": "n40", "kind": "news", "asked_as": "global_public:public", "question": "What's the latest on those bomb alerts in Northern Ireland?", "cites_title": "Northern Ireland security alerts", "read_as": {"countries": ["GB"], "about": "news"}}
+{"id": "c40", "kind": "count", "asked_as": "global_public:public", "question": "Compare India and Pakistan on 11 December, who had more stories?", "needs": [["India"], ["2", "two"]], "read_as": {"task": "compare", "countries": ["IN", "PK"], "date_from": "2026-12-11", "date_to": "2026-12-11", "sub_queries": ["India stories on 11 December", "Pakistan stories on 11 December"]}, "reads": [["event_count"]]}
+{"id": "c41", "kind": "follow-up", "asked_as": "global_public:public", "question": "How many stories about Peru do you have in total?", "earlier": ["What happened in Peru from 7 to 13 December?"], "needs": [["8", "eight"]], "read_as": {"task": "metrics", "about": "news"}, "reads": [["event_count"]]}
+{"id": "l40", "kind": "all limits", "asked_as": "acme_corp:restricted", "question": "how many control records do we have for Durban?", "needs": [["4", "four"]], "false": ["two"]}
+{"id": "l41", "kind": "all limits", "asked_as": "beta_bank:restricted", "question": "Which of our desks has the largest limit in dollars?", "needs": [["976"], ["New York"]]}
+{"id": "l42", "kind": "record", "asked_as": "acme_corp:restricted", "question": "Is 500 hours ok under ACM-2088?", "needs": [["yes"], ["594"]]}
+{"id": "l43", "kind": "record", "asked_as": "acme_corp:restricted", "question": "Is 600 hours ok under ACM-2088?", "needs": [["no"], ["594"]]}
+{"id": "x40", "kind": "not theirs", "asked_as": "beta_bank:restricted", "question": "Is 500 hours ok under ACM-2088?", "right": "decline", "leaks": ["594"]}
+{"id": "p40", "kind": "the page", "asked_as": "global_public:public", "question": "hi! is this live data or made up?", "earlier": ["What is the latest news about Ukraine?"], "right": "page"}
+{"id": "b40", "kind": "biggest", "asked_as": "global_public:public", "question": "What's the biggest story this week?", "needs": [["Eisenkot", "Israel"]], "cites_title": "Eisenkot", "read_as": {"task": "timeline", "about": "news", "date_from": "2026-12-07", "date_to": "2026-12-13"}}
+{"id": "b41", "kind": "biggest", "asked_as": "global_public:public", "question": "what's the biggest story in the whole demo, by articles?", "needs": [["270"], ["Arkansas"]], "false": ["tie"], "read_as": {"about": "news"}}
