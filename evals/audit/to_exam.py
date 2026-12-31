@@ -2,8 +2,9 @@
 
     uv run python -m evals.audit.to_exam FOLDER
 
-Nothing is asked or graded again here: questions, answers and verdicts are taken as they were saved. The `grader.py` it writes calls `evals/grading.py` as it is, faults included.
-Where code isn't sure, a second model decided at the time; the grader of the folder says so.
+Nothing is asked or graded again here: questions, answers and verdicts are taken as they were saved.
+The `grader.py` it writes calls `evals/grading.py` as it is, faults included. Where code isn't sure,
+a second model decided at the time; the grader of the folder says so.
 """
 
 from __future__ import annotations
