@@ -22,7 +22,7 @@ on:
         options: [questions, two_facts, missing_detail]
         default: questions
       only:
-        description: "Only these kinds, such as multi_hop,conversational_followup"
+        description: "Only these kinds, such as multi_hop,conversational_followup. Own words: only the first so many"
         default: ""
       cheap:
         description: "Only right or wrong, and the judge only where code can't tell. About a fifth of the price"
@@ -141,7 +141,7 @@ jobs:
           elif [[ "${VISITORS}" == "side by side" ]]; then
             uv run python -m evals.side_by_side --group "${GROUP}" --setups "${SETUPS}" ${INVENT} --max-usd "${MAX_USD}"
           elif [[ "${VISITORS}" == "own words" ]]; then
-            uv run python -m evals.own_words --split "${GROUP}" --setups "${SETUPS}" ${INVENT} --max-usd "${MAX_USD}"
+            uv run python -m evals.own_words --split "${GROUP}" --setups "${SETUPS}" ${INVENT} --max-usd "${MAX_USD}" ${ONLY:+--limit "${ONLY}"}
           elif [[ "${VISITORS}" == "a person's questions" ]]; then
             uv run python -m evals.repeat --questions people --use test --max-usd "${MAX_USD}"
           elif [[ "${VISITORS}" == "as people type" ]]; then
