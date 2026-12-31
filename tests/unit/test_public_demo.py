@@ -455,12 +455,16 @@ def test_the_numbers_on_the_pages_are_those_of_the_final_test() -> None:
     assert "cost about half as much" in page
     assert 0.45 < agent["cost_usd_per_1000"] / free["cost_usd_per_1000"] < 0.55
     assert "no right figure, it said so" in page and agent["right_when_answered"]["share"] == 1.0
-    both = json.loads(sorted(Path("evals/results").glob("side_by_side__*.json"))[-1].read_text())
-    app, tools = (both["setups"][name]["helped"] for name in ("agent", "tools+skill"))
-    # what is said about the person who read half of them has to be so as well
+    # the pages quote the comparison of which a person read half, and no newer one may contradict it
     read = json.loads(
         sorted(Path("evals/results").glob("by_a_person__replies__*.json"))[-1].read_text()
     )
+    both = json.loads(Path(f"evals/results/{read['of_run']}.json").read_text())
+    for newer in Path("evals/results").glob("side_by_side__*.json"):
+        helped = json.loads(newer.read_text())["setups"]
+        assert helped["agent"]["helped"]["share"] < helped["tools+skill"]["helped"]["share"]
+    app, tools = (both["setups"][name]["helped"] for name in ("agent", "tools+skill"))
+    # what is said about the person who read half of them has to be so as well
     assert read["of_run"] == both["run_id"] and read["questions"] * 2 == app["of"]
     person, judge = (
         [
