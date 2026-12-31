@@ -145,6 +145,15 @@ def _said(day: dt.date, *, year: bool = True) -> str:
     return f"{day.day} {day:%B}{f' {day.year}' if year else ''}"
 
 
+def said_days(first: dt.date, last: dt.date) -> str:
+    """ "on 7 December", "from 7 to 13 December", "from 14 November to 13 December"."""
+    if first == last:
+        return f"on {_said(last, year=False)}"
+    same = (first.year, first.month) == (last.year, last.month)
+    begins = str(first.day) if same else _said(first, year=first.year != last.year)
+    return f"from {begins} to {_said(last, year=first.year != last.year)}"
+
+
 def before_the_news(last_asked: str | None, span: tuple[dt.date, dt.date] | None) -> str:
     """Somebody asked about a time that is over before the news here begins."""
     if not last_asked or span is None or last_asked >= span[0].isoformat():

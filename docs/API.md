@@ -52,7 +52,7 @@ may not read it gets the same reply as without it. Where it is switched off, the
 | Event | When |
 |---|---|
 | `RUN_STARTED` | At once, with `threadId` and `runId` |
-| `STEP_STARTED`, `STEP_FINISHED` | Around each step: `input_guard`, `parse_intent`, `compare_limits`, `plan_tools`, `rerank_and_compact`, `generate_cited_answer`, `verify_citations`... |
+| `STEP_STARTED`, `STEP_FINISHED` | Around each step: `input_guard`, `parse_intent`, `compare_limits`, `plan_tools`, `name_the_biggest`, `rerank_and_compact`, `generate_cited_answer`, `verify_citations`... |
 | `TOOL_CALL_START`, `_ARGS`, `_END`, `_RESULT` | Around each search. The result is a count, never a text |
 | `TEXT_MESSAGE_START`, `_CONTENT`, `_END` | The answer, only after its sources have been checked |
 | `CUSTOM` | `found`: titles of the best passages, before anything is checked. Later `citations`, and `run_summary` with the totals and the reason for a refusal |

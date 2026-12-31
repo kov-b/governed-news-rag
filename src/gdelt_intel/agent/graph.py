@@ -13,6 +13,7 @@ from gdelt_intel.agent.steps.answer import (
     sanitize_output_node,
     verify_citations_node,
 )
+from gdelt_intel.agent.steps.biggest import name_the_biggest_node, route_after_tools
 from gdelt_intel.agent.steps.cache import cache_lookup_node, route_after_cache
 from gdelt_intel.agent.steps.finish import finalize_node
 from gdelt_intel.agent.steps.follow_up import ask_in_full_node
@@ -45,6 +46,7 @@ def build_agent_graph(
     builder.add_node("compare_limits", compare_limits_node)
     builder.add_node("plan_tools", plan_tools_node)
     builder.add_node("call_mcp_tools", call_mcp_tools_node)
+    builder.add_node("name_the_biggest", name_the_biggest_node)
     builder.add_node("rerank_and_compact", rerank_and_compact_node)
     builder.add_node("injection_sensor", injection_sensor_node)
     builder.add_node("grade_evidence", grade_evidence_node)
@@ -72,7 +74,10 @@ def build_agent_graph(
     )
     builder.add_edge("refuse", "finalize")
     builder.add_edge("plan_tools", "call_mcp_tools")
-    builder.add_edge("call_mcp_tools", "rerank_and_compact")
+    builder.add_conditional_edges(
+        "call_mcp_tools", route_after_tools, ["name_the_biggest", "rerank_and_compact"]
+    )
+    builder.add_edge("name_the_biggest", "sanitize_output")
     builder.add_edge("rerank_and_compact", "injection_sensor")
     builder.add_edge("injection_sensor", "grade_evidence")
     builder.add_conditional_edges(

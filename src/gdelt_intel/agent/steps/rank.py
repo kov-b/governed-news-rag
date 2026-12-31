@@ -21,7 +21,7 @@ from gdelt_intel.retrieval.exact import PAGES_OF_EACH, extract_identifiers
 _REPORTED_KEPT = 20
 
 
-async def _hydrate_missing_texts(
+async def hydrate_missing_texts(
     deps: AgentDeps,
     retrieved_meta: list[dict[str, Any]],
 ) -> tuple[int, int]:
@@ -239,7 +239,7 @@ async def rerank_and_compact_node(state: AgentState, config: RunnableConfig) -> 
             flags["compacted"] = True
 
     retrieved = [dict(it) for it in (state.get("retrieved") or [])]
-    hydrated_db, snippet_fb = await _hydrate_missing_texts(deps, retrieved)
+    hydrated_db, snippet_fb = await hydrate_missing_texts(deps, retrieved)
     flags["hydrated_full_text_count"] = int(flags.get("hydrated_full_text_count", 0)) + hydrated_db
     flags["snippet_fallback_count"] = int(flags.get("snippet_fallback_count", 0)) + snippet_fb
 

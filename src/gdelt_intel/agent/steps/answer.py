@@ -12,7 +12,7 @@ from typing import Any
 from langchain_core.runnables import RunnableConfig
 from pydantic import ValidationError
 
-from gdelt_intel.agent import counts
+from gdelt_intel.agent import biggest, counts
 from gdelt_intel.agent.guardrails import VerifiedCitationResult, verify_citations
 from gdelt_intel.agent.language import not_in_these, only_the_closest, only_the_first
 from gdelt_intel.agent.replies import nothing_said_of_all, wants_more_than_a_search, without_only
@@ -22,6 +22,7 @@ from gdelt_intel.agent.state import (
     AgentState,
     CitationResponse,
     CitedSentence,
+    TimelineEntry,
     extract_deps,
 )
 from gdelt_intel.agent.steps.common import (
@@ -303,6 +304,27 @@ async def generate_cited_answer_node(state: AgentState, config: RunnableConfig) 
     }
 
 
+def _without_ranks(answer: CitationResponse, texts: Mapping[str, str]) -> CitationResponse:
+    """Only the counts know which story is the biggest: see `biggest.py`."""
+
+    def modest[T: (CitedSentence, TimelineEntry)](said: list[T]) -> list[T]:
+        kept = []
+        for one in said:
+            counted = any(sid in texts for sid in one.source_ids if sid.startswith("metrics:"))
+            sources = " ".join(texts.get(sid, "") for sid in one.source_ids)
+            text = one.text if counted else biggest.without_a_rank(one.text, sources)
+            if text:
+                kept.append(one if text == one.text else one.model_copy(update={"text": text}))
+        return kept
+
+    return answer.model_copy(
+        update={
+            "sentences": modest(answer.sentences),
+            "timeline_entries": modest(answer.timeline_entries),
+        }
+    )
+
+
 def _with_marks(sentences: list[CitedSentence], numbers: Mapping[str, Any]) -> str:
     """As `verify_citations` writes them: each sentence and the numbers of its sources."""
     marks = ("".join(f"[{numbers[sid]}]" for sid in s.source_ids) for s in sentences)
@@ -373,7 +395,13 @@ async def verify_citations_node(state: AgentState, config: RunnableConfig) -> di
         return {}
 
     raw_answer = state.get("answer") or {}
-    parsed = CitationResponse.model_validate(raw_answer)
+    written = CitationResponse.model_validate(raw_answer)
+    parsed = _without_ranks(written, deps.text_cache)
+    if not (parsed.sentences or parsed.timeline_entries) and (
+        written.sentences or written.timeline_entries
+    ):
+        await emit(deps, "STEP_FINISHED", stepName="verify_citations")
+        return {"abstained": True, "abstain_reason": biggest.CANT_RANK}
     task = str((state.get("intent") or {}).get("task", "lookup"))
     verified = verify_citations(
         parsed,
