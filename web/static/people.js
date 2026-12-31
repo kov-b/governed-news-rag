@@ -97,6 +97,8 @@ const ABOUT_THE_PAGE = [
   /^how (does (it|this) work|do i (use|start|begin)( (it|this|here))?)$/,
   /^who (made|built|created|wrote) (this|it|you)$/,
   /^tell me about (yourself|this (site|page|app|demo|tool))$/,
+  // With "data", "news" or "stories", or as "live or made up", it means all of this. "Is it real?" below an answer means the answer: see AT_FIRST.
+  /^(so )?(is|are) (this|it|these|the) (all )?((real|fake|live|made up|invented) (data|news|stories)|(data|news|stories) (real|fake|live|made up|invented)|live or (made up|fake|invented))( or (is it |are they )?(real|fake|live|made up|invented|a demo|not))?$/,
 ];
 /**
  * As the first line these mean the page. Below an answer, "this" and "it" are that answer, and "Where do we start?" is about the strike.
