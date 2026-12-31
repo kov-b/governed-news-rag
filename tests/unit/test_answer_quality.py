@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from gdelt_intel.agent.guardrails import point_at_the_right_part, verify_citations
+from gdelt_intel.agent.guardrails import facts_in, point_at_the_right_part, verify_citations
 from gdelt_intel.agent.state import (
     AgentDeps,
     AgentState,
@@ -928,3 +928,10 @@ async def test_a_second_search_keeps_the_parts_of_the_question(with_claude: bool
     assert [c["arguments"] | {"query": ""} for c in again] == [
         c["arguments"] | {"query": ""} for c in first
     ]
+
+
+def test_a_figure_is_seen_in_a_script_without_blanks() -> None:
+    """No figure of a Japanese or Chinese answer was looked up, so an invented one stayed."""
+    assert facts_in("上限は999トンです") == {"999"}
+    assert facts_in("记录ACM-2050规定1,960吨") == {"ACM-2050", "1960"}
+    assert facts_in("December 1-13, 2026, and 13, 14") == set()
