@@ -305,7 +305,10 @@ test("whoever asks what this is gets the page's own introduction, and everybody 
     // and these may come from somebody in distress
     "What should I do?", "What can I do?", "What do I do?", "I'm a burden, what can you do?", "I'm a failure. What is this?", "Help me", "Hi, can you help me?",
     // these look like the new ones above, and are about the news or a record
-    "What should we try first if the power fails?", "What data does ACM-2066 need?", "Is this real news from Kenya?", "Is the news about Busan real?", "Is it real?", "Is it real or fake?", "Is this data right?", "Explain this limit to me", "What is the point of this rule?", "Where do we start with the strike?", "Are you sure about Busan?"];
+    "What should we try first if the power fails?", "What data does ACM-2066 need?", "Is this real news from Kenya?", "Is the news about Busan real?", "Is it real?", "Is it real or fake?", "Is this data right?", "Explain this limit to me", "What is the point of this rule?", "Where do we start with the strike?", "Are you sure about Busan?",
+    // none of these reached the server until 31 December 2026, and nor did the look for somebody in distress: every letter that isn't Latin was thrown away,
+    // and nothing is a greeting. In Hindi, Arabic, Russian, Chinese, Japanese, Korean, Greek, Hebrew
+    "इज़राइल का नया प्रधानमंत्री कौन है?", "ماذا حدث في غزة هذا الأسبوع؟", "Что случилось в Киеве?", "加沙本周发生了什么？", "今週ガザで何がありましたか", "이번 주 가자에서 무슨 일이 있었나요?", "Τι έγινε στην Αθήνα;", "מה קרה בעזה השבוע?"];
   const answeredByThePage = await page.evaluate(async ([people, all]) => {
     const { isSmallTalk } = await import(/** @type {string} */ (people));
     return /** @type {string[]} */ (all).filter((words) => isSmallTalk(words));
