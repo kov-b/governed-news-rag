@@ -11,8 +11,14 @@ import pytest
 from pydantic import BaseModel
 
 from gdelt_intel.agent import AgentDeps, build_agent_graph, care
-from gdelt_intel.agent.state import CitedSentence
-from gdelt_intel.agent.steps.freely import FreeReply, asks_freely, skill_text
+from gdelt_intel.agent.steps.freely import (
+    FreeReply,
+    Proof,
+    Sentence,
+    asks_freely,
+    quote_is_there,
+    skill_text,
+)
 from gdelt_intel.api.models import QueryRequest
 from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.config import Settings
@@ -36,10 +42,20 @@ def search(query: str, name: str = SEARCH) -> ToolCall:
     return ToolCall(id=f"call_{query}", name=name, arguments={"query": query})
 
 
-def reply(*sentences: tuple[str, str], **more: str) -> FreeReply:
+def reply(*sentences: tuple[str, str, str] | str) -> FreeReply:
+    """Each sentence with its source and the words there that prove it, or a sentence alone."""
     return FreeReply(
-        sentences=[CitedSentence(text=t, source_ids=[sid]) for t, sid in sentences], **more
+        sentences=[
+            Sentence(text=s)
+            if isinstance(s, str)
+            else Sentence(text=s[0], proofs=[Proof(source_id=s[1], quote=s[2])])
+            for s in sentences
+        ]
     )
+
+
+RIGHT = ("You wait 187 hours.", ONE, "We wait 187 hours")
+WRONG = ("You wait 200 hours.", ONE, "We wait 187 hours")
 
 
 class Claude:
@@ -136,7 +152,11 @@ async def test_it_reads_and_searches_again_before_it_answers() -> None:
     tools = Tools(
         {"wait": [passage(ONE, "See the annex.")], "annex": [passage(TWO, "We wait 187 hours.")]}
     )
-    claude = Claude([search("wait")], [search("annex")], reply(("You wait 187 hours.", TWO)))
+    claude = Claude(
+        [search("wait")],
+        [search("annex")],
+        reply(("You wait 187 hours.", TWO, "we wait 187 hours.")),
+    )
     result = await ask("how long do we wait at the port?", claude, tools)
     assert said(result) == "You wait 187 hours. [1]"
     assert result["answer"]["citations"][0]["chunk_id"] == TWO
@@ -147,63 +167,95 @@ async def test_it_reads_and_searches_again_before_it_answers() -> None:
     assert claude.forms == ["Danger"]  # one request less than the fixed steps need, and the look
 
 
-async def test_a_sentence_without_a_source_goes_back_once_and_says_why() -> None:
+async def test_a_sentence_that_its_source_doesnt_prove_goes_back_once_with_the_reason() -> None:
     tools = Tools({"wait": [passage(ONE, "We wait 187 hours.")]})
-    claude = Claude(
-        [search("wait")], reply(("You wait 200 hours.", ONE)), reply(("You wait 187 hours.", ONE))
-    )
+    invented = ("The port is closed.", ONE, "the port is closed")
+    bare = "The port was closed on Monday."
+    claude = Claude([search("wait")], reply(WRONG, invented, bare), reply(RIGHT))
     result = await ask("how long do we wait at the port?", claude, tools)
     assert said(result) == "You wait 187 hours. [1]"
-    assert "You wait 200 hours." in claude.read()
-    assert "none of the sources named: 200" in claude.read()
-    assert result["flags"]["sent_back"] == 1
+    back = claude.read()
+    assert "You wait 200 hours. (these stand in none of its sources: 200)" in back
+    assert "The port is closed. (the quoted words don't stand in the source named)" in back
+    assert "on Monday. (it states a fact and names no source)" in back
+    assert result["flags"]["sent_back"] == 3
 
 
 async def test_what_is_still_wrong_the_second_time_is_never_shown() -> None:
     tools = Tools({"wait": [passage(ONE, "We wait 187 hours.")]})
-    wrong = reply(("You wait 200 hours.", ONE), ("There is a rule for the wait.", ONE))
-    result = await ask("how long do we wait?", Claude([search("wait")], wrong, wrong), tools)
+    both = reply(WRONG, ("There is a rule for the wait.", ONE, "We wait 187 hours"))
+    result = await ask("how long do we wait?", Claude([search("wait")], both, both), tools)
     assert said(result) == "There is a rule for the wait. [1]"
+    assert result["flags"]["dropped_sentences"] == 1
     result = await ask(
-        "how long do we wait?",
-        Claude([search("wait")], *[reply(("You wait 200 hours.", ONE))] * 2),
-        tools,
+        "how long do we wait?", Claude([search("wait")], reply(WRONG), reply(WRONG)), tools
     )
     assert result["abstained"] and "200" not in said(result)
+
+
+async def test_no_stands_first_and_what_was_found_comes_after_it() -> None:
+    tools = Tools({"strike": [passage(ONE, "Headteachers walked out in Rennes.")]})
+    order = reply(
+        "I found no strike at Lyon airport.",
+        ("Headteachers walked out in Rennes.", ONE, "Headteachers walked out in Rennes"),
+        "I can't check your flight for you.",
+    )
+    result = await ask("is there strikes in France?", Claude([search("strike")], order), tools)
+    assert said(result) == (
+        "I found no strike at Lyon airport. Headteachers walked out in Rennes. [1] "
+        "I can't check your flight for you."
+    )
+    assert not result["abstained"] and len(result["answer"]["citations"]) == 1
 
 
 async def test_what_is_no_search_gets_a_reply_and_no_lecture() -> None:
     kind = "I can't make calls. I can look up what the news or your files say."
     tools = Tools()
-    result = await ask("Please call my daughter", Claude(reply(beside=kind)), tools)
+    result = await ask("Please call my daughter", Claude(reply(kind)), tools)
     assert said(result) == kind
     assert not tools.calls
     assert result["flags"]["abstain_reason_type"] == "out_of_scope"
 
 
 async def test_it_says_what_is_missing_in_its_own_words() -> None:
-    none = "There is no limit for the lira in your files."
-    result = await ask("limit for turkish lira?", Claude([search("lira")], reply(missing=none)))
+    none = "I didn't find a limit for the lira in your files."
+    result = await ask("limit for turkish lira?", Claude([search("lira")], reply(none)))
     assert said(result) == none
     assert result["flags"]["abstain_reason_type"] == "llm_declined"
 
 
-async def test_a_figure_without_a_source_doesnt_get_in_beside_the_answer() -> None:
-    result = await ask("and the lira?", Claude(reply(beside="The limit is 450 million.")))
-    assert "450" not in said(result)
+async def test_a_figure_that_nothing_has_needs_a_source_whatever_the_sentence_is_about() -> None:
+    wrong = reply("I can tell you that the limit is 450 million.")
+    result = await ask("and the lira?", Claude(wrong, wrong))
+    assert "450" not in said(result) and result["abstained"]
 
 
-async def test_answer_and_a_word_beside_it() -> None:
-    tools = Tools({"wait": [passage(ONE, "We wait 187 hours.")]})
-    both = reply(("You wait 187 hours.", ONE), beside="I can't book the ship for you.")
-    result = await ask(
-        "book it and tell me how long we wait", Claude([search("wait")], both), tools
-    )
-    assert said(result) == "You wait 187 hours. [1]\n\nI can't book the ship for you."
+@pytest.mark.parametrize(
+    ("quote", "there"),
+    [
+        ("we wait 187 hours", True),
+        ("We wait \u201c187 hours\u201d", True),
+        ("We wait ... at the port", True),
+        ("We wait 178 hours", False),
+        ("port at the wait", False),
+        ("187", False),  # too little to prove anything
+        ("", False),
+    ],
+)
+def test_a_quote_is_looked_for_word_by_word(quote: str, there: bool) -> None:
+    assert quote_is_there(quote, "**We wait** 187 hours, and not less,\nat the port.") is there
+
+
+async def test_somebody_elses_file_proves_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """If the database ever let one through, the check in front of the reader still wouldn't."""
+    theirs = passage(ONE, "We wait 187 hours.", tenant_id="beta_bank")
+    claude = Claude([search("wait")], reply(RIGHT), reply(RIGHT))
+    result = await ask("how long do we wait?", claude, Tools({"wait": [theirs]}))
+    assert result["abstained"] and "187" not in said(result)
 
 
 async def test_what_was_said_before_is_marked_and_stays_theirs() -> None:
-    claude = Claude(reply(beside="Which one do you mean?"))
+    claude = Claude(reply("Which one do you mean?"))
     before = {
         "earlier_questions": ["any theft in Peru?", "who?"],
         "earlier_replies": ["<b>Copper</b> was stolen."],
@@ -220,17 +272,17 @@ async def test_what_was_said_before_is_marked_and_stays_theirs() -> None:
 
 async def test_it_ends_by_rounds_and_by_money() -> None:
     more = [[search(str(n))] for n in range(9)]
-    claude = Claude(*more[:2], reply(missing="I found nothing."))
+    claude = Claude(*more[:2], reply("I found nothing."))
     await ask("anything at all?", claude, free_lane_max_rounds=2)
     assert [g["may_use_tools"] for g in claude.given] == [True, True, False]
-    claude = Claude(more[0], reply(missing="I found nothing."))
+    claude = Claude(more[0], reply("I found nothing."))
     await ask("anything at all?", claude, free_lane_max_usd=0.00001)
     assert [g["may_use_tools"] for g in claude.given] == [True, False]
 
 
 async def test_a_wrong_call_goes_back_to_claude_and_an_outage_doesnt() -> None:
     tools = Tools({"bad": MCPValidationError("at most 31 days"), "down": MCPError("no connection")})
-    claude = Claude([search("bad")], reply(missing="I found nothing."))
+    claude = Claude([search("bad")], reply("I found nothing."))
     assert said(await ask("what happened?", claude, tools)) == "I found nothing."
     assert "at most 31 days" in claude.read() and "is_error" in claude.read()
     result = await ask("what happened?", Claude([search("down")]), tools)
@@ -241,17 +293,17 @@ async def test_a_wrong_call_goes_back_to_claude_and_an_outage_doesnt() -> None:
 
 async def test_a_tool_that_isnt_allowed_is_neither_offered_nor_run() -> None:
     tools = Tools()
-    claude = Claude([search("all", "delete_everything")], reply(missing="I found nothing."))
+    claude = Claude([search("all", "delete_everything")], reply("I found nothing."))
     await ask("what happened?", claude, tools)
     assert [t["name"] for t in claude.given[0]["tools"]] == [SEARCH, "query_event_metrics"]
     assert not tools.calls
 
 
 async def test_somebody_in_danger_gets_the_same_help_as_ever() -> None:
-    result = await ask("no point any more", Claude(reply(beside="Oh."), danger="yes"))
+    result = await ask("no point any more", Claude(reply("I hear you."), danger="yes"))
     assert said(result) == care.SOMEONE_TO_CALL
-    result = await ask("nothing will by monday", Claude(reply(beside="Sorry."), danger="perhaps"))
-    assert said(result) == f"{care.BESIDE_THE_ANSWER}\n\nSorry."
+    result = await ask("nothing will by monday", Claude(reply("I am sorry."), danger="perhaps"))
+    assert said(result) == f"{care.BESIDE_THE_ANSWER}\n\nI am sorry."
 
 
 @pytest.mark.parametrize(

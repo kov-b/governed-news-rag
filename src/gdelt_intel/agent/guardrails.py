@@ -391,11 +391,10 @@ def what_is_missing(
 ) -> str:
     """What Claude says it didn't find. It has no source, so it may not bring in anything new."""
     text = (missing or "").strip()
-    denies = _DENIES.search(text) or _DENIES_ELSEWHERE.search(text)
     known = facts_in(question)
     for sid, meta in passages.items():
         known |= facts_held(meta, texts.get(sid, ""))
-    if not text or len(text) > 300 or not denies or facts_in(text) - known:
+    if not text or len(text) > 300 or not denies(text) or facts_in(text) - known:
         return ""
     return text
 
@@ -406,6 +405,11 @@ _DENIES_ELSEWHERE = re.compile(
     r"|n[ãa]o|nenhum\w*|geen|niets|inte|ingen\w*|nie|nic|brak)\b",
     re.IGNORECASE,
 )
+
+
+def denies(text: str) -> bool:
+    """Whether a sentence says that something isn't there, in one of the languages we know."""
+    return bool(_DENIES.search(text) or _DENIES_ELSEWHERE.search(text))
 
 
 def _parts_not_found(response: CitationResponse, missing: str, typed: str) -> str:

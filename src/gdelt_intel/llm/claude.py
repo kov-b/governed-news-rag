@@ -158,7 +158,9 @@ class AnthropicLLMClient:
             system_instruction=system_instruction,
             max_output_tokens=max_output_tokens,
         )
-        kwargs |= {"messages": messages, "tools": tools}
+        # Each round sends all of the last one again. Kept by Claude for five minutes, that costs a
+        # tenth, and the part that is the same for everybody is read by the next visitor as well.
+        kwargs |= {"messages": messages, "tools": tools, "cache_control": {"type": "ephemeral"}}
         if not may_use_tools:
             kwargs["tool_choice"] = {"type": "none"}
         started = time.perf_counter()

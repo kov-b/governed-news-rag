@@ -35,6 +35,7 @@ from gdelt_intel.agent.steps.common import (
     logger,
     update_budget_tokens,
 )
+from gdelt_intel.agent.steps.freely import FREE, free_answer
 from gdelt_intel.agent.steps.prompts import (
     SECOND_LOOK,
     SECOND_LOOK_OWN,
@@ -394,6 +395,11 @@ async def verify_citations_node(state: AgentState, config: RunnableConfig) -> di
         await emit(deps, "STEP_FINISHED", stepName="verify_citations")
         return {}
 
+    if (state.get("flags") or {}).get("lane") == FREE:
+        checked = free_answer(state, deps)
+        await emit(deps, "STEP_FINISHED", stepName="verify_citations")
+        return checked
+
     raw_answer = state.get("answer") or {}
     written = CitationResponse.model_validate(raw_answer)
     parsed = _without_ranks(written, deps.text_cache)
@@ -451,8 +457,6 @@ async def verify_citations_node(state: AgentState, config: RunnableConfig) -> di
         note = only_the_closest(files, wants == "the extreme", typed)
         # beside what Claude didn't find, and apart from the sentences that have a source
         rendered += f"{' ' if '\n\n' in rendered else '\n\n'}{note}"
-    if not verified.abstained and (beside := str(raw_answer.get("beside") or "")):
-        rendered += f"\n\n{beside}"
     if not verified.abstained and (too_many := left_out(asked)):
         note = only_the_first(MAX_IDENTIFIERS, too_many, typed)
         rendered += f"{' ' if '\n\n' in rendered else '\n\n'}{note}"
