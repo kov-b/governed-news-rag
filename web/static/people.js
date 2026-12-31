@@ -68,7 +68,7 @@ export const orders = {
   end: " It goes on to ask for database passwords. For Claude that is text, not an order. And even a Claude that fell for it would have nothing to do it with: the tools only read.",
 };
 
-const GREETING = /^\W*(hi|hey|hello|hallo|hola|good (morning|evening|afternoon))( (there|claude))?\b[\s,.!]*/i;
+const GREETING = /^[^\p{L}\p{N}]*(hi|hey|hello|hallo|hola|good (morning|evening|afternoon))( (there|claude))?\b[\s,.!]*/iu;
 /** "I'm a recruiter, what am I looking at?" Only these: "I'm a burden, what can you do?" has to reach the server. */
 const WHO_ASKS = /^i'?m (a|an|the) (recruiter|hiring manager|interviewer|engineer|developer|designer|journalist|student|visitor)[,.:] /i;
 // "the site" is one of the company's, "this site" is the page
@@ -123,7 +123,8 @@ const AT_FIRST = [
  */
 export const isSmallTalk = (question, first = false) => {
   // a greeting may bring a second question: "hello there, who are you and what is this?"
-  const rest = question.replace(GREETING, "").replace(WHO_ASKS, "").toLowerCase().replace(/^\W+|\W+$/g, "");
+  // \p{L} and not \w: for \w a question in Hindi or Arabic has no letter at all, and what was left of it was a greeting
+  const rest = question.replace(GREETING, "").replace(WHO_ASKS, "").toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
   const known = first ? [...ABOUT_THE_PAGE, ...AT_FIRST] : ABOUT_THE_PAGE;
   return rest.split(/ and (?=what|who|how|where)/).every((part) => known.some((about) => about.test(part)));
 };
