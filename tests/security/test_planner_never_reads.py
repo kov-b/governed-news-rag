@@ -47,7 +47,7 @@ def test_only_facts_pass() -> None:
 
 
 @pytest.mark.parametrize(
-    "text", [ORDER, "zebra", "Germany", "2026-12-04 zebra", "zebra-2001", "X" * 20, "a@b.example"]
+    "text", [ORDER, "zebra", "Germany", "2026-12-04 zebra", "zebra-2001", "X" * 20, "DE; zebra"]
 )
 def test_words_are_no_facts(text: str) -> None:
     assert only_facts(text) is None
