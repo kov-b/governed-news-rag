@@ -17,6 +17,7 @@ class DatabasePools:
             conninfo=settings.database_url.get_secret_value(),
             min_size=settings.db_pool_min,
             max_size=settings.db_pool_max,
+            timeout=settings.db_pool_timeout_sec,
             open=False,
             kwargs=conn_kwargs,
         )
@@ -24,6 +25,7 @@ class DatabasePools:
             conninfo=settings.database_url_writer.get_secret_value(),
             min_size=settings.db_pool_min,
             max_size=settings.db_pool_max,
+            timeout=settings.db_pool_timeout_sec,
             open=False,
             kwargs=conn_kwargs,
         )

@@ -74,6 +74,8 @@ class Settings(BaseSettings):
 
     db_pool_min: int = Field(default=1, ge=1, le=50)
     db_pool_max: int = Field(default=10, ge=1, le=100)
+    #: How long a step waits for a connection. The library's 30 seconds are longer than a visitor.
+    db_pool_timeout_sec: float = Field(default=5.0, gt=0.0, le=60.0)
     db_statement_timeout_ms: int = Field(default=3000, ge=100, le=60_000)
     langgraph_strict_msgpack: bool = True
     #: Off means questions and answers are never written down, and nobody can continue one later.

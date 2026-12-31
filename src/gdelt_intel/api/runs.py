@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from collections.abc import AsyncIterator, Callable, Coroutine
 from typing import Annotated, Any
@@ -200,6 +201,10 @@ async def _conversation(state: State, body: QueryRequest, ctx: RequestAuthContex
     return body.thread_id
 
 
+#: Seconds that a question gets to end by itself, with a reason, when its time is over.
+GRACE_SEC = 5.0
+
+
 class Run:
     """One question on its way through the agent."""
 
@@ -235,8 +240,10 @@ class Run:
             own_document=self.body.own_document,
         )
         try:
-            begin = await self._begin()
-            result = await self._through_the_agent(begin, deps)
+            # each step has a limit of its own; this one is for a part that hangs between them
+            async with asyncio.timeout(cfg.harness_run_timeout_sec + GRACE_SEC):
+                begin = await self._begin()
+                result = await self._through_the_agent(begin, deps)
             if self.body.own_document is None:  # that file has the beginning of each answer in it
                 await append_redacted_usage_trace(
                     cfg,
