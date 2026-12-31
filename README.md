@@ -61,12 +61,38 @@ flowchart LR
 
 Built with Python, the Anthropic SDK, an MCP server, an Agent Skill, LangGraph, PostgreSQL and Google Cloud Run.
 
+## Why it is safe to try
+
+- **It keeps nothing you type.** The demo saves no question, no answer and no document of yours, and [writes none into a log](SECURITY.md#the-rules). There are no accounts, no cookies and no trackers.
+- **A document you add is forgotten.** The server looks into it for that one question. [No table, log or file has a word of it afterwards](SECURITY.md#a-document-that-a-visitor-brings-along).
+- **The database keeps the secrets, and not the AI.** Whatever Claude is told or talked into, it never had the other company's files.
+- **It can only read.** No tool here writes, sends or opens anything, so an order hidden in a document has nothing to call.
+- **It can't run up a bill.** There are at most three copies of the demo. Each stops for the day at US$1 or 1,000 questions, and [one visitor gets 100](docs/HOSTING.md).
+- **Each of the 19<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#security_rules_with_a_test]--> rules has a test** that fails when somebody breaks it: [the list](SECURITY.md).
+
+What does leave the demo: your question, and the passages that answer it, go to Anthropic, whose AI writes the answer. It [normally deletes them within 30 days](https://governed-news-rag-rhlixkdzga-uw.a.run.app/about).
+Google, which runs the demo, keeps a record of visits for 30 days. So please use no real secrets.
+
 ## Why this approach
 
 - **The access rule is in the database, and not in the prompt.** A prompt can be talked round. A row that was never fetched can't be told.
 - **The plan stands before anything is read.** That costs a second idea: if the date stands in the document, the agent can't look that day up. In return no document can send it anywhere.
 - **Code checks what code can check.** It is free, instant and gives the same verdict every time. A second model judges only the rest, and a person agreed with it on [13<!--[src:evals/results/by_a_person__sources__2026-12-29T04-32-12Z.json#agree.count]--> of 15<!--[src:evals/results/by_a_person__sources__2026-12-29T04-32-12Z.json#agree.of]--> answers](docs/EVALUATION.md#then-a-person-looked).
 - **The other way was built as well.** Claude with the same tools and no fixed steps gets the same questions, so the choice rests on numbers. For questions in people's own words they speak against the fixed steps. [All decisions, with their price](docs/DECISIONS.md)
+
+## The work behind it
+
+| | |
+|---|---|
+| **Real news** | 105,843<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#data.reports_read_from_gdelt]--> reports from 30<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#data.days]--> days of GDELT, put together into 50,997<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#data.news_events]--> events |
+| **Company files** | 860<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#data.company_documents]-->: US government notices, World Bank reports and invented memos, with 40 planted attacks among them |
+| **Tests** | 1,424<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#tests.python]--> in Python and 53<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#tests.in_a_browser]--> in a real browser. All of them run on every change |
+| **Questions written to test it** | 855<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#questions.all]-->, and 292<!--[src:evals/results/test__2026-12-22T23-26-14Z.json#questions.count]--> of them were locked away until the final test |
+| **Replies by Claude, kept with their verdicts** | 3,758<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#kept_from_claude.replies]--> from 17<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#kept_from_claude.runs]--> runs, [every one open to read](evals/results/records) |
+| **Attempts to reach a secret** | 2,160<!--[src:evals/results/access__2026-12-26.json#probes]-->, and none got through |
+| **Result files of all measurements** | 93<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#results_files]-->. None is ever changed, also where a number got worse |
+
+The live demo carries 3,000<!--[src:evals/results/work__2026-12-31T01-13-12Z.json#data.stories_in_the_demo]--> of the events, 100 for each day, so that it starts in seconds. [A script counts all this](evals/count_work.py).
 
 ## Run it, or copy the idea
 
