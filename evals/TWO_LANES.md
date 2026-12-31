@@ -27,3 +27,18 @@ document stay with the fixed steps. Code looks for the quote behind every senten
 If one of them fails, the lane stays off, and this page says so. The Agent SDK takes part to be compared and decides nothing.
 
 **Known beforehand.** Writer, visitors and judge are all Claude. The judge is [kinder than a person](../docs/EVALUATION.md#and-what-does-a-person-say). With 48 questions a share can be off by 14 points either way.
+
+## What came out
+
+**The 48 questions of new people, and the 42 notes:** all four conditions hold. [The numbers, and what is unfair about them](../docs/EVALUATION.md#two-lanes)
+
+**The forty about similar files had to be asked again.** They were drawn from all company files, and the demo has only some of them. 22 asked about a file that isn't there. Of the others the new lane got
+14<!--[src:evals/results/own_words__alike__2026-12-31T16-37-39Z.json#setups.two lanes.right.count]--> right and the app until now 12<!--[src:evals/results/own_words__alike__2026-12-31T16-37-39Z.json#setups.agent.right.count]-->. That would pass, on less than half of the questions promised.
+
+So forty new ones are drawn from the files of the demo, by the same rule and before anybody has seen them, and the condition stays: not fewer right than the app until now. Three things in the new lane changed between the first test and this one, all of them after reading its misses:
+
+- An English answer to a question in another language goes back once.
+- The words that Claude quotes may stand in another passage of the same file than the one it names.
+- A line of a table may be quoted with a colon.
+
+*Written before the new questions exist.*

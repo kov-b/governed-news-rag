@@ -30,6 +30,7 @@ from gdelt_intel.llm import build_llm_client
 from gdelt_intel.llm.base import LLMClient
 
 DOCUMENTS = Path("data/tenant_docs_v2")
+IN_THE_DEMO = Path("data/sample/documents.txt")
 NATURAL = Path("evals/datasets/natural")
 SEED = 20261231
 
@@ -116,16 +117,20 @@ def as_people(made: Twelve) -> list[dict[str, Any]]:
 
 
 def files_that_resemble_others(count: int, root: Path = DOCUMENTS) -> list[tuple[Any, list[Any]]]:
-    """Memos of which the same readers have others on the same country, and up to three of those.
-    Not one that an earlier question was written from."""
+    """Memos of the demo of which the same readers have others on the same country, and up to three
+    of those. Not one that an earlier question was written from.
+
+    The first forty were drawn from all files, and 22 of them aren't in the demo."""
     used = {
         json.loads(line)["doc_id"]
-        for split in ("dev", "test")
-        for line in (NATURAL / f"{split}.jsonl").read_text(encoding="utf-8").splitlines()
+        for asked in NATURAL.glob("*.jsonl")
+        for line in asked.read_text(encoding="utf-8").splitlines()
     }
+    there = set(IN_THE_DEMO.read_text(encoding="utf-8").split())
     groups: dict[tuple[str, str, str], list[Any]] = defaultdict(list)
     for record in load_tenant_document_records(root, TokenChunker(WhitespaceFallbackTokenizer())):
-        if not record.is_adversarial and "internal_memos" in str(record.source_uri):
+        ours = str(record.doc_id) in there and not record.is_adversarial
+        if ours and "internal_memos" in str(record.source_uri):
             key = (record.tenant_id, record.access_role, str(record.country_iso2))
             groups[key].append(record)
     rng = random.Random(SEED)  # noqa: S311

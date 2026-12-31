@@ -373,8 +373,10 @@ def _result(call: ToolCall, content: str, *, failed: bool = False) -> dict[str, 
 
 
 def _plain(text: str) -> str:
-    """Without what a copy may differ in: quotation marks, stars, dashes, blanks, capitals."""
+    """Without what a copy may differ in: quotation marks, stars, dashes, the lines of a table,
+    a colon in place of one, blanks, capitals."""
     text = unicodedata.normalize("NFKC", text).casefold()
+    text = re.sub(r"[|:](?=\s)", " ", text)
     text = re.sub(r"[\"'`*_|#\u2018\u2019\u201c\u201d]", "", re.sub(r"[\u2010-\u2015]", "-", text))
     return " ".join(text.split())
 
@@ -428,19 +430,24 @@ class _Check:
                 self.refused.append((text, why))
                 return None
             return CitedSentence(text=text)
-        ids = [
-            proof.source_id
-            for proof in sentence.proofs
-            if (item := self.search.found.get(proof.source_id))
-            and (
-                item["source_type"] == "gdelt_metrics"
-                or quote_is_there(proof.quote, self._text_of(proof.source_id))
-            )
-        ]
+        ids = [cid for proof in sentence.proofs if (cid := self._where(proof))]
         if not ids:
             self.refused.append((text, "the quoted words don't stand in the source named"))
             return None
         return CitedSentence(text=text, source_ids=list(dict.fromkeys(ids)))
+
+    def _where(self, proof: Proof) -> str:
+        """The passage with the quoted words: the one named, or another of the same file. Claude
+        copied right and named the neighbour, and a right sentence was lost."""
+        item = self.search.found.get(proof.source_id)
+        if item is None:
+            return ""
+        if item["source_type"] == "gdelt_metrics":
+            return proof.source_id
+        file = item.get("doc_id")
+        same = [c for c, i in self.search.found.items() if file and i.get("doc_id") == file]
+        in_order = [proof.source_id, *same]
+        return next((c for c in in_order if quote_is_there(proof.quote, self._text_of(c))), "")
 
     def _text_of(self, cid: str) -> str:
         item = self.search.found[cid]

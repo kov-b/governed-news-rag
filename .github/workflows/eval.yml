@@ -45,7 +45,7 @@ on:
         description: "Side by side and own words: who answers, such as agent,two lanes,tools+skill,agent sdk"
         default: "agent,tools+skill"
       group:
-        description: "Side by side: which people. Own words: dev, test or alike"
+        description: "Side by side: which people. Own words: dev, test, alike or similar"
         default: "fourth"
       invent:
         description: "Have new people or questions written first, for a group that isn't there yet"

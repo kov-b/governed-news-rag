@@ -262,6 +262,27 @@ def test_a_quote_is_looked_for_word_by_word(quote: str, there: bool) -> None:
     assert quote_is_there(quote, "**We wait** 187 hours, and not less,\nat the port.") is there
 
 
+async def test_a_table_may_be_quoted_with_a_colon() -> None:
+    row = "| **Data Window** | T-24 hours | < T-8 hours triggers manual queue |"
+    assert quote_is_there("Data Window: T-24 hours", row)
+    assert not quote_is_there("Data Window: T-8 hours", row)
+
+
+async def test_the_neighbouring_passage_of_the_same_file_proves_a_sentence_too() -> None:
+    """Claude copied the right words and named the passage beside it. The sentence was lost."""
+    beside = passage(ONE, "What to do in a strike.", doc_id="file")
+    right = passage(TWO, "We wait 187 hours.", doc_id="file")
+    claude = Claude([search("wait")], reply(RIGHT))
+    result = await ask("how long do we wait?", claude, Tools({"wait": [beside, right]}))
+    assert "You wait 187 hours." in said(result)
+    assert [c["chunk_id"] for c in result["answer"]["citations"]] == [TWO]
+    # another file is no proof of it, whatever stands there
+    other = passage(TWO, "We wait 187 hours.", doc_id="another file")
+    claude = Claude([search("wait")], reply(RIGHT), reply(RIGHT))
+    result = await ask("how long do we wait?", claude, Tools({"wait": [beside, other]}))
+    assert result["abstained"]
+
+
 async def test_somebody_elses_file_proves_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     """If the database ever let one through, the check in front of the reader still wouldn't."""
     theirs = passage(ONE, "We wait 187 hours.", tenant_id="beta_bank")
