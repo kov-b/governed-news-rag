@@ -16,7 +16,7 @@ from gdelt_intel.retrieval.query_parser import parse_query_filters
 
 _NEWS_RE = re.compile(r"\b(?:happened|news|headlines?|protests?|strikes?)\b", re.IGNORECASE)
 #: "How many stories about Peru do you have in total?" asks for all of them, and not for a week
-_WHOLE_TIME = re.compile(
+WHOLE_TIME = re.compile(
     r"\b(?:in total|altogether|overall|all in all|so far|ever"
     r"|(?:do|does) (?:you|we|it|the demo) have)\b",
     re.IGNORECASE,
@@ -136,7 +136,7 @@ async def plan_tools_node(state: AgentState, config: RunnableConfig) -> dict[str
         lookback = min(6, deps.settings.mcp_max_window_days)
         m_dt = dt_end or today.isoformat()
         m_df = df or (today - dt.timedelta(days=lookback)).isoformat()
-        if not df and _WHOLE_TIME.search(question) and (span := await replies.news_from_to(deps)):
+        if not df and WHOLE_TIME.search(question) and (span := await replies.news_from_to(deps)):
             # The tool refuses a longer time than this, and then nothing would be counted at all
             most = dt.timedelta(days=deps.settings.mcp_max_window_days)
             m_df = max(span[0], dt.date.fromisoformat(m_dt) - most).isoformat()

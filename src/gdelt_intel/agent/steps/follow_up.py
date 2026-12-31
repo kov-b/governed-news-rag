@@ -17,6 +17,8 @@ from gdelt_intel.agent.steps.common import (
     logger,
     update_budget_tokens,
 )
+from gdelt_intel.agent.steps.intent import COUNTING
+from gdelt_intel.agent.steps.plan import WHOLE_TIME
 from gdelt_intel.agent.steps.prompts import SYSTEM_IN_FULL
 from gdelt_intel.agent.steps.watch import start_the_look
 from gdelt_intel.retrieval.exact import extract_identifiers
@@ -69,7 +71,11 @@ async def ask_in_full_node(state: AgentState, config: RunnableConfig) -> dict[st
                 "abstain_reason": replies.NOTHING_ASKED,
             }
         in_full = written.question.strip()
-        if in_full != question and _says_the_same(in_full, question, earlier):
+        if (
+            in_full != question
+            and _says_the_same(in_full, question, earlier)
+            and not _shortens_the_time(in_full, question)
+        ):
             out_of_scope, reason = detect_out_of_scope(in_full)
             updates["question"] = in_full
             updates["flags"]["asked_in_full"] = in_full
@@ -87,6 +93,16 @@ def _names(question: str) -> bool:
     """A place or a time in it, and it may well be a question: "right, Nigeria this week"."""
     found = parse_query_filters(question)
     return bool(found.countries or found.date_from)
+
+
+def _shortens_the_time(in_full: str, question: str) -> bool:
+    """ "How many stories about Peru do you have in total?" became those of the week that was asked
+    about before: 1 of 8. Whoever counts all of them wants no earlier dates put in. Where the place
+    is missing too, only Claude can fill it in, and its words stay."""
+    if not (WHOLE_TIME.search(question) and COUNTING.search(question)):
+        return False
+    typed, written = parse_query_filters(question), parse_query_filters(in_full)
+    return bool(typed.countries) and written.date_from != typed.date_from
 
 
 #: "what about 2060?" A number of four digits that stands by itself, and not "December 2026"

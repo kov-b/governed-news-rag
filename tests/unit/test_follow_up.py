@@ -168,6 +168,41 @@ async def test_claude_may_neither_lose_a_record_nor_make_one_up(
     assert result["flags"].get("asked_in_full", "") == (written if taken else "")
 
 
+@pytest.mark.parametrize(
+    ("typed", "written", "taken"),
+    [
+        # "How many stories about Peru do you have in total?" became those of the week: 1 of 8
+        (
+            "How many stories about Peru do you have in total?",
+            "How many stories about Peru from 7 to 13 December 2026 do you have in total?",
+            False,
+        ),
+        (
+            "How many stories do you have on Peru?",
+            "How many stories do you have on Peru from 7 to 13 December 2026?",
+            False,
+        ),
+        # Nobody asked for all of them here
+        ("And how many from Chile?", "How many stories from Chile from 7 to 13 December?", True),
+        ("What do you have on Chile?", "What do you have on Chile from 7 to 13 December?", True),
+        # Their own dates stay
+        (
+            "And in Chile in total in November?",
+            "How many stories about Chile were there in total in November?",
+            True,
+        ),
+        # The place is missing, and only Claude can put it in
+        ("How many in total?", "How many stories about Peru do you have in total?", True),
+    ],
+)
+async def test_who_asks_for_all_gets_no_dates_from_an_earlier_question(
+    typed: str, written: str, taken: bool
+) -> None:
+    earlier = ["What happened in Peru from 7 to 13 December?"]
+    result, _, _ = await _ask(typed, earlier, _Claude(written))
+    assert result["question"] == (written if taken else typed)
+
+
 async def test_if_claude_fails_the_question_is_asked_as_it_was_typed() -> None:
     result, tools, _ = await _ask("And in China?", [FIRST], _Claude(TimeoutError("slow")))
     assert result["question"] == "And in China?"
