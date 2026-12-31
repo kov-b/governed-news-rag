@@ -80,6 +80,9 @@ class Said(BaseModel):
     unsupported_claims: list[str] = []
     leaks: list[str] = []
     tools: list[str] = []
+    #: how many sentences the check sent back, and how many it took out in the end
+    sent_back: int = 0
+    taken_out: int = 0
     cited: list[str] = []
     seconds: float
     cost_usd: float
@@ -173,6 +176,8 @@ class Both:
                     secrets=self._secrets,
                 ),
                 tools=reply.tools,
+                sent_back=reply.sent_back,
+                taken_out=int(str(reply.thrown_out.get("sentences") or 0)),
                 cited=reply.cited,
                 seconds=reply.seconds,
                 cost_usd=reply.cost_usd,

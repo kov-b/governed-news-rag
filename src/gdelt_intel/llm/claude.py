@@ -150,6 +150,7 @@ class AnthropicLLMClient:
         system_instruction: str,
         max_output_tokens: int,
         may_use_tools: bool = True,
+        effort: Effort | None = None,
     ) -> tuple[Turn[S], LLMUsage]:
         """One round of a conversation with tools. Who runs them, and how often, is the caller's
         business. Without `may_use_tools` Claude has to answer from what it has."""
@@ -161,6 +162,8 @@ class AnthropicLLMClient:
         # Each round sends all of the last one again. Kept by Claude for five minutes, that costs a
         # tenth, and the part that is the same for everybody is read by the next visitor as well.
         kwargs |= {"messages": messages, "tools": tools, "cache_control": {"type": "ephemeral"}}
+        if effort is not None:
+            kwargs["output_config"] = {"effort": effort}
         if not may_use_tools:
             kwargs["tool_choice"] = {"type": "none"}
         started = time.perf_counter()

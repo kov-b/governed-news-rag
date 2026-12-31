@@ -127,6 +127,7 @@ class ResilientLLMClient:
         system_instruction: str,
         max_output_tokens: int,
         may_use_tools: bool = True,
+        effort: str | None = None,
     ) -> tuple[Turn[S], LLMUsage]:
         inner: Any = self._inner
         out: tuple[Turn[S], LLMUsage] = await self._run_with_resilience(
@@ -137,6 +138,7 @@ class ResilientLLMClient:
                 system_instruction=system_instruction,
                 max_output_tokens=max_output_tokens,
                 may_use_tools=may_use_tools,
+                effort=effort,
             )
         )
         return out

@@ -105,7 +105,7 @@ class Proof(BaseModel):
         max_length=400,
         description=(
             "4 to 25 words copied from this source, exactly as they stand there, that say what "
-            "the sentence says. Empty only for a count."
+            "the sentence says. A sentence with two facts has two proofs. Empty only for a count."
         ),
     )
 
@@ -573,6 +573,7 @@ async def _search_and_answer(state: AgentState, deps: AgentDeps) -> dict[str, An
                     system_instruction=system,
                     max_output_tokens=settings.free_lane_answer_tokens,
                     may_use_tools=may,
+                    effort=settings.free_lane_effort,
                 ),
             )
         except ProviderUnavailableError as exc:
