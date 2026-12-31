@@ -1,4 +1,4 @@
-"""Every limit that the company files set, as far as somebody may read them.
+"""The main limit of every company record, as far as somebody may read them.
 
 A search brings the few files that fit best, so it can never say that something is the only one.
 This reads all of them, by the same access rule as any search. Two things use it: the step that

@@ -25,9 +25,9 @@ from gdelt_intel.mcp_server.tools import MCP_PROTOCOL_VERSION
 #: Shown to a connecting model, so it knows what is here before it reads any tool description.
 _INSTRUCTIONS = (
     "Read-only access to world news events and to the company documents this user may read. "
-    "Search with hybrid_search, count events with query_event_metrics, get every limit with "
-    "list_limits, cite source_id, and say so when the evidence is missing. The skill "
-    "gdelt-event-research explains how to use them well."
+    "Search with hybrid_search, count events with query_event_metrics, get the main limit of "
+    "every record with list_limits, cite source_id, and say so when the evidence is missing. The "
+    "skill gdelt-event-research explains how to use them well."
 )
 _FIVE_MINUTES = 300_000
 

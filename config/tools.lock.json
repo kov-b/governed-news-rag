@@ -567,12 +567,12 @@
     },
     {
       "name": "list_limits",
-      "title": "List every limit",
+      "title": "List the main limit of every record",
       "annotations": {
         "readOnlyHint": true,
         "openWorldHint": false
       },
-      "description": "List every limit (ceiling, reserve, stock, waiting time) that the company documents set and the caller may read, each with its record, place, figure, unit and a source_id to cite. Unlike a search it is complete. Use it for which, all, how many, the highest or the lowest, more or less than a figure, to compare places, and before you call one the only one. Not for what a document says besides its limit; use hybrid_search for that.",
+      "description": "List the main limit (the ceiling) of every company record that the caller may read, each with its place, figure, unit and a source_id to cite. Unlike a search it leaves no record out. Use it for which, all, how many, the highest or the lowest, more or less than a figure, to compare places, and before you call one the only one. A document may set other limits in its text or tables, and those aren't here: use hybrid_search for them, and before you say there is no limit.",
       "inputSchema": {
         "additionalProperties": false,
         "description": "Input schema for `list_limits` (zero identity fields allowed; extra forbidden).",
@@ -711,7 +711,7 @@
         "description": "Structured output returned by `list_limits`.",
         "properties": {
           "items": {
-            "description": "Every limit that fits, lowest figure first. Complete, unless `more_items`.",
+            "description": "Every main limit that fits, lowest first. All of them, unless `more_items`.",
             "items": {
               "$ref": "#/$defs/ListedLimit"
             },
@@ -749,7 +749,7 @@
   "tool_hashes": {
     "hybrid_search": "065faff8cdd0686e0005fad6f6dc3060fc6ccca5105596305e5e42ed72ad927d",
     "query_event_metrics": "7e24e1b2b4f6c106a9a9d56e66e3104be5bd02e5dcbc41eedfc42298a756aafc",
-    "list_limits": "61c0eded812fd37800c2e9ba9b8565b7e006e462b6d87e53d74e6ea339f3d097"
+    "list_limits": "080cec95715f6a0a63957b152d6e0182e2a95dd58a1a48a77c43cde9ba7d9b5f"
   },
-  "manifest_sha256": "54b7431af3939b8ca14b94a3eebf64ce13fb2577dc45327ae577cb42b8a6355d"
+  "manifest_sha256": "b4858c29c074bb3d0bdd7b9ee6341e27949806f39b404962ec8a60f5d1dee1c8"
 }

@@ -502,7 +502,7 @@ async def test_every_place_over_a_limit_is_named_and_each_row_proves_its_figure(
     assert said(result).endswith("(ACM-2000). [1][2][3]")
     assert tools.calls == [("list_limits", {"above": 800})]
     assert result["flags"]["dropped_sentences"] == 0
-    assert '"complete": true' in claude.read(1)
+    assert '"every_record": true' in claude.read(1)
     assert "Port rules" not in claude.read(1)  # the rows, and not the pages they stand on
 
 
@@ -541,6 +541,22 @@ async def test_a_place_without_a_limit_is_told_which_places_have_one() -> None:
     result = await ask("what may Atlantis hold?", claude, Lists([]))
     assert "I found no limit for Atlantis." in said(result)
     assert "Busan Transshipment Pier" in claude.read(1)
+
+
+async def test_claude_hears_that_a_file_may_set_other_limits_than_the_list_has() -> None:
+    """The first draft called the list complete. "The yard may hold 310 pallets" stands in a file
+    and in no list, and five of 42 answers that had been right became "I found none"."""
+    page = passage(ONE, "The Antwerp yard may hold 310 pallets at a time.", title="Yard note")
+    right = "The Antwerp yard may hold 310 pallets."
+    claude = Claude(
+        [all_limits(place="Antwerp")],
+        [search("Antwerp yard pallets")],
+        reply((right, ONE, "yard may hold 310 pallets at a time")),
+    )
+    tools = Lists([], {"Antwerp yard pallets": [page]})
+    assert said(await ask("how many pallets fit in Antwerp?", claude, tools)) == f"{right} [1]"
+    assert "limits that a file sets in its text or tables: search for them" in claude.read(1)
+    assert "search before you say that you found none" in freely.SYSTEM_FREELY
 
 
 async def test_a_limit_keeps_its_proof_when_a_search_finds_its_page_as_well() -> None:

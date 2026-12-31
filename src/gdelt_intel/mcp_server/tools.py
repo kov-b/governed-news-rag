@@ -201,7 +201,7 @@ class ListLimitsOutput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     items: list[ListedLimit] = Field(
-        description="Every limit that fits, lowest figure first. Complete, unless `more_items`."
+        description="Every main limit that fits, lowest first. All of them, unless `more_items`."
     )
     returned_count: int
     more_items: bool = Field(
@@ -589,7 +589,8 @@ async def execute_list_limits(
     params: ListLimitsInput,
     auth_ctx: RequestAuthContext,
 ) -> dict[str, Any]:
-    """Every limit that the caller may read and that fits. Nothing says that there are others."""
+    """The main limit of every record that the caller may read, if it fits. Nothing says that there
+    are records they may not read."""
     with get_tracer("gdelt_intel.retrieval").start_as_current_span("retrieval limits") as span:
         span.set_attribute("gen_ai.operation.name", "retrieval")
         span.set_attribute("gen_ai.data_source.id", "tenant_limits")
@@ -679,15 +680,15 @@ def _tool_definitions(allowed_tools: Sequence[str] | None = None) -> list[dict[s
         },
         {
             "name": "list_limits",
-            "title": "List every limit",
+            "title": "List the main limit of every record",
             "annotations": {"readOnlyHint": True, "openWorldHint": False},
             "description": (
-                "List every limit (ceiling, reserve, stock, waiting time) that the company "
-                "documents set and the caller may read, each with its record, place, figure, unit "
-                "and a source_id to cite. Unlike a search it is complete. Use it for which, all, "
-                "how many, the highest or the lowest, more or less than a figure, to compare "
-                "places, and before you call one the only one. Not for what a document says "
-                "besides its limit; use hybrid_search for that."
+                "List the main limit (the ceiling) of every company record that the caller may "
+                "read, each with its place, figure, unit and a source_id to cite. Unlike a search "
+                "it leaves no record out. Use it for which, all, how many, the highest or the "
+                "lowest, more or less than a figure, to compare places, and before you call one "
+                "the only one. A document may set other limits in its text or tables, and those "
+                "aren't here: use hybrid_search for them, and before you say there is no limit."
             ),
             "inputSchema": ListLimitsInput.model_json_schema(),
             "outputSchema": ListLimitsOutput.model_json_schema(),

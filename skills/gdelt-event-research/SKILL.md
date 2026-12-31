@@ -15,7 +15,8 @@ come from their token. There is no field for them, and asking differently doesn'
 | what happened, who was involved, what a document or record says | `hybrid_search` |
 | how many events, how many media mentions, a trend over time | `query_event_metrics` |
 | for all events of a kind, one by one | `query_event_metrics`: up to 20 are listed in `events` |
-| which, all, how many or the highest of the **limits** in company files, or two places compared | `list_limits`: complete, where a search is not |
+| which, all, how many or the highest of the **main limits** in company files, or two places compared | `list_limits`: it leaves no record out, as a search does |
+| any other limit, such as how long something may stay or how many pallets a yard holds | `hybrid_search`: these stand in the text and tables of a file |
 | for one record **and** one event | `hybrid_search` once for each |
 
 A question like "how many mentions did cluster cls_... get" is about one event. Its card has the number, so use `hybrid_search`.
@@ -44,7 +45,7 @@ A question like "how many mentions did cluster cls_... get" is about one event. 
 - `hybrid_search` brings the files that fit best and never all of them. So nothing it returns is "the only one" or "the highest".
   For that, call `list_limits`, with `place`, `above` or `below` if the question names one.
 - Name every limit that fits with its record and unit, or both ends and how many there are. Limits in different units can't be compared.
-- If nothing fits, `places` says where there are limits. Then say that you found none for the place that was asked about.
+- It has the main limit of each record and no other. If it doesn't have what was asked about, call `hybrid_search` before you say that there is none.
 
 ## Write the answer
 

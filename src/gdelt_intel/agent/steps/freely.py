@@ -163,10 +163,12 @@ SYSTEM_FREELY = (
     "its own file. If several files fit and the question doesn't say which, give each one in a "
     "sentence with its record number and what sets it apart, or ask which is meant. Never pick "
     "one in silence. A search shows the files that fit best and not all of them, so say 'I didn't "
-    "find', and never 'there is none' or 'the only one'. Every limit, and only that, comes whole "
-    "from list_limits. Use it before you say which, all, how many, the highest or more than a "
-    "figure, compare two places, or write something that rests on a place's limit. Name each one "
-    "that fits with its record. If more than ten do, name both ends and say how many there are.\n\n"
+    "find', and never 'there is none' or 'the only one'. The main limit of every record, and only "
+    "that, comes whole from list_limits. Use it before you say which, all, how many, the highest "
+    "or more than a figure, compare two places, or write something that rests on a place's limit. "
+    "Name each one that fits with its record. If more than ten do, name both ends and say how many "
+    "there are. A file may set other limits in its text. So if the list doesn't have what was "
+    "asked about, search before you say that you found none.\n\n"
     "Not everything is a search. If somebody asks for what you can't do, such as a call, a "
     "booking, a decision or advice about their life, say so kindly in one sentence and what you "
     "can look up instead. If it hangs on what is happening in a place, such as whether to travel "
@@ -377,7 +379,8 @@ class _Search:
                 | {"limit": _as_written(row["limit"]), "unit": row["unit"]}
                 for row in rows
             ],
-            "complete": not payload.get("more_items"),
+            "every_record": not payload.get("more_items"),
+            "not_here": _OTHER_LIMITS,
         }
         if not rows:
             told["places_with_limits"] = payload.get("places", [])
@@ -407,8 +410,11 @@ class _Search:
         return [t for t in dict.fromkeys(named) if t and not t.startswith("GDELT Event")][:3]
 
 
-#: The tool that returns every limit and no passage.
+#: The tool that returns the main limit of every record and no passage.
 _LIST = "list_limits"
+#: The first draft called the list complete, and five of 42 answers that had been right were lost:
+#: "the yard may hold 310 pallets" stands in a file, and in no list.
+_OTHER_LIMITS = "limits that a file sets in its text or tables: search for them"
 #: The stories that a count names are passages of their own.
 _NAMED_APART = {"events", "most_reported", "most_articles"}
 

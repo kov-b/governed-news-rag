@@ -38,7 +38,7 @@ flowchart LR
 |---|---|---|
 | `hybrid_search` | what happened, what a document says | "What does ACM-2048 say?" |
 | `query_event_metrics` | how many, how much, trends, and all events of a kind | "How many protests were there in France last week?" |
-| `list_limits` | every limit that a company file sets, complete, for one place or above a figure | "Which places may hold more than 800 tonnes?" |
+| `list_limits` | the main limit of every company record, none left out, for one place or above a figure | "Which places may hold more than 800 tonnes?" |
 
 They live in an [MCP server](../src/gdelt_intel/mcp_server) that keeps no session. The list of tools is pinned by a hash, so a
 changed description is noticed before it is used. The server also hands out a
