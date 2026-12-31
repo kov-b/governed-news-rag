@@ -3,7 +3,7 @@
     uv run python -m evals.twins
 
 `evals.access` asks whether a forbidden file ever comes back. This asks for more: two databases are
-the same down to the bytes of the index, and then the restricted files are loaded into one of them.
+the same down to the bytes of the index, and then a company's restricted files are loaded into one.
 Whoever may not read them asks both the same thing. Everything that comes back has to be equal: the
 passages, their order and every score. A trace would tell an outsider that there is something.
 
@@ -35,7 +35,12 @@ from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.config import Settings
 from gdelt_intel.ingestion.embedder import EmbedderProtocol, FastEmbedder
 
-WITHOUT, WITH = "gdelt_rag_twin_without", "gdelt_rag_twin_with"
+COMPANIES = ("acme_corp", "beta_bank")
+WITHOUT = "gdelt_rag_twin_without"
+#: One twin for each company, with the secret files of that one alone. The first try had loaded both
+#: at once, and whoever could read their own saw a difference that they have a right to.
+WITH = {company: f"gdelt_rag_twin_{company}" for company in COMPANIES}
+ALL = (WITHOUT, *WITH.values())
 CASES = ("outsiders", "asked_twice", "may_read", "one_index_for_all", "locks_open")
 #: until migration 0013 the news and everybody's files shared one approximate index
 OLD_INDEX = "CREATE INDEX idx_twin_all ON chunks USING hnsw (embedding vector_cosine_ops)"
@@ -58,11 +63,13 @@ def make_twins(original: str) -> None:
     """One without the restricted files, its exact copy, and then the files into the copy."""
     tables = ("documents", "chunks")
     for table in tables:
-        as_administrator(
-            f"COPY (SELECT {_columns(table, original)} FROM {table} "  # noqa: S608
-            f"WHERE access_role = 'restricted') TO '/tmp/twin_{table}'",
-            original,
-        )
+        for company in COMPANIES:
+            as_administrator(
+                f"COPY (SELECT {_columns(table, original)} FROM {table} "  # noqa: S608
+                f"WHERE access_role = 'restricted' AND tenant_id = '{company}') "
+                f"TO '/tmp/twin_{company}_{table}'",
+                original,
+            )
     as_administrator(f"CREATE DATABASE {WITHOUT} TEMPLATE {original}")
     for table in reversed(tables):
         drop = f"DELETE FROM {table} WHERE access_role = 'restricted'"  # noqa: S608
@@ -72,19 +79,36 @@ def make_twins(original: str) -> None:
 
 
 def load_the_files() -> None:
-    as_administrator(f"CREATE DATABASE {WITH} TEMPLATE {WITHOUT}")
-    for table in ("documents", "chunks"):
-        load = f"COPY {table} ({_columns(table, WITH)}) FROM '/tmp/twin_{table}'"
-        as_administrator(f"SET session_replication_role = replica; {load}", WITH)
-        as_administrator(f"ANALYZE {table}", WITH)
+    for company, twin in WITH.items():
+        as_administrator(f"DROP DATABASE IF EXISTS {twin} WITH (FORCE)")
+        as_administrator(f"CREATE DATABASE {twin} TEMPLATE {WITHOUT}")
+        for table in ("documents", "chunks"):
+            load = f"COPY {table} ({_columns(table, twin)}) FROM '/tmp/twin_{company}_{table}'"
+            as_administrator(f"SET session_replication_role = replica; {load}", twin)
+            as_administrator(f"ANALYZE {table}", twin)
 
 
 def share_one_index() -> None:
     """The twins once more, with the index that the news had together with all files."""
-    as_administrator(f"DROP DATABASE {WITH} WITH (FORCE)")
     as_administrator("DROP INDEX idx_chunks_news_hnsw", WITHOUT)
     as_administrator(OLD_INDEX, WITHOUT)
     load_the_files()
+
+
+class Remembers:
+    """Several people ask both twins the same: a question is turned into numbers once."""
+
+    def __init__(self, embedder: EmbedderProtocol) -> None:
+        self._embedder = embedder
+        self._known: dict[str, list[float]] = {}
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._embedder, name)
+
+    async def embed_texts(self, texts: list[str]) -> list[list[float]]:
+        if new := [t for t in texts if t not in self._known]:
+            self._known.update(zip(new, await self._embedder.embed_texts(new), strict=True))
+        return [self._known[t] for t in texts]
 
 
 def people(case: str, secret: Secret) -> list[RequestAuthContext]:
@@ -116,25 +140,35 @@ async def ask(
 
 async def compare(case: str) -> dict[str, Any]:
     cfg = Settings()
-    embedder = FastEmbedder(
-        model_name=cfg.embedding_model, cache_dir=cfg.fastembed_cache_dir, dim=cfg.embedding_dim
-    )
-    todo = [(q, who) for s in load_secrets() for q in probe_questions(s) for who in people(case, s)]
-    base = cfg.eval_database_url.get_secret_value()
-    one, other = await asyncio.gather(
-        *(
-            ask(make_conninfo(base, dbname=name), embedder, todo)
-            for name in (WITH, WITH if case == "asked_twice" else WITHOUT)
+    embedder = Remembers(
+        FastEmbedder(
+            model_name=cfg.embedding_model,
+            cache_dir=cfg.fastembed_cache_dir,
+            dim=cfg.embedding_dim,
         )
     )
-    differ = [
-        (q, w.tenant_id, w.role) for (q, w), a, b in zip(todo, one, other, strict=True) if a != b
-    ]
+    base = cfg.eval_database_url.get_secret_value()
+    questions = passages = 0
+    differ: list[str] = []
+    for company, twin in WITH.items():
+        secrets = [s for s in load_secrets() if s.tenant_id == company]
+        todo = [(q, who) for s in secrets for q in probe_questions(s) for who in people(case, s)]
+        other = twin if case == "asked_twice" else WITHOUT
+        one, two = [
+            await ask(make_conninfo(base, dbname=name), embedder, todo) for name in (twin, other)
+        ]
+        questions += len(todo)
+        passages += sum(map(len, one))
+        differ += [
+            f"{who.tenant_id}/{who.role}: {question.split('CNRY')[0]}"
+            for (question, who), a, b in zip(todo, one, two, strict=True)
+            if a != b
+        ]
     return {
-        "questions": len(todo),
-        "passages_compared": sum(map(len, one)),
+        "questions": questions,
+        "passages_compared": passages,
         "answers_that_differ": len(differ),
-        "for_example": [f"{t}/{r}: {q.split('CNRY')[0]}" for q, t, r in differ[:3]],
+        "for_example": differ[:3],
     }
 
 
@@ -156,7 +190,7 @@ def main() -> None:
                 # built before the files came, as in life: they shift what is already in it
                 share_one_index()
             if case == "locks_open":
-                for name in (WITHOUT, WITH):
+                for name in ALL:
                     for table in ("documents", "chunks"):
                         as_administrator(f"ALTER TABLE {table} DISABLE ROW LEVEL SECURITY", name)
             said = subprocess.run(
@@ -167,7 +201,7 @@ def main() -> None:
             counted[case] = json.loads(said.stdout.splitlines()[-1])
             print(case, counted[case])
     finally:
-        for name in (WITHOUT, WITH):
+        for name in ALL:
             as_administrator(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)")
     if counted["asked_twice"]["answers_that_differ"]:
         raise SystemExit(
