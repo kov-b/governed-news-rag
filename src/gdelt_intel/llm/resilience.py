@@ -49,7 +49,7 @@ class ResilientLLMClient:
         base_delay_sec: float = 0.25,
         max_delay_sec: float = 8.0,
         failure_threshold: int = 3,
-        reset_timeout_sec: float = 30.0,
+        reset_timeout_sec: float = 10.0,
     ) -> None:
         self._inner = inner
         self._max_retries = max(0, max_retries)
