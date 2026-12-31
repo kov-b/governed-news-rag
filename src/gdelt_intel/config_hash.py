@@ -87,6 +87,27 @@ def build_canonical_config(settings: Settings) -> dict[str, Any]:
         "timeline_date_lag_days": settings.timeline_date_lag_days,
         "prompt_version": PROMPT_VERSION,
         "prompt_hashes": build_prompt_hashes(),
+        **({"free_lane": _free_lane(settings)} if settings.free_lane_enabled else {}),
+    }
+
+
+def _free_lane(settings: Settings) -> dict[str, Any]:
+    """What shapes an answer in the lane where Claude searches itself. Only where it is on, so that
+    the fingerprint of the fixed steps alone stays what it was when they were measured."""
+    # here, because the lane imports nearly everything
+    from gdelt_intel.agent.steps import freely
+
+    said = (
+        freely.SYSTEM_FREELY,
+        freely.skill_text(settings.mcp_skills_dir),
+        freely.IN_THEIR_LANGUAGE,
+    )
+    return {
+        "effort": settings.free_lane_effort,
+        "max_rounds": settings.free_lane_max_rounds,
+        "max_usd": settings.free_lane_max_usd,
+        "answer_tokens": settings.free_lane_answer_tokens,
+        "prompts": [_sha256_text(text) for text in said],
     }
 
 
