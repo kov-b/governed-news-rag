@@ -1,0 +1,84 @@
+{
+  "schema_version": "1.0",
+  "run_id": "graded_again__2026-12-31T06-31-22Z",
+  "created_at": "2026-12-31T06:31:22Z",
+  "git_sha": "0daf73b",
+  "kind": "graded_again",
+  "run": "test__2026-12-22T23-26-14Z",
+  "setups": {
+    "plain": {
+      "questions": 212,
+      "right_before": 5,
+      "right_now": 5,
+      "for_the_judge": 0
+    },
+    "agent": {
+      "questions": 212,
+      "right_before": 209,
+      "right_now": 209,
+      "for_the_judge": 0
+    },
+    "tools": {
+      "questions": 212,
+      "right_before": 205,
+      "right_now": 204,
+      "for_the_judge": 1
+    },
+    "tools+skill": {
+      "questions": 212,
+      "right_before": 210,
+      "right_now": 203,
+      "for_the_judge": 7
+    }
+  },
+  "changed": [
+    {
+      "system": "tools",
+      "qid": "test_docfact_017",
+      "before": true,
+      "now": null
+    },
+    {
+      "system": "tools+skill",
+      "qid": "test_docfact_001",
+      "before": true,
+      "now": null
+    },
+    {
+      "system": "tools+skill",
+      "qid": "test_multihop_016",
+      "before": true,
+      "now": null
+    },
+    {
+      "system": "tools+skill",
+      "qid": "test_multihop_035",
+      "before": true,
+      "now": null
+    },
+    {
+      "system": "tools+skill",
+      "qid": "test_docfact_034",
+      "before": true,
+      "now": null
+    },
+    {
+      "system": "tools+skill",
+      "qid": "test_docfact_031",
+      "before": true,
+      "now": null
+    },
+    {
+      "system": "tools+skill",
+      "qid": "test_docfact_013",
+      "before": true,
+      "now": null
+    },
+    {
+      "system": "tools+skill",
+      "qid": "test_docfact_037",
+      "before": true,
+      "now": null
+    }
+  ]
+}
