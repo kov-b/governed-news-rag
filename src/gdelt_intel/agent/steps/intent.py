@@ -70,7 +70,7 @@ _WHO_HAD_MORE = (
     r"(?:news|stor(?:y|ies)|events?|articles?|reports?|coverage)\b"
 )
 #: Words that ask for a number. Claude alone would also count what stands in a document.
-_COUNTING_RE = re.compile(
+COUNTING = re.compile(
     r"\b(?:how many|how often|number of|counts?|total|more or (?:fewer|less)|fewer|the most)\b"
     # "Which had more news in the last seven days, Pakistan or Iran?"
     r"|\b(?:which|who|where)\b[^.?!]{0,30}\b(?:more|less)\b[^.?!]*\bor\b"
@@ -303,7 +303,7 @@ async def parse_intent_node(state: AgentState, config: RunnableConfig) -> dict[s
                 chosen_task: Any = "lookup"
             elif (
                 det_intent.task == "metrics"
-                or (read.task == "metrics" and _COUNTING_RE.search(question))
+                or (read.task == "metrics" and COUNTING.search(question))
                 # Of all words for a number only these: "Compare how many people died in ..."
                 or (read.task == "compare" and re.search(_WHO_HAD_MORE, question, re.IGNORECASE))
             ):

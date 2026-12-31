@@ -700,9 +700,9 @@ async def test_and_never_more_days_than_the_tool_counts() -> None:
     ],
 )
 def test_more_news_about_one_or_the_other_is_a_count(question: str, counts: bool) -> None:
-    from gdelt_intel.agent.steps.intent import _COUNTING_RE
+    from gdelt_intel.agent.steps.intent import COUNTING
 
-    assert bool(_COUNTING_RE.search(question)) is counts
+    assert bool(COUNTING.search(question)) is counts
 
 
 class _CountsByCountry(_Tools):
