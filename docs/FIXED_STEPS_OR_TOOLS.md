@@ -45,6 +45,11 @@ On questions by record no difference in who is right can be seen: 2<!--[src:eval
 3. Run both setups on the fifty questions. The Skill is one page and the steps are a program, so begin with the Skill.
 4. Move the kinds of questions that come most often to fixed steps, once you know them.
 
+## Can you have both?
+
+We tried it on 31 December: a planner that searches freely but never sees a word of a document, and a reader without tools. It helped with 35<!--[src:evals/results/side_by_side__where_nothing_broke__2026-12-31T07-12-33Z.json#setups.planner.helped.count]--> of 45<!--[src:evals/results/side_by_side__where_nothing_broke__2026-12-31T07-12-33Z.json#setups.planner.helped.of]--> questions, between the fixed steps (27<!--[src:evals/results/side_by_side__where_nothing_broke__2026-12-31T07-12-33Z.json#setups.agent.helped.count]-->) and free Claude (39<!--[src:evals/results/side_by_side__where_nothing_broke__2026-12-31T07-12-33Z.json#setups.tools+skill.helped.count]-->), for
+four times the price of the fixed steps. [Not worth it yet](EVALUATION.md#a-planner-that-never-reads). If a document must never be able to steer a search and people ask freely, it is the design to go on with.
+
 ## What this rests on, and what not
 
 One run of each, with Claude Haiku 5.5. No real person has asked either of them. The people were invented by a model and the replies judged by another. The project's owner read half of them and [found the same order and fewer helpful replies](EVALUATION.md#and-what-does-a-person-say), 8<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#setups.agent.helped_says_the_person.count]--> of 20<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#setups.agent.helped_says_the_person.of]--> against 16<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#setups.tools+skill.helped_says_the_person.count]--> of 22<!--[src:evals/results/by_a_person__replies__2026-12-29T00-35-17Z.json#setups.tools+skill.helped_says_the_person.of]-->. The two companies are invented too. [What was unfair in it](EVALUATION.md#the-same-people-ask-both-setups)

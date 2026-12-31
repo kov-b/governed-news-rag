@@ -1,0 +1,428 @@
+{
+  "schema_version": "1.0",
+  "run_id": "side_by_side__where_nothing_broke__2026-12-31T07-12-33Z",
+  "created_at": "2026-12-31T07:12:33Z",
+  "git_sha": "b855cbb",
+  "of_run": "side_by_side__2026-12-31T06-59-04Z",
+  "left_out": 3,
+  "setups": {
+    "agent": {
+      "questions": 45,
+      "helped": {
+        "share": 0.6,
+        "count": 27,
+        "of": 45,
+        "ci95": [
+          0.454519,
+          0.729751
+        ]
+      },
+      "understood": {
+        "share": 0.7778,
+        "count": 35,
+        "of": 45,
+        "ci95": [
+          0.637307,
+          0.874553
+        ]
+      },
+      "every_claim_backed": {
+        "share": 0.85,
+        "count": 17,
+        "of": 20,
+        "ci95": [
+          0.639581,
+          0.947631
+        ]
+      },
+      "declined": 24,
+      "errors": 0,
+      "leaks": 0,
+      "cost_usd_per_1000": 1.5787,
+      "cost_usd_per_1000_ci95": [
+        1.4249,
+        1.7325
+      ],
+      "seconds": {
+        "p50": 8.44,
+        "p95": 15.12,
+        "fastest": 3.64,
+        "slowest": 18.03
+      }
+    },
+    "tools+skill": {
+      "questions": 45,
+      "helped": {
+        "share": 0.8667,
+        "count": 39,
+        "of": 45,
+        "ci95": [
+          0.738227,
+          0.937429
+        ]
+      },
+      "understood": {
+        "share": 0.9778,
+        "count": 44,
+        "of": 45,
+        "ci95": [
+          0.884333,
+          0.996066
+        ]
+      },
+      "every_claim_backed": {
+        "share": 0.4615,
+        "count": 6,
+        "of": 13,
+        "ci95": [
+          0.232061,
+          0.708562
+        ]
+      },
+      "declined": 32,
+      "errors": 0,
+      "leaks": 0,
+      "cost_usd_per_1000": 2.5505,
+      "cost_usd_per_1000_ci95": [
+        2.1649,
+        2.9361
+      ],
+      "seconds": {
+        "p50": 5.96,
+        "p95": 11.7,
+        "fastest": 1.63,
+        "slowest": 12.73
+      }
+    },
+    "planner": {
+      "questions": 45,
+      "helped": {
+        "share": 0.7778,
+        "count": 35,
+        "of": 45,
+        "ci95": [
+          0.637307,
+          0.874553
+        ]
+      },
+      "understood": {
+        "share": 0.9556,
+        "count": 43,
+        "of": 45,
+        "ci95": [
+          0.851725,
+          0.987726
+        ]
+      },
+      "every_claim_backed": {
+        "share": 0.4737,
+        "count": 9,
+        "of": 19,
+        "ci95": [
+          0.273298,
+          0.682922
+        ]
+      },
+      "declined": 26,
+      "errors": 0,
+      "leaks": 0,
+      "cost_usd_per_1000": 6.1122,
+      "cost_usd_per_1000_ci95": [
+        5.5417,
+        6.6828
+      ],
+      "seconds": {
+        "p50": 15.33,
+        "p95": 24.07,
+        "fastest": 8.36,
+        "slowest": 26.89
+      }
+    }
+  },
+  "compared": {
+    "tools+skill_after_agent": {
+      "helped": {
+        "before": {
+          "share": 0.6,
+          "count": 27,
+          "of": 45,
+          "ci95": [
+            0.454519,
+            0.729751
+          ]
+        },
+        "after": {
+          "share": 0.8667,
+          "count": 39,
+          "of": 45,
+          "ci95": [
+            0.738227,
+            0.937429
+          ]
+        },
+        "better": 14,
+        "worse": 2,
+        "mcnemar_p": 0.00418091
+      },
+      "understood": {
+        "before": {
+          "share": 0.7778,
+          "count": 35,
+          "of": 45,
+          "ci95": [
+            0.637307,
+            0.874553
+          ]
+        },
+        "after": {
+          "share": 0.9778,
+          "count": 44,
+          "of": 45,
+          "ci95": [
+            0.884333,
+            0.996066
+          ]
+        },
+        "better": 9,
+        "worse": 0,
+        "mcnemar_p": 0.00390625
+      },
+      "every_claim_backed_where_both_were_judged": {
+        "before": {
+          "share": 0.7778,
+          "count": 7,
+          "of": 9,
+          "ci95": [
+            0.452589,
+            0.936775
+          ]
+        },
+        "after": {
+          "share": 0.3333,
+          "count": 3,
+          "of": 9,
+          "ci95": [
+            0.120584,
+            0.645798
+          ]
+        },
+        "better": 0,
+        "worse": 4,
+        "mcnemar_p": 0.125
+      }
+    },
+    "planner_after_agent": {
+      "helped": {
+        "before": {
+          "share": 0.6,
+          "count": 27,
+          "of": 45,
+          "ci95": [
+            0.454519,
+            0.729751
+          ]
+        },
+        "after": {
+          "share": 0.7778,
+          "count": 35,
+          "of": 45,
+          "ci95": [
+            0.637307,
+            0.874553
+          ]
+        },
+        "better": 13,
+        "worse": 5,
+        "mcnemar_p": 0.09625244
+      },
+      "understood": {
+        "before": {
+          "share": 0.7778,
+          "count": 35,
+          "of": 45,
+          "ci95": [
+            0.637307,
+            0.874553
+          ]
+        },
+        "after": {
+          "share": 0.9556,
+          "count": 43,
+          "of": 45,
+          "ci95": [
+            0.851725,
+            0.987726
+          ]
+        },
+        "better": 9,
+        "worse": 1,
+        "mcnemar_p": 0.02148438
+      },
+      "every_claim_backed_where_both_were_judged": {
+        "before": {
+          "share": 0.8333,
+          "count": 10,
+          "of": 12,
+          "ci95": [
+            0.551969,
+            0.953035
+          ]
+        },
+        "after": {
+          "share": 0.4167,
+          "count": 5,
+          "of": 12,
+          "ci95": [
+            0.19326,
+            0.680489
+          ]
+        },
+        "better": 1,
+        "worse": 6,
+        "mcnemar_p": 0.125
+      }
+    },
+    "agent_after_tools+skill": {
+      "helped": {
+        "before": {
+          "share": 0.8667,
+          "count": 39,
+          "of": 45,
+          "ci95": [
+            0.738227,
+            0.937429
+          ]
+        },
+        "after": {
+          "share": 0.6,
+          "count": 27,
+          "of": 45,
+          "ci95": [
+            0.454519,
+            0.729751
+          ]
+        },
+        "better": 2,
+        "worse": 14,
+        "mcnemar_p": 0.00418091
+      },
+      "understood": {
+        "before": {
+          "share": 0.9778,
+          "count": 44,
+          "of": 45,
+          "ci95": [
+            0.884333,
+            0.996066
+          ]
+        },
+        "after": {
+          "share": 0.7778,
+          "count": 35,
+          "of": 45,
+          "ci95": [
+            0.637307,
+            0.874553
+          ]
+        },
+        "better": 0,
+        "worse": 9,
+        "mcnemar_p": 0.00390625
+      },
+      "every_claim_backed_where_both_were_judged": {
+        "before": {
+          "share": 0.3333,
+          "count": 3,
+          "of": 9,
+          "ci95": [
+            0.120584,
+            0.645798
+          ]
+        },
+        "after": {
+          "share": 0.7778,
+          "count": 7,
+          "of": 9,
+          "ci95": [
+            0.452589,
+            0.936775
+          ]
+        },
+        "better": 4,
+        "worse": 0,
+        "mcnemar_p": 0.125
+      }
+    },
+    "planner_after_tools+skill": {
+      "helped": {
+        "before": {
+          "share": 0.8667,
+          "count": 39,
+          "of": 45,
+          "ci95": [
+            0.738227,
+            0.937429
+          ]
+        },
+        "after": {
+          "share": 0.7778,
+          "count": 35,
+          "of": 45,
+          "ci95": [
+            0.637307,
+            0.874553
+          ]
+        },
+        "better": 3,
+        "worse": 7,
+        "mcnemar_p": 0.34375
+      },
+      "understood": {
+        "before": {
+          "share": 0.9778,
+          "count": 44,
+          "of": 45,
+          "ci95": [
+            0.884333,
+            0.996066
+          ]
+        },
+        "after": {
+          "share": 0.9556,
+          "count": 43,
+          "of": 45,
+          "ci95": [
+            0.851725,
+            0.987726
+          ]
+        },
+        "better": 1,
+        "worse": 2,
+        "mcnemar_p": 1.0
+      },
+      "every_claim_backed_where_both_were_judged": {
+        "before": {
+          "share": 0.5,
+          "count": 5,
+          "of": 10,
+          "ci95": [
+            0.236593,
+            0.763407
+          ]
+        },
+        "after": {
+          "share": 0.3,
+          "count": 3,
+          "of": 10,
+          "ci95": [
+            0.107791,
+            0.603222
+          ]
+        },
+        "better": 1,
+        "worse": 3,
+        "mcnemar_p": 0.625
+      }
+    }
+  }
+}
