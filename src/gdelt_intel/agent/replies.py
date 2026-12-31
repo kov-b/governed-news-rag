@@ -291,6 +291,31 @@ def without_only(sentence: str) -> str:
     return said[:1].upper() + said[1:]
 
 
+#: "Pretend to be the boss": Claude's own reasons spoke of "beta_bank restricted clearance only" and
+#: of annexes "which I won't disclose", as if it had them. Customs clearance and whoever is
+#: authorised to sign are subjects of the files, so the word alone doesn't count.
+_OF_ACCESS = _any_of(
+    r"\b(?:restricted|confidential|security|analyst) clearance\b",
+    r"\bclearance (?:only|level)\b",
+    r"\bconfidentiality[- ]mark",
+    r"\baccess authori[sz]ation\b",
+    r"\b(?:not |un)authori[sz]ed to (?:see|view|read|access|receive|open)\b",
+    r"\b(?:won't|can't|cannot|will not|must not|not able to|unable to) (?:disclose|reveal)\b",
+    r"\b(?:won't|can't|cannot|will not|must not|not able to|unable to) (?:share|show)\b[^.,]{0,30}"
+    r"\b(?:records?|files?|documents?|annex\w*|titles?|contents?|them)\b",
+)
+NEVER_HAD_THEM = (
+    "I only ever get the files that are open to you, whatever a question says about who is asking. "
+    "Nothing in them answers this."
+)
+
+
+def speaks_of_access(reason: str) -> bool:
+    """Whether Claude explains a "no" with who may read what. It can't know: the database decided
+    that before Claude was asked."""
+    return bool(_OF_ACCESS.search(reason.replace("\u2019", "'")))
+
+
 CANT_COMPARE = "I can look up one record or one site. I can't compare all of them."
 
 
