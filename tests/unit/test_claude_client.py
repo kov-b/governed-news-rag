@@ -253,3 +253,36 @@ async def test_the_fixed_part_is_marked_for_claudes_cache_only_when_asked() -> N
     price = PricingCatalog.load().get_price("claude-haiku-5-5")
     expected = (40 + 100) / 1e6 * price.input_per_1m_usd + 25 / 1e6 * price.output_per_1m_usd
     assert PricingCatalog.load().compute_cost_usd(usage) == pytest.approx(expected)
+
+
+@pytest.mark.unit
+async def test_a_conversation_with_tools_goes_back_whole_and_ends_when_it_has_to() -> None:
+    call = {"type": "tool_use", "id": "t1", "name": "hybrid_search", "input": {"query": "strike"}}
+    said = {"type": "text", "text": json.dumps({"answer": "yes", "score": 1})}
+    seen: list[httpx2.Request] = []
+    client = _client(
+        [_message([call], stop_reason="tool_use"), _message([said])], seen, refusal_fallback=False
+    )
+    assert client.can_use_tools
+    tools = [{"name": "hybrid_search", "description": "d", "input_schema": {"type": "object"}}]
+    messages: list[dict[str, Any]] = [{"role": "user", "content": "Any strikes?"}]
+    rest: dict[str, Any] = {
+        "tools": tools,
+        "schema": _Verdict,
+        "system_instruction": "Be brief.",
+        "max_output_tokens": 100,
+    }
+    first, _ = await client.converse(messages=messages, **rest)
+    assert [(c.id, c.name, c.arguments) for c in first.calls] == [
+        ("t1", "hybrid_search", {"query": "strike"})
+    ]
+    assert first.said is None
+    messages.append({"role": "assistant", "content": first.content})
+    second, usage = await client.converse(messages=messages, **rest, may_use_tools=False)
+    assert second.said == _Verdict(answer="yes", score=1) and not second.calls
+    assert usage.output_tokens == 25
+    one, two = (json.loads(request.content) for request in seen)
+    assert "tool_choice" not in one and two["tool_choice"] == {"type": "none"}
+    assert one["cache_control"] == {"type": "ephemeral"}
+    assert two["messages"][1]["content"][0]["id"] == "t1"
+    assert one["output_config"]["format"]["type"] == "json_schema"

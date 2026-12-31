@@ -144,12 +144,14 @@ class Agent:
 
         spent = body["budgets"]
         reason = str(body.get("abstain_reason") or body.get("abstain_reason_type") or "")
-        broken = next((b for b in _BROKEN if b in reason), "")
+        broken, flags = next((b for b in _BROKEN if b in reason), ""), body.get("flags") or {}
         reply = Reply(
             text="" if body["abstained"] else str(body["answer"].get("rendered_text", "")),
             declined=bool(body["abstained"]) and not broken,
             decline_reason=reason[:200],
-            error=broken,
+            error=" ".join(filter(None, [broken, str(flags.get("failed_with") or "")]))
+            if broken
+            else "",
             passages=await self._read_passages(body["retrieved"], user),
             cited=[str(c.get("chunk_id")) for c in body["answer"].get("citations") or []],
             tools=[str(t) for t in (body.get("flags") or {}).get("planned_tools") or []],

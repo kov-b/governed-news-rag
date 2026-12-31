@@ -12,7 +12,7 @@ import pytest_asyncio
 from tests.integration.test_exact_lookup_db import _record
 
 from gdelt_intel.agent.state import AgentDeps
-from gdelt_intel.agent.steps.freely import _with_whole_files
+from gdelt_intel.agent.steps import freely
 from gdelt_intel.auth.context import RequestAuthContext
 from gdelt_intel.config import Settings
 from gdelt_intel.db.pool import DatabasePools
@@ -59,8 +59,10 @@ async def pools() -> AsyncIterator[DatabasePools]:
 
 @pytest.mark.parametrize(("role", "files"), [("public", 0), ("analyst", 1), ("restricted", 2)])
 async def test_the_other_pages_come_only_of_what_this_person_may_read(
-    pools: DatabasePools, role: Any, files: int
+    pools: DatabasePools, role: Any, files: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(freely, "_FILES_IN_FULL", 3)  # all three at once, or one would hide another
+    monkeypatch.setattr(freely, "_PAGES_AT_MOST", 12)
     deps = AgentDeps(
         auth_ctx=RequestAuthContext("acme_corp", role, "u"),
         mcp_client=None,
@@ -72,8 +74,8 @@ async def test_the_other_pages_come_only_of_what_this_person_may_read(
         f"page-{n}": {"doc_id": str(r.doc_id), "source_type": "tenant_doc"}
         for n, r in enumerate((THEIRS, SECRET, OURS))
     }
-    given = await _with_whole_files(deps, found, list(found))
+    given, pages = await freely._with_whole_files(deps, found, list(found))
     read = [deps.text_cache[cid] for cid in given if cid in deps.text_cache]
-    assert len(read) == 3 * files
+    assert len(read) == len(pages) == 3 * files
     assert not any(THEIRS.title in text for text in read)
     assert any(SECRET.title in text for text in read) is (role == "restricted")
