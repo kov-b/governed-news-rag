@@ -128,6 +128,8 @@ def _why_not(
     if kind is AbstainReason.LLM_DECLINED:
         if reason == CLAUDE_REFUSED:
             return "Claude didn't want to answer this one. Other words may help."
+        if replies.speaks_of_access(reason):
+            return replies.NEVER_HAD_THEM
         own_files = (state.get("intent") or {}).get("source_types") == ["tenant_doc"]
         asked = str(state.get("question", ""))
         return " ".join(filter(None, [reason, replies.nobody_is_named(asked) if own_files else ""]))
@@ -191,7 +193,11 @@ async def _refusal(
         if it.get("source_type") == "tenant_doc" and is_chunk_authorized(it, deps.auth_ctx)
     ]
     seen = re.sub(r"[<>\"\[\]\s]+", " ", closest[0]).strip()[:120] if closest else ""
-    if closest and replies.wants_more_than_a_search(question):
+    if (
+        closest
+        and replies.wants_more_than_a_search(question)
+        and replies.NEVER_HAD_THEM not in said  # it isn't about comparing them
+    ):
         # "nothing there comes close to the question", of 75 files with a limit
         poor = kind in {AbstainReason.NO_EVIDENCE, AbstainReason.BELOW_THRESHOLD}
         said = f"{DECLINE if poor else said.strip()} {replies.CANT_COMPARE}"
