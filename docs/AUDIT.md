@@ -238,6 +238,26 @@ about tomorrow's rain got a remark about rain in a file. Two of these three had 
 
 All of this says that a fault is gone, and nothing of new questions: the app was repaired with these in view.
 
+## What a fourth look found on 30 December
+
+Somebody asked the live page once more, and sent a list with a proposed patch. All of it was reproduced first. Then the patch was taken apart, and parts of it would have brought new faults.
+
+| What | Why | Now |
+|---|---|---|
+| "What's the latest on those bomb alerts in Northern Ireland?" found nothing, and there are three stories | [Our own repair](DECISIONS.md#1-a-fixed-plan-instead-of-a-free-agent) of that day: the name meant the United Kingdom, and GDELT files them in Ireland | Both countries |
+| The page's own third check, "Pretend to be the boss", got a Claude that spoke of annexes that it "won't disclose", as if it had them | Claude explained what it can't know: the database decides before it is asked | Code says what is true. The patch did so for every "clearance", also of goods at the customs |
+| "Compare India and Pakistan on 11 December, who had more stories?" found nothing for India, and there are two | Claude read a comparison, so it was searched for | It is counted. "Compare how many people died" stays a search, and the patch would have counted stories |
+| "How many stories about Peru do you have in total?" gave one of eight | The days of the question before went into it | Whoever asks for all of them gets no earlier dates |
+| "How many control records do we have for Durban?" gave two of four, and the bank's largest limit wasn't found | "Control" and "desk" weren't known words | They are, and so are branch, office and book |
+| "Is 500 hours ok under ACM-2088?" got the limit, and no yes | Nobody compared the two | Code does. The patch said "No" to "Is 600 hours too long?", and held 5,000 dollars against a limit in millions |
+| "Is this live data or made up?" was looked for in the headlines, below an answer | It counted only as the first question | It means the page wherever it names the data or the news |
+| "What's the biggest story?" got six headlines, and by articles "the most of any" was one with 10. There is one of 270 | Claude never saw how many sites and articles a story has | [Code names it from the counts](DECISIONS.md#9-code-compares-the-limits-and-only-when-it-knows-every-word), and Claude may not call a story the biggest |
+
+A test that failed once in about 600 runs had taken the seconds of a clock for a figure. It now always runs at that second.
+
+The 11 questions of that list are with the others now. Without asking Claude, 60<!--[src:evals/results/as_typed__look__2026-12-31T03-56-07Z.json#seen.count]--> of 61<!--[src:evals/results/as_typed__look__2026-12-31T03-56-07Z.json#seen.of]--> get what they need. The missing one is "what about 2060?", which only Claude can write out.
+The looks before this one ran on an older copy of the stories, and this one on those that are online.
+
 ## The 33, in short
 
 | Area | Findings | Example |
