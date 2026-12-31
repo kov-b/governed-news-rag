@@ -29,7 +29,7 @@ JSONRPC_TIMEOUT = -32008
 HEADER_MISMATCH = -32020
 UNSUPPORTED_PROTOCOL_VERSION = -32022
 
-SERVER_INFO = {"name": "governed-news", "title": "Governed News", "version": "2.0.0"}
+SERVER_INFO = {"name": "governed-news", "title": "Governed News", "version": "2.1.0"}
 SERVER_INFO_KEY = "io.modelcontextprotocol/serverInfo"
 #: Where our own client finds the handle of a result that was too large to send whole.
 OFFLOAD_KEY = "governed-news/offload"

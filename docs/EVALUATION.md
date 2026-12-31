@@ -553,6 +553,8 @@ It shows why the failures are worth reading before anything is changed. A bolder
 - **The judge of sources has been corrected twice,** and both times its mistake had made this app look better. [Another AI has
   gone through 40 of its verdicts](#a-second-ai-and-no-person), and a person [through sixteen](#then-a-person-looked). The judge of visitors' replies [is kinder than a person](#and-what-does-a-person-say).
 - **Company files that resemble each other got mixed up,** when nobody names the record. [Questions that a person wrote](#questions-that-a-person-wrote) showed it. [The second lane](#two-lanes) does better on questions that a model wrote, and the person's have not been asked again.
+- **"Which of our places ...?" can get an answer that is too short.** A search brings the files that fit best and never all of them. In some words code answers it from every file, and in others Claude once called one place of six "the only one".
+  [A tool for this was built, and it failed its own test](../evals/TWO_LANES.md#a-third-tool).
 - **Plain search is a low bar here.** Of the 212 questions 166 name an exact record or event, and search by meaning can't look
   up a number. A better baseline would search by words as well.
 - **15 of the 50 questions without an answer** are also in the practice set. None of the 212 is.

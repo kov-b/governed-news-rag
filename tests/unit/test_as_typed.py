@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from evals.as_typed import Question, grade, load, moved, says, with_places
+from evals.as_typed import QUESTIONS, Question, grade, load, moved, page_answers, says, with_places
 
 pytestmark = pytest.mark.unit
 
@@ -106,3 +106,10 @@ def test_a_source_of_the_real_app_has_no_country_and_gets_it_from_the_data() -> 
     assert grade(chile, "News.", declined=False, sources=with_places([bare])) == "wrong"
     unknown = with_places([bare | {"title": "Nobody has this story"}])
     assert grade(asked, "News.", declined=False, sources=unknown) == "wrong"
+
+
+def test_no_question_in_another_script_is_taken_for_a_greeting() -> None:
+    """The page answered every one of them itself until 31 December 2026. Needs Node, not Claude."""
+    lists = load(QUESTIONS.with_name("whole_lists.jsonl"))
+    foreign = [q for q in lists if q.kind == "other language"]
+    assert len(foreign) == 5 and not any(page_answers(foreign).values())
