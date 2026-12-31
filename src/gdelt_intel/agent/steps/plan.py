@@ -37,19 +37,20 @@ def _asks_for_both(intent: dict[str, Any], deps: AgentDeps) -> bool:
 
 
 def _filters_of_part(
-    part: str, *, today: dt.date, since: tuple[str | None, str | None]
+    part: str, *, today: dt.date, since: tuple[str | None, str | None], max_days: int
 ) -> dict[str, Any]:
     """The place and time that one part of a question names. A part with a place and no time is
-    about the news, so it gets the time of the whole question."""
+    about the news, so it gets the time of the whole question. At most `max_days`: the tool server
+    refuses more, and the visitor would read that something is broken."""
     own = parse_query_filters(part, reference_date=today)
     found: dict[str, Any] = {}
     if own.countries:
         found["countries"] = own.countries[:5]
     if own.date_from and own.date_to:
-        found |= {
-            "date_from": own.date_from.isoformat(),
-            "date_to": min(own.date_to, max(today, own.date_from)).isoformat(),
-        }
+        first, last = clamp_date_window(
+            own.date_from.isoformat(), own.date_to.isoformat(), max_days=max_days, today=today
+        )
+        found |= {"date_from": first, "date_to": last}
     elif own.countries and since[0] and since[1]:
         found |= {"date_from": since[0], "date_to": since[1]}
     return found
@@ -214,7 +215,12 @@ async def plan_tools_node(state: AgentState, config: RunnableConfig) -> dict[str
                 else:
                     # Each part has its own place and time. The strikes "right now" mustn't hide
                     # the rule that was written a month ago.
-                    s_args |= _filters_of_part(sq, today=today, since=(df, dt_end))
+                    s_args |= _filters_of_part(
+                        sq,
+                        today=today,
+                        since=(df, dt_end),
+                        max_days=deps.settings.mcp_max_window_days,
+                    )
                     if _NEWS_RE.search(sq):
                         s_args["source_types"] = ["gdelt_event"]
                 plan.append(
