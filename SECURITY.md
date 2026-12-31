@@ -105,6 +105,25 @@ in a copy, and the same 2,160<!--[src:evals/results/locks__2026-12-31T01-50-38Z.
 Either lock holds alone, and the last line shows that the attempts can find a hole when there is one. The first try of this test reported 0 in all four lines: it had broken nothing. It now
 [refuses to save](evals/locks.py) such a result.
 
+## Can somebody notice that a secret file exists?
+
+Not getting a file is one thing. Its mere existence can be a secret as well: a restricted memo about one supplier tells enough. So [two databases](evals/twins.py) are made that are the same down to the
+bytes of the index, and then a company's restricted files are loaded into one of them. People who may not read them ask both the same 2,160<!--[src:evals/results/twins__2026-12-31T06-41-51Z.json#asked.outsiders.questions]--> questions. Every passage, its place and
+its score has to be equal. Security research calls this noninterference.
+
+| Who asks, and what is changed | Answers that differ |
+|---|---:|
+| Those who may not read them, the app as it runs | **0<!--[src:evals/results/twins__2026-12-31T06-41-51Z.json#asked.outsiders.answers_that_differ]-->** of 2,160<!--[src:evals/results/twins__2026-12-31T06-41-51Z.json#asked.outsiders.questions]--> |
+| Control: the same database asked twice | 0<!--[src:evals/results/twins__2026-12-31T06-41-51Z.json#asked.asked_twice.answers_that_differ]--> of 2,160<!--[src:evals/results/twins__2026-12-31T06-41-51Z.json#asked.asked_twice.questions]--> |
+| Control: those who may read them | 355<!--[src:evals/results/twins__2026-12-31T06-41-51Z.json#asked.may_read.answers_that_differ]--> of 360<!--[src:evals/results/twins__2026-12-31T06-41-51Z.json#asked.may_read.questions]--> |
+| The index as it was until migration 0013, shared by the news and everybody's files | **495<!--[src:evals/results/twins__2026-12-31T06-41-51Z.json#asked.one_index_for_all.answers_that_differ]-->** of 2,160<!--[src:evals/results/twins__2026-12-31T06-41-51Z.json#asked.one_index_for_all.questions]--> |
+| Both locks opened | 1,908<!--[src:evals/results/twins__2026-12-31T06-41-51Z.json#asked.locks_open.answers_that_differ]--> of 2,160<!--[src:evals/results/twins__2026-12-31T06-41-51Z.json#asked.locks_open.questions]--> |
+
+The fourth line is the lesson. No forbidden file ever came back then either, and every leak test was green. But an approximate vector index walks from neighbour to neighbour, and the secret files stood
+between the news. Loading one moved which news somebody else found. The news got an index of their own [for another reason](docs/SCALING.md); this test shows what else that closed.
+
+Not looked at: how long an answer takes, what Claude makes of equal passages, and other parts than the search.
+
 ## Checking it yourself
 
 `make access` tries to reach all 60 restricted documents, as six kinds of people who may not read them, with six kinds of
