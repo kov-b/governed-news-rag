@@ -29,7 +29,7 @@ import httpx
 from langchain_core.runnables import RunnableConfig
 from pydantic import BaseModel, Field
 
-from gdelt_intel.agent import biggest, limits, replies
+from gdelt_intel.agent import biggest, limit_rows, limits, replies
 from gdelt_intel.agent.guardrails import denies, facts_held, facts_in, verify_citations
 from gdelt_intel.agent.injection import scan_and_neutralize_chunks
 from gdelt_intel.agent.language import language_of, surely_foreign
@@ -71,6 +71,7 @@ from gdelt_intel.mcp_client.client import (
 )
 from gdelt_intel.retrieval.access import MAY_READ, may_read
 from gdelt_intel.retrieval.exact import extract_identifiers
+from gdelt_intel.retrieval.limits import folded
 
 FREE = "free"
 #: Claude said in its own words why there is no answer. The page shows them as they are.
@@ -108,7 +109,7 @@ class Proof(BaseModel):
         description=(
             "4 to 25 words copied from this source, exactly as they stand there, that say what "
             "the sentence says. A sentence with two facts has two proofs. Empty only for a count "
-            "and for a limit from list_limits, whose figure the sentence gives."
+            "and for a limit from list_limits that the sentence gives with its place or record."
         ),
     )
 
@@ -434,11 +435,9 @@ def quote_is_there(quote: str, text: str) -> bool:
 _ABOUT_US = re.compile(r"\b(?:i|i'm|i'll|you|your|we|me|my)\b|[?\u061f\uff1f]", re.IGNORECASE)
 
 
-def _gives(text: str, figure: float) -> bool:
-    """Whether a sentence has this figure: 960 or 960.0, 1,050 or 1.050, 895.1 or 895,1."""
-    plain = re.escape(f"{figure:.10g}").replace(r"\.", "[.,]")
-    whole = f"{int(figure):,}".replace(",", "[., ]?") if figure == int(figure) else plain
-    return bool(re.search(rf"(?<![\w.,-])(?:{plain}|{whole})(?:[.,]0+)?(?![\d]|[.,]\d)", text))
+_NOT_ITS_PLACE = (
+    "each limit needs its own place and record number beside it, or words quoted from its file"
+)
 
 
 class _Check:
@@ -479,6 +478,11 @@ class _Check:
                 self.refused.append((text, why))
                 return None
             return CitedSentence(text=text)
+        rows = [r for p in sentence.proofs if not p.quote and (r := self._limit(p.source_id))]
+        known = [r for cid in self.search.found if (r := self._limit(cid))]
+        if not limit_rows.are_in_their_place(text, self.asked, rows, known):
+            self.refused.append((text, _NOT_ITS_PLACE))
+            return None
         ids = [cid for proof in sentence.proofs if (cid := self._where(proof, text))]
         if not ids:
             self.refused.append((text, "the quoted words don't stand in the source named"))
@@ -493,12 +497,17 @@ class _Check:
             return ""
         if item["source_type"] == "gdelt_metrics":
             return proof.source_id
-        if not proof.quote and "limit" in item and _gives(text, float(item["limit"])):
+        limit = None if proof.quote else self._limit(proof.source_id)
+        if limit and limit_rows.figure_in(folded(text), float(limit["limit"])):
             return proof.source_id  # the row is the proof, and its figure stands in the sentence
         file = item.get("doc_id")
         same = [c for c, i in self.search.found.items() if file and i.get("doc_id") == file]
         in_order = [proof.source_id, *same]
         return next((c for c in in_order if quote_is_there(proof.quote, self._text_of(c))), "")
+
+    def _limit(self, cid: str) -> dict[str, Any] | None:
+        item = self.search.found.get(cid, {})
+        return item if "limit" in item else None
 
     def _text_of(self, cid: str) -> str:
         item = self.search.found[cid]

@@ -132,7 +132,7 @@ def is_it_within(question: str, limits: Sequence[Limit]) -> tuple[str, list[Limi
     return f"{'No' if within == too else 'Yes'}, {said} the limit of {_each(mine)}.", mine
 
 
-def _town(site: str) -> str:
+def town_of(site: str) -> str:
     """How people name it: "Busan" for the Busan Transshipment Pier. "New" alone says nothing."""
     words = folded(site).split()
     return " ".join(words[: 2 if words[0] in _HALF_A_NAME else 1])
@@ -207,7 +207,7 @@ def read(question: str, limits: Sequence[Limit]) -> Asked | None:
     rest = low.replace(line.group(0), " ", 1) if line else low
     records = tuple(all_identifiers(question))
     rest = re.sub(r"\b[a-z]{3}-\d{4}\b", " ", rest)
-    town = {x.site: _town(x.site) for x in limits}
+    town = {x.site: town_of(x.site) for x in limits}
     here = tuple(s for s, name in town.items() if re.search(rf"\b{re.escape(name)}\b", low))
     of_sites = {word for site in here for word in folded(site).split()}
 

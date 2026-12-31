@@ -24,6 +24,7 @@ from gdelt_intel.own_document import DOC_ID, OWN_DOCUMENT, TITLE, OwnPiece
 _WANTS_ALL_RE = re.compile(r"\b(?:all|every|each|complete|list)\b", re.IGNORECASE)
 
 
+_LIMIT = ("limit", "place", "record")
 _OF_A_LIMIT = ("doc_id", "tenant_id", "access_role", "title", "event_date", "country")
 
 
@@ -165,7 +166,7 @@ def _ingest_tool_results(
                     or sub_query
                     or None,
                     "hop_ids": hop_ids,
-                    **({"limit": existing["limit"]} if existing and "limit" in existing else {}),
+                    **{k: existing[k] for k in _LIMIT if existing and k in existing},
                 }
         elif name == "list_limits":
             for item in payload.get("items", []):
@@ -182,8 +183,8 @@ def _ingest_tool_results(
                     **(known or {}),
                     "chunk_id": cid,
                     "source_type": "tenant_doc",
-                    # what the check needs: the row itself proves this one figure
-                    "limit": item["limit"],
+                    # what the check needs: the row itself proves this one figure, for this place
+                    **{k: item[k] for k in _LIMIT},
                     **{k: item[k] for k in _OF_A_LIMIT},
                 }
         elif name == "query_event_metrics":

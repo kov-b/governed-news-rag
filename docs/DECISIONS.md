@@ -110,7 +110,7 @@ And many questions that it could answer still go to the search, because somebody
 
 **So Claude has a tool for those.** Asked in other words which places may hold more than 800 tonnes, it called Rotterdam "the only place", and there are six limits. It had done nothing wrong: a
 search brings the files that fit best, and no tool could return all of them. More words in the list above would have caught that one question. `list_limits` returns every limit that the person may read, by the same rule in the
-same query, and Claude decides when it needs it. In the answer each row proves its own figure and nothing else. **The price:** a third tool in the manifest, and up to 75 rows for Claude to read when nobody names a place.
+same query, and Claude decides when it needs it. In the answer each row proves its own figure for its own place, and nothing else: "Rotterdam may hold 970 tonnes" is refused where 970 is the limit of Busan. **The price:** a third tool in the manifest, and up to 75 rows for Claude to read when nobody names a place.
 
 ## 10. The page says what to do to check it
 

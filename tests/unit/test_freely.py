@@ -520,6 +520,14 @@ async def test_a_row_proves_its_own_figure_and_nothing_else(sentence: tuple[str,
     assert result["abstained"] and sentence[0] not in said(result)
 
 
+async def test_a_limit_given_to_another_place_goes_back_and_comes_right() -> None:
+    wrong, right = (f"{place} may hold 970 tonnes (ACM-2066)." for place in ("Rotterdam", "Busan"))
+    claude = Claude([all_limits()], reply((wrong, THREE, "")), reply((right, THREE, "")))
+    result = await ask("which place may hold most?", claude, Lists(ROWS))
+    assert said(result) == f"{right} [1]"
+    assert "its own place and record number" in claude.read(2)
+
+
 async def test_a_place_without_a_limit_is_told_which_places_have_one() -> None:
     claude = Claude([all_limits(place="Atlantis")], reply("I found no limit for Atlantis."))
     result = await ask("what may Atlantis hold?", claude, Lists([]))
@@ -568,11 +576,3 @@ async def test_the_count_of_one_country_can_be_proven_and_a_wrong_one_cant(
         "which country had most news after the US?", Claude([count], answer, answer), Counts()
     )
     assert (said(result) == f"{text} [1]") is stays
-
-
-def test_how_a_figure_may_be_written() -> None:
-    assert all(
-        freely._gives(f"It is {n} tonnes.", 1050.0) for n in ("1,050", "1050", "1.050", "1050.0")
-    )
-    assert freely._gives("895,1 percent", 895.1) and freely._gives("895.1%", 895.1)
-    assert not freely._gives("ACM-1050 says 10,500 and 1,050.5", 1050.0)
