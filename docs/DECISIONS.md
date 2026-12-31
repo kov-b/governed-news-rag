@@ -14,6 +14,11 @@ and where it must be certain by design that no document changes a search. [The n
 
 **The price:** It can't follow a trail that only shows while reading. If questions need that, the free agent is the better choice, and it is already here: the same tools, over MCP.
 
+**And a price that keeps growing.** Fixed steps read a question with patterns that somebody wrote by hand, and people always find other words. Each audit added some, and a repair can break something else.
+On 30 December the app learned that "Northern Ireland" means the United Kingdom, which is right on the map. But GDELT files the bomb alerts there under Donegal, in Ireland. From then on the
+app said that there was no news of them. The test for it was green, because it held the same mistake. Claude with the tools would have looked once more. [Our own comparison](EVALUATION.md) says so too: with people's own words it helps more often.
+So after ["What's the biggest story?"](#9-code-compares-the-limits-and-only-when-it-knows-every-word) no more patterns are added. The next step is the other setup, as a switch on the live page.
+
 ## 2. Access rules in the database, twice
 
 **Chosen:** The rule is part of every search statement, and PostgreSQL's row security checks again. **Instead of:** Filtering what was found in Python.
@@ -92,6 +97,9 @@ highest" got the highest. Now one word that it doesn't know is enough, and the q
 
 There, Claude named a second highest among the few files that the search had brought: 21 days instead of 639.2. So where only the comparison is beyond
 the code ("second", "between", "median"), it says so and tells every limit of that site in order, lowest first. The reader sees the second highest, and nobody has guessed.
+
+Since 31 December the same holds for "What's the biggest story this week?" The database counts the news sites and the articles of each story, and code names both, because they often don't agree: one story had the most
+articles, and all of them stood on a single site. Claude sees a few headlines and no numbers, so where it answers, it may not call a story the biggest.
 
 **The price:** It knows the one sentence in which this demo's files set a limit. Whoever has other files needs another pattern, or better a table that
 is filled when a file is loaded. It reads the files without a tool, so it writes its own line into the audit log, and without that line it gives no answer.
