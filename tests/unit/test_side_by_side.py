@@ -43,6 +43,8 @@ class _App:
 
 
 class _Free:
+    name = "tools+skill"
+
     def __init__(self) -> None:
         self.talks: list[list[tuple[str, str]]] = []
 
@@ -70,7 +72,7 @@ async def test_the_judge_sees_the_same_for_both_and_no_name(tmp_path: Path) -> N
         judge = _Judge()
         both = Both(
             app=app,  # type: ignore[arg-type]
-            free=free,  # type: ignore[arg-type]
+            others=[free],  # type: ignore[list-item]
             judge=judge,  # type: ignore[arg-type]
             today=dt.date(2026, 12, 13),
             secrets=[],
