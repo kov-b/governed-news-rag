@@ -74,7 +74,7 @@ async def test_the_other_pages_come_only_of_what_this_person_may_read(
         f"page-{n}": {"doc_id": str(r.doc_id), "source_type": "tenant_doc"}
         for n, r in enumerate((THEIRS, SECRET, OURS))
     }
-    given, pages = await freely._with_whole_files(deps, found, list(found))
+    given, pages = await freely._with_whole_files(deps, found, list(found), set())
     read = [deps.text_cache[cid] for cid in given if cid in deps.text_cache]
     assert len(read) == len(pages) == 3 * files
     assert not any(THEIRS.title in text for text in read)

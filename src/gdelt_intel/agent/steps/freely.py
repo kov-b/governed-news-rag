@@ -81,8 +81,9 @@ NO_SEARCH_NEEDED = "out_of_scope_in_claudes_words"
 _CALLS_AT_ONCE = 4
 #: Whole files, and not the one page that fits best: the limit often stands on another page.
 _FILES_IN_FULL = 2
-_PAGES_AT_MOST = 6
-_CHARS_OF_A_PAGE = 2400
+_PAGES_AT_MOST = 8
+#: longer than the longest passage. With 2,400 there were 161 in the demo that lost their last lines
+_CHARS_OF_A_PAGE = 4000
 #: of everything else that was found: enough to see whether it fits
 _CHARS_OF_A_PASSAGE = 700
 _ALL_OF_THEM = re.compile(r"\b(?:all|every|each|complete|list)\b", re.IGNORECASE)
@@ -222,40 +223,43 @@ def _unmarked(text: str) -> str:
 
 _PAGES_SQL = f"""
     SELECT c.chunk_id::text, c.doc_id::text, c.tenant_id, c.access_role, c.title, c.text,
-           c.event_date, c.country_iso2, d.source_uri
+           c.event_date, c.country_iso2, d.source_uri, c.chunk_index
     FROM chunks c
     JOIN documents d ON d.doc_id = c.doc_id
     WHERE c.doc_id = ANY(%s)
       AND c.deleted_at IS NULL
       AND d.deleted_at IS NULL
       AND {MAY_READ}
-    ORDER BY array_position(%s, c.doc_id), c.chunk_index
+    ORDER BY array_position(%s, c.doc_id), c.chunk_id::text = ANY(%s) DESC, c.chunk_index
     LIMIT %s
 """  # noqa: S608 - MAY_READ is a constant with placeholders
 
 
 async def _with_whole_files(
-    deps: AgentDeps, found: dict[str, dict[str, Any]], fresh: list[str]
+    deps: AgentDeps, found: dict[str, dict[str, Any]], hits: list[str], read: set[str]
 ) -> tuple[list[str], set[str]]:
     """The other pages of the company files that fit best. The search returns the page whose words
-    are closest, and the figure stands on the next one. Also returns which passages these are."""
+    are closest, and the figure stands on the next one. Also returns which passages these are.
+    ``read``: what Claude has read to the end already."""
     files = list(
         dict.fromkeys(
             str(found[cid]["doc_id"])
-            for cid in fresh
-            if found[cid].get("source_type") == "tenant_doc"
+            for cid in hits
+            if found[cid].get("source_type") == "tenant_doc" and cid not in read
         )
     )[:_FILES_IN_FULL]
     if not files or deps.pools is None:
-        return fresh, set(fresh)
+        return hits, set(hits)
     ids = [uuid.UUID(f) for f in files]
     async with deps.pools.reader.connection() as conn:
         async with tenant_tx(conn, deps.auth_ctx):
             async with conn.cursor() as cur:
-                await cur.execute(_PAGES_SQL, (ids, *may_read(deps.auth_ctx), ids, _PAGES_AT_MOST))
-                rows = await cur.fetchall()
+                # in a long file the pages that were found come before the others
+                wanted = (ids, *may_read(deps.auth_ctx), ids, hits, _PAGES_AT_MOST)
+                await cur.execute(_PAGES_SQL, wanted)
+                rows = sorted(await cur.fetchall(), key=lambda row: int(row[-1]))
     pages: dict[str, list[str]] = {}
-    for cid, doc, tenant, role, title, text, day, country, uri in rows:
+    for cid, doc, tenant, role, title, text, day, country, uri, _ in rows:
         pages.setdefault(doc, []).append(cid)
         deps.text_cache.setdefault(cid, str(text))
         found.setdefault(
@@ -277,7 +281,7 @@ async def _with_whole_files(
             },
         )
     first = [cid for file in files for cid in pages.get(file, [])]
-    return [*first, *(cid for cid in fresh if cid not in first)], set(first)
+    return [*first, *(cid for cid in hits if cid not in first)], set(first)
 
 
 class _Search:
@@ -292,6 +296,8 @@ class _Search:
         self.names: list[str] = []
         self.flags: dict[str, Any] = {}
         self.shown: set[str] = set()
+        #: of these, what was shown to the end. The rest was an excerpt, and may come again in full
+        self.read: set[str] = set()
 
     async def run(self, call: ToolCall) -> dict[str, Any]:
         """One call, and what Claude reads of it. The tool server decides whether it may be."""
@@ -305,9 +311,7 @@ class _Search:
         except _FOR_CLAUDE as exc:
             return _result(call, str(exc), failed=True)
         self.names.append(call.name)
-        again = {
-            str(item.get("source_id")) for item in result[1].get("items") or [] if item
-        } & before
+        in_order = [str(i.get("source_id")) for i in result[1].get("items") or [] if i]
         _ingest_tool_results(
             [result],
             deps=deps,
@@ -317,26 +321,30 @@ class _Search:
             flags=self.flags,
             listing="some",
         )
-        fresh = [
+        new = [cid for cid in self.found if cid not in before]
+        hits = [
             cid
-            for cid, item in self.found.items()
-            if cid not in before and item["source_type"] != "gdelt_metrics"
+            for cid in dict.fromkeys([*in_order, *new])
+            if cid in self.found and self.found[cid]["source_type"] != "gdelt_metrics"
         ]
-        fresh, pages = await _with_whole_files(deps, self.found, fresh)
-        await hydrate_missing_texts(deps, [self.found[cid] for cid in fresh])
-        self._look_for_orders(fresh)
+        hits, pages = await _with_whole_files(deps, self.found, hits, self.read)
+        await hydrate_missing_texts(deps, [self.found[cid] for cid in hits])
+        self._look_for_orders([cid for cid in hits if cid not in self.shown])
         told: dict[str, Any] = {}
         if len(self.counts) > counted:
             numbers = {k: v for k, v in self.counts[-1].items() if k not in _NAMED_APART}
             told["count"] = {"source_id": f"metrics:{len(self.counts)}", **numbers}
         told["passages"] = [
             self._passage(cid, _CHARS_OF_A_PAGE if cid in pages else _CHARS_OF_A_PASSAGE)
-            for cid in fresh
-            if cid not in self.shown
+            for cid in hits
+            if cid not in (self.read if cid in pages else self.shown)
         ]
-        if known := sorted(again | (set(fresh) & self.shown)):
+        if known := sorted(set(hits) & (self.shown - (pages - self.read))):
             told["shown_before"] = known
-        self.shown |= set(fresh)
+        self.shown |= set(hits)
+        self.read |= pages | {
+            cid for cid in hits if len(deps.text_cache.get(cid, "")) <= _CHARS_OF_A_PASSAGE
+        }
         return _result(call, json.dumps(told, ensure_ascii=False, default=str))
 
     def _look_for_orders(self, fresh: list[str]) -> None:

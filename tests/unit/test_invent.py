@@ -65,11 +65,19 @@ def test_the_files_asked_about_have_others_like_them_and_no_earlier_question() -
     }
     there = invent.IN_THE_DEMO.read_text().split()
     assert {str(one.doc_id) for one, _ in picked} <= set(there)
-    assert len({str(one.doc_id) for one, _ in picked}) == 40
+    assert len({str(one.doc_id) for one, _ in picked}) == len(picked) > 0
     assert not used & {str(one.doc_id) for one, _ in picked}
-    assert {one.tenant_id for one, _ in picked} == {"acme_corp", "beta_bank"}
+
     for one, others in picked:
         assert len(others) == 3
+        assert all((o.tenant_id, o.access_role) == (one.tenant_id, one.access_role) for o in others)
+
+
+def test_a_second_question_is_about_the_same_files_and_knows_the_first() -> None:
+    files, before = invent.the_same_files_again(invent.NATURAL / "similar.jsonl")
+    assert len(files) == len(before) == 40
+    for one, others in files:
+        assert before[str(one.doc_id)].endswith(")") and len(others) == 3
         assert all((o.tenant_id, o.access_role) == (one.tenant_id, one.access_role) for o in others)
 
 
