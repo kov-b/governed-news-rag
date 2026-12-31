@@ -10,6 +10,7 @@ const steps = {
   compare_limits: ["Comparing every limit you may read", "Compared every limit you may read, without Claude"],
   plan_tools: ["Choosing its searches", "Chose its searches, before reading anything"],
   call_mcp_tools: ["Searching the database"],
+  name_the_biggest: ["Comparing how many news sites carried each story", "Compared how many news sites carried each story, without Claude"],
   rerank_and_compact: ["Sorting what it found", "Put the best ones first"],
   injection_sensor: ["Looking for orders hidden in the text", "Looked for orders hidden in the text"],
   generate_cited_answer: ["Claude is reading them", "Claude read them and replied"],

@@ -20,6 +20,7 @@ NOW = {
     **{f"exact {column}": sql for column, sql in exact._EXACT_SQL.items()},
     **{f"words {column}": sql for column, sql in sparse._FTS_SQL_MAP.items()},
     "most reported": tools._MOST_REPORTED_SQL,
+    "most articles": tools._MOST_ARTICLES_SQL,
     "listed events": tools._LISTED_EVENTS_SQL,
 }
 
@@ -45,7 +46,14 @@ def test_the_rule_comes_before_anything_is_ordered_or_cut_off() -> None:
             own, news = sql.split("news AS (")
             halves = [(OWN, own), (PUBLIC, news)]
         else:
-            halves = [(PUBLIC if name in {"most reported", "listed events"} else MAY_READ, sql)]
+            halves = [
+                (
+                    PUBLIC
+                    if name in {"most reported", "most articles", "listed events"}
+                    else MAY_READ,
+                    sql,
+                )
+            ]
         for rule, part in halves:
             assert part.count(rule) == 1, name
             assert part.index(rule) < part.index("ORDER BY ") < part.index("LIMIT %s"), name

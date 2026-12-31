@@ -261,6 +261,11 @@ def _country_name_lookup() -> tuple[dict[str, str], frozenset[str], re.Pattern[s
     return mapping, valid_iso2, pattern
 
 
+def country_names() -> re.Pattern[str]:
+    """Finds the names of countries and peoples in a text."""
+    return _country_name_lookup()[2]
+
+
 def _safe_date(year: int, month: int, day: int) -> dt.date | None:
     try:
         return dt.date(year, month, day)

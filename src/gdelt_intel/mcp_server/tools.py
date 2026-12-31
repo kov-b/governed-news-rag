@@ -191,6 +191,8 @@ class ListedEvent(BaseModel):
     cluster_id: str
     event_date: str
     title: str
+    num_sources: int = Field(description="News sites that carried it.")
+    num_articles: int = Field(description="Articles about it, on all of those sites.")
 
 
 class QueryEventMetricsOutput(BaseModel):
@@ -215,6 +217,13 @@ class QueryEventMetricsOutput(BaseModel):
         description=(
             f"When there are more, and they are grouped by day or month: the {_MOST_REPORTED_MAX} "
             "that most news sites reported, each story once. Never the complete list."
+        ),
+    )
+    most_articles: ListedEvent | None = Field(
+        default=None,
+        description=(
+            "Beside `most_reported`: the story with the most articles. It may be another one, all "
+            "of them from a single site."
         ),
     )
 
@@ -310,11 +319,13 @@ _METRICS_SQL_BY_GROUP: dict[str, str] = {
 
 # Event cards are public. The rule is in the queries all the same, as in every other one (S2).
 _MOST_REPORTED_SQL = """
-    SELECT source_id, doc_id, tenant_id, access_role, cluster_id, event_date, title
+    SELECT source_id, doc_id, tenant_id, access_role, cluster_id, event_date, title,
+           num_sources, num_articles
     FROM (
         SELECT DISTINCT ON (COALESCE(e.source_url, e.cluster_id))
                c.chunk_id::text AS source_id, c.doc_id::text, c.tenant_id, c.access_role,
-               e.cluster_id, e.event_date::text, c.title, e.num_sources, e.num_mentions
+               e.cluster_id, e.event_date::text, c.title, e.num_sources, e.num_articles,
+               e.num_mentions
         FROM events e
         JOIN documents d ON d.cluster_id = e.cluster_id AND d.deleted_at IS NULL
         JOIN chunks c ON c.doc_id = d.doc_id AND c.chunk_index = 0 AND c.deleted_at IS NULL
@@ -329,9 +340,13 @@ _MOST_REPORTED_SQL = """
     ORDER BY num_sources DESC, num_mentions DESC, cluster_id
     LIMIT %s
 """.replace("__PUBLIC__", PUBLIC)
+_BY_SITES = "ORDER BY num_sources DESC, num_mentions DESC, cluster_id"
+_MOST_ARTICLES_SQL = _MOST_REPORTED_SQL.replace(
+    _BY_SITES, "ORDER BY num_articles DESC, num_sources DESC, cluster_id"
+)
 _LISTED_EVENTS_SQL = """
     SELECT c.chunk_id::text AS source_id, c.doc_id::text, c.tenant_id, c.access_role,
-           e.cluster_id, e.event_date::text, c.title
+           e.cluster_id, e.event_date::text, c.title, e.num_sources, e.num_articles
     FROM events e
     JOIN documents d ON d.cluster_id = e.cluster_id AND d.deleted_at IS NULL
     JOIN chunks c ON c.doc_id = d.doc_id AND c.chunk_index = 0 AND c.deleted_at IS NULL
@@ -453,12 +468,15 @@ async def execute_query_event_metrics(
                 total_events = int(rows[0][6]) if rows else 0
                 listed: list[Any] = []
                 most: list[Any] = []
+                articles: list[Any] = []
                 if 0 < total_events <= _LISTED_EVENTS_MAX:
                     await cur.execute(_LISTED_EVENTS_SQL, (*sql_params[:-1], _LISTED_EVENTS_MAX))
                     listed = await cur.fetchall()
                 elif total_events and params.group_by in {"day", "month"}:
                     await cur.execute(_MOST_REPORTED_SQL, (*sql_params[:-1], _MOST_REPORTED_MAX))
                     most = await cur.fetchall()
+                    await cur.execute(_MOST_ARTICLES_SQL, (*sql_params[:-1], 1))
+                    articles = await cur.fetchall()
         span.set_attribute("gdelt.returned_count", len(rows))
 
     buckets = [
@@ -499,6 +517,7 @@ async def execute_query_event_metrics(
         # Only a complete list is given here: a partial one would read as if it were everything.
         events=[_listed(r) for r in listed] if len(listed) == total_events else [],
         most_reported=[_listed(r) for r in most],
+        most_articles=_listed(articles[0]) if articles else None,
     )
     return out.model_dump(mode="json")
 

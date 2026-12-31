@@ -126,7 +126,7 @@ def _ingest_tool_results(
                 if not cid:
                     continue
                 snippet = str(item.get("snippet", ""))
-                # keep MCP snippets in `snippet_cache` only so `_hydrate_missing_texts`
+                # keep MCP snippets in `snippet_cache` only so `hydrate_missing_texts`
                 # always hydrates full Postgres chunks under `tenant_tx` before generation.
                 deps.snippet_cache[cid] = snippet
                 score = float(item.get("score", 0.0))
@@ -168,10 +168,14 @@ def _ingest_tool_results(
             metric_cid = f"metrics:{len(metrics_results)}"
             # The events it names are passages of their own (below), not part of the numbers.
             # And where the stories are asked for, the counts of every day only take their room.
-            apart = {"events", "most_reported"} | ({"buckets"} if listing != "none" else set())
+            apart = {"events", "most_reported", "most_articles"} | (
+                {"buckets"} if listing != "none" else set()
+            )
             numbers = {k: v for k, v in payload.items() if k not in apart}
             metric_text = json.dumps(numbers, separators=(",", ":"), ensure_ascii=False)
             named = payload.get("events") or payload.get("most_reported") or []
+            if flags.get("asks_for_the_biggest") and (loudest := payload.get("most_articles")):
+                named = [*named, loudest]
             for event in named if listing != "none" else []:
                 cid = str(event["source_id"])
                 retrieved_by_id[cid] = {
@@ -358,6 +362,7 @@ async def call_mcp_tools_node(state: AgentState, config: RunnableConfig) -> dict
     metric_payloads = [p for name, p, _, _, _ in results if name == "query_event_metrics"]
     if (
         intent_task == "timeline"
+        and not flags.get("asks_for_the_biggest")
         and metric_payloads
         and not has_full_list
         and rounds_used < deps.settings.harness_max_tool_rounds

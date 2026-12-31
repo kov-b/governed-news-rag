@@ -8,7 +8,7 @@ from typing import Any
 
 from langchain_core.runnables import RunnableConfig
 
-from gdelt_intel.agent import replies
+from gdelt_intel.agent import biggest, replies
 from gdelt_intel.agent.state import AgentDeps, AgentState, extract_deps
 from gdelt_intel.agent.steps.common import effective_ref_date, emit
 from gdelt_intel.retrieval.exact import extract_identifiers
@@ -122,6 +122,7 @@ async def plan_tools_node(state: AgentState, config: RunnableConfig) -> dict[str
         intent = {**intent, "task": task}
 
     plan: list[dict[str, Any]] = []
+    flags = dict(state.get("flags") or {})
     #: One count for each country: a sum would hide the others, and the first alone did.
     places: list[str | None] = [*countries[:3]] or [None]
     if (
@@ -132,7 +133,20 @@ async def plan_tools_node(state: AgentState, config: RunnableConfig) -> dict[str
         # Other days would be found, and somebody who asked about June got the news of November.
         await emit(deps, "STEP_FINISHED", stepName="plan_tools")
         return {"plan": [], "intent": intent}
-    if task == "metrics":
+    in_english = not flags.get("asked_in_their_language")  # code writes English only
+    if deps.own_document is None and in_english and biggest.is_asked_for(question):
+        # Without days of its own the question means all of them, whatever Claude read in it
+        days = biggest.days_asked_for(question, today) or await replies.news_from_to(deps)
+        most = dt.timedelta(days=deps.settings.mcp_max_window_days)
+        first, last = days or (today - dt.timedelta(days=14), today)
+        intent = {**intent, "task": "timeline"}
+        flags["asks_for_the_biggest"] = True
+        since, until = max(first, last - most).isoformat(), last.isoformat()
+        for country in places:
+            count: dict[str, Any] = {"date_from": since, "date_to": until, "group_by": "day"}
+            count |= {"limit": 31} | ({"country": country} if country else {})
+            plan.append({"name": "query_event_metrics", "arguments": count})
+    elif task == "metrics":
         lookback = min(6, deps.settings.mcp_max_window_days)
         m_dt = dt_end or today.isoformat()
         m_df = df or (today - dt.timedelta(days=lookback)).isoformat()
@@ -231,7 +245,6 @@ async def plan_tools_node(state: AgentState, config: RunnableConfig) -> dict[str
         # that matters here is that there is one. Nothing in it has been read yet (rule S5).
         plan.append({"name": "hybrid_search", "arguments": {"query": query_text, "top_k": 5}})
 
-    flags = dict(state.get("flags") or {})
     flags["planned_tools"] = [p["name"] for p in plan]
     await emit(deps, "STEP_FINISHED", stepName="plan_tools")
     return {"plan": plan, "flags": flags, "intent": intent}

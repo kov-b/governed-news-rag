@@ -457,6 +457,16 @@
               "title": {
                 "title": "Title",
                 "type": "string"
+              },
+              "num_sources": {
+                "description": "News sites that carried it.",
+                "title": "Num Sources",
+                "type": "integer"
+              },
+              "num_articles": {
+                "description": "Articles about it, on all of those sites.",
+                "title": "Num Articles",
+                "type": "integer"
               }
             },
             "required": [
@@ -466,7 +476,9 @@
               "access_role",
               "cluster_id",
               "event_date",
-              "title"
+              "title",
+              "num_sources",
+              "num_articles"
             ],
             "title": "ListedEvent",
             "type": "object"
@@ -526,6 +538,18 @@
             },
             "title": "Most Reported",
             "type": "array"
+          },
+          "most_articles": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ListedEvent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Beside `most_reported`: the story with the most articles. It may be another one, all of them from a single site."
           }
         },
         "required": [
@@ -544,7 +568,7 @@
   ],
   "tool_hashes": {
     "hybrid_search": "065faff8cdd0686e0005fad6f6dc3060fc6ccca5105596305e5e42ed72ad927d",
-    "query_event_metrics": "9b78888139605c78d7d52e705a4ea66d16282432769ac70de1d18d0dcaab04ba"
+    "query_event_metrics": "7e24e1b2b4f6c106a9a9d56e66e3104be5bd02e5dcbc41eedfc42298a756aafc"
   },
-  "manifest_sha256": "2ef28e679276bc8ab2f55f0e81701a59f1d53f296ec433583b04e43cc0efc8e1"
+  "manifest_sha256": "4e3f673fbe4d99ed177710123eed71840677714bed72ddd204f91e0d9e960bcf"
 }

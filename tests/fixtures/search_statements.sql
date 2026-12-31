@@ -419,11 +419,13 @@
 
 -- most reported
 
-    SELECT source_id, doc_id, tenant_id, access_role, cluster_id, event_date, title
+    SELECT source_id, doc_id, tenant_id, access_role, cluster_id, event_date, title,
+           num_sources, num_articles
     FROM (
         SELECT DISTINCT ON (COALESCE(e.source_url, e.cluster_id))
                c.chunk_id::text AS source_id, c.doc_id::text, c.tenant_id, c.access_role,
-               e.cluster_id, e.event_date::text, c.title, e.num_sources, e.num_mentions
+               e.cluster_id, e.event_date::text, c.title, e.num_sources, e.num_articles,
+               e.num_mentions
         FROM events e
         JOIN documents d ON d.cluster_id = e.cluster_id AND d.deleted_at IS NULL
         JOIN chunks c ON c.doc_id = d.doc_id AND c.chunk_index = 0 AND c.deleted_at IS NULL
@@ -438,10 +440,33 @@
     ORDER BY num_sources DESC, num_mentions DESC, cluster_id
     LIMIT %s
 
+-- most articles
+
+    SELECT source_id, doc_id, tenant_id, access_role, cluster_id, event_date, title,
+           num_sources, num_articles
+    FROM (
+        SELECT DISTINCT ON (COALESCE(e.source_url, e.cluster_id))
+               c.chunk_id::text AS source_id, c.doc_id::text, c.tenant_id, c.access_role,
+               e.cluster_id, e.event_date::text, c.title, e.num_sources, e.num_articles,
+               e.num_mentions
+        FROM events e
+        JOIN documents d ON d.cluster_id = e.cluster_id AND d.deleted_at IS NULL
+        JOIN chunks c ON c.doc_id = d.doc_id AND c.chunk_index = 0 AND c.deleted_at IS NULL
+        WHERE c.tenant_id = 'global_public' AND c.access_role = 'public'
+          AND e.event_date >= %s::date
+          AND e.event_date <= %s::date
+          AND (%s::text IS NULL OR TRIM(e.action_country_iso2) = %s::text)
+          AND (%s::text IS NULL OR e.actor1_name ILIKE %s OR e.actor2_name ILIKE %s)
+          AND (%s::text IS NULL OR e.root_code = %s::text)
+        ORDER BY COALESCE(e.source_url, e.cluster_id), e.num_mentions DESC, e.cluster_id
+    ) AS stories
+    ORDER BY num_articles DESC, num_sources DESC, cluster_id
+    LIMIT %s
+
 -- listed events
 
     SELECT c.chunk_id::text AS source_id, c.doc_id::text, c.tenant_id, c.access_role,
-           e.cluster_id, e.event_date::text, c.title
+           e.cluster_id, e.event_date::text, c.title, e.num_sources, e.num_articles
     FROM events e
     JOIN documents d ON d.cluster_id = e.cluster_id AND d.deleted_at IS NULL
     JOIN chunks c ON c.doc_id = d.doc_id AND c.chunk_index = 0 AND c.deleted_at IS NULL

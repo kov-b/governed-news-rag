@@ -250,13 +250,14 @@ async def _count_with_cards(events: int, group_by: Any = "day") -> dict[str, Any
                     event_id, event_date, date_added, is_root_event, event_code, base_code,
                     root_code, quad_class, goldstein, avg_tone, num_mentions, num_sources,
                     num_articles, action_country_iso2, source_url, cluster_id
-                ) VALUES (%s, %s, %s, true, '140', '140', '14', 1, 1, 1, 1, %s, 1, 'FR', %s, %s)
+                ) VALUES (%s, %s, %s, true, '140', '140', '14', 1, 1, 1, 1, %s, %s, 'FR', %s, %s)
                 """,
                 (
                     890_000_000 + n,
                     date,
                     date,
                     n + 1,
+                    270 if n == 3 else 1,  # many articles, and on few sites
                     f"test://event/{min(n, events - 2)}",
                     cluster,
                 ),
@@ -291,6 +292,19 @@ async def test_a_long_list_is_not_given_in_part() -> None:
     assert len(named) == 10
     assert named[0] in {"Protest 19", "Protest 20"}
     assert named[1:] == [f"Protest {n}" for n in range(18, 9, -1)]
+
+
+async def test_a_story_comes_with_its_sites_and_articles() -> None:
+    """Without them nobody can say which is the biggest. By articles it may be another one, which
+    isn't among the ten that most news sites had."""
+    counted = await _count_with_cards(21)
+    sites = [e["num_sources"] for e in counted["most_reported"]]
+    assert sites == sorted(sites, reverse=True) and sites[1] == 19
+    loudest = counted["most_articles"]
+    numbers = (loudest["title"], loudest["num_sources"], loudest["num_articles"])
+    assert numbers == ("Protest 3", 4, 270)
+    few = await _count_with_cards(5)
+    assert few["most_articles"] is None and few["events"][-1]["num_articles"] == 270
 
 
 async def test_a_short_list_needs_no_selection() -> None:
