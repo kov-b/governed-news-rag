@@ -268,6 +268,12 @@ The looks before this one ran on an older copy of the stories, and this one on t
 These are practice questions, and the app was repaired with them in view. So this says that the faults are gone, and nothing about new questions. The outside check tried 39 that nobody had used before, and counted 26 right.
 Its answers aren't kept here, so we can't check that number, but new questions are the honest measure.
 
+## What the comparison of 31 December found
+
+An invented visitor asked how many attacks there were in Sudan since mid-November, then for a comparison with Ukraine, then "so the media IS ignoring it. yes or no". Three times the app said that something isn't working on its side. The
+tool server had refused: the parts of a question could ask for 32 days, and 31 are the most. The time of the whole question was cut to size, that of its parts wasn't. On the live demo the third question failed in the same way.
+Now [a part is cut to size as well](../tests/unit/test_part_filters.py), and the latest days stay. More than 1,500 tests hadn't seen it, because none asked two things about more than a month.
+
 ## The 33, in short
 
 | Area | Findings | Example |
