@@ -87,10 +87,10 @@ def with_tools(messages: list[dict[str, Any]]) -> tuple[str, dict[str, Any]]:
         for block in message["content"]
         if block["type"] == "tool_result" and not block.get("is_error")
     ]
-    if not results:
-        return "hybrid_search", {"query": question}
-    found = [p for result in results for p in result["passages"]]
     names = [name for name in NAME.findall(question) if name not in MONTHS]
+    if not results:  # as Claude would, by the places and not by the whole sentence
+        return "hybrid_search", {"query": " ".join(names) or question}
+    found = [p for result in results for p in result["passages"]]
     said = [
         {"text": f"{names[0]}: {text}" if names else text, "proofs": [_proof(p, text)]}
         for p in found
