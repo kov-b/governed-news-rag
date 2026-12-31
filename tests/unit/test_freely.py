@@ -193,6 +193,22 @@ async def test_what_is_still_wrong_the_second_time_is_never_shown() -> None:
     assert result["abstained"] and "200" not in said(result)
 
 
+async def test_an_english_answer_to_a_spanish_question_goes_back_once() -> None:
+    asked = "cuantas personas fueron mas o menos, y hubo detenidos"
+    english = reply("I didn't find any protest in Argentina, so I can't tell you how many came.")
+    spanish = "No encontré ninguna protesta en Argentina, así que no puedo decirte cuántas fueron."
+    claude = Claude([search("protesta")], english, reply(spanish))
+    result = await ask(asked, claude)
+    assert said(result) == spanish
+    assert asked in claude.read() and "in the language of that message" in claude.read()
+    stubborn = Claude([search("protesta")], english, english)  # better in English than not at all
+    assert said(await ask(asked, stubborn)).startswith("I didn't find")
+    assert len(stubborn.given) == 3
+    fine = Claude([search("strike")], reply("I found no strike at Lyon airport."))
+    await ask("is there strikes in France now?", fine)
+    assert len(fine.given) == 2
+
+
 async def test_no_stands_first_and_what_was_found_comes_after_it() -> None:
     tools = Tools({"strike": [passage(ONE, "Headteachers walked out in Rennes.")]})
     order = reply(
