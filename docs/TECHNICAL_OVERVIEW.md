@@ -2,7 +2,7 @@
 
 *For engineers, in the usual terms. [How it works](HOW_IT_WORKS.md) follows one question through the system in plain words.*
 
-An agent and its evaluation, over governed retrieval: a LangGraph state machine plans tool calls before it reads any context, an MCP server runs them under the caller's own token, and PostgreSQL enforces access in
+An agent and its evaluation, over governed retrieval: a LangGraph state machine plans tool calls before it reads any context, or hands a free question to Claude in a tool loop, an MCP server runs them under the caller's own token, and PostgreSQL enforces access in
 the query and again by row-level security.
 
 | Layer | What it is | Where |
