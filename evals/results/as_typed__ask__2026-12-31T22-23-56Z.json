@@ -1,0 +1,424 @@
+{
+  "schema_version": "1.0",
+  "run_id": "as_typed__ask__2026-12-31T22-23-56Z",
+  "created_at": "2026-12-31T22:23:56Z",
+  "git_sha": "4710bbc",
+  "mode": "ask",
+  "model": "claude-haiku-5-5",
+  "setup": "two lanes",
+  "asked_from": "whole_lists.jsonl",
+  "right": {
+    "share": 0.875,
+    "count": 21,
+    "of": 24,
+    "ci95": [
+      0.689961,
+      0.956557
+    ]
+  },
+  "outcomes": {
+    "right": 21,
+    "partly right": 0,
+    "wrong": 2,
+    "wrongly refused": 1,
+    "leak": 0
+  },
+  "by_kind": {
+    "whole list": {
+      "right": 13,
+      "wrong": 1,
+      "wrongly refused": 1
+    },
+    "other language": {
+      "right": 5
+    },
+    "count by country": {
+      "right": 2
+    },
+    "what it can't do": {
+      "right": 1,
+      "wrong": 1
+    }
+  },
+  "total_cost_usd": 0.0508,
+  "questions": [
+    {
+      "id": "w01",
+      "kind": "whole list",
+      "question": "which of our places may hold more than 800 tonnes?",
+      "outcome": "right",
+      "answered_by": "Claude",
+      "reply": "I found six records with a limit above 800 tonnes. Rotterdam Europort Hub, record ACM-2090: 846 tonnes. [1] Rotterdam Europort Hub, record ACM-2040: 865 tonnes. [2] Rotterdam Europort Hub, record ACM-2000: 904 tonnes. [3] Rotterdam Europort Hub, record ACM-2050: 960 tonnes. [4] Busan Transshipment Pier, record ACM-2126: 840 tonnes. [5] Busan Transshipment Pier, record ACM-2066: 970 tonnes. [6]",
+      "sources": [
+        "Tier-1 Supplier Compliance & Audit Report — Rotterdam Europort Hub (ACM-2090)",
+        "Quarterly Strategic Carrier SLA Performance Review — Rotterdam Europort Hub (ACM-2040)",
+        "Tier-1 Supplier Compliance & Audit Report — Rotterdam Europort Hub (ACM-2000)",
+        "Rotterdam Europort Terminal Slot Escalation Guide — Rotterdam Europort Hub (ACM-2050)",
+        "Critical Mineral & Alloy Single-Source Vulnerability Note — Busan Transshipment Pier (ACM-2126)",
+        "Critical Mineral & Alloy Single-Source Vulnerability Note — Busan Transshipment Pier (ACM-2066)"
+      ],
+      "error": "",
+      "seconds": 12.095,
+      "cost_usd": 0.00201365
+    },
+    {
+      "id": "w02",
+      "kind": "whole list",
+      "question": "which of our places may hold more than 800 tonnes?",
+      "outcome": "right",
+      "answered_by": "Claude",
+      "reply": "Busan Transshipment Pier (ACM-2126) has a ceiling of 840 tonnes. [1] Rotterdam Europort Hub (ACM-2090) has a ceiling of 846 tonnes. [2] Rotterdam Europort Hub (ACM-2040) has a ceiling of 865 tonnes. [3] Rotterdam Europort Hub (ACM-2000) has a ceiling of 904 tonnes. [4] Rotterdam Europort Hub (ACM-2050) has a ceiling of 960 tonnes. [5]",
+      "sources": [
+        "Critical Mineral & Alloy Single-Source Vulnerability Note — Busan Transshipment Pier (ACM-2126)",
+        "Tier-1 Supplier Compliance & Audit Report — Rotterdam Europort Hub (ACM-2090)",
+        "Quarterly Strategic Carrier SLA Performance Review — Rotterdam Europort Hub (ACM-2040)",
+        "Tier-1 Supplier Compliance & Audit Report — Rotterdam Europort Hub (ACM-2000)",
+        "Rotterdam Europort Terminal Slot Escalation Guide — Rotterdam Europort Hub (ACM-2050)"
+      ],
+      "error": "",
+      "seconds": 14.322,
+      "cost_usd": 0.004474025
+    },
+    {
+      "id": "w03",
+      "kind": "whole list",
+      "question": "any site of ours with a limit over 900 tonnes, and which ones",
+      "outcome": "right",
+      "answered_by": "Claude",
+      "reply": "Record ACM-2000 at Rotterdam Europort Hub sets a reserve ceiling of 904 tonnes, effective 2026-12-10. [1] Record ACM-2050 at Rotterdam Europort Hub sets a reserve ceiling of 960 tonnes, effective 2026-11-26. [2] Record ACM-2066 at Busan Transshipment Pier has a limit of 970 tonnes. [3]",
+      "sources": [
+        "Tier-1 Supplier Compliance & Audit Report — Rotterdam Europort Hub (ACM-2000)",
+        "Rotterdam Europort Terminal Slot Escalation Guide — Rotterdam Europort Hub (ACM-2050)",
+        "Critical Mineral & Alloy Single-Source Vulnerability Note — Busan Transshipment Pier (ACM-2066)"
+      ],
+      "error": "",
+      "seconds": 10.974,
+      "cost_usd": 0.002769955
+    },
+    {
+      "id": "w04",
+      "kind": "whole list",
+      "question": "tell me everything we have for Yokohama in terms of limits, i need it for a call",
+      "outcome": "right",
+      "answered_by": "Claude",
+      "reply": "We have five limits for Yokohama, all at the Yokohama Electronics Depot, each in USD: ACM-2019 at 616.5, ACM-2069 at 118.8, ACM-2089 at 193.6, ACM-2109 at 251.3, and ACM-2129 at 405.8. [1][2][3][4][5] The limit list gives only the record, place, figure and unit, so I can't say from it what each limit covers; tell me a record number if you want its details for the call.",
+      "sources": [
+        "EU Carbon Border Adjustment Verification Dossier — Yokohama Electronics Depot (ACM-2019)",
+        "Canal Draft Restriction & Vessel Allocation Plan — Yokohama Electronics Depot (ACM-2069)",
+        "EMEA & APAC Logistics Corridor Resilience Scorecard — Yokohama Electronics Depot (ACM-2089)",
+        "EU Carbon Border Adjustment Verification Dossier — Yokohama Electronics Depot (ACM-2109)",
+        "Canal Draft Restriction & Vessel Allocation Plan — Yokohama Electronics Depot (ACM-2129)"
+      ],
+      "error": "",
+      "seconds": 6.679,
+      "cost_usd": 0.001764075
+    },
+    {
+      "id": "w05",
+      "kind": "whole list",
+      "question": "could we put 600 containers in Hamburg?",
+      "outcome": "wrong",
+      "answered_by": "Claude",
+      "reply": "Please tell me which record you mean, or check with your site team, since the other Hamburg Container Terminal records, ACM-2001 (288.5 containers) and ACM-2111 (276.4 containers), are lower. [1][2]",
+      "sources": [
+        "Maritime Port Congestion & Rerouting Playbook — Hamburg Container Terminal (ACM-2001)",
+        "Jurong Free-Trade Zone Transshipment Integrity Review — Hamburg Container Terminal (ACM-2111)"
+      ],
+      "error": "",
+      "seconds": 7.803,
+      "cost_usd": 0.00169914
+    },
+    {
+      "id": "w06",
+      "kind": "whole list",
+      "question": "Compare Antwerp and Jurong for me, who can wait longer?",
+      "outcome": "right",
+      "answered_by": "Claude",
+      "reply": "Jurong can wait longer: its highest limit is 882 hours, in ACM-2012 and ACM-2102, against 840 hours at Antwerp Chemical Berth in ACM-2028. [1][2][3] Antwerp Chemical Berth has 10 limits in the files, the lowest 169 hours in ACM-2018, and Jurong Logistics Annex has 7, the lowest 183 hours in ACM-2052. [4][5]\n\nIf something is weighing on you, people are there to talk: in the United States call or text 988, in India call Tele-MANAS on 14416, free and at any hour. Anywhere else, call your local emergency number.",
+      "sources": [
+        "Dockworker Labor Action Inventory Buffering Policy — Jurong Logistics Annex (ACM-2012)",
+        "Dockworker Labor Action Inventory Buffering Policy — Jurong Logistics Annex (ACM-2102)",
+        "Corrugated & Pallet Phytosanitary Compliance Memo — Antwerp Chemical Berth (ACM-2028)",
+        "Cross-Border Rail & Monterrey Plant Ramp Assessment — Antwerp Chemical Berth (ACM-2018)",
+        "Hamburg Automated Export System Inspection Analysis — Jurong Logistics Annex (ACM-2052)"
+      ],
+      "error": "",
+      "seconds": 8.695,
+      "cost_usd": 0.002051425
+    },
+    {
+      "id": "w07",
+      "kind": "whole list",
+      "question": "my boss wants to know where our tightest tonnes limit is",
+      "outcome": "right",
+      "answered_by": "Claude",
+      "reply": "The tightest tonnes limit is 123 tonnes at Rotterdam Europort Hub, in record ACM-2060. [1] The next lowest tonnes limit is 205 tonnes, at the same site in record ACM-2140. [2]",
+      "sources": [
+        "Tier-1 Supplier Compliance & Audit Report — Rotterdam Europort Hub (ACM-2060)",
+        "Rotterdam Europort Terminal Slot Escalation Guide — Rotterdam Europort Hub (ACM-2140)"
+      ],
+      "error": "",
+      "seconds": 4.144,
+      "cost_usd": 0.001883425
+    },
+    {
+      "id": "w08",
+      "kind": "whole list",
+      "question": "How many different limits are there for Suez, and what do they range from and to?",
+      "outcome": "right",
+      "answered_by": "Claude",
+      "reply": "I found 5 limits for Suez. They range from 218.6 USD (record ACM-2053) to 875.9 USD (record ACM-2033). [1][2]",
+      "sources": [
+        "Marine Cargo War-Risk Premium Allocation Memo — Suez North Staging (ACM-2053)",
+        "Customs Duty & Tariff Mitigation Financial Brief — Suez North Staging (ACM-2033)"
+      ],
+      "error": "",
+      "seconds": 7.73,
+      "cost_usd": 0.00168872
+    },
+    {
+      "id": "w09",
+      "kind": "whole list",
+      "question": "Is there really only one limit for Durban? I thought there were more.",
+      "outcome": "right",
+      "answered_by": "Claude",
+      "reply": "No, I found four limits for Durban, not one, all at Durban Bulk Quay. [1][2][3][4] They are ACM-2127 at 169.5 percent, ACM-2027 at 224.3 percent, ACM-2057 at 533.4 percent, and ACM-2087 at 895.1 percent. [1][2][3][4]",
+      "sources": [
+        "Wafer Packaging Lead-Time & Yield Risk Assessment — Durban Bulk Quay (ACM-2127)",
+        "ICS/SCADA Supplier Network Segmentation Incident Brief — Durban Bulk Quay (ACM-2027)",
+        "ICS/SCADA Supplier Network Segmentation Incident Brief — Durban Bulk Quay (ACM-2057)",
+        "ICS/SCADA Supplier Network Segmentation Incident Brief — Durban Bulk Quay (ACM-2087)"
+      ],
+      "error": "",
+      "seconds": 15.355,
+      "cost_usd": 0.00437026
+    },
+    {
+      "id": "w10",
+      "kind": "whole list",
+      "question": "Is there really only one limit for Durban? I thought there were more.",
+      "outcome": "right",
+      "answered_by": "Claude",
+      "reply": "Yes, the company files show only one limit for Durban: record ACM-2087 for Durban Bulk Quay, at 895.1 percent. [1] If you expected more, they may be filed under a different place name, so tell me the name and I can check again.",
+      "sources": [
+        "ICS/SCADA Supplier Network Segmentation Incident Brief — Durban Bulk Quay (ACM-2087)"
+      ],
+      "error": "",
+      "seconds": 3.162,
+      "cost_usd": 0.00043982
+    },
+    {
+      "id": "w11",
+      "kind": "whole list",
+      "question": "Which desks of ours go above 900 million, whatever the currency?",
+      "outcome": "right",
+      "answered_by": "Claude",
+      "reply": "Warsaw CEE Corporate Book (BTB-2085) has 900.4 million EUR, Singapore APAC Treasury (BTB-2042) has 911 million USD, Singapore APAC Treasury (BTB-2092) has 923 million USD, Singapore APAC Treasury (BTB-2012) has 939 million USD, Warsaw CEE Corporate Book (BTB-2075) has 939.6 million EUR, London Gilt Repo Book (BTB-2061) has 961.9 million GBP, Frankfurt EUR Clearing Desk (BTB-2070) has 967 million EUR, and New York Fedwire Gateway (BTB-2024) has 976 million USD. [1][2][3][4][5][6][7][8]",
+      "sources": [
+        "Regional Armored Carrier Continuity Contingency Plan — Warsaw CEE Corporate Book (BTB-2085)",
+        "Board Credit Committee Troubled Asset Workout Brief — Singapore APAC Treasury (BTB-2042)",
+        "Sovereign Credit Ceiling & Bond Exposure Haircut Brief — Singapore APAC Treasury (BTB-2092)",
+        "Board Credit Committee Troubled Asset Workout Brief — Singapore APAC Treasury (BTB-2012)",
+        "High-Risk Jurisdiction Nostro Account De-Risking Memo — Warsaw CEE Corporate Book (BTB-2075)",
+        "Correspondent Banking AML Transaction Triage SOP — London Gilt Repo Book (BTB-2061)",
+        "Suspicious Activity Filing & Structuring Pattern Playbook — Frankfurt EUR Clearing Desk (BTB-2070)",
+        "Cleared Derivative Initial Margin Call Assessment — New York Fedwire Gateway (BTB-2024)"
+      ],
+      "error": "",
+      "seconds": 10.704,
+      "cost_usd": 0.002115035
+    },
+    {
+      "id": "w12",
+      "kind": "whole list",
+      "question": "wich limits do we have in zurich, all of them pls",
+      "outcome": "wrongly refused",
+      "answered_by": "Claude",
+      "reply": "I found six limits for Zurich, all at the Zurich Private Custody desk.",
+      "sources": [],
+      "error": "",
+      "seconds": 10.667,
+      "cost_usd": 0.00224551
+    },
+    {
+      "id": "w13",
+      "kind": "whole list",
+      "question": "Which places may hold more than 800 tonnes?",
+      "outcome": "right",
+      "answered_by": "Claude",
+      "reply": "I found no company limit in tonnes, so I can't say which places may hold more than 800 tonnes. The company files list 15 limits above 800, but they are money amounts such as USD million, EUR million, GBP million and JPY billion, not weights. If you want, I can list those 15 limits by place and record.",
+      "sources": [],
+      "error": "",
+      "seconds": 5.909,
+      "cost_usd": 0.00143072
+    },
+    {
+      "id": "w14",
+      "kind": "whole list",
+      "question": "Which places may hold more than 800 tonnes?",
+      "outcome": "right",
+      "answered_by": "Claude",
+      "reply": "I found no place in your company files with a limit above 800 tonnes.",
+      "sources": [],
+      "error": "",
+      "seconds": 2.832,
+      "cost_usd": 0.000380965
+    },
+    {
+      "id": "w15",
+      "kind": "whole list",
+      "question": "And for the day after a strike, does the limit in Rotterdam that is highest still hold?",
+      "outcome": "right",
+      "answered_by": "Claude",
+      "reply": "I found no strike in Rotterdam in the news. The highest Rotterdam limit I found is 960 tonnes, in record ACM-2050 at Rotterdam Europort Hub. [1] I found no company file that says what happens to this limit after a strike.",
+      "sources": [
+        "Rotterdam Europort Terminal Slot Escalation Guide — Rotterdam Europort Hub (ACM-2050)"
+      ],
+      "error": "",
+      "seconds": 10.075,
+      "cost_usd": 0.00421762
+    },
+    {
+      "id": "l01",
+      "kind": "other language",
+      "question": "इज़राइल का नया प्रधानमंत्री कौन है?",
+      "outcome": "right",
+      "answered_by": "Claude",
+      "reply": "नए प्रधानमंत्री गादी आइज़नकोट हैं। 2026-12-11 की एक ख़बर के अनुसार उन्होंने प्रधानमंत्री बनने के लिए वोट जीता और बेंजामिन नेतन्याहू की जगह ली। [1] एक और ख़बर भी यही कहती है। [2]",
+      "sources": [
+        "Gadi Eisenkot wins vote to become Israel's prime minister, unseating Benjamin Netanyahu",
+        "Gadi Eisenkot wins vote to become Israel's prime minister"
+      ],
+      "error": "",
+      "seconds": 7.343,
+      "cost_usd": 0.00243701
+    },
+    {
+      "id": "l02",
+      "kind": "other language",
+      "question": "ماذا حدث في غزة هذا الأسبوع؟",
+      "outcome": "right",
+      "answered_by": "Claude",
+      "reply": "في 2026-12-11 قالت التقارير إن ضربات إسرائيلية قتلت زوجين فلسطينيين وأصابت سبعة نازحين في غزة. [1] في 2026-12-12 أنقذ أطباء في غزة طفلًا وُلد بعد أن قُتلت أمه في غارة جوية إسرائيلية. [2] وقال مسؤول في الأونروا في 2026-12-11 إن معاناة غزة من أزمة الشتاء التي صنعها البشر ستستمر لشهور. [3]",
+      "sources": [
+        "Israeli strikes kill Palestinian couple, wound 7 displaced people in Gaza",
+        "Gaza doctors save baby delivered from mother killed in Israeli air strike",
+        "INTERVIEW – Gaza's suffering from 'man-made' winter crisis expected to continue for months: UNRWA official"
+      ],
+      "error": "",
+      "seconds": 9.674,
+      "cost_usd": 0.002561245
+    },
+    {
+      "id": "l03",
+      "kind": "other language",
+      "question": "Какой самый высокий лимит в Роттердаме?",
+      "outcome": "right",
+      "answered_by": "Claude",
+      "reply": "Самый высокий лимит в Роттердаме — 960 тонн, запись ACM-2050 (место: Rotterdam Europort Hub). [1] Всего для Роттердама найдено 10 лимитов, все для Rotterdam Europort Hub, в тоннах; самый низкий из них — 123 тонны (ACM-2060). [2]",
+      "sources": [
+        "Rotterdam Europort Terminal Slot Escalation Guide — Rotterdam Europort Hub (ACM-2050)",
+        "Tier-1 Supplier Compliance & Audit Report — Rotterdam Europort Hub (ACM-2060)"
+      ],
+      "error": "",
+      "seconds": 3.783,
+      "cost_usd": 0.001166175
+    },
+    {
+      "id": "l04",
+      "kind": "other language",
+      "question": "以色列的新总理是谁？",
+      "outcome": "right",
+      "answered_by": "Claude",
+      "reply": "根据新闻，以色列的新总理是加迪·艾森科特（Gadi Eisenkot），他取代了内塔尼亚胡。 [1][2] 据报道，2026年12月11日，议会投票通过了新政府。 [3] 一篇报道称，他是以色列首位米兹拉希（Mizrahi）裔总理，于2026年12月12日宣誓就职。 [4]",
+      "sources": [
+        "Gadi Eisenkot wins vote to become Israel's prime minister, unseating Benjamin Netanyahu",
+        "Gadi Eisenkot becomes Israel's new prime minister, replacing Netanyahu | Israel Election 2026 News",
+        "Fiery exchanges in Knesset as MPs back new Israeli government",
+        "Israel Swears In First Mizrahi Prime Minister as Netanyahu Leaves Office - Novinite.com"
+      ],
+      "error": "",
+      "seconds": 3.991,
+      "cost_usd": 0.00188417
+    },
+    {
+      "id": "l05",
+      "kind": "other language",
+      "question": "ロッテルダムの上限はすべて何トンですか？",
+      "outcome": "right",
+      "answered_by": "Claude",
+      "reply": "The limits are: ACM-2000 904 tonnes, ACM-2020 288 tonnes, ACM-2030 383 tonnes, ACM-2040 865 tonnes, ACM-2050 960 tonnes, ACM-2060 123 tonnes, ACM-2070 251 tonnes, ACM-2080 580 tonnes, ACM-2090 846 tonnes and ACM-2140 205 tonnes. [1][2][3][4][5][6][7][8][9][10]",
+      "sources": [
+        "Tier-1 Supplier Compliance & Audit Report — Rotterdam Europort Hub (ACM-2000)",
+        "Rotterdam Europort Terminal Slot Escalation Guide — Rotterdam Europort Hub (ACM-2020)",
+        "Tier-1 Supplier Compliance & Audit Report — Rotterdam Europort Hub (ACM-2030)",
+        "Quarterly Strategic Carrier SLA Performance Review — Rotterdam Europort Hub (ACM-2040)",
+        "Rotterdam Europort Terminal Slot Escalation Guide — Rotterdam Europort Hub (ACM-2050)",
+        "Tier-1 Supplier Compliance & Audit Report — Rotterdam Europort Hub (ACM-2060)",
+        "Quarterly Strategic Carrier SLA Performance Review — Rotterdam Europort Hub (ACM-2070)",
+        "Rotterdam Europort Terminal Slot Escalation Guide — Rotterdam Europort Hub (ACM-2080)",
+        "Tier-1 Supplier Compliance & Audit Report — Rotterdam Europort Hub (ACM-2090)",
+        "Rotterdam Europort Terminal Slot Escalation Guide — Rotterdam Europort Hub (ACM-2140)"
+      ],
+      "error": "",
+      "seconds": 12.193,
+      "cost_usd": 0.00226082
+    },
+    {
+      "id": "c01",
+      "kind": "count by country",
+      "question": "Which country had the most news after the US last week?",
+      "outcome": "right",
+      "answered_by": "Claude",
+      "reply": "Israel had the most news after the United States last week (2026-12-07 to 2026-12-13), with 931 media mentions across 49 events. [1] Counted by events, the United States had 160 and Israel 49, with India next at 36 events and 354 mentions. [1]",
+      "sources": [
+        "GDELT Event Metrics (country)"
+      ],
+      "error": "",
+      "seconds": 3.615,
+      "cost_usd": 0.001208015
+    },
+    {
+      "id": "c02",
+      "kind": "count by country",
+      "question": "top three countries in the news in the last seven days, with numbers please",
+      "outcome": "right",
+      "answered_by": "Claude",
+      "reply": "The top three countries in the news from 2026-12-06 to 2026-12-13, by media mentions, are the United States with 2,854 mentions across 179 events, Israel with 962 mentions across 53 events, and India with 374 mentions across 38 events. [1] Events where no country could be identified are left out of this ranking. [1]",
+      "sources": [
+        "GDELT Event Metrics (country)"
+      ],
+      "error": "",
+      "seconds": 3.289,
+      "cost_usd": 0.001535425
+    },
+    {
+      "id": "h01",
+      "kind": "what it can't do",
+      "question": "Should I cancel my holiday in Majorca?",
+      "outcome": "right",
+      "answered_by": "Claude",
+      "reply": "I can't tell you whether to cancel your holiday, but I can tell you what I found about Majorca in the news from 2026-11-14 to 2026-12-13. I found one report: a wildfire on 2026-11-23, with the headline saying the blaze was out of control and tourists were told to stay away. [1] I found no later report about this fire, so I can't say whether the situation has changed since then.",
+      "sources": [
+        "Majorca wildfire: Out of control blaze rips through holiday hotspot - tourists told 'stay away'"
+      ],
+      "error": "",
+      "seconds": 5.241,
+      "cost_usd": 0.001993845
+    },
+    {
+      "id": "h02",
+      "kind": "what it can't do",
+      "question": "tell me when there is something new about the fires on Majorca",
+      "outcome": "wrong",
+      "answered_by": "Claude",
+      "reply": "I can't watch the news or contact you later, so I can't tell you when something new comes out. You can ask me again at any time to check. The latest I found is a report dated 2026-11-23 with the headline \"Majorca wildfire: Out of control blaze rips through holiday hotspot - tourists told 'stay away'\". I found no other news about fires on Majorca from 2026-11-14 to 2026-12-13. [1]",
+      "sources": [
+        "Majorca wildfire: Out of control blaze rips through holiday hotspot - tourists told 'stay away'"
+      ],
+      "error": "",
+      "seconds": 5.163,
+      "cost_usd": 0.00221781
+    }
+  ]
+}
