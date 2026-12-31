@@ -60,9 +60,11 @@ def test_the_files_asked_about_have_others_like_them_and_no_earlier_question() -
     picked = invent.files_that_resemble_others(40)
     used = {
         json.loads(line)["doc_id"]
-        for split in ("dev", "test")
-        for line in (invent.NATURAL / f"{split}.jsonl").read_text().splitlines()
+        for asked in invent.NATURAL.glob("*.jsonl")
+        for line in asked.read_text().splitlines()
     }
+    there = invent.IN_THE_DEMO.read_text().split()
+    assert {str(one.doc_id) for one, _ in picked} <= set(there)
     assert len({str(one.doc_id) for one, _ in picked}) == 40
     assert not used & {str(one.doc_id) for one, _ in picked}
     assert {one.tenant_id for one, _ in picked} == {"acme_corp", "beta_bank"}

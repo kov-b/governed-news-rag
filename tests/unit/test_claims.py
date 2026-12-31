@@ -183,3 +183,13 @@ def test_a_tag_in_a_comment_is_checked_like_any_other(tmp_path: Path) -> None:
     assert claims.strip_file(tmp_path, page) == "Recall 0.504 at 5.\n"
     page.write_text("Recall 0.604<!--[src:r.json#m.recall]--> at 5.\n", encoding="utf-8")
     assert len(claims.verify_file(tmp_path, page)) == 1
+
+
+def test_a_name_may_have_spaces_in_it(tmp_path: Path) -> None:
+    saved = tmp_path / "evals" / "results" / "r.json"
+    saved.parent.mkdir(parents=True)
+    saved.write_text(json.dumps({"setups": {"two lanes": {"n": 43}}}), encoding="utf-8")
+    page = tmp_path / "page.md"
+    for number, faults in (("43", 0), ("44", 1)):
+        page.write_text(f"{number}<!--[src:evals/results/r.json#setups.two lanes.n]-->", "utf-8")
+        assert len(claims.verify_file(tmp_path, page)) == faults
