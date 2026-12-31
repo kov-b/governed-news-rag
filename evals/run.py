@@ -105,6 +105,12 @@ def on_database(dsn: SecretStr, database: str) -> SecretStr:
     return SecretStr(urlunparse(parsed._replace(path=f"/{database}")))
 
 
+#: The app with the lane in which Claude searches itself (`agent/steps/freely.py`).
+TWO_LANES = "two lanes"
+#: `examples/agent_sdk/with_agent_sdk.py` with the real Claude (`evals/agent_sdk.py`).
+AGENT_SDK = "agent sdk"
+
+
 @asynccontextmanager
 async def open_systems(
     names: Sequence[str],
@@ -177,10 +183,13 @@ async def open_systems(
         if "plain" in names:
             llm: LLMClient = NoModel() if search_only else build_llm_client(cfg)
             systems.append(PlainSearch(pools=pools, embedder=embedder, llm=llm))
-        if "agent" in names:
+        for name in ("agent", TWO_LANES):  # the app as it is set, and with Claude's own lane open
+            if name not in names:
+                continue
+            of_app = cfg.model_copy(update={"free_lane_enabled": True}) if name != "agent" else cfg
             saver = await stack.enter_async_context(open_checkpointer(cfg))
             app = create_app(
-                cfg,
+                of_app,
                 llm_client=instead or (NoModel() if search_only else None),
                 mcp_client_factory=lambda api_token, user: mcp_for(user, api_token),
                 checkpointer=saver,
@@ -192,7 +201,9 @@ async def open_systems(
                     transport=httpx.ASGITransport(app=app), base_url="http://api.test", timeout=180
                 )
             )
-            systems.append(Agent(http=http, token_for=token_for, read_passages=read_passages))
+            systems.append(
+                Agent(http=http, token_for=token_for, read_passages=read_passages, name=name)
+            )
         if {"tools", "tools+skill", "planner"} & set(names):
             import anthropic
 
@@ -226,6 +237,22 @@ async def open_systems(
                         tools=tools,
                     )
                 )
+        if AGENT_SDK in names:
+            from evals.agent_sdk import ClaudeAgentSdk, over_http
+
+            url = await stack.enter_async_context(over_http(mcp_app))
+            systems.append(
+                ClaudeAgentSdk(
+                    url=url,
+                    model=str(cfg.llm_model),
+                    token_for=lambda user: exchange_api_to_mcp_token(
+                        api_token=token_for(user),
+                        settings=cfg,
+                        requested_scopes=list(MCP_SUPPORTED_SCOPES),
+                    )[0],
+                    read_passages=read_passages,
+                )
+            )
         yield systems
 
 

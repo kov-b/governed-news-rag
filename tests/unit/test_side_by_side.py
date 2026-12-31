@@ -41,6 +41,8 @@ def _reply(text: str) -> Reply:
 
 
 class _App:
+    name = "agent"
+
     def __init__(self) -> None:
         self.contexts: list[dict[str, Any]] = []
 
@@ -79,7 +81,7 @@ async def test_the_judge_sees_the_same_for_both_and_no_name(tmp_path: Path) -> N
     for setup in ("agent", "tools+skill"):
         judge = _Judge()
         both = Both(
-            app=app,  # type: ignore[arg-type]
+            apps=[app],  # type: ignore[arg-type]
             others=[free],  # type: ignore[list-item]
             judge=judge,  # type: ignore[arg-type]
             today=dt.date(2026, 12, 13),

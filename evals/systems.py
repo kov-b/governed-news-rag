@@ -112,15 +112,15 @@ def _thrown_out(flags: dict[str, Any]) -> dict[str, int | list[str]]:
 class Agent:
     """The app itself, over HTTP. In a follow-up it is asked the earlier questions first."""
 
-    name = "agent"
-
     def __init__(
         self,
         *,
         http: httpx.AsyncClient,
         token_for: Callable[[RequestAuthContext], str],
         read_passages: PassageReader,
+        name: str = "agent",
     ) -> None:
+        self.name = name
         self._http = http
         self._token_for = token_for
         self._read_passages = read_passages

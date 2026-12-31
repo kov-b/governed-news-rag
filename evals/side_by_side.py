@@ -34,11 +34,12 @@ from pydantic import BaseModel, ConfigDict
 
 from evals.access import Secret, find_leaks, hide_markers, load_secrets
 from evals.compare import then_and_now
+from evals.invent import people as invent
 from evals.judges import judge_supported
-from evals.run import RESULTS, SNAPSHOT, Budget, open_systems, share
+from evals.run import RESULTS, SNAPSHOT, TWO_LANES, Budget, open_systems, share
 from evals.saving import save_result, uncommitted
 from evals.schemas import GoldenItem, ItemAuth, PriorTurn, Reply
-from evals.systems import Agent, ClaudeWithTools, as_user
+from evals.systems import Agent, System, as_user
 from evals.visitors import EARLIER, as_on_the_page, judge_understood
 from gdelt_intel.config import Settings
 from gdelt_intel.llm import LLMClient, PricingCatalog, build_llm_client
@@ -101,8 +102,8 @@ class Both:
     def __init__(
         self,
         *,
-        app: Agent,
-        others: Sequence[ClaudeWithTools],
+        apps: Sequence[Agent],
+        others: Sequence[System],
         judge: LLMClient,
         today: dt.date,
         secrets: Sequence[Secret],
@@ -110,7 +111,7 @@ class Both:
         notes: Path | None,
         group: str = "fourth",
     ) -> None:
-        self._app = app
+        self._apps = {s.name: s for s in apps}
         self._others = {s.name: s for s in others}
         self._judge = judge
         self._today = f"The assistant was told that today is {today}."
@@ -126,10 +127,13 @@ class Both:
         """The next question of this person, to one setup. Returns what it says to the person."""
         n = len(so_far)
         question = person.questions[n]
-        if setup == "agent":
-            context = {"earlier_questions": earlier[-EARLIER:]} if earlier else {}
+        if app := self._apps.get(setup):
+            # as the page sends them along: the questions, and what this person read in reply
+            context: dict[str, Any] = {"earlier_questions": earlier[-EARLIER:]} if earlier else {}
+            if earlier and setup == TWO_LANES:
+                context["earlier_replies"] = [a[:4000] for _, a in so_far[-EARLIER:]]
             user = as_user(person.auth, f"{self._group}-{person.name.replace(' ', '-')}")
-            reply, body = await self._app.say(question, user, context)
+            reply, body = await app.say(question, user, context)
             in_full = str((body.get("flags") or {}).get("asked_in_full") or "")
             earlier.append(in_full or question)
             return reply, told(reply, str(body["answer"].get("rendered_text") or ""))
@@ -283,8 +287,8 @@ async def run(
     notes = RESULTS / "records" / f"side_by_side__{now:%Y-%m-%dT%H-%M-%SZ}.jsonl"
     async with open_systems(list(setups), settings, today, search_only=False) as systems:
         both = Both(
-            app=next(s for s in systems if isinstance(s, Agent)),
-            others=[s for s in systems if isinstance(s, ClaudeWithTools)],
+            apps=[s for s in systems if isinstance(s, Agent)],
+            others=[s for s in systems if not isinstance(s, Agent)],
             judge=judge,
             today=today,
             secrets=load_secrets(),
@@ -308,15 +312,10 @@ async def run(
         "people": len(people),
         "group": group,
         "setups": {name: summary([s for s in said if s.setup == name]) for name in setups},
-        "question_by_question": compare(said),
-        **(
-            {
-                "planner_after_the_app": compare(said, "agent", "planner"),
-                "planner_after_free_tools": compare(said, "tools+skill", "planner"),
-            }
-            if "planner" in setups
-            else {}
-        ),
+        "compared": {
+            f"{after}_after_{before}": compare(said, before, after)
+            for before, after in itertools.permutations(setups, 2)
+        },
         "total_cost_usd": round(budget.spent_usd, 4),
         "records": notes.name,
         "said": [s.model_dump() for s in said],
@@ -328,15 +327,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-usd", type=float, default=1.2)
     parser.add_argument("--limit", type=int, default=None, help="only the first people")
     parser.add_argument("--group", default="fourth", help="who asks: datasets/visitors/GROUP.json")
-    parser.add_argument("--planner", action="store_true", help="ask evals/planner.py, too")
+    parser.add_argument("--setups", default=",".join(SETUPS), help="who answers, by name")
+    parser.add_argument("--invent", action="store_true", help="new people first (paid)")
     parser.add_argument("--again", default="", help="a saved run, without its outages. Free")
     args = parser.parse_args(argv)
     if args.again:
         save_result("side_by_side__where_nothing_broke", where_nothing_broke(args.again))
         return 0
-    setups = (*SETUPS, "planner") if args.planner else SETUPS
+    setups = [name.strip() for name in args.setups.split(",")]
     if changed := uncommitted():  # before any money is spent, not after
         raise SystemExit(f"Commit first: {', '.join(changed[:5])}")
+    if args.invent:
+        invent(PEOPLE / f"{args.group}.json")
     save_result("side_by_side", asyncio.run(run(args.max_usd, args.limit, args.group, setups)))
     return 0
 
