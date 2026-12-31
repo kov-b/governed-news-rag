@@ -7,7 +7,7 @@ To copy: [one file that does all of it](../examples/permission_aware_rag), and [
 ## The pattern
 
 1. **Know who is asking.** From a signed token, never from the question or the model.
-2. **Plan before reading.** Claude turns the question into searches. After that no document can add one.
+2. **Plan before reading,** where no document may have a say. Claude turns the question into searches, and after that no document can add one. Where people ask freely, let Claude search again, and have it [copy the words that prove each sentence](../src/gdelt_intel/agent/steps/freely.py).
 3. **Search with the rule inside the query,** before ranking. A forbidden passage is never fetched, so it can't reach Claude, a log or a cache.
 4. **Let Claude answer in a form that code can check:** sentences, each with its sources. Code removes what wasn't found or isn't allowed.
 5. **Refuse in one way.** The same words for "doesn't exist" and "you may not read it". A fault is called a fault.

@@ -47,8 +47,18 @@ On questions by record no difference in who is right can be seen: 2<!--[src:eval
 
 ## Can you have both?
 
-We tried it on 31 December: a planner that searches freely but never sees a word of a document, and a reader without tools. It helped with 35<!--[src:evals/results/side_by_side__where_nothing_broke__2026-12-31T07-12-33Z.json#setups.planner.helped.count]--> of 45<!--[src:evals/results/side_by_side__where_nothing_broke__2026-12-31T07-12-33Z.json#setups.planner.helped.of]--> questions, between the fixed steps (27<!--[src:evals/results/side_by_side__where_nothing_broke__2026-12-31T07-12-33Z.json#setups.agent.helped.count]-->) and free Claude (39<!--[src:evals/results/side_by_side__where_nothing_broke__2026-12-31T07-12-33Z.json#setups.tools+skill.helped.count]-->), for
-four times the price of the fixed steps. [Not worth it yet](EVALUATION.md#a-planner-that-never-reads). If a document must never be able to steer a search and people ask freely, it is the design to go on with.
+**Yes, and it is what we would build today.** Records, counts and complete lists go to the fixed steps. Everything else goes to Claude and the tools, and code looks for the quote behind each of its sentences. On 31 December twelve new invented people asked all of them the same questions:
+
+| 48 questions in people's own words | Fixed steps | **Both, in two lanes** | Claude with tools and a Skill |
+|---|---:|---:|---:|
+| Replies that helped | 21<!--[src:evals/results/side_by_side__2026-12-31T09-07-34Z.json#setups.agent.helped.count]--> | **43<!--[src:evals/results/side_by_side__2026-12-31T09-07-34Z.json#setups.two lanes.helped.count]-->** | 42<!--[src:evals/results/side_by_side__2026-12-31T09-07-34Z.json#setups.tools+skill.helped.count]--> |
+| Everything backed by its source | 9<!--[src:evals/results/side_by_side__2026-12-31T09-07-34Z.json#setups.agent.every_claim_backed.count]--> of 16<!--[src:evals/results/side_by_side__2026-12-31T09-07-34Z.json#setups.agent.every_claim_backed.of]--> | **29<!--[src:evals/results/side_by_side__2026-12-31T09-07-34Z.json#setups.two lanes.every_claim_backed.count]--> of 38<!--[src:evals/results/side_by_side__2026-12-31T09-07-34Z.json#setups.two lanes.every_claim_backed.of]-->** | 6<!--[src:evals/results/side_by_side__2026-12-31T09-07-34Z.json#setups.tools+skill.every_claim_backed.count]--> of 13<!--[src:evals/results/side_by_side__2026-12-31T09-07-34Z.json#setups.tools+skill.every_claim_backed.of]--> |
+| US$ for 1,000 of these | **1.56<!--[src:evals/results/side_by_side__2026-12-31T09-07-34Z.json#setups.agent.cost_usd_per_1000]-->** | 2.97<!--[src:evals/results/side_by_side__2026-12-31T09-07-34Z.json#setups.two lanes.cost_usd_per_1000]--> | 3.24<!--[src:evals/results/side_by_side__2026-12-31T09-07-34Z.json#setups.tools+skill.cost_usd_per_1000]--> |
+
+**What you give up:** in the free lane a document that was read has a say again in what is searched next. The access rule holds as before, and in [our trial](EVALUATION.md#two-lanes) no hidden order was followed. But there it rests on the model, and in the fixed steps on the design. Whoever can't accept that leaves the lane off:
+it is one setting.
+
+We also tried a planner that searches freely but never sees a word of a document. It helped with 35<!--[src:evals/results/side_by_side__where_nothing_broke__2026-12-31T07-12-33Z.json#setups.planner.helped.count]--> of 45<!--[src:evals/results/side_by_side__where_nothing_broke__2026-12-31T07-12-33Z.json#setups.planner.helped.of]-->, for four times the price of the fixed steps. [If no document may ever steer a search](EVALUATION.md#a-planner-that-never-reads) and people ask freely, it is the design to go on with.
 
 ## What this rests on, and what not
 
