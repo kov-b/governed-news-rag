@@ -321,6 +321,9 @@ class _Search:
             flags=self.flags,
             listing="some",
         )
+        for n, count in enumerate(self.counts[counted:], start=counted + 1):
+            # Claude reads the count of each country or day, so the check has to know them too
+            deps.text_cache[f"metrics:{n}"] = json.dumps(_numbers_of(count), ensure_ascii=False)
         new = [cid for cid in self.found if cid not in before]
         hits = [
             cid
@@ -332,8 +335,10 @@ class _Search:
         self._look_for_orders([cid for cid in hits if cid not in self.shown])
         told: dict[str, Any] = {}
         if len(self.counts) > counted:
-            numbers = {k: v for k, v in self.counts[-1].items() if k not in _NAMED_APART}
-            told["count"] = {"source_id": f"metrics:{len(self.counts)}", **numbers}
+            told["count"] = {
+                "source_id": f"metrics:{len(self.counts)}",
+                **_numbers_of(self.counts[-1]),
+            }
         told["passages"] = [
             self._passage(cid, _CHARS_OF_A_PAGE if cid in pages else _CHARS_OF_A_PASSAGE)
             for cid in hits
@@ -373,6 +378,10 @@ class _Search:
 
 #: The stories that a count names are passages of their own.
 _NAMED_APART = {"events", "most_reported", "most_articles"}
+
+
+def _numbers_of(count: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in count.items() if k not in _NAMED_APART}
 
 
 def _result(call: ToolCall, content: str, *, failed: bool = False) -> dict[str, Any]:
