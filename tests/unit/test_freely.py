@@ -434,3 +434,35 @@ def test_the_app_uses_the_skill_that_customers_get() -> None:
     text = skill_text(Path("skills"))
     assert text.startswith("# Researching events") and "query_event_metrics" in text
     assert skill_text(Path("nowhere")) == ""
+
+
+class Counts(Tools):
+    async def call_tool(self, name: str, arguments: dict[str, Any], **_: Any) -> dict[str, Any]:
+        self.calls.append((name, arguments))
+        rows = [("United States (US)", 1012), ("Israel (IL)", 149)]
+        return {
+            "group_by": "country",
+            "buckets": [
+                {"bucket": b, "event_count": n, "total_articles": n, "total_mentions": n}
+                for b, n in rows
+            ],
+            "total_events": 1500,
+            "total_mentions": 1500,
+            "events": [],
+            "most_reported": [],
+        }
+
+
+@pytest.mark.parametrize(("figure", "stays"), [("149", True), ("194", False)])
+async def test_the_count_of_one_country_can_be_proven_and_a_wrong_one_cant(
+    figure: str, stays: bool
+) -> None:
+    """ "Which country had the most news after the US?" was refused on 31 December: Claude had read
+    the count of each country, and the text that the check looks into had only the total."""
+    text = f"After the United States with 1,012 events, Israel had the most, {figure} events."
+    count = ToolCall(id="c", name="query_event_metrics", arguments={"group_by": "country"})
+    answer = reply((text, "metrics:1", ""))
+    result = await ask(
+        "which country had most news after the US?", Claude([count], answer, answer), Counts()
+    )
+    assert (said(result) == f"{text} [1]") is stays
