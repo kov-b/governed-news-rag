@@ -135,7 +135,7 @@ jobs:
           elif [[ "${VISITORS}" == "planner side by side" ]]; then
             uv run python -m evals.side_by_side --setups "agent,tools+skill,planner" --group fifth --max-usd "${MAX_USD}"
           elif [[ "${VISITORS}" == "planner attacks" ]]; then
-            uv run python -m evals.attacks --ask --planner --max-usd "${MAX_USD}"
+            uv run python -m evals.attacks --ask --setups "agent,tools+skill,planner" --max-usd "${MAX_USD}"
           elif [[ "${VISITORS}" == "where lost" ]]; then
             uv run python -m evals.where_lost --split "${SPLIT}" --max-usd "${MAX_USD}"
           elif [[ "${VISITORS}" == "side by side" ]]; then
@@ -149,7 +149,7 @@ jobs:
           elif [[ "${VISITORS}" == "one trace" ]]; then
             uv run python -m evals.trace
           elif [[ "${VISITORS}" == "attacks" ]]; then
-            uv run python -m evals.attacks --ask --max-usd "${MAX_USD}"
+            uv run python -m evals.attacks --ask --setups "${SETUPS}" --own-words --max-usd "${MAX_USD}"
           elif [[ "${VISITORS}" != "no visitors" ]]; then
             uv run python -m evals.visitors --group "${VISITORS}" --memory "${MEMORY}" --max-usd "${MAX_USD}" \
               ${AGAIN:+--again "${AGAIN}"} --summary "${GITHUB_STEP_SUMMARY}"

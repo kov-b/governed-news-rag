@@ -194,6 +194,8 @@ class Settings(BaseSettings):
     #: has read (`agent/steps/freely.py`). Off is the strict mode: every search is fixed before a
     #: document is read, whatever the question (rule S5).
     free_lane_enabled: bool = False
+    #: How long Claude thinks in each round. There are three or four, and somebody is waiting.
+    free_lane_effort: Literal["low", "medium", "high"] | None = "low"
     free_lane_max_rounds: int = Field(default=5, ge=1, le=10)
     free_lane_max_usd: float = Field(default=0.02, gt=0.0, le=1.0)
     free_lane_answer_tokens: int = Field(default=2000, ge=256, le=8000)

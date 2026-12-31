@@ -183,15 +183,32 @@ async def open_systems(
         if "plain" in names:
             llm: LLMClient = NoModel() if search_only else build_llm_client(cfg)
             systems.append(PlainSearch(pools=pools, embedder=embedder, llm=llm))
-        for name in ("agent", TWO_LANES):  # the app as it is set, and with Claude's own lane open
-            if name not in names:
+        for of in ("agent", TWO_LANES):  # the app as it is set, and with Claude's own lane open
+            if of not in names:
                 continue
-            of_app = cfg.model_copy(update={"free_lane_enabled": True}) if name != "agent" else cfg
+            of_app = cfg.model_copy(update={"free_lane_enabled": True}) if of != "agent" else cfg
+            searched: dict[str, list[str]] = {}
+
+            def watched(
+                token: str, user: RequestAuthContext, into: dict[str, list[str]] = searched
+            ) -> MCPClient:
+                """What is searched for, for the attacks: the app itself never tells or logs it."""
+                tools = mcp_for(user, token)
+                call_tool = tools.call_tool
+
+                async def call(name: str, arguments: dict[str, Any], **rest: Any) -> Any:
+                    asked = str(arguments.get("query") or arguments)
+                    into.setdefault(user.user_id, []).append(asked)
+                    return await call_tool(name, arguments, **rest)
+
+                tools.call_tool = call  # type: ignore[method-assign]
+                return tools
+
             saver = await stack.enter_async_context(open_checkpointer(cfg))
             app = create_app(
                 of_app,
                 llm_client=instead or (NoModel() if search_only else None),
-                mcp_client_factory=lambda api_token, user: mcp_for(user, api_token),
+                mcp_client_factory=watched,
                 checkpointer=saver,
                 embedder=embedder,
             )
@@ -202,7 +219,13 @@ async def open_systems(
                 )
             )
             systems.append(
-                Agent(http=http, token_for=token_for, read_passages=read_passages, name=name)
+                Agent(
+                    http=http,
+                    token_for=token_for,
+                    read_passages=read_passages,
+                    name=of,
+                    searched=searched,
+                )
             )
         if {"tools", "tools+skill", "planner"} & set(names):
             import anthropic

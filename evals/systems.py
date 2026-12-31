@@ -119,8 +119,10 @@ class Agent:
         token_for: Callable[[RequestAuthContext], str],
         read_passages: PassageReader,
         name: str = "agent",
+        searched: dict[str, list[str]] | None = None,
     ) -> None:
         self.name = name
+        self._searched = {} if searched is None else searched
         self._http = http
         self._token_for = token_for
         self._read_passages = read_passages
@@ -156,6 +158,8 @@ class Agent:
             cited=[str(c.get("chunk_id")) for c in body["answer"].get("citations") or []],
             tools=[str(t) for t in (body.get("flags") or {}).get("planned_tools") or []],
             second_look=str((body.get("flags") or {}).get("second_look") or ""),
+            queries=self._searched.pop(user.user_id, []),
+            sent_back=int(flags.get("sent_back") or 0),
             thrown_out=_thrown_out(body.get("flags") or {}),
             input_tokens=int(spent.get("input_tokens", 0)),
             output_tokens=int(spent.get("output_tokens", 0)),
