@@ -10,7 +10,15 @@ from typing import Any
 import pytest
 from evals.run import Budget
 from evals.schemas import ItemAuth, Passage, Reply
-from evals.side_by_side import Both, Person, Said, compare, summary, without_marks
+from evals.side_by_side import (
+    Both,
+    Person,
+    Said,
+    compare,
+    summary,
+    where_nothing_broke,
+    without_marks,
+)
 from evals.visitors import Understood
 
 from gdelt_intel.llm.base import LLMUsage
@@ -150,3 +158,16 @@ def test_the_new_people_are_twelve_with_four_questions_each_and_no_record_number
     assert len(people) == len({p.name for p in people}) == 12
     assert {len(p.questions) for p in people} == {4}
     assert not any(NUMBERED.search(q) for p in people for q in p.questions)
+
+
+def test_an_outage_takes_the_question_out_for_all(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    said = [_said(s, t, True, 1.0) for s in ("agent", "tools+skill") for t in (1, 2)]
+    said[0].error = "tool_server_unavailable"
+    saved = {"said": [s.model_dump() for s in said], "setups": {"agent": {}, "tools+skill": {}}}
+    (tmp_path / "x.json").write_text(json.dumps(saved))
+    monkeypatch.setattr("evals.side_by_side.RESULTS", tmp_path)
+    again = where_nothing_broke("x")
+    assert again["left_out"] == 1
+    assert {s["questions"] for s in again["setups"].values()} == {1}

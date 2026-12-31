@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import datetime as dt
+import itertools
 import json
 import math
 import random
@@ -247,6 +248,25 @@ def compare(
     }
 
 
+def where_nothing_broke(run: str) -> dict[str, Any]:
+    """A saved run once more, without the questions on which any setup had an outage. Free."""
+    saved = json.loads((RESULTS / f"{run}.json").read_text(encoding="utf-8"))
+    said = [Said.model_validate(s) for s in saved["said"]]
+    broke = {(s.person, s.turn) for s in said if s.error}
+    kept = [s for s in said if (s.person, s.turn) not in broke]
+    setups = list(saved["setups"])
+    return {
+        "of_run": run,
+        "left_out": len(broke),
+        "setups": {n: summary([s for s in kept if s.setup == n]) for n in setups},
+        "compared": {
+            f"{after}_after_{before}": compare(kept, before, after)
+            for before, after in itertools.permutations(setups, 2)
+            if before != "planner"
+        },
+    }
+
+
 async def run(
     max_usd: float, limit: int | None, group: str = "fourth", setups: Sequence[str] = SETUPS
 ) -> dict[str, Any]:
@@ -309,7 +329,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--limit", type=int, default=None, help="only the first people")
     parser.add_argument("--group", default="fourth", help="who asks: datasets/visitors/GROUP.json")
     parser.add_argument("--planner", action="store_true", help="ask evals/planner.py, too")
+    parser.add_argument("--again", default="", help="a saved run, without its outages. Free")
     args = parser.parse_args(argv)
+    if args.again:
+        save_result("side_by_side__where_nothing_broke", where_nothing_broke(args.again))
+        return 0
     setups = (*SETUPS, "planner") if args.planner else SETUPS
     if changed := uncommitted():  # before any money is spent, not after
         raise SystemExit(f"Commit first: {', '.join(changed[:5])}")
